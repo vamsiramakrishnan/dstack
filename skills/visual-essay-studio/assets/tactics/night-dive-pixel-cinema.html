@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Night Dive — 16-Bit Nocturnal Pixel Cinema Tactic</title>
+  <style>
+    /* First CSS Rule: Zero White Flash */
+    html, body {
+      margin: 0; padding: 0; width: 100%;
+      background: #060a16; color: #e8f1ff;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    * { box-sizing: border-box; }
+
+    /* 260vh Scroll Runway: Pier Leap -> Twilight Thermocline -> Bioluminescent Trench */
+    .runway { position: relative; height: 260vh; }
+    .stage { position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden; background: #060a16; }
+
+    /* Native low-res square-pixel framebuffer upscaled razor-sharp (NEVER stretched or blurred!) */
+    canvas#px {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+
+    .hud-top {
+      position: absolute; top: clamp(14px, 2.4vh, 24px); left: clamp(16px, 3vw, 40px); right: clamp(16px, 3vw, 40px);
+      z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none;
+    }
+    .px-box {
+      padding: 6px 11px; background: rgba(6, 10, 22, 0.84);
+      border: 2px solid #4ef2d2; color: #e8f1ff;
+      box-shadow: 4px 4px 0 rgba(3, 6, 14, 0.92);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .px-box.amber { border-color: #ffd166; color: #ffe7a3; }
+
+    .title-block {
+      position: absolute; top: clamp(68px, 11vh, 108px); left: clamp(18px, 4vw, 52px);
+      max-width: min(410px, 46vw); z-index: 10; pointer-events: none;
+    }
+    .kicker {
+      font-size: 11px; letter-spacing: 0.18em; color: #ffd166;
+      margin-bottom: 8px; display: block; text-shadow: 2px 2px 0 #060a16;
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4.4vw, 3.6rem); line-height: 1.0; letter-spacing: 0.05em;
+      text-transform: uppercase; margin: 0 0 12px; color: #f4f9ff;
+      text-shadow: 4px 4px 0 #0a142d, 0 0 22px rgba(78, 242, 210, 0.25);
+    }
+    .sub {
+      font-size: 12px; line-height: 1.62; color: #c5daf5; margin: 0; max-width: 38ch;
+      background: rgba(6, 10, 22, 0.72); padding: 9px 12px; border-left: 3px solid #4ef2d2;
+    }
+
+    .dock {
+      position: absolute; bottom: clamp(14px, 2.6vh, 24px); left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
+      padding: 9px 16px; background: rgba(6, 10, 22, 0.90);
+      border: 2px solid rgba(78, 242, 210, 0.6); box-shadow: 5px 5px 0 #03060f;
+      font-size: 11px; max-width: calc(100vw - 24px);
+    }
+    .dock label { display: flex; align-items: center; gap: 10px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+    .dock input[type="range"] { width: clamp(100px, 17vw, 190px); accent-color: #4ef2d2; cursor: pointer; }
+    .dock button {
+      font: inherit; text-transform: uppercase; letter-spacing: 0.1em;
+      background: #4ef2d2; color: #060a16; border: none; padding: 6px 12px; cursor: pointer; font-weight: 700;
+    }
+    .dock button.alt { background: transparent; color: #ffd166; border: 2px solid #ffd166; }
+
+    @media (max-width: 720px) {
+      .title-block { left: 16px; right: 16px; max-width: none; top: 62px; }
+      .hide-sm { display: none; }
+      .sub { font-size: 11.5px; max-width: 240px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.001ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="runway" id="runway">
+    <section class="stage" aria-label="16-bit nocturnal night dive pixel animation">
+      <canvas id="px"></canvas>
+
+      <header class="hud-top">
+        <span class="px-box" id="depth-box">DEPTH: +04.0m · MOONLIT PIER</span>
+        <span class="px-box amber hide-sm" id="fps-box">12 FPS ON-TWOS · PIXEL GRID</span>
+      </header>
+
+      <article class="title-block">
+        <span class="kicker" id="kicker">AESTHETIC PACK 02 · NOCTURNAL PIXEL CINEMA</span>
+        <h1 id="headline">NIGHT DIVE.</h1>
+        <p class="sub" id="story-line">
+          Scroll to plunge from a Bayer-dithered moonlit lighthouse pier straight into a bioluminescent 16-bit trench — animated at an intentional 12 fps on-twos cadence with crisp square pixels.
+        </p>
+      </article>
+
+      <nav class="dock" aria-label="Night dive controls">
+        <label>
+          <span>Dive Depth</span>
+          <input id="sl-dive" type="range" min="0" max="1" step="0.005" value="0.04" />
+          <span id="val-dive" style="min-width:34px;">0.04</span>
+        </label>
+        <button id="btn-dive" type="button">Auto Plunge</button>
+        <button class="alt" id="btn-splash" type="button">Replay Leap</button>
+      </nav>
+    </section>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('px');
+    const ctx = canvas.getContext('2d');
+    const slDive = document.getElementById('sl-dive');
+    const valDive = document.getElementById('val-dive');
+    const depthBox = document.getElementById('depth-box');
+    const fpsBox = document.getElementById('fps-box');
+    const storyLine = document.getElementById('story-line');
+    const kickerEl = document.getElementById('kicker');
+    const btnDive = document.getElementById('btn-dive');
+
+    let W = 320, H = 180;
+    function resizeGrid() {
+      // Dynamic square-pixel grid: guarantees 100% square pixels on desktop AND mobile with zero squashing!
+      const pxScale = window.innerWidth < 640 ? 3 : 4;
+      W = Math.max(110, Math.ceil(window.innerWidth / pxScale));
+      H = Math.max(140, Math.ceil(window.innerHeight / pxScale));
+      canvas.width = W;
+      canvas.height = H;
+      fpsBox.textContent = `12 FPS ON-TWOS · ${W}×${H}px`;
+    }
+    resizeGrid();
+    window.addEventListener('resize', () => { resizeGrid(); renderFrame(); });
+
+    const BAYER = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+    const stars = Array.from({ length: 64 }, (_, i) => ({ u: ((i * 0.173 + 0.05) % 0.96), v: ((i * 0.293 + 0.04) % 0.72), phase: i * 0.75 }));
+    const bubbles = Array.from({ length: 38 }, (_, i) => ({ u: 0.14 + ((i * 0.137) % 0.72), v: (i * 0.19) % 1, sp: 0.08 + (i % 4) * 0.045, r: i % 5 === 0 ? 2 : 1 }));
+    const fish = Array.from({ length: 14 }, (_, i) => ({ u: (i * 0.071) % 1, yOff: 0.36 + (i % 5) * 0.07, sp: 0.09 + (i % 3) * 0.03, dir: i % 2 === 0 ? 1 : -1 }));
+    const jellies = [
+      { u: 0.24, v: 0.52, ph: 0.0, col: '#4ef2d2', core: '#c9fff6' },
+      { u: 0.74, v: 0.44, ph: 2.1, col: '#ffd166', core: '#fff3c4' },
+      { u: 0.56, v: 0.74, ph: 4.3, col: '#ff6ba9', core: '#ffd4e6' },
+      { u: 0.84, v: 0.72, ph: 1.2, col: '#4ef2d2', core: '#c9fff6' },
+    ];
+    const bioMotes = Array.from({ length: 34 }, (_, i) => ({ u: (i * 0.141 + 0.04) % 0.94, v: 0.14 + (i * 0.237) % 0.80, col: i % 3 === 0 ? '#ffd166' : i % 3 === 1 ? '#4ef2d2' : '#ff6ba9', ph: i * 1.15 }));
+
+    const state = { t: 0, dive: 0.04, targetDive: 0.04, auto: false, leapT: 0.36, manualMode: false, acc: 0, userOverride: false };
+
+    function px(x, y, w, h, col) {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.floor(x), Math.floor(y), Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
+    }
+
+    function drawDitherSky(horizonY) {
+      const bands = ['#050814', '#091128', '#101f44', '#183361', '#224d78'];
+      const skyH = Math.max(0, Math.min(H, Math.floor(horizonY)));
+      for (let y = 0; y < skyH; y++) {
+        const u = (y / Math.max(1, skyH)) * (bands.length - 1);
+        const idx = Math.min(bands.length - 2, Math.floor(u));
+        const frac = u - idx;
+        for (let x = 0; x < W; x += 2) {
+          const thresh = (BAYER[y & 3][(x >> 1) & 3] + 0.5) / 16;
+          ctx.fillStyle = frac > thresh ? bands[idx + 1] : bands[idx];
+          ctx.fillRect(x, y, 2, 1);
+        }
+      }
+    }
+
+    function drawJelly(cx, cy, ph, col, core) {
+      const pulse = Math.sin(state.t * 3.0 + ph);
+      const expand = pulse > 0 ? 1 : 0;
+      const bw = 10 + expand * 2;
+      const bh = 6 - expand;
+      // Soft halo
+      px(cx - bw / 2 - 2, cy - 2, bw + 4, bh + 4, 'rgba(78, 242, 210, 0.10)');
+      // Translucent pixel bell
+      px(cx - bw / 2 + 1, cy - 1, bw - 2, 2, col);
+      px(cx - bw / 2, cy + 1, bw, bh - 1, col);
+      px(cx - bw / 2 + 2, cy + 1, bw - 4, 2, core);
+      // Trailing pixel tentacles swaying on-twos
+      for (let t = -3; t <= 3; t += 2) {
+        for (let seg = 0; seg < 7; seg++) {
+          const sway = Math.round(Math.sin(state.t * 4.0 + ph + seg * 0.7 + t) * 1.4);
+          px(cx + t + sway, cy + bh + seg * 2, 1, 2, seg < 4 ? col : 'rgba(160, 240, 230, 0.45)');
+        }
+      }
+    }
+
+    function renderFrame() {
+      const d = state.dive;
+      const horizonY = Math.round(H * 0.62 - d * H * 1.05); // Smooth plunge below waves!
+      ctx.fillStyle = '#040915';
+      ctx.fillRect(0, 0, W, H);
+
+      const moonX = Math.round(W * 0.76);
+      const moonY = Math.max(Math.round(H * 0.25), horizonY - Math.round(H * 0.34));
+
+      // 1. BAYER-DITHERED NIGHT SKY + MOON + LIGHTHOUSE + PIER LEAP (visible near surface)
+      if (horizonY > 0) {
+        drawDitherSky(horizonY);
+        for (const s of stars) {
+          const sx = Math.floor(s.u * W), sy = Math.floor(s.v * horizonY);
+          if (sy >= horizonY - 4) continue;
+          const tw = Math.sin(state.t * 3.2 + s.phase) > 0.15;
+          px(sx, sy, 1, 1, tw ? '#f0f7ff' : '#4a6494');
+        }
+
+        // Crisp Square-Pixel Full Moon (positioned cleanly clear of HUD badges!)
+        if (moonY > 18 && moonY < horizonY - 12) {
+          px(moonX - 11, moonY - 11, 22, 22, 'rgba(255, 226, 140, 0.10)');
+          px(moonX - 8, moonY - 8, 16, 16, 'rgba(255, 226, 140, 0.18)');
+          px(moonX - 5, moonY - 6, 10, 12, '#fff5cc');
+          px(moonX - 6, moonY - 5, 12, 10, '#fff5cc');
+          px(moonX - 3, moonY - 4, 3, 2, '#e8d493');
+          px(moonX + 1, moonY + 1, 2, 2, '#e8d493');
+        }
+
+        // Distant Rocky Headland & Pixel Lighthouse (center-right)
+        const lx = Math.round(W * 0.56);
+        px(lx - 26, horizonY - 9, 58, 9, '#091224');
+        px(lx - 14, horizonY - 15, 32, 6, '#0c1830');
+        px(lx - 2, horizonY - 29, 6, 15, '#192c4d');
+        px(lx - 2, horizonY - 25, 6, 3, '#d95763'); // red lighthouse stripe
+        px(lx - 2, horizonY - 19, 6, 3, '#d95763');
+        px(lx - 3, horizonY - 31, 8, 2, '#2d4770');
+        px(lx, horizonY - 34, 2, 3, '#ffd166'); // glowing lamp
+
+        // Sweeping stepped lighthouse beam
+        const sweep = Math.sin(state.t * 1.4);
+        if (Math.abs(sweep) > 0.15) {
+          const dir = sweep > 0 ? 1 : -1;
+          const reach = Math.round(W * 0.28);
+          ctx.fillStyle = 'rgba(255, 214, 112, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(lx + 1, horizonY - 33);
+          ctx.lineTo(lx + 1 + dir * reach, horizonY - 42);
+          ctx.lineTo(lx + 1 + dir * reach, horizonY - 24);
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Foreground Wooden Pier with Glowing Amber Lantern (lower-left above water)
+        const pierW = Math.round(W * 0.30);
+        const py = horizonY - 14;
+        px(0, py, pierW, 4, '#182238');
+        px(0, py, pierW, 1, '#3d5882');
+        for (let x = 8; x < pierW - 4; x += 18) px(x, py + 4, 3, 22, '#0d1527');
+        // Hanging pier lantern post
+        px(pierW - 14, py - 12, 2, 12, '#263759');
+        px(pierW - 14, py - 12, 6, 1, '#263759');
+        px(pierW - 9, py - 10, 2, 3, '#ffd166');
+        px(pierW - 11, py - 12, 6, 7, 'rgba(255, 209, 102, 0.22)');
+
+        // Animated Pixel Diver arcing off pier into midnight sea
+        const lt = state.leapT;
+        if (lt < 1.0) {
+          const dx = pierW - 2 + lt * Math.round(W * 0.17);
+          const dy = (py - 11) - Math.sin(lt * Math.PI) * 24 + lt * lt * 32;
+          px(dx + 1, dy, 3, 3, '#ffd166');      // head
+          px(dx - 1, dy + 3, 5, 5, '#4ef2d2');  // wetsuit
+          px(dx - 3, dy + 7, 3, 2, '#1f6f8b');  // trailing legs
+        }
+      }
+
+      // 2. OCEAN WATER COLUMN + BAYER UNDERWATER DEPTH GRADIENT
+      const waterTop = Math.max(0, horizonY);
+      const waterGrad = ctx.createLinearGradient(0, waterTop, 0, H);
+      waterGrad.addColorStop(0, d < 0.55 ? '#0e324f' : '#082038');
+      waterGrad.addColorStop(0.5, d < 0.55 ? '#071b33' : '#051124');
+      waterGrad.addColorStop(1, '#02060f');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, waterTop, W, H - waterTop);
+
+      // Angled moonlight rays piercing through Twilight Thermocline (d in 0.2..0.75)
+      if (d > 0.18 && d < 0.82) {
+        const rayAlpha = Math.sin(Math.min(1, (d - 0.18) / 0.64) * Math.PI) * 0.11;
+        ctx.fillStyle = `rgba(78, 242, 210, ${rayAlpha.toFixed(3)})`;
+        for (let r = 0; r < 4; r++) {
+          const rx = Math.round(W * (0.28 + r * 0.18) + Math.sin(state.t * 0.9 + r) * 5);
+          ctx.beginPath();
+          ctx.moveTo(rx, waterTop);
+          ctx.lineTo(rx + 18, waterTop);
+          ctx.lineTo(rx - 22, H);
+          ctx.lineTo(rx - 44, H);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+
+      // Shimmering Pixel Horizon Line & Vertical-Column Moonlight Reflections
+      if (horizonY > -8 && horizonY < H) {
+        px(0, horizonY, W, 2, '#4ef2d2');
+        for (let x = 0; x < W; x += 14) {
+          const wv = Math.round(Math.sin(state.t * 3 + x) * 1.2);
+          px(x, horizonY + 1 + wv, 6, 1, '#9cf8eb');
+        }
+        for (let row = 0; row < 28; row++) {
+          const y = horizonY + 4 + row * 2;
+          if (y >= H) break;
+          const jitter = Math.round(Math.sin(state.t * 4.5 + row * 0.85) * (2.5 + row * 0.22));
+          const rw = Math.max(2, 18 - Math.floor(row * 0.55));
+          px(moonX - rw / 2 + jitter, y, rw, 1, row < 7 ? '#ffea9f' : '#4ef2d2');
+        }
+        // Splash burst when diver hits water
+        if (state.leapT >= 0.72 && state.leapT < 1.38) {
+          const st = state.leapT - 0.72;
+          const sx0 = Math.round(W * 0.45);
+          for (let k = -4; k <= 4; k++) {
+            const sx = sx0 + k * 3 + Math.sin(k * 3) * 2;
+            const sy = horizonY - Math.sin(Math.min(1, st * 2.2) * Math.PI) * (12 - Math.abs(k) * 1.4);
+            px(sx, sy, 2, 2, k % 2 === 0 ? '#eef9ff' : '#4ef2d2');
+          }
+        }
+      }
+
+      // 3. TWILIGHT SCHOOL OF PIXEL FISH (d > 0.22 && d < 0.85)
+      if (d > 0.22 && d < 0.88) {
+        const fa = Math.sin(Math.min(1, (d - 0.22) / 0.66) * Math.PI);
+        ctx.globalAlpha = fa * 0.9;
+        for (const f of fish) {
+          const fx = (((f.u + state.t * f.sp * f.dir) % 1) + 1) % 1 * W;
+          const fy = Math.round(H * f.yOff + Math.sin(state.t * 3 + f.u * 10) * 3);
+          if (fy > waterTop + 6 && fy < H - 14) {
+            px(fx, fy, 4, 2, '#8be9fd');
+            px(fx - f.dir * 2, fy, 2, 2, '#3b7ea1');
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 4. SWIMMING PIXEL DIVER + BUBBLE TRAIL + KELP + BIOLUMINESCENT JELLYFISH TRENCH
+      if (d > 0.14) {
+        const subAlpha = Math.min(1, (d - 0.14) * 1.6);
+        ctx.globalAlpha = subAlpha;
+
+        // Silhouetted deep pixel cliff ledges & swaying kelp framing left/right
+        px(0, H - 46, Math.round(W * 0.14), 46, '#040a16');
+        px(Math.round(W * 0.85), H - 54, Math.round(W * 0.16), 54, '#040a16');
+        for (let k = 0; k < 5; k++) {
+          const kx = k < 3 ? 6 + k * 8 : W - 12 - (k - 3) * 9;
+          for (let seg = 0; seg < 14; seg++) {
+            const sway = Math.round(Math.sin(state.t * 2.2 + seg * 0.4 + k) * 1.5);
+            px(kx + sway, H - 16 - seg * 3, 2, 3, seg % 3 === 0 ? '#18545c' : '#0f3847');
+          }
+        }
+
+        // Swimming underwater pixel diver with glowing headlamp cone
+        const ux = Math.round(W * 0.48 + Math.sin(state.t * 1.5) * 10);
+        const uy = Math.round(Math.max(waterTop + 18, H * (0.30 + d * 0.28)));
+        if (uy < H - 22) {
+          // Headlamp beam into the abyss
+          if (d > 0.42) {
+            ctx.fillStyle = 'rgba(78, 242, 210, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(ux + 2, uy + 4);
+            ctx.lineTo(ux + 34, uy + 24);
+            ctx.lineTo(ux - 8, uy + 34);
+            ctx.closePath(); ctx.fill();
+          }
+          const kick = Math.floor(state.t * 6) % 2;
+          px(ux, uy, 4, 4, '#ffd166');
+          px(ux - 1, uy + 4, 6, 7, '#4ef2d2');
+          px(ux - 1, uy + 11, 2, 4 + kick, '#248f96');
+          px(ux + 3, uy + 11, 2, 5 - kick, '#248f96');
+          // Diver oxygen bubbles rising right above mask
+          for (let b = 0; b < 4; b++) {
+            const by = uy - 4 - ((Math.floor(state.t * 10) + b * 7) % 24);
+            if (by > waterTop + 2) px(ux + 2 + Math.round(Math.sin(by * 0.3) * 2), by, 1, 1, '#c9fff6');
+          }
+        }
+
+        // Ambient rising pixel bubbles
+        for (const b of bubbles) {
+          const by = (((b.v - state.t * b.sp) % 1) + 1) % 1 * H;
+          if (by > waterTop + 4) px(b.u * W + Math.sin(state.t * 3 + b.v * 10) * 2, by, b.r, b.r, '#9cf8eb');
+        }
+
+        // Bioluminescent Pulsing Pixel Jellyfish & Plankton Motes (bloom in deep trench d > 0.55)
+        if (d > 0.50) {
+          const ja = Math.min(1, (d - 0.50) * 2.2);
+          ctx.globalAlpha = ja;
+          for (const j of jellies) {
+            const jx = Math.round(j.u * W);
+            const jy = Math.round(j.v * H + Math.sin(state.t * 1.4 + j.ph) * 5);
+            drawJelly(jx, jy, j.ph, j.col, j.core);
+          }
+          for (const m of bioMotes) {
+            const mx = Math.round(m.u * W), my = Math.round(m.v * H);
+            if (my < waterTop + 8) continue;
+            if (Math.sin(state.t * 2.6 + m.ph) > -0.25) px(mx, my, 2, 2, m.col);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Live zone telemetry & narrative beat update
+      const meters = (4.0 - d * 40.0).toFixed(1);
+      if (d < 0.32) {
+        depthBox.textContent = `DEPTH: ${meters >= 0 ? '+' : ''}${meters}m · MOONLIT PIER`;
+        kickerEl.textContent = '01 · SURFACE LEAP · NOCTURNAL PIXEL CINEMA';
+        storyLine.textContent = 'Scroll to plunge from a Bayer-dithered moonlit lighthouse pier straight into a bioluminescent 16-bit trench — animated at an intentional 12 fps on-twos cadence.';
+      } else if (d < 0.68) {
+        depthBox.textContent = `DEPTH: ${meters}m · TWILIGHT THERMOCLINE`;
+        kickerEl.textContent = '02 · TWILIGHT DESCENT · 12 FPS ON-TWOS';
+        storyLine.textContent = 'Moonlight shafts refract through dark indigo water while pixel fish dart across the current and rising oxygen bubbles mark the dive.';
+      } else {
+        depthBox.textContent = `DEPTH: ${meters}m · BIOLUMINESCENT TRENCH`;
+        kickerEl.textContent = '03 · MIDNIGHT TRENCH · BIOLUMINESCENCE';
+        storyLine.textContent = 'At -36m, the surface vanishes completely. Pulsing cyan and amber pixel jellyfish illuminate swaying kelp silhouettes on a strict 12-color palette.';
+      }
+      valDive.textContent = d.toFixed(2);
+      slDive.value = d.toFixed(3);
+    }
+
+    function syncScroll() {
+      if (state.userOverride || state.auto) return;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const frac = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      state.targetDive = 0.04 + frac * 0.94;
+      state.dive = state.targetDive;
+    }
+
+    function step(dt = 1 / 12) {
+      state.t += dt;
+      state.leapT = (state.leapT + dt * 0.42) % 1.8;
+      if (state.auto) {
+        state.targetDive = Math.sin(state.t * 0.55 - Math.PI / 2) * 0.5 + 0.5;
+      }
+      state.dive += (state.targetDive - state.dive) * Math.min(1, dt * 7);
+      renderFrame();
+    }
+
+    window.addEventListener('scroll', () => { state.userOverride = false; state.auto = false; btnDive.textContent = 'Auto Plunge'; syncScroll(); renderFrame(); }, { passive: true });
+    slDive.addEventListener('input', () => { state.userOverride = true; state.auto = false; btnDive.textContent = 'Auto Plunge'; state.targetDive = +slDive.value; state.dive = state.targetDive; renderFrame(); });
+    btnDive.addEventListener('click', () => { state.auto = !state.auto; state.userOverride = state.auto; btnDive.textContent = state.auto ? 'Pause Plunge' : 'Auto Plunge'; });
+    document.getElementById('btn-splash').addEventListener('click', () => { state.userOverride = true; state.auto = false; state.leapT = 0.0; state.targetDive = 0.04; state.dive = 0.04; renderFrame(); });
+
+    const DUR = 18;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      state.manualMode = true; state.userOverride = true; state.auto = false;
+      state.t = clamped; state.leapT = (clamped * 0.42) % 1.8; state.dive = state.targetDive = p; renderFrame();
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = {
+      setManualMode(on) { state.manualMode = !!on; },
+      step(dt = 1 / 12) { step(dt); },
+      snapScene(d = 0.50) { state.userOverride = true; state.dive = state.targetDive = d; renderFrame(); },
+      renderAt: window.renderAt,
+    };
+    window.__essay = { durationSec: DUR, get progress() { return state.dive; }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+
+    syncScroll();
+    renderFrame();
+    let last = performance.now();
+    (function loop(now) {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (!state.manualMode) {
+        state.acc += dt;
+        // Intentional 12 fps stepped "on-twos" handcrafted pixel cinema cadence!
+        if (state.acc >= 1 / 12) {
+          step(state.acc);
+          state.acc = 0;
+        }
+      }
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>

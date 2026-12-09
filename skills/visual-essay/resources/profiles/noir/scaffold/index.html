@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visual essay</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/tokens.css" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <!-- The essay as plain text. Screen readers read this; reduced-motion readers see it as the page. -->
+    <article data-essay-text class="read">
+      <h1>Essay title</h1>
+      <p>Replace this article with the text of essay.md. The scene is drawn from the four spec files; the words come from here.</p>
+      <p>Keep every heading and paragraph of the essay in this article, in order, so the page still reads as a document when the scene is switched off.</p>
+      <p>The scene above is a stage for these words. It never replaces them.</p>
+    </article>
+
+    <!-- The stage: one canvas, with type in the DOM above it. -->
+    <div id="stage" aria-hidden="true">
+      <canvas id="canvas"></canvas>
+      <p class="title">Essay title</p>
+      <p class="label">a label line / set in the label role</p>
+    </div>
+
+    <!-- Gives the page its scroll length. The runtime sets the height from the scene count. -->
+    <div id="scroll" aria-hidden="true"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

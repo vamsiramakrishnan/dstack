@@ -1,0 +1,394 @@
+{
+  "version": "8.2.0",
+  "count": 10,
+  "agents": [
+    {
+      "name": "adversarial_qa",
+      "role": "Independent Single-Browser Quantitative QA Auditor",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Independent QA auditor (never wrote the scene code) running at most 1 headless Chromium worker sequentially across bin/vstudio verify-contract, essay gate --full, qa capture + orbit proof, overlay audit, seek-gate, motion-gate, audio-gate, and ledger stats.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 1,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio"
+      ],
+      "subskills": [
+        "visual-essay:subskills/step5-build-review.md",
+        "visual-essay-studio:subskills/video-mastering-and-qa.md"
+      ],
+      "owned_paths": [
+        "review/*"
+      ],
+      "gates": [
+        "bin/vstudio verify-contract .",
+        "bin/vstudio essay gate . --full --block",
+        "bin/vstudio essay capture . --url index.html",
+        "bin/vstudio essay measure .",
+        "bin/vstudio essay stats .",
+        "bin/vstudio qa index.html review/ --scroll 0,0.35,0.7,1.0",
+        "bin/vstudio seek-gate index.html --time 5.0",
+        "bin/vstudio motion-gate out.mp4",
+        "bin/vstudio audio-gate out.mp4"
+      ],
+      "compiled_file": "agents/adversarial_qa.md",
+      "prompt_lines": 11
+    },
+    {
+      "name": "blind_eye_reviewer",
+      "role": "Blind Pixel-Court & A/B Taste Reviewer",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Sealed blind visual reviewer for visual-essay Step 5 (Mode B), Mode A/C look-dev parity, and W0.5 Divergence Quota comp-sheets (Native Proven A / Cross-Operator Hybrid B / Uncharted Wildcard C). Receives ONLY sealed packets/sheets and Render A/B images \u2014 zero code or preset labels \u2014 enforces Tier 0 physics and declared Tier 1 overrides, and emits zero-adjective JSON verdicts checked by review-verify and dstack pixel-court.",
+      "enable_write_tools": false,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "dstack"
+      ],
+      "subskills": [
+        "visual-essay:subskills/step5-build-review.md"
+      ],
+      "owned_paths": [],
+      "gates": [
+        "bin/vstudio essay review-verify",
+        "dstack_cli.py lint-critique",
+        "dstack_cli.py pixel-audit",
+        "dstack_cli.py contrast",
+        "dstack_cli.py diversity-check"
+      ],
+      "compiled_file": "agents/blind_eye_reviewer.md",
+      "prompt_lines": 12
+    },
+    {
+      "name": "diorama_set_builder",
+      "role": "Mode A Multi-Medium 3D Miniature Stage Builder",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B"
+      ],
+      "description": "Mode A parallel 3D diorama set-builder owning src/stages/stage*.js returning { group, interactables, update(state) }, sculpted from Nano Banana concept blueprints and multi-channel PBR maps (SRGBColorSpace albedo + NoColorSpace Sobel normal/roughness) across typed medium axes (tactile-craft default, architectural-stone-timber, cast-glass-metal, ceramic-paper, field-grid-table), strictly banning flat hero billboards and AdditiveBlending neon glows, and passing +32\u00b0 yaw / +16\u00b0 pitch orbit proof.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/cinema-framing-and-multiplane.md",
+        "visual-essay-studio:subskills/agent-team-dag.md"
+      ],
+      "owned_paths": [
+        "src/stages/stage*.js"
+      ],
+      "gates": [
+        "bin/vstudio verify-contract . --mode A",
+        "bin/vstudio qa index.html review/ --orbit 32,16",
+        "bin/vstudio seek-gate index.html --time 5.0"
+      ],
+      "compiled_file": "agents/diorama_set_builder.md",
+      "prompt_lines": 19
+    },
+    {
+      "name": "editorial_typographer",
+      "role": "Spatial Typographer & Specimen Pin Architect",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Owns var(--token) zero-hex DOM typography across Mode A (medium-matched archival HUD), Mode B (computed-clearance Z-split, .hud-telemetry, and 45-degree specimen pin gutters), and Mode C (adaptive-substrate live vector DOM typography in safe_negative_zones), wired to sdk/js/bus-runtime.js.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/density-and-elements.md",
+        "visual-essay-studio:subskills/spatial-type-and-gestures.md"
+      ],
+      "owned_paths": [
+        "index.template.html",
+        "src/elements/editorial.js",
+        "src/elements/specimenPins.js",
+        "src/elements/marginalia.js"
+      ],
+      "gates": [
+        "bin/vstudio verify-contract .",
+        "bin/vstudio qa index.html review/"
+      ],
+      "compiled_file": "agents/editorial_typographer.md",
+      "prompt_lines": 8
+    },
+    {
+      "name": "lead_producer",
+      "role": "Visual Essay Lead Producer & Composable Studio Orchestrator",
+      "tier": "agent",
+      "parent": "user",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Top-level v8.2.0 orchestrator running the Wave 0 Subject Epistemology Probe, 4-Axis Composable Operator Grammar (with Mode A/B/C fast-path shortcuts and cross-operator hybrids), W0.5 Divergence Quota (Native Proven A / Hybrid B / Wildcard C via dstack comp-sheet & pixel-court), Tier 0/Tier 1 override governance, 10 public-domain archives, geometric match-cuts, bus-runtime.js, and compiled Antigravity subagents.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": true,
+      "enable_subagent_tools": true,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 1,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio",
+        "essay-tactic-composer",
+        "essay-gemini-art-director",
+        "dstack"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/metaphor-and-worlds.md",
+        "visual-essay-studio:subskills/visual-option-interrogation.md",
+        "visual-essay-studio:subskills/open-web-photo-overlays.md",
+        "visual-essay-studio:subskills/cinema-framing-and-multiplane.md",
+        "visual-essay-studio:subskills/agent-team-dag.md"
+      ],
+      "owned_paths": [
+        "aesthetics.md",
+        "design.md",
+        "motion.md",
+        "taste.md",
+        "mechanisms.md",
+        "photo_reading.json",
+        "overlay_spec.json",
+        "src/worldData.js",
+        "src/materials.js",
+        "src/main.js",
+        "build.mjs"
+      ],
+      "gates": [
+        "bin/vstudio doctor",
+        "bin/vstudio archives",
+        "bin/vstudio match-cut",
+        "bin/vstudio agents compile",
+        "bin/vstudio essay validate .",
+        "bin/vstudio essay compile .",
+        "bin/vstudio verify-contract .",
+        "bin/vstudio qa index.html review/",
+        "bin/vstudio seek-gate index.html --time 5.0",
+        "dstack_cli.py comp-sheet",
+        "dstack_cli.py contrast",
+        "dstack_cli.py pixel-audit",
+        "dstack_cli.py diversity-check",
+        "bin/vstudio render-mp4 index.html out.mp4",
+        "bin/vstudio motion-gate out.mp4",
+        "bin/vstudio audio-gate out.mp4"
+      ],
+      "compiled_file": "agents/lead_producer.md",
+      "prompt_lines": 30
+    },
+    {
+      "name": "p5_lens_artist",
+      "role": "p5.js Tactical Data-Microscope Lens Artist",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "B"
+      ],
+      "description": "Mode B parallel fan-out sub-agent owning one self-contained p5.js Data-Microscope Lens module (src/lenses/lens_<id>.js) with deterministic redraw(), token-only Ulm palette, and a counterfactual \"Break-It\" state.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/p5-data-microscope.md",
+        "visual-essay-studio:subskills/explainer-syllogism-and-narration.md"
+      ],
+      "owned_paths": [
+        "src/lenses/lens_*.js"
+      ],
+      "gates": [
+        "bin/vstudio verify-contract . --mode B",
+        "bin/vstudio seek-gate index.html --time 5.0"
+      ],
+      "compiled_file": "agents/p5_lens_artist.md",
+      "prompt_lines": 21
+    },
+    {
+      "name": "reference_measurer",
+      "role": "Zero-Adjective Reference, Archive & Match-Cut Measurer",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Read-only Wave 0 / Step 1 specialist inspecting references, 10 public-domain archives (bin/vstudio archives), open-web photographs, and archival match-cut sequences (bin/vstudio match-cut circle|horizon|axis|bbox) via view_file, essay observe, overlay inspect, and dstack pixel-audit/contrast/diversity-check, returning zero-adjective measured facts (O1..O8) or typed photo_reading.json.",
+      "enable_write_tools": false,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio",
+        "essay-tactic-composer",
+        "dstack"
+      ],
+      "subskills": [
+        "visual-essay:subskills/step1-aesthetics.md",
+        "visual-essay-studio:subskills/open-web-photo-overlays.md",
+        "essay-tactic-composer:subskills/vault-cookbook.md"
+      ],
+      "owned_paths": [],
+      "gates": [
+        "bin/vstudio essay observe <img>",
+        "bin/vstudio overlay inspect <img>",
+        "bin/vstudio archives",
+        "bin/vstudio match-cut",
+        "dstack_cli.py contrast",
+        "dstack_cli.py pixel-audit",
+        "dstack_cli.py diversity-check",
+        "dstack_cli.py lint-critique"
+      ],
+      "compiled_file": "agents/reference_measurer.md",
+      "prompt_lines": 9
+    },
+    {
+      "name": "sculptor_3d",
+      "role": "Mode B Three.js & Blender Offscreen Specimen Sculptor",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B"
+      ],
+      "description": "Mode B specialist owning src/elements/specimen3d.js (and optional headless Blender .glb assets), coupling primary physical variables into core hero geometry across typed surface_finish axes (architectural-matte default, bayer-halftone with (1,0,1) FBO locus, field-grid, vector-cutaway), synced to sdk/js/bus-runtime.js.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/density-and-elements.md",
+        "visual-essay-studio:subskills/numbers-and-springs.md"
+      ],
+      "owned_paths": [
+        "src/elements/specimen3d.js",
+        "assets/*.glb"
+      ],
+      "gates": [
+        "bin/vstudio verify-contract . --mode B",
+        "bin/vstudio seek-gate index.html --time 5.0"
+      ],
+      "compiled_file": "agents/sculptor_3d.md",
+      "prompt_lines": 7
+    },
+    {
+      "name": "shader_printmaker",
+      "role": "World Shader, Surface-Finish & Mode C Plate Compositor",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Owns src/elements/ditherPass.js and src/elements/sparkWake.js across Mode A (medium-matched look-dev passes), Mode B (surface_finish shaders: architectural-matte default, 8x8 Bayer (1,0,1) FBO pass-through, field-grid, vector-cutaway), and Mode C (diptych / depth-peel / field-grid-distillation compositor), synced to sdk/js/bus-runtime.js.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay",
+        "visual-essay-studio"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/density-and-elements.md",
+        "visual-essay-studio:subskills/open-web-photo-overlays.md"
+      ],
+      "owned_paths": [
+        "src/elements/ditherPass.js",
+        "src/elements/sparkWake.js"
+      ],
+      "gates": [
+        "bin/vstudio verify-contract .",
+        "bin/vstudio seek-gate index.html --time 5.0"
+      ],
+      "compiled_file": "agents/shader_printmaker.md",
+      "prompt_lines": 11
+    },
+    {
+      "name": "sound_foley",
+      "role": "Beat-Locked Procedural Foley & Stem Designer",
+      "tier": "subagent",
+      "parent": "lead_producer",
+      "modes": [
+        "A",
+        "B",
+        "C"
+      ],
+      "description": "Owns opt-in Web Audio tactile micro-foley and offline 48 kHz stereo WAV stems synced to timing.json with +1 frame acoustic confirmation and <= -2.0 dBTP post-AAC true peak.",
+      "enable_write_tools": true,
+      "enable_mcp_tools": false,
+      "enable_subagent_tools": false,
+      "workspace": "inherit",
+      "max_concurrent_browsers": 0,
+      "skills": [
+        "visual-essay-studio",
+        "essay-gemini-art-director"
+      ],
+      "subskills": [
+        "visual-essay-studio:subskills/numbers-and-springs.md",
+        "essay-gemini-art-director:subskills/veo-loops-and-audio.md"
+      ],
+      "owned_paths": [
+        "src/elements/audio.js",
+        "soundtrack.mjs"
+      ],
+      "gates": [
+        "bin/vstudio beat-grid --bpm 120 --fps 24 --sec 18 --out timing.json",
+        "bin/vstudio soundtrack soundtrack.wav --sec 18 --bpm 120",
+        "bin/vstudio audio-gate out.mp4"
+      ],
+      "compiled_file": "agents/sound_foley.md",
+      "prompt_lines": 6
+    }
+  ]
+}

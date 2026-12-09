@@ -1,10 +1,26 @@
-# `dstack` — Perceptual Art-Direction, Living Darkroom & Three.js ↔ Nano Banana 3 Compositing Stack
+# `dstack` — Perceptual Art-Direction, Living Darkroom & 5-Skill Creative Suite
 
-> **Perceptual counterpart to `pstack`.** Fuses deterministic studio hygiene (WCAG 2.1 / APCA contrast, CIE76 Lab ΔE, `rbush` zero-overlap geometry, matte decontamination, tight hue budgets) with a **Bidirectional Living Darkroom**: Nano Banana 3 (`gemini-nano-banana-3`) native `RGBA` + single-call Layer Decomposition (`decompose`), editable layered SVG (`svg-layer`), Sobel tangent-space 2.5D relief (`relief`), optical-pass Z-sandwich compositing (`sandwich`), Three.js `2.75D` volumetric & projective UV bridges (`three-stage`, `clay-bake`), Optical-Cinema Keynote decks (`deck`), final-stage geometry-locked physics re-bake (`rebake`), geometric Taste Manifolds ($T^+$ canon vs $T^-$ slop), and calibrated confidence-gated routing (`jury`).
+> **Perceptual counterpart to `pstack`.** A complete **5-skill creative engineering monorepo** fusing deterministic studio hygiene (WCAG 2.1 / APCA contrast, CIE76 Lab ΔE, `rbush` zero-overlap geometry, 3-width responsive + automated accessibility gates, matte decontamination, tight hue budgets) with a **Bidirectional Living Darkroom**: Nano Banana 3 (`gemini-nano-banana-3`) native `RGBA` + single-call Layer Decomposition (`decompose`), editable layered SVG (`svg-layer`), Sobel tangent-space 2.5D relief (`relief`), optical-pass Z-sandwich compositing (`sandwich`), Three.js `2.75D` volumetric & projective UV bridges (`three-stage`, `clay-bake`), Optical-Cinema Keynote decks (`deck`), final-stage geometry-locked physics re-bake (`rebake`), Product Surface Modes & Steering Verbs (`steer`, `design-md`), geometric Taste Manifolds ($T^+$ canon vs $T^-$ slop), and calibrated confidence-gated routing (`jury`).
 
-[![Tests](https://img.shields.io/badge/tests-47%20passing-2ea043)]()
+[![CI](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml/badge.svg)](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-62%20passing-2ea043)]()
+[![Skills](https://img.shields.io/badge/creative%20suite-5%20skills-6f42c1)]()
 [![Python](https://img.shields.io/badge/python-%3E%3D3.12-3776ab)]()
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+---
+
+## The 5-Skill Creative Suite (`skills/`)
+
+Every skill in [`skills/`](skills/) works standalone or composes natively with its siblings (standard multi-skill layout compatible with `./install.sh` and `npx skills add`):
+
+| Skill | Version | What It Owns | Entry Point |
+|---|---|---|---|
+| **`dstack`** | `v5.0.0` | Perceptual art-direction, Living Darkroom (`decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`), Three.js ↔ NB 3 bridges (`three-stage`, `clay-bake`, `deck`), **4 Product Surface Modes + 8 Steering Verbs (`steer`)**, portable **`DESIGN.md` extraction (`design-md`)**, **3-width responsive + `--a11y` Playwright gates**, Visual Genome (`B=3.0`), Taste Manifolds ($T^+$/$T^-$), calibrated `jury`, sealed blind pin-ups (`51` tests) | [`skills/dstack/SKILL.md`](skills/dstack/SKILL.md) |
+| **`visual-essay-studio`** | `v8.3.0` | End-to-end 3D/2D visual essay studio: 4-Axis Composable Operator Grammar, Mode A/B/C fast paths, **10 public-domain archives**, geometric match-cut registration, unified `bus-runtime.js`, PBR materials, deterministic Director's Cut MP4 (`11` tests including 5-skill hygiene gate) | [`skills/visual-essay-studio/SKILL.md`](skills/visual-essay-studio/SKILL.md) |
+| **`visual-essay`** | `v1.0.0` | Spec-driven Three.js / p5.js scroll-essay compiler from 4 non-overlapping specs (`aesthetics.md`, `design.md`, `motion.md`, `taste.md`), `resources/FORMAT.md`, 11 cost-tagged recipes (including `match-cut`), CIE Lab pixel measures | [`skills/visual-essay/SKILL.md`](skills/visual-essay/SKILL.md) |
+| **`essay-gemini-art-director`** | `v6.2.0` | 1P Google generative media art direction (`gemini-nano-banana-3`, Gemini Omni Flash, Veo 3.1, Lyria), subject-derived style bibles, native `RGBA` cutouts, seamless macro PBR maps, `dstack` Optical Darkroom hooks | [`skills/essay-gemini-art-director/SKILL.md`](skills/essay-gemini-art-director/SKILL.md) |
+| **`essay-tactic-composer`** | `v1.0.0` | Query & graft 12 verified interactive HTML tactics, 11 cost-tagged JS recipes, 10 public-domain archives, and 9 Aesthetic World Packs onto one single-clock runtime | [`skills/essay-tactic-composer/SKILL.md`](skills/essay-tactic-composer/SKILL.md) |
 
 ---
 
@@ -84,82 +100,87 @@ Disciplined 2-hue chromatic dyads (`pixel-audit --preset chromatic-poster`), fig
 
 ---
 
-## Architecture & Native Medium Split
+## Product Surface Modes, Steering & Existing-App Redesigns
 
-Every engine operates strictly inside its native craft lane:
+`dstack` scales seamlessly from high-craft visual essays to everyday SaaS dashboards, documentation, and existing repositories via **4 Surface Modes**, **8 Steering Verbs + 3 Macro Dials (`1..10`)**, **portable `DESIGN.md` extraction**, and **3-width responsive + accessibility Playwright gating**:
 
-| Surface / Engine | Native Superpower | Never Ask It To Do |
-|---|---|---|
-| **Nano Banana 3 + Omni** (`gemini-nano-banana-3`, `gemini-omni-1.2-flash`) | Native `RGBA` cutouts, single-call `decompose`, editable `svg-layer`, soft-mask doodle edits, PBR craft swatches, final-stage `rebake`, `3×3 collide` sheets | Set `< 10px` colophons, replace `ELK.js` schematics (`dense-instrument`), or burn `rebake` in early loops |
-| **Three.js / WebGL / HTML / SVG** (`three-stage`, `sandwich --optical-pass`, `deck`, `clay-bake`) | Exact 3D spatial truth, `L0` `PMREM` IBL, `ShadowMaterial` catchers, `L3` GLSL refraction, camera-projected UV baking, `window.renderAt(t)` (`M50 <= 0.6`), `ELK` + `rbush` | Fake photographic macro texture in flat CSS or paste unlit 2D posters onto flat 3D billboards |
-| **Perceptual Gates & Embeddings** (`dstack_cli.py`, `gemini-embedding-2`, `gemini-decision-1`) | Tier 0/1 `pixel-audit`, CIE76 `pixel-diff`, `contrast`, `safe-zone`, `taste` ($T^+$ / $T^-$ / $H$), 0-token confidence-gated `jury`, sealed `blind-pack` / `blind-lint` / `grade-ab` | Rule unilaterally on tight ambiguous taste calls without human pin-up |
+- **4 Surface Modes:** `operate` (dashboards/forms/apps, `>= 44×44px` mobile targets, `tabular-nums`, explicit empty/loading/error states) · `read` (docs/longform, 60–75ch measure) · `persuade` (landing/keynotes) · `experience` (posters/visual essays/3D dioramas).
+- **8 Steering Verbs (`steer`):** `bolder` · `quieter` · `distill` · `opticalize` · `reframe` · `harden` · `adapt` · `polish` + `--variance`, `--density`, `--motion` (`1..10`).
+- **Existing-App Redesign (`design-md`):** Scans HTML/CSS/SCSS/TSX/JSX/Tailwind or an existing `DESIGN.md`, extracts `--*` custom properties, clusters hex/RGB palettes with **WCAG 2.1 contrast audits**, infers Surface Mode, and writes a portable `DESIGN.md`.
+- **3-Width Responsive + Automated A11y (`dom-audit --responsive --a11y`):** Sweeps `1440×900`, `768×1024`, and `390×844` in one Playwright session checking `0px` horizontal overflow, `0` `rbush` text overlaps, `img[alt]`, accessible control names, tap target floors (`44px` mobile / `24px` desktop), body font floor (`>= 12px`), and `prefers-reduced-motion`.
 
-Deep references inside [`references/`](references/):
-- [`references/workflows.md`](references/workflows.md) — **Three.js ↔ Nano Banana 3 Optical Bridge (5 modes)**, 100× domain upgrade matrix, and **7 Native Antigravity `/swarm` Creative Workflows**
-- [`references/living-darkroom.md`](references/living-darkroom.md) — Obsessive Artist 3-Stage Loop, verified NB 3 API contracts, Taste Manifold math, and calibrated `jury` routing
-- [`references/genome-and-harness.md`](references/genome-and-harness.md) — 6-Gene Visual Genome (`B = 3.0`), 4 gate regimes (`minimal`, `editorial`, `chromatic-poster`, `dense-instrument`), offline JS bridge, and strict taste/code separation
-- [`references/playbooks.md`](references/playbooks.md) — Field playbooks for `collide`, `comp-sheet`, `plane-swarm`, `matte`/`decompose` + `sandwich`, `pixel-court`, and `look-dev-loop`
-- [`references/rubrics.md`](references/rubrics.md) — Tier 0 vs Tier 1 governance, Alpha Keying & Z-Sandwich contracts, Zero-Adjective Critique Translation, and Enforcement Ladder
-- [`references/mechanisms.md`](references/mechanisms.md) — `reframe + sharpen`, `attack-the-premise`, `correct`, `reflect`, and `no-prose`
+Deep references inside [`skills/dstack/references/`](skills/dstack/references/):
+- [`product-modes-and-steering.md`](skills/dstack/references/product-modes-and-steering.md) — Surface Modes, 8 Steering Verbs, 3 Macro Dials, Existing-App `DESIGN.md` Protocol, Responsive & A11y Gates
+- [`workflows.md`](skills/dstack/references/workflows.md) — Three.js ↔ Nano Banana 3 Optical Bridge (5 modes), 100× domain stack & 7 native Antigravity `/swarm` workflows
+- [`living-darkroom.md`](skills/dstack/references/living-darkroom.md) — Obsessive Artist 3-Stage Loop, verified NB 3 API contracts, Taste Manifold math & calibrated `jury` routing
+- [`genome-and-harness.md`](skills/dstack/references/genome-and-harness.md) — 6-Gene Visual Genome (`B = 3.0`), 4 gate regimes, offline JS bridge & strict taste/code separation
+- [`playbooks.md`](skills/dstack/references/playbooks.md) — Field playbooks for `collide`, `comp-sheet`, `plane-swarm`, `matte`/`decompose` + `sandwich`, `pixel-court`, and `look-dev-loop`
+- [`rubrics.md`](skills/dstack/references/rubrics.md) — Tier 0 vs Tier 1 governance, Alpha Keying & Z-Sandwich contracts, Zero-Adjective Critique Translation & Enforcement Ladder
+- [`mechanisms.md`](skills/dstack/references/mechanisms.md) — `reframe + sharpen`, `attack-the-premise`, `correct`, `reflect`, and `no-prose`
 
 ---
 
-## Install as an Antigravity Skill
+## Install the Complete 5-Skill Creative Suite
 
 ```bash
-# 1. Clone into your Antigravity skills directory
-git clone https://github.com/vamsiramakrishnan/dstack.git ~/.gemini/skills/dstack
+# Option A: Clone and run the unified cross-agent installer (installs all 5 skills)
+git clone https://github.com/vamsiramakrishnan/dstack.git
+cd dstack
+./install.sh --with-runtime              # Antigravity (~/.gemini/skills) + offline JS runtime
+# ./install.sh --target claude           # Claude Code (~/.claude/skills)
+# ./install.sh --target cursor           # Cursor (~/.cursor/skills)
+# ./install.sh --target codex            # Codex (~/.codex/skills)
 
-# 2. Optional: install offline JS runtime libraries (ELK.js, Culori, APCA, OpenType, rbush, d3-contour, Three.js)
-#    Cached cleanly outside the skill directory at ~/.cache/dstack-runtime/
-mkdir -p ~/.cache/dstack-runtime
-cp ~/.gemini/skills/dstack/runtime/package*.json ~/.cache/dstack-runtime/
-npm --prefix ~/.cache/dstack-runtime ci
+# Option B: Standard skills CLI (discovers all 5 skills under skills/)
+npx skills add vamsiramakrishnan/dstack
 
-# 3. Verify all 47 unit tests pass
-python3 -B -m unittest discover -s ~/.gemini/skills/dstack/tests -v
+# Verify all 62 unit tests pass (51 dstack + 11 visual-essay-studio & 5-skill hygiene)
+python3 -B -m unittest discover -s skills/dstack/tests -v
+python3 -B -m unittest discover -s skills/visual-essay-studio/tests -v
 ```
 
 **Requirements:** Python `>= 3.12` + `Pillow` (`pip install pillow`). Optional: `playwright` (for `dom-audit`, `gate-render`, `deck --export-stills`, `clay-bake`), Node.js `>= 20` (for `md-ast`, `precompute`, `three-stage`), and `GEMINI_API_KEY` (for live Nano Banana 3 / Embedding 2 / Decision 1 backends; every core gate also runs deterministically offline with `--backend local`).
 
 ---
 
-## CLI Quickstart (`scripts/dstack_cli.py`)
+## CLI Quickstart (`skills/dstack/scripts/dstack_cli.py`)
 
 ```bash
-CLI=scripts/dstack_cli.py
+CLI=skills/dstack/scripts/dstack_cli.py
 
-# 1. Single-call Nano Banana 3 Layer Decomposition (L0 de-occluded + L1..LN RGBA + bbox manifest)
+# 1. Existing-App Design System Extraction -> Portable DESIGN.md + WCAG 2.1 Audit
+python3 -B "$CLI" design-md ./src --out DESIGN.md --json-out design_tokens.json
+
+# 2. Human-Friendly Art-Direction Steering (8 verbs x 4 Surface Modes x 3 macro dials)
+python3 -B "$CLI" steer harden --mode operate --variance 2 --density 8 --motion 2
+
+# 3. 3-Width Responsive (1440 / 768 / 390) + Automated A11y + RBush Overlap Gate
+python3 -B "$CLI" dom-audit app.html --responsive --a11y --out-png audit.png
+
+# 4. Single-Call Nano Banana 3 Layer Decomposition (L0 de-occluded + L1..LN RGBA + bbox manifest)
 python3 -B "$CLI" decompose hero.jpg --out-dir layers/
 
-# 2. Editable Layered SVG (CDN @imports stripped automatically for zero-CDN compliance)
+# 5. Editable Layered SVG (CDN @imports stripped automatically for zero-CDN compliance)
 python3 -B "$CLI" svg-layer --prompt "Swiss poster PRISM 03 over #F4EFE6..." --out-dir svg_out/
 
-# 3. Optically Coupled 5-Plane Hybrid Z-Sandwich (multiply ink + normal-map refraction + Z5 grain)
+# 6. Optically Coupled 5-Plane Hybrid Z-Sandwich (multiply ink + normal-map refraction + Z5 grain)
 python3 -B "$CLI" sandwich --plate layers/hero_L03.png --bg-plate layers/hero_L00.png \
   --optical-pass --title "QUIET" --substrate cotton --out quiet_sandwich.html
 
-# 4. Three.js 2.75D Volumetric Stage (L0 PMREM IBL + ShadowMaterial + L3 GLSL Refraction)
+# 7. Three.js 2.75D Volumetric Stage (L0 PMREM IBL + ShadowMaterial + L3 GLSL Refraction)
 python3 -B "$CLI" three-stage --manifest layers/layers_manifest.json \
   --hero-mesh sphere --title "QUIET // 2.75D" --out stage.html
 
-# 5. Bridge 3: Three.js Clay/Depth -> NB 3 Materialization -> Camera-Projected 3D UV Viewer
+# 8. Bridge 3: Three.js Clay/Depth -> NB 3 Materialization -> Camera-Projected 3D UV Viewer
 python3 -B "$CLI" clay-bake --out-dir clay_prism/ --geometry prism --angle-deg 22 \
   --style-prompt "Oxidized patina bronze plinth supporting a fluted frosted cobalt optical glass prism"
 
-# 6. 100x Optical-Cinema Keynote Deck (Markdown -> hero-optical + ELK + d3-contour + K52 slides)
+# 9. 100x Optical-Cinema Keynote Deck (Markdown -> hero-optical + ELK + d3-contour + K52 slides)
 python3 -B "$CLI" deck outline.md --hero-plate layers/hero_L03.png --hero-bg layers/hero_L00.png \
   --out keynote.html --export-stills stills/
 
-# 7. Final-Stage Geometry-Locked Physics Re-Bake (gated by pixel-diff + calibrated jury)
+# 10. Final-Stage Geometry-Locked Physics Re-Bake (gated by pixel-diff + calibrated jury)
 python3 -B "$CLI" rebake moved_composite.jpg --out rebaked.jpg --heatmap diff_heatmap.png
-
-# 8. Visual Genome Evolution, Taste Manifold, Blind Pin-Up & Pixel Gates
-python3 -B "$CLI" genome evolve --subject "System Architecture" --mode md-visual --budget 3.0
-python3 -B "$CLI" pixel-audit render.png --preset chromatic-poster
-python3 -B "$CLI" taste manifold.json score candidate.png
-python3 -B "$CLI" jury candidate.png --manifold manifold.json --preset editorial
-python3 -B "$CLI" comp-sheet fork_a.png fork_b.png fork_c.png --blind --out blind_pinup.html
 ```
 
 ---
@@ -168,22 +189,25 @@ python3 -B "$CLI" comp-sheet fork_a.png fork_b.png fork_c.png --blind --out blin
 
 ```text
 dstack/
-├── SKILL.md                  # Antigravity skill entrypoint (65 lines)
-├── README.md                 # Documentation & visual showcases
-├── LICENSE                   # MIT
-├── scripts/
-│   ├── dstack_cli.py         # 29-command unified CLI toolkit
-│   ├── dstack_darkroom.py    # relief, taste, jury, decompose, svg-layer, rebake
-│   ├── dstack_bridges.py     # three-stage, deck, clay-bake
-│   ├── dstack_genome.py      # 6-gene Visual Genome & Attention Budget (B=3.0)
-│   └── dstack_tooling.py     # md-ast, precompute, dom-audit (rbush), gate-render
-├── references/               # Workflows, Living Darkroom, Playbooks, Rubrics, Mechanisms
-├── runtime/                  # Offline JS bridge (ELK, Culori, APCA, OpenType, rbush, Three.js)
-├── evals/evals.json          # 30 balanced trigger queries & 7 rubric evals
-├── tests/test_dstack.py      # 47-test unittest suite
+├── README.md                                 # Suite guide, quickstart & visual showcases
+├── LICENSE                                   # MIT
+├── install.sh                                # Cross-agent installer (Antigravity/Claude/Cursor/Codex)
+├── .github/workflows/ci.yml                  # Automated 62-test CI + installer check
+├── skills/
+│   ├── dstack/                               # Core art-direction, Living Darkroom, 3D bridges, product modes (51 tests)
+│   │   ├── SKILL.md
+│   │   ├── scripts/                          # dstack_cli.py (31 cmds), darkroom, bridges, genome, tooling, product
+│   │   ├── references/                       # 7 playbooks & architecture guides
+│   │   ├── runtime/                          # Offline JS bridge (ELK, Culori, APCA, OpenType, rbush, Three.js)
+│   │   ├── evals/evals.json                  # 30 balanced trigger queries & 7 rubric evals
+│   │   └── tests/test_dstack.py              # 51-test unittest suite
+│   ├── visual-essay-studio/                  # 4-Axis 3D/2D Visual Essay Studio, 10 PD archives, match-cut, MP4 (11 tests)
+│   ├── visual-essay/                         # 4-spec compiler, FORMAT.md, 11 cost-tagged recipes
+│   ├── essay-gemini-art-director/            # 1P Google generative media art director (NB 3 / Omni / Veo / Lyria)
+│   └── essay-tactic-composer/                # Composable tactic, recipe, archive & World Pack lens composer
 └── showcases/
-    ├── images/               # 12 curated studio showcase sheets
-    └── interactive/          # 5 self-contained zero-CDN HTML interactive proofs
+    ├── images/                               # 12 curated studio showcase sheets
+    └── interactive/                          # 5 self-contained zero-CDN HTML interactive proofs
 ```
 
 ## License

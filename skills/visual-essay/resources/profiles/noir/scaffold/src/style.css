@@ -1,0 +1,40 @@
+/* Every colour and size here comes from tokens.css. Add a token to the spec; do not write a literal. */
+html, body { margin: 0; background: var(--color-ink); color: var(--color-paper); }
+
+#stage { position: fixed; inset: 0; overflow: hidden; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.title {
+  position: absolute; left: var(--space-margin); top: 10vh; margin: 0;
+  font-family: var(--type-display-family), ui-monospace, monospace;
+  font-weight: var(--type-display-weight);
+  font-size: var(--type-display-size);
+  letter-spacing: var(--type-display-tracking);
+  line-height: 1.05;
+  color: var(--color-paper);
+}
+.label {
+  position: absolute; left: var(--space-margin); bottom: 6vh; margin: 0;
+  font-family: var(--type-label-family), ui-monospace, monospace;
+  font-weight: var(--type-label-weight);
+  font-size: var(--type-label-size);
+  letter-spacing: var(--type-label-tracking);
+  /* Glyph rows run under the label, so it carries its own ground. A75 keeps this pair readable. */
+  padding: 0.3em 0.6em;
+  background: var(--color-ink);
+  color: var(--color-mid);
+}
+
+/* The article stays in the page for assistive technology. Motion readers see the stage instead. */
+.read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Reduced motion: the essay becomes a plain reading page under one still frame. */
+@media (prefers-reduced-motion: reduce) {
+  #stage { position: relative; height: 60vh; }
+  #scroll { display: none; }
+  .read {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+    max-width: 38rem; margin: 0 auto; padding: var(--space-margin);
+    font-family: var(--type-label-family), ui-monospace, monospace; line-height: 1.6;
+  }
+}

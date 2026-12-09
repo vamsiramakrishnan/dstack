@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Archival Match-Cut — Public-Domain Geometric Registration Lens</title>
+  <style>
+    :root {
+      --ground: #f1e8d9;
+      --paper: #f6efe2;
+      --surface: rgba(244, 237, 224, 0.92);
+      --ink: #241e19;
+      --muted: rgba(36, 30, 25, 0.66);
+      --accent: #bf492b;
+      --border: rgba(36, 30, 25, 0.16);
+      --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    .runway {
+      position: relative;
+      height: 240vh;
+    }
+    main.stage {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--ground);
+    }
+    canvas#match-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px clamp(12px, 3vw, 28px);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .hud strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .hud-readout {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rail {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 14px;
+      padding: 9px clamp(10px, 2.5vw, 24px);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .grp-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .ctrl-btn {
+      font: inherit;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+      font-weight: 700;
+    }
+    .ctrl-btn.accent-btn {
+      color: var(--accent);
+      border-color: rgba(191, 73, 43, 0.45);
+    }
+    .ctrl-btn.accent-btn.active {
+      background: var(--accent);
+      color: #fdf9f3;
+      border-color: var(--accent);
+    }
+    .scrub-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      flex: 0 1 auto;
+    }
+    .scrub-wrap input[type="range"] {
+      width: clamp(86px, 12vw, 150px);
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .num {
+      min-width: 34px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    @media (max-width: 900px) {
+      .hide-md { display: none; }
+    }
+    @media (max-width: 640px) {
+      .hide-sm { display: none; }
+      .hud { font-size: 10px; letter-spacing: 0.07em; padding: 9px 10px; }
+      .rail { gap: 6px 8px; padding: 7px 10px; font-size: 10px; }
+      .ctrl-btn { padding: 3px 6px; }
+      .scrub-wrap input[type="range"] { width: 92px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="runway" id="runway">
+    <main class="stage" data-mode="C" aria-label="Archival match-cut geometric registration lens">
+      <canvas id="match-canvas"></canvas>
+
+      <header class="hud">
+        <span><strong>ARCHIVAL MATCH-CUT</strong><span class="hide-sm"> · GEOMETRIC LENS</span></span>
+        <span class="hud-readout" id="hud-plate">PLATE 01/08 · BRASS ASTROLABE (1568)</span>
+        <span class="hud-readout hide-md" id="hud-lock">LOCK (0.50, 0.50, R=0.28) · ACCELERATE</span>
+      </header>
+
+      <nav class="rail" aria-label="Archival match-cut controls">
+        <div class="ctrl-group">
+          <button class="ctrl-btn accent-btn" id="btn-play" type="button">Play</button>
+          <span class="grp-label hide-sm">Curve</span>
+          <button class="ctrl-btn active" data-curve="accelerate" type="button">Accelerate</button>
+          <button class="ctrl-btn" data-curve="constant" type="button">Constant</button>
+          <button class="ctrl-btn" data-curve="pulse" type="button">Pulse</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="grp-label hide-sm">Anchor</span>
+          <button class="ctrl-btn active" data-anchor="circle" type="button">Circle</button>
+          <button class="ctrl-btn" data-anchor="horizon" type="button">Horizon</button>
+          <button class="ctrl-btn" data-anchor="axis" type="button">Axis</button>
+          <button class="ctrl-btn active" id="btn-reticle" type="button">Reticle</button>
+        </div>
+        <label class="scrub-wrap">
+          <span>P</span>
+          <input id="sl-scrub" type="range" min="0" max="1" step="0.002" value="0.00" />
+          <span class="num" id="val-scrub">0.00</span>
+        </label>
+      </nav>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const DUR = 8.0;
+      const FPS = 24;
+      const BASE_SEED = 156804;
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+      }
+
+      function mulberry32(seed) {
+        let a = seed | 0;
+        return () => {
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function buildSchedule(count, durationSec, fps, curve) {
+        const totalFrames = Math.max(1, Math.round(durationSec * fps));
+        const weights = [];
+        let wSum = 0;
+        for (let i = 0; i < count; i++) {
+          const u = count > 1 ? i / (count - 1) : 0;
+          let w = 1.0;
+          if (curve === 'accelerate') w = 2.6 * Math.pow(1 - u, 1.45) + 0.35;
+          else if (curve === 'decelerate') w = 2.6 * Math.pow(u, 1.45) + 0.35;
+          else if (curve === 'pulse') w = 0.55 + 0.95 * (0.5 + 0.5 * Math.cos(2 * Math.PI * u));
+          weights.push(w);
+          wSum += w;
+        }
+        const norm = weights.map((w) => w / (wSum || 1));
+        const counts = new Array(count).fill(totalFrames >= count ? 1 : 0);
+        const rem = totalFrames >= count ? totalFrames - count : totalFrames;
+        const raw = norm.map((nw) => rem * nw);
+        const floors = raw.map((x) => Math.floor(x));
+        let left = rem - floors.reduce((a, b) => a + b, 0);
+        const order = raw.map((x, idx) => ({ idx, frac: x - floors[idx] })).sort((a, b) => b.frac - a.frac || a.idx - b.idx);
+        for (let k = 0; k < left; k++) floors[order[k].idx] += 1;
+        for (let i = 0; i < count; i++) counts[i] += floors[i];
+
+        const cuts = [];
+        let fCursor = 0;
+        for (let i = 0; i < count; i++) {
+          const sf = fCursor;
+          const ef = i === count - 1 ? totalFrames : fCursor + counts[i];
+          fCursor = ef;
+          const p0 = sf / totalFrames;
+          const p1 = i === count - 1 ? 1.0 : ef / totalFrames;
+          cuts.push({
+            index: i,
+            start_frame: sf,
+            end_frame: ef,
+            p_start: p0,
+            p_end: p1,
+            start_sec: p0 * durationSec,
+            end_sec: p1 * durationSec,
+            dur_sec: (p1 - p0) * durationSec,
+          });
+        }
+        return cuts;
+      }
+
+      const SPECIMENS = [
+        {
+          id: 'astrolabe',
+          roman: 'I',
+          title: 'Brass Planispheric Astrolabe',
+          year: '1568',
+          archive: 'Wikimedia Commons · CC0',
+          paper: '#f3eadb',
+          plateBg: '#efe3cf',
+          ink: '#2d2318',
+          accent: '#9f6c2e',
+          draw(ctx, cx, cy, R, rnd) {
+            // Outer beveled antique brass bezel locked strictly to R
+            const grad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R);
+            grad.addColorStop(0, '#dfbe7a');
+            grad.addColorStop(0.65, '#b68942');
+            grad.addColorStop(1, '#715120');
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = '#3b2912';
+            ctx.stroke();
+
+            // Throne ring at crown
+            ctx.beginPath();
+            ctx.arc(cx, cy - R * 1.07, R * 0.085, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#6c4d1f';
+            ctx.stroke();
+
+            // Inner limb + 72 degree graduations
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.87, 0, Math.PI * 2);
+            ctx.fillStyle = '#e7d2a4';
+            ctx.fill();
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = '#3b2912';
+            ctx.stroke();
+
+            for (let i = 0; i < 72; i++) {
+              const a = (i / 72) * Math.PI * 2;
+              const inner = i % 6 === 0 ? R * 0.87 : R * 0.92;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+              ctx.lineTo(cx + Math.cos(a) * R * 0.99, cy + Math.sin(a) * R * 0.99);
+              ctx.lineWidth = i % 6 === 0 ? 1.4 : 0.7;
+              ctx.strokeStyle = '#3b2912';
+              ctx.stroke();
+            }
+
+            // Almucantar latitude arcs clipped inside mater
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.85, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(59, 41, 18, 0.45)';
+            ctx.lineWidth = 0.9;
+            for (let k = 1; k <= 6; k++) {
+              ctx.beginPath();
+              ctx.arc(cx, cy - R * 0.34, R * (0.2 + k * 0.14), 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            // Horizon arc and vertical meridian
+            ctx.beginPath();
+            ctx.moveTo(cx - R * 0.85, cy);
+            ctx.lineTo(cx + R * 0.85, cy);
+            ctx.moveTo(cx, cy - R * 0.85);
+            ctx.lineTo(cx, cy + R * 0.85);
+            ctx.strokeStyle = '#4a3316';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+
+            // Offset zodiac ecliptic ring
+            ctx.beginPath();
+            ctx.arc(cx, cy - R * 0.14, R * 0.56, 0, Math.PI * 2);
+            ctx.lineWidth = R * 0.065;
+            ctx.strokeStyle = 'rgba(138, 96, 36, 0.82)';
+            ctx.stroke();
+            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = '#2d1e0d';
+            ctx.stroke();
+
+            // Star pointers + central alidade rule
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-0.48);
+            ctx.beginPath();
+            ctx.moveTo(-R * 0.88, -R * 0.032);
+            ctx.lineTo(R * 0.88, -R * 0.018);
+            ctx.lineTo(R * 0.88, R * 0.032);
+            ctx.lineTo(-R * 0.88, R * 0.018);
+            ctx.closePath();
+            ctx.fillStyle = '#8b5e22';
+            ctx.fill();
+            ctx.strokeStyle = '#2b1c0b';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+
+            // Pin hub
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.06, 0, Math.PI * 2);
+            ctx.fillStyle = '#3b2912';
+            ctx.fill();
+            for (let s = 0; s < 10; s++) {
+              const a = rnd() * Math.PI * 2;
+              const d = R * (0.28 + rnd() * 0.45);
+              ctx.beginPath();
+              ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#2d1e0d';
+              ctx.fill();
+            }
+          },
+        },
+        {
+          id: 'lunar-plate',
+          roman: 'II',
+          title: 'Lunar Crater Relief Plate',
+          year: '1894',
+          archive: 'Paris Observatory · Public Domain',
+          paper: '#ece7df',
+          plateBg: '#232428',
+          ink: '#1f2024',
+          accent: '#6f737c',
+          draw(ctx, cx, cy, R, rnd) {
+            // Selenographic silver-gelatin lunar disc locked to R
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.clip();
+
+            const sphere = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.22, R * 0.08, cx, cy, R * 1.05);
+            sphere.addColorStop(0, '#e5e1d8');
+            sphere.addColorStop(0.58, '#ada99f');
+            sphere.addColorStop(0.86, '#585652');
+            sphere.addColorStop(1, '#262628');
+            ctx.fillStyle = sphere;
+            ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+            // Basaltic maria washes
+            const maria = [
+              [-0.24, -0.22, 0.34, 0.26, 0.34],
+              [0.22, -0.18, 0.26, 0.22, 0.30],
+              [-0.08, 0.08, 0.36, 0.20, 0.24],
+              [0.34, 0.14, 0.22, 0.18, 0.32],
+            ];
+            for (const [mx, my, rx, ry, alpha] of maria) {
+              ctx.beginPath();
+              ctx.ellipse(cx + mx * R, cy + my * R, rx * R, ry * R, 0.3, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(38, 39, 42, ${alpha})`;
+              ctx.fill();
+            }
+
+            // Tycho ejecta ray fan
+            const tx = cx + R * 0.04;
+            const ty = cy + R * 0.52;
+            ctx.strokeStyle = 'rgba(244, 240, 230, 0.26)';
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 22; i++) {
+              const a = (i / 22) * Math.PI * 2 + (rnd() - 0.5) * 0.12;
+              const len = R * (0.45 + rnd() * 0.9);
+              ctx.beginPath();
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(tx + Math.cos(a) * len, ty + Math.sin(a) * len);
+              ctx.stroke();
+            }
+
+            // Terraced craters
+            for (let c = 0; c < 34; c++) {
+              const a = rnd() * Math.PI * 2;
+              const d = Math.sqrt(rnd()) * R * 0.84;
+              const x = cx + Math.cos(a) * d;
+              const y = cy + Math.sin(a) * d;
+              const cr = R * (0.025 + Math.pow(rnd(), 2.2) * 0.11);
+              ctx.beginPath();
+              ctx.arc(x, y, cr, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(42, 42, 44, 0.28)';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(x - cr * 0.14, y - cr * 0.14, cr * 0.92, 0.7, 3.6);
+              ctx.strokeStyle = 'rgba(246, 243, 236, 0.58)';
+              ctx.lineWidth = Math.max(0.8, cr * 0.14);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(x + cr * 0.12, y + cr * 0.12, cr * 0.92, -2.4, 0.5);
+              ctx.strokeStyle = 'rgba(26, 26, 29, 0.56)';
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(235, 230, 220, 0.45)';
+            ctx.stroke();
+          },
+        },
+        {
+          id: 'botanical-citrus',
+          roman: 'III',
+          title: 'Citrus Botanical Cross-Section',
+          year: '1842',
+          archive: 'Kew Herbarium · Internet Archive PD',
+          paper: '#f4f0e4',
+          plateBg: '#f6f1e4',
+          ink: '#2d3326',
+          accent: '#c8732a',
+          draw(ctx, cx, cy, R, rnd) {
+            // Outer ochre-terracotta rind locked to R
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fillStyle = '#cf7f32';
+            ctx.fill();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = '#5a3617';
+            ctx.stroke();
+
+            // Oil glands along rind
+            for (let i = 0; i < 64; i++) {
+              const a = (i / 64) * Math.PI * 2;
+              const d = R * (0.93 + (rnd() - 0.5) * 0.04);
+              ctx.beginPath();
+              ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.3, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(116, 62, 18, 0.45)';
+              ctx.fill();
+            }
+
+            // Cream albedo pith
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.87, 0, Math.PI * 2);
+            ctx.fillStyle = '#f3ead4';
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(130, 96, 48, 0.45)';
+            ctx.stroke();
+
+            // 10 radial botanical carpels
+            const segs = 10;
+            for (let i = 0; i < segs; i++) {
+              const a0 = (i / segs) * Math.PI * 2 + 0.05;
+              const a1 = ((i + 1) / segs) * Math.PI * 2 - 0.05;
+              const mid = (a0 + a1) * 0.5;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(mid) * R * 0.13, cy + Math.sin(mid) * R * 0.13);
+              ctx.arc(cx, cy, R * 0.79, a0, a1);
+              ctx.closePath();
+              const tone = i % 2 === 0 ? '#e39e38' : '#d88b2e';
+              ctx.fillStyle = tone;
+              ctx.fill();
+              ctx.lineWidth = 1.1;
+              ctx.strokeStyle = '#6f4219';
+              ctx.stroke();
+
+              // Fine botanical juice vesicle stippling
+              ctx.strokeStyle = 'rgba(255, 236, 184, 0.55)';
+              ctx.lineWidth = 0.8;
+              for (let v = 0; v < 5; v++) {
+                const va = a0 + (a1 - a0) * (0.2 + v * 0.15);
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(va) * R * 0.25, cy + Math.sin(va) * R * 0.25);
+                ctx.lineTo(cx + Math.cos(va) * R * 0.74, cy + Math.sin(va) * R * 0.74);
+                ctx.stroke();
+              }
+
+              // Teardrop seed near core
+              if (i % 2 === 0) {
+                const sx = cx + Math.cos(mid) * R * 0.24;
+                const sy = cy + Math.sin(mid) * R * 0.24;
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.rotate(mid);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, R * 0.055, R * 0.03, 0, 0, Math.PI * 2);
+                ctx.fillStyle = '#efe3c2';
+                ctx.fill();
+                ctx.strokeStyle = '#5a3617';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+              }
+            }
+
+            // Pith central star
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = '#f6efd9';
+            ctx.fill();
+            ctx.strokeStyle = '#7e5929';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          },
+        },
+        {
+          id: 'roman-denarius',
+          roman: 'IV',
+          title: 'Silver Denarius Obverse',
+          year: '44 BCE',
+          archive: 'The Met Open Access · CC0',
+          paper: '#eee6d8',
+          plateBg: '#e7dfd1',
+          ink: '#2d2b2a',
+          accent: '#6a6560',
+          draw(ctx, cx, cy, R, rnd) {
+            // Hammered silver flan locked tightly to R
+            ctx.beginPath();
+            for (let i = 0; i <= 96; i++) {
+              const a = (i / 96) * Math.PI * 2;
+              const wobble = 1 + Math.sin(a * 5) * 0.014 + Math.cos(a * 9) * 0.008;
+              const x = cx + Math.cos(a) * R * wobble;
+              const y = cy + Math.sin(a) * R * wobble;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            const silver = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.08, cx, cy, R * 1.05);
+            silver.addColorStop(0, '#dcd8cf');
+            silver.addColorStop(0.55, '#ada9a0');
+            silver.addColorStop(1, '#5e5b55');
+            ctx.fillStyle = silver;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#383632';
+            ctx.stroke();
+
+            // Pearl beaded die border
+            const beads = 56;
+            for (let i = 0; i < beads; i++) {
+              const a = (i / beads) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.arc(cx + Math.cos(a) * R * 0.87, cy + Math.sin(a) * R * 0.87, R * 0.017, 0, Math.PI * 2);
+              ctx.fillStyle = '#47443f';
+              ctx.fill();
+            }
+
+            // Embossed laurel wreath & classical bust silhouette
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.beginPath();
+            ctx.arc(-R * 0.02, -R * 0.06, R * 0.34, Math.PI * 0.85, Math.PI * 2.15);
+            ctx.lineTo(R * 0.31, R * 0.05);
+            ctx.lineTo(R * 0.24, R * 0.12);
+            ctx.lineTo(R * 0.29, R * 0.22);
+            ctx.lineTo(R * 0.12, R * 0.29);
+            ctx.lineTo(R * 0.16, R * 0.52);
+            ctx.lineTo(-R * 0.26, R * 0.52);
+            ctx.lineTo(-R * 0.22, R * 0.24);
+            ctx.closePath();
+            ctx.fillStyle = '#c5c1b8';
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = '#4c4944';
+            ctx.stroke();
+
+            // Wreath leaves
+            ctx.strokeStyle = '#534f48';
+            ctx.lineWidth = 1.5;
+            for (let l = 0; l < 9; l++) {
+              const la = -Math.PI * 0.85 + l * 0.24;
+              const lx = Math.cos(la) * R * 0.26;
+              const ly = -R * 0.07 + Math.sin(la) * R * 0.26;
+              ctx.beginPath();
+              ctx.ellipse(lx, ly, R * 0.065, R * 0.024, la + 0.5, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            // Roman legend inscription ticks
+            ctx.fillStyle = '#3d3a35';
+            ctx.font = `600 ${Math.max(8, Math.round(R * 0.11))}px Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const legend = 'CAESAR·DICT·PERPETVO·';
+            for (let i = 0; i < legend.length; i++) {
+              const a = -Math.PI * 0.85 + (i / legend.length) * Math.PI * 1.7;
+              ctx.save();
+              ctx.translate(cx + Math.cos(a) * R * 0.72, cy + Math.sin(a) * R * 0.72);
+              ctx.rotate(a + Math.PI * 0.5);
+              ctx.fillText(legend[i], 0, 0);
+              ctx.restore();
+            }
+            // Patina micro-scratches
+            ctx.strokeStyle = 'rgba(55, 52, 48, 0.14)';
+            ctx.lineWidth = 0.7;
+            for (let s = 0; s < 14; s++) {
+              const a = rnd() * Math.PI * 2;
+              const r0 = rnd() * R * 0.6;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+              ctx.lineTo(cx + Math.cos(a + 0.4) * (r0 + R * 0.18), cy + Math.sin(a + 0.4) * (r0 + R * 0.18));
+              ctx.stroke();
+            }
+          },
+        },
+        {
+          id: 'compass-rose',
+          roman: 'V',
+          title: 'Portolan 32-Point Compass Rose',
+          year: '1592',
+          archive: 'Library of Congress · Public Domain',
+          paper: '#f3ebda',
+          plateBg: '#efe5d0',
+          ink: '#222b36',
+          accent: '#b43e29',
+          draw(ctx, cx, cy, R) {
+            // Double azimuth degree ring locked to R
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fillStyle = '#f6eedc';
+            ctx.fill();
+            ctx.lineWidth = 2.0;
+            ctx.strokeStyle = '#243140';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.91, 0, Math.PI * 2);
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // 32 rhumb rays
+            for (let i = 0; i < 32; i++) {
+              const a = (i / 32) * Math.PI * 2 - Math.PI * 0.5;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(cx + Math.cos(a) * R * 0.91, cy + Math.sin(a) * R * 0.91);
+              ctx.lineWidth = i % 4 === 0 ? 1.1 : 0.5;
+              ctx.strokeStyle = i % 8 === 0 ? '#b43e29' : 'rgba(36, 49, 64, 0.35)';
+              ctx.stroke();
+            }
+
+            // 8 intercardinal + cardinal beveled spears
+            const drawStar = (pts, outerR, innerR, offsetA, colA, colB) => {
+              for (let i = 0; i < pts; i++) {
+                const a = (i / pts) * Math.PI * 2 - Math.PI * 0.5 + offsetA;
+                const al = a - Math.PI / pts;
+                const ar = a + Math.PI / pts;
+                // Left bevel
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR);
+                ctx.lineTo(cx + Math.cos(al) * innerR, cy + Math.sin(al) * innerR);
+                ctx.closePath();
+                ctx.fillStyle = colA;
+                ctx.fill();
+                ctx.strokeStyle = '#1e2733';
+                ctx.lineWidth = 0.9;
+                ctx.stroke();
+                // Right bevel
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR);
+                ctx.lineTo(cx + Math.cos(ar) * innerR, cy + Math.sin(ar) * innerR);
+                ctx.closePath();
+                ctx.fillStyle = colB;
+                ctx.fill();
+                ctx.stroke();
+              }
+            };
+            drawStar(8, R * 0.72, R * 0.16, Math.PI / 8, '#3d586e', '#e8dec6');
+            drawStar(4, R * 0.94, R * 0.21, 0, '#b43e29', '#243140');
+
+            // Center medallion
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.1, 0, Math.PI * 2);
+            ctx.fillStyle = '#d7aa55';
+            ctx.fill();
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = '#1e2733';
+            ctx.stroke();
+          },
+        },
+        {
+          id: 'solar-eclipse',
+          roman: 'VI',
+          title: 'Total Solar Eclipse Corona',
+          year: '1889',
+          archive: 'Lick Observatory · NASA / Smithsonian CC0',
+          paper: '#eae2d4',
+          plateBg: '#14151a',
+          ink: '#ece6da',
+          accent: '#e0a957',
+          draw(ctx, cx, cy, R, rnd) {
+            // Radial coronal streamers extending gracefully beyond occulter R
+            const halo = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.72);
+            halo.addColorStop(0, 'rgba(255, 244, 214, 0.92)');
+            halo.addColorStop(0.22, 'rgba(232, 198, 134, 0.44)');
+            halo.addColorStop(0.55, 'rgba(130, 114, 92, 0.14)');
+            halo.addColorStop(1, 'rgba(20, 21, 26, 0)');
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 1.72, 0, Math.PI * 2);
+            ctx.fillStyle = halo;
+            ctx.fill();
+
+            // Equatorial helmet streamers & polar magnetic plumes
+            for (let i = 0; i < 68; i++) {
+              const a = (i / 68) * Math.PI * 2;
+              const eqBoost = Math.pow(Math.abs(Math.cos(a)), 1.6);
+              const len = R * (1.16 + eqBoost * 0.56 + rnd() * 0.2);
+              const w = 1.1 + eqBoost * 1.6;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * R * 0.97, cy + Math.sin(a) * R * 0.97);
+              ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+              ctx.strokeStyle = `rgba(246, 232, 196, ${0.12 + eqBoost * 0.28})`;
+              ctx.lineWidth = w;
+              ctx.stroke();
+            }
+
+            // Diamond-ring prominence flare at upper-right limb
+            const fx = cx + Math.cos(-0.62) * R;
+            const fy = cy + Math.sin(-0.62) * R;
+            const flare = ctx.createRadialGradient(fx, fy, 1, fx, fy, R * 0.34);
+            flare.addColorStop(0, 'rgba(255, 253, 240, 1)');
+            flare.addColorStop(0.3, 'rgba(255, 206, 132, 0.62)');
+            flare.addColorStop(1, 'rgba(255, 180, 90, 0)');
+            ctx.beginPath();
+            ctx.arc(fx, fy, R * 0.34, 0, Math.PI * 2);
+            ctx.fillStyle = flare;
+            ctx.fill();
+
+            // Pitch-black lunar occulter locked strictly to R
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fillStyle = '#0c0d10';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(255, 236, 194, 0.72)';
+            ctx.stroke();
+          },
+        },
+        {
+          id: 'chronometer-dial',
+          roman: 'VII',
+          title: 'Marine Chronometer Dial',
+          year: '1814',
+          archive: 'Greenwich · National Gallery Open Data',
+          paper: '#f1e9da',
+          plateBg: '#e8decb',
+          ink: '#1d222b',
+          accent: '#28456c',
+          draw(ctx, cx, cy, R) {
+            // Brass bezel + porcelain enamel dial locked to R
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fillStyle = '#b48a46';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#3a2b14';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.91, 0, Math.PI * 2);
+            ctx.fillStyle = '#f8f5ec';
+            ctx.fill();
+            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = '#242933';
+            ctx.stroke();
+
+            // Railroad minute track
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.84, 0, Math.PI * 2);
+            ctx.lineWidth = 0.8;
+            ctx.strokeStyle = '#242933';
+            ctx.stroke();
+            for (let m = 0; m < 60; m++) {
+              const a = (m / 60) * Math.PI * 2 - Math.PI * 0.5;
+              const inner = m % 5 === 0 ? R * 0.81 : R * 0.84;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+              ctx.lineTo(cx + Math.cos(a) * R * 0.90, cy + Math.sin(a) * R * 0.90);
+              ctx.lineWidth = m % 5 === 0 ? 1.8 : 0.75;
+              ctx.stroke();
+            }
+
+            // Roman numerals
+            const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+            ctx.fillStyle = '#1b1f27';
+            ctx.font = `700 ${Math.max(9, Math.round(R * 0.145))}px Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let h = 0; h < 12; h++) {
+              if (h === 6) continue;
+              const a = (h / 12) * Math.PI * 2 - Math.PI * 0.5;
+              ctx.fillText(romans[h], cx + Math.cos(a) * R * 0.68, cy + Math.sin(a) * R * 0.68);
+            }
+
+            // Sunken seconds sub-dial at 6 o'clock
+            const sy = cy + R * 0.44;
+            ctx.beginPath();
+            ctx.arc(cx, sy, R * 0.22, 0, Math.PI * 2);
+            ctx.fillStyle = '#f0ece1';
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#333842';
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx, sy);
+            ctx.lineTo(cx + R * 0.14, sy - R * 0.1);
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = '#244675';
+            ctx.stroke();
+
+            // Blued-steel hands (10:10 symmetry)
+            const drawHand = (angle, len, width) => {
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(angle);
+              ctx.beginPath();
+              ctx.moveTo(-R * 0.14, -width * 0.5);
+              ctx.lineTo(len, 0);
+              ctx.lineTo(-R * 0.14, width * 0.5);
+              ctx.closePath();
+              ctx.fillStyle = '#1f3b64';
+              ctx.fill();
+              ctx.restore();
+            };
+            drawHand(-Math.PI * 0.82, R * 0.52, R * 0.055);
+            drawHand(-Math.PI * 0.18, R * 0.76, R * 0.038);
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * 0.055, 0, Math.PI * 2);
+            ctx.fillStyle = '#1c3356';
+            ctx.fill();
+          },
+        },
+        {
+          id: 'pantheon-oculus',
+          roman: 'VIII',
+          title: 'Pantheon Coffered Oculus',
+          year: '1756',
+          archive: 'Piranesi Etching · Rijksmuseum / Met CC0',
+          paper: '#efe7d8',
+          plateBg: '#e4d9c5',
+          ink: '#29231d',
+          accent: '#6f5d4b',
+          draw(ctx, cx, cy, R) {
+            // Concentric perspective coffer dome rings around central sky oculus locked at R
+            const rings = [1.85, 1.56, 1.32, 1.12, 1.0];
+            for (let idx = 0; idx < rings.length; idx++) {
+              const rr = R * rings[idx];
+              ctx.beginPath();
+              ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+              const shade = 212 - idx * 14;
+              ctx.fillStyle = idx === rings.length - 1 ? '#ebe5d8' : `rgb(${shade}, ${shade - 9}, ${shade - 22})`;
+              ctx.fill();
+              ctx.lineWidth = idx === rings.length - 1 ? 2.4 : 1.1;
+              ctx.strokeStyle = '#332b23';
+              ctx.stroke();
+            }
+
+            // 28 radial coffer ribs
+            const ribs = 28;
+            for (let i = 0; i < ribs; i++) {
+              const a = (i / ribs) * Math.PI * 2;
+              const aNext = ((i + 1) / ribs) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+              ctx.lineTo(cx + Math.cos(a) * R * 1.85, cy + Math.sin(a) * R * 1.85);
+              ctx.lineWidth = 1.1;
+              ctx.strokeStyle = '#352c24';
+              ctx.stroke();
+
+              // Recessed perspective coffer shadows between rings
+              for (let r = 0; r < rings.length - 1; r++) {
+                const rOut = R * (rings[r] - 0.03);
+                const rIn = R * (rings[r + 1] + 0.03);
+                const pad = 0.032;
+                ctx.beginPath();
+                ctx.arc(cx, cy, rOut, a + pad, aNext - pad);
+                ctx.arc(cx, cy, rIn, aNext - pad, a + pad, true);
+                ctx.closePath();
+                ctx.fillStyle = r % 2 === 0 ? 'rgba(46, 38, 30, 0.22)' : 'rgba(46, 38, 30, 0.16)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(46, 38, 30, 0.48)';
+                ctx.lineWidth = 0.7;
+                ctx.stroke();
+              }
+            }
+
+            // Luminous oculus sky aperture strictly bounded at R
+            const sky = ctx.createRadialGradient(cx - R * 0.12, cy - R * 0.12, R * 0.05, cx, cy, R);
+            sky.addColorStop(0, '#faf6ec');
+            sky.addColorStop(0.75, '#d8e0e3');
+            sky.addColorStop(1, '#93a3ae');
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.fillStyle = sky;
+            ctx.fill();
+            ctx.lineWidth = 2.6;
+            ctx.strokeStyle = '#2d251e';
+            ctx.stroke();
+          },
+        },
+      ];
+
+      // Build deterministic fine cotton-rag paper texture once (seeded mulberry32)
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 128;
+      grainCanvas.height = 128;
+      const gCtx = grainCanvas.getContext('2d');
+      const gRnd = mulberry32(BASE_SEED + 99);
+      const gImg = gCtx.createImageData(128, 128);
+      for (let i = 0; i < 128 * 128; i++) {
+        const n = (gRnd() - 0.5) * 18;
+        const lum = clamp(Math.round(234 + n), 0, 255);
+        const o = i * 4;
+        gImg.data[o] = lum;
+        gImg.data[o + 1] = Math.max(0, lum - 4);
+        gImg.data[o + 2] = Math.max(0, lum - 10);
+        gImg.data[o + 3] = 24;
+      }
+      gCtx.putImageData(gImg, 0, 0);
+      gCtx.strokeStyle = 'rgba(45, 36, 26, 0.045)';
+      gCtx.lineWidth = 0.6;
+      for (let f = 0; f < 22; f++) {
+        const x0 = gRnd() * 128;
+        const y0 = gRnd() * 128;
+        const ang = gRnd() * Math.PI * 2;
+        const len = 5 + gRnd() * 12;
+        gCtx.beginPath();
+        gCtx.moveTo(x0, y0);
+        gCtx.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len);
+        gCtx.stroke();
+      }
+
+      const canvas = document.getElementById('match-canvas');
+      const ctx = canvas.getContext('2d');
+      const hudPlate = document.getElementById('hud-plate');
+      const hudLock = document.getElementById('hud-lock');
+      const btnPlay = document.getElementById('btn-play');
+      const btnReticle = document.getElementById('btn-reticle');
+      const slScrub = document.getElementById('sl-scrub');
+      const valScrub = document.getElementById('val-scrub');
+      const curveBtns = Array.from(document.querySelectorAll('.ctrl-btn[data-curve]'));
+      const anchorBtns = Array.from(document.querySelectorAll('.ctrl-btn[data-anchor]'));
+
+      const state = {
+        t: 0,
+        p: 0,
+        durationSec: DUR,
+        curve: 'accelerate',
+        anchorMode: 'circle',
+        showReticle: true,
+        manualMode: false,
+        playing: false,
+        rafId: null,
+        lastTs: 0,
+        pointer: { x: 0.5, y: 0.5, active: false },
+        externalSchedule: null,
+        externalImages: [],
+      };
+
+      function activeSchedule() {
+        if (state.externalSchedule && Array.isArray(state.externalSchedule.cuts) && state.externalSchedule.cuts.length > 0) {
+          return state.externalSchedule.cuts;
+        }
+        return buildSchedule(SPECIMENS.length, state.durationSec, FPS, state.curve);
+      }
+
+      function cutAtProgress(p) {
+        const cuts = activeSchedule();
+        const clamped = clamp(p, 0, 1);
+        for (let i = 0; i < cuts.length; i++) {
+          const c = cuts[i];
+          if (clamped < c.p_end || i === cuts.length - 1) {
+            const span = Math.max(1e-5, c.p_end - c.p_start);
+            const localP = clamp((clamped - c.p_start) / span, 0, 1);
+            return { cut: c, idx: i, total: cuts.length, localP };
+          }
+        }
+        return { cut: cuts[0], idx: 0, total: cuts.length, localP: 0 };
+      }
+
+      function drawReticleOverlay(cx, cy, R, plateSize, w, h) {
+        ctx.save();
+        const col = 'rgba(191, 73, 43, 0.84)';
+        const colSoft = 'rgba(191, 73, 43, 0.34)';
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+
+        if (state.anchorMode === 'circle') {
+          // Outer locked registration ring at exact radius R
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 4 cardinal vernier ticks outside the ring
+          ctx.lineWidth = 1.2;
+          for (let i = 0; i < 4; i++) {
+            const a = i * Math.PI * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6));
+            ctx.lineTo(cx + Math.cos(a) * (R + 20), cy + Math.sin(a) * (R + 20));
+            ctx.stroke();
+          }
+
+          // Center precision hairline crosshair
+          const arm = Math.max(10, R * 0.12);
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(cx - arm, cy);
+          ctx.lineTo(cx + arm, cy);
+          ctx.moveTo(cx, cy - arm);
+          ctx.lineTo(cx, cy + arm);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (state.anchorMode === 'horizon') {
+          // Full-span horizon datum lock through cy
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([8, 5]);
+          ctx.beginPath();
+          ctx.moveTo(cx - plateSize * 0.62, cy);
+          ctx.lineTo(cx + plateSize * 0.62, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Level ticks along datum
+          ctx.strokeStyle = colSoft;
+          ctx.lineWidth = 1;
+          for (let k = -4; k <= 4; k++) {
+            const tx = cx + k * (plateSize * 0.12);
+            const hTick = k === 0 ? 14 : 6;
+            ctx.beginPath();
+            ctx.moveTo(tx, cy - hTick);
+            ctx.lineTo(tx, cy + hTick);
+            ctx.stroke();
+          }
+        } else {
+          // Axis mode: locked central architectural meridian + compass cross
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([8, 5]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - plateSize * 0.56);
+          ctx.lineTo(cx, cy + plateSize * 0.56);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = colSoft;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - R * 0.75, cy);
+          ctx.lineTo(cx + R * 0.75, cy);
+          ctx.stroke();
+          ctx.strokeStyle = col;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Corner calibration brackets framing the archival plate mount
+        const half = plateSize * 0.5 + 10;
+        const br = 12;
+        ctx.strokeStyle = colSoft;
+        ctx.lineWidth = 1.1;
+        const corners = [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ];
+        for (const [sx, sy] of corners) {
+          const bx = cx + sx * half;
+          const by = cy + sy * half;
+          ctx.beginPath();
+          ctx.moveTo(bx - sx * br, by);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(bx, by - sy * br);
+          ctx.stroke();
+        }
+
+        // Interactive pointer optical loupe (never active during window.renderAt)
+        if (state.pointer.active) {
+          const px = state.pointer.x * w;
+          const py = state.pointer.y * h;
+          const dx = (px - cx) / Math.max(1, plateSize);
+          const dy = (py - cy) / Math.max(1, plateSize);
+          const distR = Math.hypot(px - cx, py - cy) / Math.max(1, R);
+
+          ctx.strokeStyle = 'rgba(191, 73, 43, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.beginPath();
+          ctx.arc(px, py, 24, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(246, 239, 226, 0.22)';
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+
+          ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#241e19';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          const lx = clamp(px + 28, 12, w - 160);
+          const ly = clamp(py - 8, 64, h - 72);
+          ctx.fillText(`Δ(${dx >= 0 ? '+' : ''}${dx.toFixed(2)}, ${dy >= 0 ? '+' : ''}${dy.toFixed(2)}) · r/R ${distR.toFixed(2)}`, lx, ly);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pw = Math.max(1, Math.round(w * dpr));
+        const ph = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+
+        const { cut, idx, total, localP } = cutAtProgress(state.p);
+        const usingExternal = Boolean(
+          state.externalSchedule && state.externalImages[idx] && state.externalImages[idx].complete && state.externalImages[idx].naturalWidth > 0
+        );
+        const spec = SPECIMENS[idx % SPECIMENS.length];
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Vast calm archival museum paper ground (ensures >= 45% calm ground sparsity)
+        ctx.fillStyle = usingExternal ? (cut.matte_hex || '#f1e8d9') : spec.paper;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle tiled deterministic cotton paper grain
+        const pattern = ctx.createPattern(grainCanvas, 'repeat');
+        if (pattern) {
+          ctx.fillStyle = pattern;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Centered specimen plate mount locked to exact (0.5, 0.5)
+        const hudPad = w < 640 ? 96 : 112;
+        const availH = Math.max(200, h - hudPad * 1.45);
+        const plateSize = Math.round(Math.min(w * 0.72, availH * 0.78, 520));
+        const cx = w * 0.5;
+        const cy = h * 0.5 - (w < 640 ? 12 : 4);
+        const R = plateSize * 0.28; // Exact locked radius r = 0.28 of plate frame
+
+        // Subtle archival plate mat
+        const px0 = Math.round(cx - plateSize * 0.5);
+        const py0 = Math.round(cy - plateSize * 0.5);
+        ctx.save();
+        ctx.fillStyle = usingExternal ? (cut.matte_hex || '#ece2d0') : spec.plateBg;
+        ctx.fillRect(px0, py0, plateSize, plateSize);
+        ctx.strokeStyle = 'rgba(36, 30, 25, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px0 + 0.5, py0 + 0.5, plateSize - 1, plateSize - 1);
+
+        // Clip inside plate frame and draw specimen locked to (cx, cy, R)
+        ctx.beginPath();
+        ctx.rect(px0, py0, plateSize, plateSize);
+        ctx.clip();
+
+        if (usingExternal) {
+          const img = state.externalImages[idx];
+          ctx.drawImage(img, px0, py0, plateSize, plateSize);
+        } else {
+          // Subtle micro-breathing zoom across each cut (<= 1.2%, deterministic from localP)
+          const microScale = 1.0 + (localP - 0.5) * 0.012;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(microScale, microScale);
+          ctx.translate(-cx, -cy);
+          const rnd = mulberry32(BASE_SEED + idx * 7919);
+          spec.draw(ctx, cx, cy, R, rnd);
+          ctx.restore();
+
+          // Re-apply faint cotton paper grain over artwork for unified print tooth
+          if (pattern) {
+            ctx.globalAlpha = 0.45;
+            ctx.fillStyle = pattern;
+            ctx.fillRect(px0, py0, plateSize, plateSize);
+            ctx.globalAlpha = 1.0;
+          }
+        }
+        ctx.restore();
+
+        // Crisp museum caption beneath plate
+        const capY = Math.min(h - (w < 640 ? 96 : 64), py0 + plateSize + 24);
+        ctx.fillStyle = '#241e19';
+        ctx.font = `500 ${w < 640 ? 10 : 11}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const captionText = usingExternal
+          ? `PLATE ${String(idx + 1).padStart(2, '0')} · ${(cut.title || cut.file || '').toUpperCase()}`
+          : (w < 520
+            ? `PLATE ${spec.roman} · ${spec.title.toUpperCase()} (${spec.year})`
+            : `PLATE ${spec.roman} · ${spec.title.toUpperCase()} (${spec.year}) — ${spec.archive.toUpperCase()}`);
+        ctx.fillText(captionText, cx, capY, Math.max(120, w - 28));
+
+        // Precision rhythm timeline bar tucked quietly above caption
+        const barW = Math.min(plateSize, 320);
+        const barX = cx - barW * 0.5;
+        const barY = py0 + plateSize + 8;
+        const cuts = activeSchedule();
+        for (let i = 0; i < cuts.length; i++) {
+          const c = cuts[i];
+          const x0 = barX + c.p_start * barW;
+          const cw = Math.max(2, (c.p_end - c.p_start) * barW - 2);
+          ctx.fillStyle = i === idx ? '#bf492b' : (i < idx ? 'rgba(36, 30, 25, 0.42)' : 'rgba(36, 30, 25, 0.14)');
+          ctx.fillRect(x0, barY, cw, 2.5);
+        }
+
+        if (state.showReticle) {
+          drawReticleOverlay(cx, cy, R, plateSize, w, h);
+        }
+
+        ctx.restore();
+
+        // Sync HUD + scrub controls
+        const plateNum = `${String(idx + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}`;
+        hudPlate.textContent = usingExternal
+          ? `PLATE ${plateNum} · ${(cut.title || cut.file || 'REGISTERED').toUpperCase()}`
+          : `PLATE ${plateNum} · ${spec.title.toUpperCase()} (${spec.year})`;
+        const lockLabel = state.anchorMode === 'horizon'
+          ? 'HORIZON Y=0.50'
+          : (state.anchorMode === 'axis' ? 'AXIS 0.0°' : 'LOCK (0.50, 0.50, R=0.28)');
+        hudLock.textContent = `${lockLabel} · ${state.curve.toUpperCase()}`;
+        slScrub.value = state.p.toFixed(3);
+        valScrub.textContent = state.p.toFixed(2);
+      }
+
+      function stopPlayback() {
+        state.playing = false;
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        btnPlay.textContent = 'Play';
+        btnPlay.classList.remove('active');
+      }
+
+      function tickPlayback(ts) {
+        if (!state.playing) return;
+        if (!state.lastTs) state.lastTs = ts;
+        const dt = Math.min(0.1, (ts - state.lastTs) * 0.001);
+        state.lastTs = ts;
+        state.t = (state.t + dt) % state.durationSec;
+        state.p = state.t / state.durationSec;
+        render();
+        state.rafId = requestAnimationFrame(tickPlayback);
+      }
+
+      function startPlayback() {
+        state.manualMode = true;
+        state.playing = true;
+        state.lastTs = 0;
+        btnPlay.textContent = 'Pause';
+        btnPlay.classList.add('active');
+        state.rafId = requestAnimationFrame(tickPlayback);
+      }
+
+      function loadSchedule(scheduleObj, baseUrl = '') {
+        if (!scheduleObj || !Array.isArray(scheduleObj.cuts) || scheduleObj.cuts.length === 0) return false;
+        state.externalSchedule = scheduleObj;
+        if (Number(scheduleObj.duration_sec) > 0) state.durationSec = Number(scheduleObj.duration_sec);
+        if (scheduleObj.mode && ['circle', 'horizon', 'axis'].includes(scheduleObj.mode)) {
+          state.anchorMode = scheduleObj.mode;
+          anchorBtns.forEach((b) => b.classList.toggle('active', b.dataset.anchor === state.anchorMode));
+        }
+        if (scheduleObj.curve && ['accelerate', 'constant', 'pulse'].includes(scheduleObj.curve)) {
+          state.curve = scheduleObj.curve;
+          curveBtns.forEach((b) => b.classList.toggle('active', b.dataset.curve === state.curve));
+        }
+        const prefix = baseUrl ? baseUrl.replace(/\/?$/, '/') : '';
+        state.externalImages = scheduleObj.cuts.map((c) => {
+          const img = new Image();
+          img.onload = () => render();
+          img.src = c.url || (prefix + (c.file || ''));
+          return img;
+        });
+        render();
+        return true;
+      }
+
+      // Controls wiring
+      btnPlay.addEventListener('click', () => {
+        if (state.playing) stopPlayback();
+        else startPlayback();
+      });
+
+      curveBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.curve = btn.dataset.curve;
+          curveBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          render();
+        });
+      });
+
+      anchorBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.anchorMode = btn.dataset.anchor;
+          anchorBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          render();
+        });
+      });
+
+      btnReticle.addEventListener('click', () => {
+        state.showReticle = !state.showReticle;
+        btnReticle.classList.toggle('active', state.showReticle);
+        render();
+      });
+
+      slScrub.addEventListener('input', () => {
+        stopPlayback();
+        state.manualMode = true;
+        state.p = clamp(parseFloat(slScrub.value), 0, 1);
+        state.t = state.p * state.durationSec;
+        render();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const r = canvas.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          state.pointer.x = clamp((e.clientX - r.left) / r.width, 0, 1);
+          state.pointer.y = clamp((e.clientY - r.top) / r.height, 0, 1);
+          state.pointer.active = true;
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.pointer.active = false;
+        render();
+      });
+
+      canvas.addEventListener('click', () => {
+        stopPlayback();
+        state.manualMode = true;
+        const cuts = activeSchedule();
+        const { idx } = cutAtProgress(state.p);
+        const nextIdx = (idx + 1) % cuts.length;
+        const nextCut = cuts[nextIdx];
+        state.p = (nextCut.p_start + nextCut.p_end) * 0.5;
+        state.t = state.p * state.durationSec;
+        render();
+      });
+
+      window.addEventListener('scroll', () => {
+        if (state.manualMode || state.playing) return;
+        const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        state.p = clamp(window.scrollY / maxS, 0, 1);
+        state.t = state.p * state.durationSec;
+        render();
+      }, { passive: true });
+
+      window.addEventListener('resize', render);
+
+      // Unified deterministic clock hooks (M50 = 0 guaranteed)
+      window.renderAt = (tSec) => {
+        stopPlayback();
+        const clamped = clamp(Number(tSec) || 0, 0, state.durationSec);
+        state.manualMode = true;
+        state.pointer.active = false;
+        state.t = clamped;
+        state.p = state.durationSec > 0 ? clamped / state.durationSec : 0;
+        render();
+        return { t: clamped, p: state.p };
+      };
+
+      window.__ESSAY__ = {
+        setManualMode(on) { state.manualMode = !!on; },
+        step(dt = 1 / FPS) { return window.renderAt((state.t + Number(dt || 0)) % state.durationSec); },
+        snapScene(p = 0.5) { return window.renderAt(clamp(Number(p) || 0, 0, 1) * state.durationSec); },
+        renderAt: window.renderAt,
+      };
+
+      window.__essay = {
+        get durationSec() { return state.durationSec; },
+        get progress() { return state.p; },
+        seek: (p) => window.renderAt(clamp(Number(p) || 0, 0, 1) * state.durationSec),
+        renderAt: window.renderAt,
+        setManualMode: window.__ESSAY__.setManualMode,
+        step: window.__ESSAY__.step,
+        loadSchedule,
+      };
+
+      // Optional real cut_schedule.json autoload via ?schedule=path/to/cut_schedule.json
+      const params = new URLSearchParams(window.location.search);
+      const scheduleUrl = params.get('schedule');
+      if (scheduleUrl) {
+        const baseDir = scheduleUrl.slice(0, scheduleUrl.lastIndexOf('/') + 1);
+        fetch(scheduleUrl)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((doc) => { if (doc) loadSchedule(doc, baseDir); })
+          .catch(() => {});
+      }
+
+      render();
+      document.documentElement.dataset.essayReady = '1';
+      window.__ready = true;
+    })();
+  </script>
+</body>
+</html>

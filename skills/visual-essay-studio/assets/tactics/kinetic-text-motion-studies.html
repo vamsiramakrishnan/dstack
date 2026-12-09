@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kinetic Text Motion Studies — Silhouette Prose &amp; Redacted Dossier Tactic</title>
+  <style>
+    /* First CSS Rule: Warm Tactile Archival Paper Ground (ZERO dark-mode monotony!) */
+    html, body {
+      margin: 0; padding: 0; width: 100%;
+      background: #f1efec; color: #0c0b0e;
+      font-family: 'Helvetica Neue', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    * { box-sizing: border-box; }
+
+    .runway { position: relative; height: 280vh; }
+    .stage {
+      position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.72), rgba(232, 228, 222, 0.88) 100%),
+        repeating-linear-gradient(0deg, rgba(12, 11, 14, 0.022) 0px, rgba(12, 11, 14, 0.022) 1px, transparent 1px, transparent 28px);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    /* Subtle archival graph grid + technical plot lines revealed during Redacted Dossier phase */
+    svg#chart-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1; opacity: 0; transition: opacity 280ms ease;
+    }
+
+    /* Crisp Hairline Editorial Top Telemetry */
+    .hud-top {
+      position: relative; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      padding: clamp(14px, 2.2vh, 22px) clamp(18px, 3vw, 40px);
+      border-bottom: 1px solid rgba(12, 11, 14, 0.14);
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      background: rgba(241, 239, 236, 0.86); backdrop-filter: blur(8px);
+    }
+    .hud-tag { color: #3c3a42; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hud-tag strong { color: #0c0b0e; font-weight: 700; }
+
+    /* Center Full-Bleed Kinetic Typography Sculpture Stage */
+    .sculpture-wrap {
+      position: relative; z-index: 5; flex: 1; min-height: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: clamp(14px, 2.4vh, 26px) clamp(16px, 3.6vw, 56px);
+      overflow: hidden;
+    }
+
+    /* Mode A: Dense Sculptural Prose Field (gk72os6 Study 2 homage) */
+    .prose-field {
+      width: min(980px, 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: clamp(11px, 1.38vw, 16px);
+      line-height: 1.24; letter-spacing: -0.015em; color: #121116;
+      user-select: none;
+    }
+    .prose-line {
+      display: flex; justify-content: center; gap: 0.34em;
+      white-space: nowrap; overflow: hidden; text-align: center;
+      will-change: transform, opacity;
+    }
+    .prose-line .emph {
+      font-style: italic; font-weight: 700; color: #050507;
+      background: rgba(12, 11, 14, 0.08); padding: 0 3px;
+    }
+
+    /* Mode B: Declassified Redacted Document Layer (gk72os6 Study 1 homage) */
+    .dossier-field {
+      position: absolute; inset: clamp(18px, 3vh, 36px) clamp(18px, 4vw, 68px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      opacity: 0; pointer-events: none; transition: opacity 260ms ease;
+    }
+    .dossier-sheet {
+      position: relative; width: min(760px, 100%);
+      background: rgba(248, 246, 241, 0.92);
+      border: 1px solid rgba(12, 11, 14, 0.28);
+      box-shadow: 0 18px 46px rgba(12, 11, 14, 0.09);
+      padding: clamp(18px, 3.2vw, 38px) clamp(18px, 3.6vw, 44px);
+      font-family: ui-monospace, 'Courier New', monospace;
+    }
+    .dossier-meta {
+      display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 18px;
+      font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #55525c; padding-bottom: 12px; padding-right: 170px; margin-bottom: 16px;
+      border-bottom: 1.5px solid #121116;
+    }
+    .stamp {
+      position: absolute; top: 18px; right: 24px;
+      border: 2.5px solid #b91c1c; color: #b91c1c;
+      padding: 3px 10px; font-weight: 900; font-size: clamp(12px, 1.5vw, 15px);
+      letter-spacing: 0.2em; text-transform: uppercase;
+      transform: rotate(-5deg); opacity: 0.9; pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(185, 28, 28, 0.28);
+    }
+    .dossier-body {
+      font-size: clamp(12px, 1.25vw, 15px); line-height: 1.82; color: #16151a;
+      margin: 0;
+    }
+    .redact {
+      display: inline-block; position: relative; padding: 0 4px; margin: 0 1px;
+      background: #0c0b0e; color: transparent;
+      transition: background 140ms steps(2), color 140ms steps(2);
+      cursor: pointer; user-select: none;
+    }
+    .redact.revealed {
+      background: #fde047; color: #0c0b0e; font-weight: 700;
+    }
+    .redact-hint {
+      margin-top: 16px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: #625f6a; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+
+    /* Crisp Light-Mode Bottom Control Dock */
+    .dock {
+      position: relative; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+      padding: 10px 18px;
+      border-top: 1px solid rgba(12, 11, 14, 0.14);
+      background: rgba(241, 239, 236, 0.92); backdrop-filter: blur(10px);
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 11px;
+    }
+    .dock label { display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.1em; }
+    .dock input[type="range"] { width: clamp(95px, 15vw, 165px); accent-color: #0c0b0e; cursor: pointer; }
+    .pill {
+      font: inherit; text-transform: uppercase; letter-spacing: 0.09em;
+      background: transparent; color: #2b2930;
+      border: 1px solid rgba(12, 11, 14, 0.28); padding: 5px 10px; cursor: pointer;
+    }
+    .pill.active { background: #0c0b0e; color: #f7f5f2; border-color: #0c0b0e; font-weight: 700; }
+
+    @media (max-width: 720px) {
+      .hide-sm { display: none; }
+      .prose-field { font-size: 10.5px; line-height: 1.28; }
+      .stamp { top: 8px; right: 10px; font-size: 12px; }
+      .dossier-sheet { padding: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .redact, svg#chart-bg, .dossier-field { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="runway" id="runway">
+    <section class="stage" aria-label="Kinetic text motion studies interactive sculpture">
+      <!-- Technical archival telemetry chart revealed behind Redacted Dossier mode -->
+      <svg id="chart-bg" viewBox="0 0 1200 720" preserveAspectRatio="none" aria-hidden="true">
+        <g stroke="#0c0b0e" stroke-opacity="0.11" stroke-width="1" fill="none">
+          <path d="M0 120 H1200 M0 240 H1200 M0 360 H1200 M0 480 H1200 M0 600 H1200" />
+          <path d="M150 0 V720 M300 0 V720 M450 0 V720 M600 0 V720 M750 0 V720 M900 0 V720 M1050 0 V720" />
+        </g>
+        <polyline id="plot-line" fill="none" stroke="#0c0b0e" stroke-opacity="0.34" stroke-width="2"
+          points="80,520 210,410 340,460 490,260 640,310 790,170 960,230 1120,140" />
+        <g id="plot-bars" fill="#0c0b0e" fill-opacity="0.88"></g>
+      </svg>
+
+      <header class="hud-top">
+        <span class="hud-tag"><strong>PACK 09</strong><span class="hide-sm"> · KINETIC TEXT MOTION STUDIES</span></span>
+        <span class="hud-tag" id="shape-readout">STUDY 01 · SILHOUETTE: DIAMOND</span>
+        <span class="hud-tag hide-sm">REF: RECENT.DESIGN/I/GK72OS6</span>
+      </header>
+
+      <main class="sculpture-wrap">
+        <div class="prose-field" id="prose-field" aria-live="polite"></div>
+
+        <article class="dossier-field" id="dossier-field">
+          <div class="dossier-sheet">
+            <div class="stamp" id="stamp-el">CLASSIFIED</div>
+            <div class="dossier-meta">
+              <span>APPROVED FOR RELEASE // FILE: KINETIC-TYPO-09</span>
+              <span id="reveal-count">REDACTED: 9 TOKENS</span>
+            </div>
+            <p class="dossier-body" id="dossier-body">
+              Principles — The soundness of kinetic typography is established when
+              <span class="redact" data-idx="0">dense editorial prose</span> refuses to sit passively inside rigid boxes.
+              Instead of decorating margins, words themselves
+              <span class="redact" data-idx="1">split, scatter, and sculpt</span> into live geometric diagrams.
+              A wall of text collapses into an <span class="redact" data-idx="2">hourglass of attention</span>,
+              expands into a <span class="redact" data-idx="3">diamond of synthesis</span>, or snaps shut behind
+              <span class="redact" data-idx="4">declassified black redaction bars</span> that force the reader to
+              interrogate what was hidden. In visual essays, <span class="redact" data-idx="5">typography IS the stage</span>:
+              light paper, crisp ink, <span class="redact" data-idx="6">zero decorative blur</span>, and
+              <span class="redact" data-idx="7">stepped mechanical rhythm</span> that turns passive reading into
+              <span class="redact" data-idx="8">physical kinetic choreography</span>.
+            </p>
+            <div class="redact-hint">
+              <span>Hover or scrub progress to snap-declassify tokens</span>
+              <span id="dossier-status">MODE: REDACTION PULSE</span>
+            </div>
+          </div>
+        </article>
+      </main>
+
+      <nav class="dock" aria-label="Kinetic typography controls">
+        <label>
+          <span>Morph</span>
+          <input id="sl-morph" type="range" min="0" max="1" step="0.005" value="0.22" />
+          <span id="val-morph" style="min-width:34px;font-variant-numeric:tabular-nums;">0.22</span>
+        </label>
+        <button class="pill active" data-preset="scroll" type="button">Scroll Sync</button>
+        <button class="pill" data-preset="diamond" type="button">Diamond</button>
+        <button class="pill" data-preset="hourglass" type="button">Hourglass</button>
+        <button class="pill" data-preset="pyramid" type="button">Pyramid</button>
+        <button class="pill" data-preset="redacted" type="button">Redacted</button>
+        <button class="pill" id="btn-cycle" type="button">Auto Cycle</button>
+      </nav>
+    </section>
+  </div>
+
+  <script>
+    const proseField = document.getElementById('prose-field');
+    const dossierField = document.getElementById('dossier-field');
+    const chartBg = document.getElementById('chart-bg');
+    const plotBars = document.getElementById('plot-bars');
+    const shapeReadout = document.getElementById('shape-readout');
+    const stampEl = document.getElementById('stamp-el');
+    const revealCount = document.getElementById('reveal-count');
+    const slMorph = document.getElementById('sl-morph');
+    const valMorph = document.getElementById('val-morph');
+    const btnCycle = document.getElementById('btn-cycle');
+    const presetBtns = Array.from(document.querySelectorAll('.pill[data-preset]'));
+    const redactSpans = Array.from(document.querySelectorAll('.redact'));
+
+    // Continuous dense prose stream (inspired by gk72os6 Study 2: reflowing editorial text into pure sculptural silhouettes)
+    const CORPUS = (
+      "Motion design is the practice of bringing graphic design to life by animating static elements like text, typography, " +
+      "redacted documents, and dense editorial prose to create kinetic visual storytelling. Instead of trapping paragraphs inside " +
+      "predictable dark cards, every single line measures its own silhouette width in real time — compressing into a sharp diamond, " +
+      "pinching into a breathing hourglass, cascading into an architectural pyramid, or snapping into declassified archival ink bars " +
+      "across crisp warm paper. Words split, scatter, and reform cleanly at sixty frames per second so the typography itself becomes " +
+      "the diagram, the camera, and the sculpture. "
+    ).repeat(5);
+    const WORDS = CORPUS.trim().split(/\s+/);
+    const EMPH = new Set(['kinetic', 'typography,', 'sculpt', 'diamond,', 'hourglass,', 'pyramid,', 'redacted', 'storytelling.', 'sculpture.']);
+
+    const NUM_LINES = 24;
+    const lineEls = [];
+    for (let i = 0; i < NUM_LINES; i++) {
+      const div = document.createElement('div');
+      div.className = 'prose-line';
+      proseField.appendChild(div);
+      lineEls.push(div);
+    }
+
+    // Build snapping archival black chart blocks in background SVG (gk72os6 Study 1 homage)
+    const bgBlocks = Array.from({ length: 14 }, (_, i) => {
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', String(140 + (i % 7) * 140));
+      r.setAttribute('y', String(110 + ((i * 83) % 440)));
+      r.setAttribute('width', String(76 + (i % 3) * 42));
+      r.setAttribute('height', String(22 + (i % 2) * 14));
+      plotBars.appendChild(r);
+      return r;
+    });
+
+    const state = {
+      p: 0.22, targetP: 0.22, t: 0, auto: false, mode: 'scroll', manualMode: false, wordCursorShift: 0
+    };
+
+    // Normalized line width profile w(u) in [0.06..1.0] for u in [0..1]
+    function profileWall(u) { return 0.96; }
+    function profileDiamond(u) {
+      const d = 1.0 - Math.abs(u * 2.0 - 1.0);
+      return 0.08 + Math.pow(d, 0.95) * 0.90;
+    }
+    function profileHourglass(u) {
+      const d = Math.abs(u * 2.0 - 1.0);
+      return 0.12 + Math.pow(d, 1.35) * 0.86;
+    }
+    function profilePyramid(u) {
+      return 0.07 + Math.pow(u, 1.15) * 0.91;
+    }
+    function profileWave(u, t) {
+      return 0.28 + 0.54 * (0.5 + 0.5 * Math.sin(u * Math.PI * 2.4 - t * 2.2));
+    }
+
+    function lerp(a, b, k) { return a + (b - a) * k; }
+
+    function widthAt(u, p, t) {
+      // 0.00 -> Wall | 0.22 -> Diamond | 0.44 -> Hourglass | 0.64 -> Pyramid | 0.78+ -> Dossier fade
+      if (p < 0.22) return lerp(profileWall(u), profileDiamond(u), p / 0.22);
+      if (p < 0.44) return lerp(profileDiamond(u), profileHourglass(u), (p - 0.22) / 0.22);
+      if (p < 0.66) return lerp(profileHourglass(u), profilePyramid(u), (p - 0.44) / 0.22);
+      return lerp(profilePyramid(u), profileWave(u, t), Math.min(1, (p - 0.66) / 0.20));
+    }
+
+    let lastRenderKey = '';
+
+    function render() {
+      const p = state.p;
+      const dossierMix = Math.max(0, Math.min(1, (p - 0.68) / 0.16));
+      const isNarrow = window.innerWidth < 720;
+      const maxChars = isNarrow ? 54 : 104;
+
+      // Fade between Study 01 (Sculptural Kinetic Prose) and Study 02 (Declassified Redacted Dossier)
+      proseField.style.opacity = String(Math.max(0, 1 - dossierMix * 1.15).toFixed(3));
+      proseField.style.transform = `scale(${(1 - dossierMix * 0.05).toFixed(3)})`;
+      dossierField.style.opacity = String(dossierMix.toFixed(3));
+      dossierField.style.pointerEvents = dossierMix > 0.35 ? 'auto' : 'none';
+      chartBg.style.opacity = String((dossierMix * 0.85).toFixed(3));
+
+      // Render sculptural prose lines (reflow words continuously to match exact silhouette!)
+      if (dossierMix < 0.98) {
+        const shift = Math.max(0, Math.floor(state.t * 2.2)) % 60;
+        const key = `${Math.round(p * 120)}_${shift}_${maxChars}`;
+        if (key !== lastRenderKey) {
+          lastRenderKey = key;
+          let wi = shift;
+          for (let i = 0; i < NUM_LINES; i++) {
+            const u = i / (NUM_LINES - 1);
+            const targetW = widthAt(u, p, state.t);
+            const charBudget = Math.max(5, Math.round(targetW * maxChars));
+            let chars = 0;
+            const parts = [];
+            while (chars < charBudget) {
+              const w = WORDS[((wi % WORDS.length) + WORDS.length) % WORDS.length];
+              if (chars > 0 && chars + w.length + 1 > charBudget) break;
+              parts.push(EMPH.has(w.toLowerCase()) ? `<span class="emph">${w}</span>` : w);
+              chars += w.length + 1;
+              wi++;
+            }
+            if (parts.length === 0) {
+              const fallback = WORDS[((wi++ % WORDS.length) + WORDS.length) % WORDS.length];
+              parts.push(fallback.slice(0, charBudget));
+            }
+            lineEls[i].innerHTML = parts.join(' ');
+            const xWave = p > 0.56 ? Math.sin(u * 5.0 + state.t * 2.4) * (p - 0.56) * 42 : 0;
+            lineEls[i].style.transform = `translate3d(${xWave.toFixed(1)}px, 0, 0)`;
+          }
+        }
+      }
+
+      // Update Study 02: Stepped Redaction Bar Declassification & Background Chart Glitch Blocks
+      if (dossierMix > 0.05) {
+        const revealFrac = Math.max(0, Math.min(1, (p - 0.74) / 0.24));
+        const revealedN = Math.round(revealFrac * redactSpans.length);
+        redactSpans.forEach((sp, idx) => {
+          const isOpen = idx < revealedN || sp.dataset.hover === '1';
+          sp.classList.toggle('revealed', isOpen);
+        });
+        const remaining = redactSpans.filter(sp => !sp.classList.contains('revealed')).length;
+        revealCount.textContent = remaining === 0 ? 'ALL 9 TOKENS DECLASSIFIED' : `REDACTED: ${remaining} / ${redactSpans.length} TOKENS`;
+        stampEl.textContent = remaining <= 3 ? 'DECLASSIFIED' : 'SECRET';
+        stampEl.style.borderColor = remaining <= 3 ? '#0c0b0e' : '#b91c1c';
+        stampEl.style.color = remaining <= 3 ? '#0c0b0e' : '#b91c1c';
+
+        const stepClk = Math.floor(state.t * 7);
+        bgBlocks.forEach((b, i) => {
+          const on = ((stepClk + i * 3) % 5) !== 0;
+          b.setAttribute('fill-opacity', on ? '0.82' : '0.12');
+        });
+      }
+
+      // Live HUD readout
+      if (p < 0.12) shapeReadout.textContent = 'STUDY 01 · SILHOUETTE: EDITORIAL WALL';
+      else if (p < 0.34) shapeReadout.textContent = 'STUDY 01 · SILHOUETTE: DIAMOND';
+      else if (p < 0.54) shapeReadout.textContent = 'STUDY 01 · SILHOUETTE: HOURGLASS';
+      else if (p < 0.70) shapeReadout.textContent = 'STUDY 01 · SILHOUETTE: PYRAMID';
+      else shapeReadout.textContent = 'STUDY 02 · DECLASSIFIED REDACTION DOSSIER';
+
+      slMorph.value = p.toFixed(3);
+      valMorph.textContent = p.toFixed(2);
+    }
+
+    function syncScroll() {
+      if (state.mode !== 'scroll' || state.auto) return;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const frac = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      // 0% -> Diamond (0.22) so opening hero is immediately sculptural, 50% -> Hourglass/Pyramid (0.52), 95% -> Redacted Dossier (0.88)
+      state.targetP = 0.22 + frac * 0.72;
+      state.p = state.targetP;
+    }
+
+    function setActivePreset(name) {
+      presetBtns.forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+    }
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pr = btn.dataset.preset;
+        state.auto = false; btnCycle.classList.remove('active'); btnCycle.textContent = 'Auto Cycle';
+        state.mode = pr;
+        setActivePreset(pr);
+        if (pr === 'scroll') syncScroll();
+        else if (pr === 'diamond') state.targetP = 0.22;
+        else if (pr === 'hourglass') state.targetP = 0.44;
+        else if (pr === 'pyramid') state.targetP = 0.64;
+        else if (pr === 'redacted') state.targetP = 0.86;
+        render();
+      });
+    });
+
+    redactSpans.forEach(sp => {
+      sp.addEventListener('mouseenter', () => { sp.dataset.hover = '1'; render(); });
+      sp.addEventListener('mouseleave', () => { sp.dataset.hover = '0'; render(); });
+      sp.addEventListener('click', () => { sp.dataset.hover = sp.dataset.hover === '1' ? '0' : '1'; render(); });
+    });
+
+    slMorph.addEventListener('input', () => {
+      state.auto = false; state.mode = 'manual'; setActivePreset('');
+      state.targetP = state.p = +slMorph.value;
+      render();
+    });
+    btnCycle.addEventListener('click', () => {
+      state.auto = !state.auto;
+      btnCycle.classList.toggle('active', state.auto);
+      btnCycle.textContent = state.auto ? 'Pause Cycle' : 'Auto Cycle';
+    });
+    window.addEventListener('scroll', () => {
+      if (state.mode !== 'scroll') { state.mode = 'scroll'; setActivePreset('scroll'); }
+      state.auto = false; btnCycle.classList.remove('active');
+      syncScroll(); render();
+    }, { passive: true });
+    window.addEventListener('resize', () => { lastRenderKey = ''; render(); });
+
+    function step(dt = 1 / 60) {
+      state.t += dt;
+      if (state.auto) {
+        state.targetP = (Math.sin(state.t * 0.55 - Math.PI / 2) * 0.5 + 0.5) * 0.96;
+      }
+      state.p += (state.targetP - state.p) * Math.min(1, dt * 8);
+      render();
+    }
+
+    const DUR = 18;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      state.manualMode = true; state.mode = 'manual'; state.auto = false;
+      state.t = clamped; state.p = state.targetP = p; lastRenderKey = ''; render();
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = {
+      setManualMode(on) { state.manualMode = !!on; },
+      step(dt = 1 / 24) { step(dt); },
+      snapScene(p = 0.44) { state.mode = 'manual'; state.auto = false; state.p = state.targetP = p; lastRenderKey = ''; render(); },
+      renderAt: window.renderAt,
+    };
+    window.__essay = { durationSec: DUR, get progress() { return state.p; }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+
+    syncScroll();
+    render();
+    let last = performance.now();
+    (function loop(now) {
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+      if (!state.manualMode) step(dt);
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>

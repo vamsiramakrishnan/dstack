@@ -1,0 +1,26 @@
+{
+  "visual-essay": {
+    "enabled": true,
+    "SessionStart": [
+      { "type": "command", "command": "node __ESSAY__ hook SessionStart", "timeout": 20 }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [{ "type": "command", "command": "node __ESSAY__ hook PreToolUse", "timeout": 20 }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [{ "type": "command", "command": "node __ESSAY__ hook PostToolUse", "timeout": 30 }]
+      }
+    ],
+    "PreInvocation": [
+      { "type": "command", "command": "node __ESSAY__ hook PreInvocation", "timeout": 10 }
+    ],
+    "Stop": [
+      { "type": "command", "command": "node __ESSAY__ hook Stop", "timeout": 30 }
+    ]
+  }
+}

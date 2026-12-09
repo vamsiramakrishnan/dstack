@@ -1,0 +1,61 @@
+/* Every colour, size and easing here comes from tokens.css. Add a token to the spec; do not write a literal. */
+html, body { margin: 0; background: var(--color-ground); color: var(--color-ink); }
+
+#stage { position: fixed; inset: 0; overflow: hidden; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.title {
+  position: absolute; left: var(--space-margin); top: 12vh; margin: 0;
+  font-family: var(--type-display-family), system-ui, sans-serif;
+  font-weight: var(--type-display-weight);
+  font-size: var(--type-display-size);
+  letter-spacing: var(--type-display-tracking);
+  line-height: 1;
+  color: var(--color-paper);
+}
+.title em {
+  font-family: var(--type-contrast-family), Georgia, serif;
+  font-weight: var(--type-contrast-weight);
+  font-size: var(--type-contrast-size);
+  letter-spacing: var(--type-contrast-tracking);
+  font-style: normal;
+}
+.label {
+  position: absolute; left: var(--space-margin); bottom: 6vh; margin: 0;
+  font-family: var(--type-label-family), ui-monospace, monospace;
+  font-weight: var(--type-label-weight);
+  font-size: var(--type-label-size);
+  letter-spacing: var(--type-label-tracking);
+  color: var(--color-ink);
+}
+
+/* Grain: the only full-frame effect. It steps between positions; it does not run every frame. */
+.grain {
+  position: absolute; inset: -50%; pointer-events: none;
+  opacity: var(--surface-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain var(--idle-grain-period) steps(var(--idle-grain-steps), end) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -4%); }
+  75% { transform: translate(-4%, -1%); }
+  100% { transform: translate(0, 0); }
+}
+.frozen .grain { animation: none; }
+
+/* The article stays in the page for assistive technology. Motion readers see the stage instead. */
+.read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Reduced motion: the essay becomes a plain reading page under one still frame. */
+@media (prefers-reduced-motion: reduce) {
+  #stage { position: relative; height: 60vh; }
+  #scroll { display: none; }
+  .grain { animation: none; }
+  .read {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+    max-width: 38rem; margin: 0 auto; padding: var(--space-margin);
+    font-family: var(--type-contrast-family), Georgia, serif; line-height: 1.5;
+  }
+}

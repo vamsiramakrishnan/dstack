@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#   "pillow>=10",
+#   "playwright>=1.45",
+# ]
+# ///
+"""Visual Essay Studio — Unified CLI Entrypoint (`vstudio`)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+_THIS_FILE = os.path.abspath(__file__)
+_SKILL_ROOT = os.path.dirname(os.path.dirname(_THIS_FILE))
+_SDK_PYTHON = os.path.join(_SKILL_ROOT, "sdk", "python")
+if _SDK_PYTHON not in sys.path:
+    sys.path.insert(0, _SDK_PYTHON)
+
+from visual_essay_sdk import (  # noqa: E402
+    SIBLING_VISUAL_ESSAY,
+    SKILL_ROOT,
+    StudioError,
+    agents,
+    archives,
+    audio,
+    cinema,
+    contracts,
+    match_cut,
+    materials,
+    overlays,
+    qa,
+)
+
+
+def _emit(payload: dict, *, exit_code: int | None = None) -> int:
+    print(json.dumps(payload, indent=2))
+    if exit_code is not None:
+        return exit_code
+    return 0 if payload.get("ok", True) else 1
+
+
+def _parse_orbit_list(raw_values: list[str] | None) -> list[tuple[float, float]] | None:
+    if not raw_values:
+        return None
+    out: list[tuple[float, float]] = []
+    for item in raw_values:
+        parts = [p.strip() for p in item.split(",") if p.strip()]
+        if len(parts) != 2:
+            raise StudioError(
+                "invalid_input",
+                f"Invalid --orbit specification '{item}'.",
+                hint="Use --orbit yaw,pitch (e.g. --orbit 32,16).",
+            )
+        try:
+            out.append((float(parts[0]), float(parts[1])))
+        except ValueError as exc:
+            raise StudioError("invalid_input", f"Non-numeric --orbit values in '{item}': {exc}") from exc
+    return out
+
+
+def _parse_size_arg(raw: str) -> tuple[int, int]:
+    parts = [p.strip() for p in str(raw).lower().replace(",", "x").split("x") if p.strip()]
+    if len(parts) != 2:
+        raise StudioError(
+            "invalid_input",
+            f"Invalid --size specification '{raw}'.",
+            hint="Use WxH (e.g. --size 1080x1080 or 1280x720).",
+        )
+    try:
+        return (int(parts[0]), int(parts[1]))
+    except ValueError as exc:
+        raise StudioError("invalid_input", f"Non-integer --size values in '{raw}': {exc}") from exc
+
+
+def _load_json_arg(raw: str | None, flag_name: str) -> dict | None:
+    if not raw:
+        return None
+    text = raw.strip()
+    if os.path.isfile(text):
+        try:
+            with open(text, "r", encoding="utf-8") as fh:
+                parsed = json.load(fh)
+        except Exception as exc:
+            raise StudioError("invalid_input", f"Invalid JSON file for {flag_name} ('{text}'): {exc}") from exc
+    else:
+        try:
+            parsed = json.loads(text)
+        except Exception as exc:
+            raise StudioError("invalid_input", f"Invalid JSON string for {flag_name}: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise StudioError("invalid_input", f"{flag_name} must decode to a JSON object.")
+    return parsed
+
+
+def _cmd_essay(passthrough: list[str]) -> int:
+    essay_mjs = os.path.join(SIBLING_VISUAL_ESSAY, "scripts", "essay.mjs")
+    if not os.path.isfile(essay_mjs):
+        raise StudioError(
+            "not_found",
+            f"Sibling visual-essay CLI not found: {essay_mjs}",
+            hint="Verify sibling skill visual-essay/scripts/essay.mjs is installed.",
+        )
+    node_bin = shutil.which("node")
+    if not node_bin:
+        raise StudioError(
+            "missing_dep",
+            "node executable not found on PATH.",
+            hint="Install Node.js >= 20.",
+        )
+    res = subprocess.run([node_bin, essay_mjs] + passthrough)
+    return res.returncode
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="vstudio",
+        description="Visual Essay Studio — Unified deterministic CLI for Mode A/B/C visual essays.",
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    # Passthrough to visual-essay/scripts/essay.mjs
+    p_essay = sub.add_parser("essay", help="Delegate to sibling visual-essay/scripts/essay.mjs")
+    p_essay.add_argument("args", nargs=argparse.REMAINDER, help="Arguments forwarded to essay.mjs")
+
+    # Core contracts & discovery
+    sub.add_parser("doctor", help="Probe toolchain (node, python3, ffmpeg, PIL, playwright, chromium) & hardware")
+    sub.add_parser("kits", help="List bundled composable HTML exemplar kits")
+    sub.add_parser("tactics", help="List atomic tactics in assets/tactics/index.json")
+    sub.add_parser("aesthetics", help="List 9 spatial layouts, 7 palettes, and 9 aesthetic world packs")
+
+    p_eng = sub.add_parser("engines", help="List 6-Pillar engine router metadata")
+    p_eng.add_argument(
+        "--pillar",
+        choices=sorted(contracts.SIX_PILLARS.keys()),
+        default=None,
+        help="Filter to one pillar",
+    )
+
+    p_beat = sub.add_parser("beat-grid", help="Generate deterministic beat/bar/frame timestamps with +1f foley offset")
+    p_beat.add_argument("--bpm", type=float, default=120.0)
+    p_beat.add_argument("--fps", type=int, default=24)
+    p_beat.add_argument("--sec", type=float, default=18.0)
+    p_beat.add_argument("--out", default=None, help="Optional output timing.json path")
+    p_beat.add_argument("--dry-run", action="store_true")
+
+    p_scaf = sub.add_parser("scaffold", help="Scaffold a Visual Essay Studio project wired to bus-runtime.js")
+    p_scaf.add_argument("out_dir", help="Target directory")
+    p_scaf.add_argument("--mode", default="A", choices=["A", "B", "C"])
+    p_scaf.add_argument("--layout", default="split-stage", choices=sorted(contracts.LAYOUT_CSS.keys()))
+    p_scaf.add_argument("--stack", default="three,gsap", help="Comma-separated stack (e.g. three,gsap,pixi)")
+    p_scaf.add_argument("--palette", default="swiss-paper", choices=sorted(contracts.PALETTES.keys()))
+    p_scaf.add_argument("--title", default="Untitled Visual Essay")
+    p_scaf.add_argument("--kit", default=None, choices=sorted(contracts.EXEMPLAR_KITS.keys()))
+    p_scaf.add_argument("--dry-run", action="store_true")
+
+    p_brd = sub.add_parser("render-board", help="Compile studio-dag.json into a Markdown Production Board")
+    p_brd.add_argument("dag_json", help="Path to studio-dag.json")
+    p_brd.add_argument("out_md", help="Output markdown path")
+    p_brd.add_argument("--title", default="Visual Essay Production Board")
+    p_brd.add_argument("--dry-run", action="store_true")
+
+    p_vc = sub.add_parser("verify-contract", help="Static architectural & Silent-Failure Pitfalls verifier")
+    p_vc.add_argument("target", help="Project directory or HTML/JS file")
+    p_vc.add_argument("--mode", default="auto", choices=["auto", "A", "B", "C"])
+
+    p_edl = sub.add_parser("validate-edl", help="Validate Director's Cut Edit Decision List JSON")
+    p_edl.add_argument("edl_json", help="Path to edl.json")
+
+    # Materials (Mode A PBR swatches)
+    p_mat = sub.add_parser("materials", help="Build seamless PBR albedo + Sobel normal + roughness maps from swatches")
+    p_mat.add_argument("swatches", nargs="+", help="Input swatch image path(s)")
+    p_mat.add_argument("--out", required=True, help="Output directory")
+    p_mat.add_argument("--size", type=int, default=512)
+    p_mat.add_argument("--strength", type=float, default=2.6)
+    p_mat.add_argument("--format", default="webp", choices=["webp", "png", "jpg"])
+    p_mat.add_argument("--dry-run", action="store_true")
+
+    # Mode C Photo Overlays
+    p_ov = sub.add_parser("overlay", help="Mode C Open-Web Photo -> Omni -> Nano Banana overlay toolkit")
+    ov_sub = p_ov.add_subparsers(dest="overlay_cmd", required=True)
+
+    p_ov_ins = ov_sub.add_parser("inspect", help="Measure image dims, palette, temperature, and safe negative zones")
+    p_ov_ins.add_argument("image", help="Source photo path")
+
+    p_ov_bat = ov_sub.add_parser("batch-inspect", help="Inspect and rank multiple candidate photos")
+    p_ov_bat.add_argument("images", nargs="+", help="Candidate photo paths")
+    p_ov_bat.add_argument("--min-long-edge", type=int, default=1200)
+
+    p_ov_cmp = ov_sub.add_parser("compile-prompt", help="Compile photo_reading.json into a Nano Banana JSON prompt")
+    p_ov_cmp.add_argument("reading", help="Path to photo_reading.json")
+    p_ov_cmp.add_argument(
+        "--archetype",
+        choices=list(overlays.VALID_ARCHETYPES),
+        default=None,
+        help="Mode C archetype (including field-grid-distillation and archival-match-cut)",
+    )
+    p_ov_cmp.add_argument("--aspect", default=None)
+    p_ov_cmp.add_argument("--live-dom-text", action="store_true")
+
+    p_ov_aud = ov_sub.add_parser("audit", help="Quantitative O3/O4/O6 check of overlay vs source photo")
+    p_ov_aud.add_argument("source", help="Source photo path")
+    p_ov_aud.add_argument("overlay", help="Overlay image path")
+    p_ov_aud.add_argument(
+        "--archetype",
+        default="diptych-distillation",
+        choices=list(overlays.VALID_ARCHETYPES),
+        help="Mode C archetype (including field-grid-distillation and archival-match-cut)",
+    )
+
+    # Public-Domain Archives
+    p_arc = sub.add_parser("archives", help="Query and fetch provenance-verified public-domain museum & archival plates")
+    arc_sub = p_arc.add_subparsers(dest="archives_cmd", required=True)
+
+    arc_sub.add_parser("sources", help="List all 10 public-domain archive connectors and current availability")
+
+    p_arc_sea = arc_sub.add_parser("search", help="Search public-domain archives for high-resolution image plates")
+    p_arc_sea.add_argument("query", help="Search query (e.g. 'astrolabe', 'lunar crater', 'botanical cross section')")
+    p_arc_sea.add_argument(
+        "--sources",
+        default="keyless",
+        help="Archive source preset ('keyless', 'all', 'available') or comma-separated source IDs",
+    )
+    p_arc_sea.add_argument("--limit", type=int, default=12, help="Maximum normalized items to return")
+    p_arc_sea.add_argument("--min-long-edge", type=int, default=800, help="Minimum long-edge filter in px")
+    p_arc_sea.add_argument("--timeout", type=float, default=12.0, help="HTTP request timeout in seconds")
+    p_arc_sea.add_argument("--out", default=None, help="Optional output path to save search JSON results")
+
+    p_arc_fet = arc_sub.add_parser("fetch", help="Download archive plates, verify PIL dims/sha256, and write manifest.json")
+    p_arc_fet.add_argument("items_json", help="Path to JSON file containing search results or item list")
+    p_arc_fet.add_argument("out_dir", help="Output directory for downloaded plates and manifest.json")
+    p_arc_fet.add_argument("--min-long-edge", type=int, default=800, help="Minimum long-edge resolution gate in px")
+    p_arc_fet.add_argument("--timeout", type=float, default=15.0, help="HTTP download timeout in seconds")
+    p_arc_fet.add_argument("--dry-run", action="store_true", help="Plan downloads without network or filesystem writes")
+
+    # Geometric Match-Cut Registration
+    p_mc = sub.add_parser("match-cut", help="Detect geometric anchors and affine-register match-cut plate sequences")
+    mc_sub = p_mc.add_subparsers(dest="match_cut_cmd", required=True)
+
+    p_mc_det = mc_sub.add_parser("detect", help="Detect geometric anchor (circle/horizon/axis/bbox) and color metrics")
+    p_mc_det.add_argument("image", help="Path to plate image")
+    p_mc_det.add_argument(
+        "--mode",
+        default="circle",
+        choices=list(match_cut.VALID_ANCHOR_MODES),
+        help="Geometric anchor mode",
+    )
+    p_mc_det.add_argument(
+        "--override",
+        default=None,
+        help="Optional JSON string or JSON file path overriding anchor fields (e.g. box_2d, cx, cy, r)",
+    )
+
+    p_mc_reg = mc_sub.add_parser("register", help="Align plate sequence onto a locked anchor with cut_schedule.json & contact sheet")
+    p_mc_reg.add_argument("images", nargs="+", help="Input plate image paths")
+    p_mc_reg.add_argument("--out", required=True, help="Output directory for frame_NNN.jpg, cut_schedule.json, and contact sheet")
+    p_mc_reg.add_argument(
+        "--mode",
+        default="circle",
+        choices=list(match_cut.VALID_ANCHOR_MODES),
+        help="Geometric anchor mode",
+    )
+    p_mc_reg.add_argument("--size", default="1080x1080", help="Output canvas dimensions WxH (e.g. 1080x1080, 1280x720)")
+    p_mc_reg.add_argument(
+        "--sort-by",
+        default="none",
+        choices=list(match_cut.VALID_SORT_BY),
+        help="Optional deterministic sequence ordering",
+    )
+    p_mc_reg.add_argument(
+        "--curve",
+        default="accelerate",
+        choices=list(match_cut.VALID_CURVES),
+        help="Match-cut tempo schedule curve",
+    )
+    p_mc_reg.add_argument("--duration", type=float, default=5.0, help="Total sequence duration in seconds")
+    p_mc_reg.add_argument("--fps", type=int, default=24, help="Target framerate for cut schedule")
+    p_mc_reg.add_argument(
+        "--target-anchor",
+        default=None,
+        help="Optional JSON string or file specifying target anchor (e.g. '{\"cx\":0.5,\"cy\":0.5,\"r\":0.28}')",
+    )
+    p_mc_reg.add_argument(
+        "--overrides",
+        default=None,
+        help="Optional JSON string or file mapping image filenames to anchor overrides",
+    )
+    p_mc_reg.add_argument("--no-reticle", action="store_true", help="Omit alignment reticle overlay on match_cut_sheet.jpg")
+    p_mc_reg.add_argument("--dry-run", action="store_true", help="Plan registration without writing frames or schedule")
+
+    # QA & Seek Gate
+    p_qa = sub.add_parser("qa", help="Multi-viewport Playwright QA capture, slop audit & contact sheet")
+    p_qa.add_argument("target", help="HTML file or URL")
+    p_qa.add_argument("out_dir", help="Output directory for screenshots & qa_report.json")
+    p_qa.add_argument("--scroll", default="0,0.5", help="Comma-separated scroll fractions (e.g. 0,0.35,0.7,1.0)")
+    p_qa.add_argument("--orbit", action="append", default=None, help="Orbit angle yaw,pitch (e.g. --orbit 32,16)")
+    p_qa.add_argument("--no-gestures", action="store_true", help="Skip synthetic pointer gesture probe")
+    p_qa.add_argument("--dry-run", action="store_true")
+
+    p_sg = sub.add_parser("seek-gate", help="M50 deterministic seek repeatability check on window.renderAt(t)")
+    p_sg.add_argument("target", help="HTML file or URL")
+    p_sg.add_argument("--time", type=float, default=5.0, help="Seek timestamp in seconds")
+    p_sg.add_argument("--out-dir", default=None, help="Optional directory to save comparison PNGs")
+
+    # Cinema & Gates
+    p_mp4 = sub.add_parser("render-mp4", help="Render frames via window.renderAt(t) and encode H.264/AAC MP4")
+    p_mp4.add_argument("html_path", help="Path to essay HTML")
+    p_mp4.add_argument("out_mp4", help="Output MP4 path")
+    p_mp4.add_argument("--size", default="landscape", choices=sorted(cinema.SIZE_PRESETS.keys()))
+    p_mp4.add_argument("--fps", type=int, default=24)
+    p_mp4.add_argument("--sec", type=float, default=12.0)
+    p_mp4.add_argument("--wav", default=None, help="Optional 48kHz stereo WAV path")
+    p_mp4.add_argument("--frame-dir", default=None, help="Directory for rendered JPEG frames")
+    p_mp4.add_argument("--preview", action="store_true", help="Render 5 preview frames only (no MP4 encode)")
+    p_mp4.add_argument("--dry-run", action="store_true")
+
+    p_mg = sub.add_parser("motion-gate", help="Anti-PPT Motion Gate (freezedetect + frame deltas + optional loop seam)")
+    p_mg.add_argument("target", help="MP4 video file or frames directory")
+    p_mg.add_argument("--sample-fps", type=float, default=2.0)
+    p_mg.add_argument("--loop", action="store_true", help="Also verify loop seam continuity")
+
+    p_ag = sub.add_parser("audio-gate", help="Verify audio presence, post-AAC true peak, LUFS, and A/V sync")
+    p_ag.add_argument("target", help="WAV or MP4 media file")
+
+    p_snd = sub.add_parser("soundtrack", help="Synthesize deterministic 48kHz 16-bit stereo PCM WAV soundtrack")
+    p_snd.add_argument("out_wav", help="Output WAV path")
+    p_snd.add_argument("--sec", type=float, default=12.0)
+    p_snd.add_argument("--bpm", type=float, default=120.0)
+    p_snd.add_argument("--seed", type=int, default=777333)
+    p_snd.add_argument("--dry-run", action="store_true")
+
+    # Agents
+    p_agt = sub.add_parser("agents", help="List/compile agents/*.md or emit ctx.route/v1 DAG")
+    agt_sub = p_agt.add_subparsers(dest="agents_cmd", required=True)
+    agt_sub.add_parser("list", help="List all agent specs")
+    p_agt_cmp = agt_sub.add_parser("compile", help="Compile agent specs to Antigravity define_subagent payloads")
+    p_agt_cmp.add_argument("names", nargs="*", help="Optional agent name filter")
+    p_agt_ctx = agt_sub.add_parser("ctx-route", help="Emit ctx.route/v1 orchestration DAG")
+    p_agt_ctx.add_argument("--mode", default="A", choices=["A", "B", "C"])
+    p_agt_ctx.add_argument("--goal", default="Build visual essay")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    # Fast path for `vstudio essay ...` so essay.mjs receives its own --help / flags verbatim
+    if raw_argv and raw_argv[0] == "essay":
+        try:
+            return _cmd_essay(raw_argv[1:])
+        except StudioError as exc:
+            return _emit(exc.to_dict(), exit_code=2)
+
+    parser = _build_parser()
+    args = parser.parse_args(raw_argv)
+
+    try:
+        if args.cmd == "essay":
+            return _cmd_essay(args.args)
+        if args.cmd == "doctor":
+            return _emit(contracts.doctor())
+        if args.cmd == "kits":
+            return _emit(contracts.list_kits())
+        if args.cmd == "tactics":
+            return _emit(contracts.list_tactics())
+        if args.cmd == "aesthetics":
+            return _emit(contracts.list_aesthetics())
+        if args.cmd == "engines":
+            return _emit(contracts.list_engines(args.pillar))
+        if args.cmd == "beat-grid":
+            out_path = None if args.dry_run else args.out
+            res = audio.beat_grid(bpm=args.bpm, fps=args.fps, sec=args.sec, out_path=out_path)
+            if args.dry_run and args.out:
+                res["dry_run"] = True
+                res["planned_out_path"] = os.path.abspath(args.out)
+            return _emit(res)
+        if args.cmd == "scaffold":
+            return _emit(
+                contracts.scaffold_project(
+                    args.out_dir,
+                    mode=args.mode,
+                    layout=args.layout,
+                    stack_csv=args.stack,
+                    palette=args.palette,
+                    title=args.title,
+                    kit=args.kit,
+                    dry_run=args.dry_run,
+                )
+            )
+        if args.cmd == "render-board":
+            return _emit(
+                contracts.render_board(
+                    args.dag_json,
+                    args.out_md,
+                    title=args.title,
+                    dry_run=args.dry_run,
+                )
+            )
+        if args.cmd == "verify-contract":
+            return _emit(contracts.verify_project(args.target, mode=args.mode))
+        if args.cmd == "validate-edl":
+            return _emit(contracts.validate_edl(args.edl_json))
+        if args.cmd == "materials":
+            return _emit(
+                materials.batch_build_pbr(
+                    args.swatches,
+                    args.out,
+                    size=args.size,
+                    normal_strength=args.strength,
+                    fmt=args.format,
+                    dry_run=args.dry_run,
+                )
+            )
+        if args.cmd == "overlay":
+            if args.overlay_cmd == "inspect":
+                return _emit(overlays.inspect_photo(args.image))
+            if args.overlay_cmd == "batch-inspect":
+                return _emit(overlays.batch_inspect(args.images, min_long_edge=args.min_long_edge))
+            if args.overlay_cmd == "compile-prompt":
+                spec = overlays.compile_prompt(
+                    args.reading,
+                    archetype=args.archetype,
+                    aspect=args.aspect,
+                    live_dom_text=args.live_dom_text,
+                )
+                return _emit(spec, exit_code=0)
+            if args.overlay_cmd == "audit":
+                return _emit(overlays.audit_overlay(args.source, args.overlay, archetype=args.archetype))
+        if args.cmd == "archives":
+            if args.archives_cmd == "sources":
+                return _emit(archives.list_sources())
+            if args.archives_cmd == "search":
+                res = archives.search_public_domain(
+                    args.query,
+                    sources=args.sources,
+                    limit=args.limit,
+                    min_long_edge=args.min_long_edge,
+                    timeout=args.timeout,
+                )
+                if args.out:
+                    out_p = os.path.abspath(args.out)
+                    parent = os.path.dirname(out_p)
+                    if parent:
+                        os.makedirs(parent, exist_ok=True)
+                    with open(out_p, "w", encoding="utf-8") as fh:
+                        json.dump(res, fh, indent=2)
+                    res["saved_path"] = out_p
+                return _emit(res)
+            if args.archives_cmd == "fetch":
+                items_path = os.path.abspath(args.items_json)
+                if not os.path.isfile(items_path):
+                    raise StudioError("not_found", f"Items JSON file not found: {items_path}")
+                try:
+                    with open(items_path, "r", encoding="utf-8") as fh:
+                        payload = json.load(fh)
+                except Exception as exc:
+                    raise StudioError("invalid_input", f"Invalid JSON in '{items_path}': {exc}") from exc
+                items_list = payload.get("items", []) if isinstance(payload, dict) else payload
+                return _emit(
+                    archives.fetch_plates(
+                        items_list,
+                        args.out_dir,
+                        min_long_edge=args.min_long_edge,
+                        timeout=args.timeout,
+                        dry_run=args.dry_run,
+                    )
+                )
+        if args.cmd == "match-cut":
+            if args.match_cut_cmd == "detect":
+                override_obj = _load_json_arg(args.override, "--override")
+                return _emit(match_cut.detect_anchor(args.image, mode=args.mode, override=override_obj))
+            if args.match_cut_cmd == "register":
+                sz = _parse_size_arg(args.size)
+                tgt = _load_json_arg(args.target_anchor, "--target-anchor")
+                ovs = _load_json_arg(args.overrides, "--overrides")
+                return _emit(
+                    match_cut.register_sequence(
+                        args.images,
+                        args.out,
+                        mode=args.mode,
+                        size=sz,
+                        target_anchor=tgt,
+                        overrides=ovs,
+                        sort_by=args.sort_by,
+                        curve=args.curve,
+                        duration_sec=args.duration,
+                        fps=args.fps,
+                        draw_reticle_on_sheet=not args.no_reticle,
+                        dry_run=args.dry_run,
+                    )
+                )
+        if args.cmd == "qa":
+            stops = [float(x.strip()) for x in args.scroll.split(",") if x.strip()]
+            orbits = _parse_orbit_list(args.orbit)
+            return _emit(
+                qa.capture_and_audit(
+                    args.target,
+                    args.out_dir,
+                    scroll_stops=stops,
+                    orbit_angles=orbits,
+                    check_gestures=not args.no_gestures,
+                    dry_run=args.dry_run,
+                )
+            )
+        if args.cmd == "seek-gate":
+            return _emit(qa.seek_gate(args.target, time_sec=args.time, out_dir=args.out_dir))
+        if args.cmd == "render-mp4":
+            tmp_frames: str | None = None
+            frame_dir = args.frame_dir
+            if not frame_dir:
+                if args.dry_run:
+                    frame_dir = os.path.join(tempfile.gettempdir(), "vstudio_frames_dryrun")
+                else:
+                    tmp_frames = tempfile.mkdtemp(prefix="vstudio_frames_")
+                    frame_dir = tmp_frames
+            try:
+                render_res = cinema.render_frames(
+                    args.html_path,
+                    frame_dir,
+                    size=args.size,
+                    fps=args.fps,
+                    sec=args.sec,
+                    preview_only=args.preview,
+                    dry_run=args.dry_run,
+                )
+                if args.preview:
+                    return _emit(render_res)
+                encode_res = cinema.encode_mp4(
+                    frame_dir,
+                    args.out_mp4,
+                    wav_path=args.wav,
+                    fps=args.fps,
+                    total_dur=args.sec,
+                    dry_run=args.dry_run,
+                )
+                return _emit({"ok": encode_res.get("ok", True), "render": render_res, "encode": encode_res})
+            finally:
+                if tmp_frames:
+                    shutil.rmtree(tmp_frames, ignore_errors=True)
+        if args.cmd == "motion-gate":
+            return _emit(cinema.motion_gate(args.target, sample_fps=args.sample_fps, check_loop=args.loop))
+        if args.cmd == "audio-gate":
+            return _emit(cinema.audio_gate(args.target))
+        if args.cmd == "soundtrack":
+            return _emit(
+                audio.synthesize_wav(
+                    args.out_wav,
+                    dur_sec=args.sec,
+                    bpm=args.bpm,
+                    seed=args.seed,
+                    dry_run=args.dry_run,
+                )
+            )
+        if args.cmd == "agents":
+            if args.agents_cmd == "list":
+                return _emit(agents.list_agents())
+            if args.agents_cmd == "compile":
+                names = args.names if args.names else None
+                return _emit(agents.compile_subagents(names))
+            if args.agents_cmd == "ctx-route":
+                return _emit(agents.export_ctx_route(mode=args.mode, goal=args.goal))
+    except StudioError as exc:
+        return _emit(exc.to_dict(), exit_code=2)
+
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

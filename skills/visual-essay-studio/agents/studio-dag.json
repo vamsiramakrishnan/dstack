@@ -1,0 +1,150 @@
+{
+  "name": "visual-essay-studio-dag",
+  "version": "8.0.0",
+  "media_provider_policy": "google-gemini-only",
+  "orchestration_policy": "disjoint-wave-fanout",
+  "waves": [
+    {
+      "id": "W0_SPINE_AND_VISUAL_LOCK",
+      "title": "Wave 0 · Mode A/B/C Route, Style Bible + Craft-PBR Swatches OR Mode C Omni Photo Reading Lock",
+      "mode": "sequential-art-locked",
+      "nodes": [
+        {
+          "id": "reference_measurer",
+          "role": "Reference, Palette & Mode C Omni Photo Reader (bin/vstudio essay observe / bin/vstudio overlay inspect -> photo_reading.json)",
+          "model_hint": "inherit",
+          "ctx_tier": "economy"
+        },
+        {
+          "id": "lead_producer",
+          "role": "Lead Producer (bin/vstudio agents compile, Mode A/B/C Route, worldData.js / materials.js / compiled Nano Banana JSON Overlay Spec Freeze)",
+          "model_hint": "inherit",
+          "ctx_tier": "frontier"
+        }
+      ],
+      "sync_gate": {
+        "id": "G0_PBR_OR_PHOTO_READING_LOCK",
+        "human_approval": false,
+        "cli_command": "bin/vstudio materials swatches/*.png --out src/assets/pbr || bin/vstudio overlay compile-prompt photo_reading.json --live-dom-text"
+      }
+    },
+    {
+      "id": "W0.5_VISUAL_FORK",
+      "title": "Wave 0.5 · Optional Interactive Visual Option Lab (generative_ui <agent-embed> / standalone .html) & User Fork",
+      "mode": "parallel-visual-options-human-gated",
+      "nodes": [
+        {
+          "id": "p5_lens_artist",
+          "role": "Rapid A/B/C Live Visual Prototypes & Mode C Overlay Archetype Fork (visual_option_lab.html)",
+          "model_hint": "inherit",
+          "ctx_tier": "standard",
+          "fanout": "N-way"
+        },
+        {
+          "id": "lead_producer",
+          "role": "Interactive ask_question Interrogation -> Lock Mode B specs or Mode C overlay_spec.json",
+          "model_hint": "inherit",
+          "ctx_tier": "frontier"
+        }
+      ],
+      "sync_gate": {
+        "id": "G0.5_VISUAL_SELECTION",
+        "human_approval": true,
+        "cli_command": "bin/vstudio essay validate . || bin/vstudio verify-contract ."
+      }
+    },
+    {
+      "id": "W1_DISJOINT_FANOUT",
+      "title": "Wave 1 · Disjoint Parallel 3D Set-Builders / Part Shards / Mode C Living Overlay Plates (0 Browsers)",
+      "mode": "parallel-disjoint-fanout",
+      "nodes": [
+        {
+          "id": "diorama_set_builder",
+          "role": "Mode A Explorable 3D Miniature Stages from Nano Banana Blueprints (src/stages/stage*.js)",
+          "model_hint": "inherit",
+          "ctx_tier": "standard",
+          "fanout": "N-way"
+        },
+        {
+          "id": "sculptor_3d",
+          "role": "Mode B 3D Macro Specimen & Offscreen (1,0,1) FBO Cutaways (src/elements/specimen3d.js)",
+          "model_hint": "inherit",
+          "ctx_tier": "standard",
+          "fanout": "N-way"
+        },
+        {
+          "id": "p5_lens_artist",
+          "role": "Mode B p5.js 2D Data-Microscope Shards (src/lenses/lens_*.js)",
+          "model_hint": "inherit",
+          "ctx_tier": "standard",
+          "fanout": "N-way"
+        },
+        {
+          "id": "shader_printmaker",
+          "role": "Mode A Look-Dev, Mode B WebGL2 Bayer Pass, OR Mode C Diptych / Depth-Peel Living Plate Compositor",
+          "model_hint": "inherit",
+          "ctx_tier": "standard"
+        },
+        {
+          "id": "editorial_typographer",
+          "role": "Mode A Cardstock HUD, Mode B Z-Split & Pins, OR Mode C Safe-Zone Vector DOM Typography",
+          "model_hint": "inherit",
+          "ctx_tier": "standard"
+        },
+        {
+          "id": "sound_foley",
+          "role": "Beat-Locked Acoustic Film Score & +1f Foley (timing.json + soundtrack.mjs)",
+          "model_hint": "inherit",
+          "ctx_tier": "economy"
+        }
+      ],
+      "sync_gate": {
+        "id": "G1_BUNDLE_AND_CONTRACT",
+        "human_approval": false,
+        "cli_command": "node build.mjs && bin/vstudio verify-contract ."
+      }
+    },
+    {
+      "id": "W2_ORBIT_PROOF_AND_LOOKDEV_QA",
+      "title": "Wave 2 · Isolated Front + 32-deg Orbit-Proof / Mode C G_OVERLAY_PARITY (O1-O6) & Look-Dev Review (Max 1 Browser)",
+      "mode": "serialized-adversarial",
+      "nodes": [
+        {
+          "id": "adversarial_qa",
+          "role": "Adversarial QA (Desktop, Phone, +32-deg Orbit Proof, bin/vstudio overlay audit, seek-gate)",
+          "model_hint": "inherit",
+          "ctx_tier": "economy"
+        },
+        {
+          "id": "blind_eye_reviewer",
+          "role": "Blind Aesthetic & Look-Dev Judge vs style_bible.png, .essay/baseline/, OR Source Open-Web Photo",
+          "model_hint": "inherit",
+          "ctx_tier": "frontier"
+        }
+      ],
+      "sync_gate": {
+        "id": "G2_ORBIT_AND_OVERLAY_PASS",
+        "human_approval": false,
+        "cli_command": "bin/vstudio qa index.html review/ --scroll 0,0.35,0.7,1.0 --orbit 32,16 && bin/vstudio seek-gate index.html --time 5.0"
+      }
+    },
+    {
+      "id": "W3_FILM_MASTER",
+      "title": "Wave 3 · Deterministic window.renderAt(t) Director's Cut MP4 Mastering & Multimodal Watch",
+      "mode": "single-clock-render",
+      "nodes": [
+        {
+          "id": "lead_producer",
+          "role": "Deterministic window.renderAt(t) MP4 Renderer, Motion/Audio Gates & Full view_file Watch",
+          "model_hint": "inherit",
+          "ctx_tier": "standard"
+        }
+      ],
+      "sync_gate": {
+        "id": "G3_MASTER_PASS",
+        "human_approval": true,
+        "cli_command": "bin/vstudio render-mp4 index.html out.mp4 --wav soundtrack.wav && bin/vstudio motion-gate out.mp4 && bin/vstudio audio-gate out.mp4"
+      }
+    }
+  ]
+}

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why Resonance Shatters Glass — Explorable Lab Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Zero White Flash on Load */
+    html, body {
+      margin: 0; padding: 0;
+      background: #f1f4f8;
+      color: #0f1d36;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    :root {
+      --ground: #f1f4f8;
+      --surface: #ffffff;
+      --ink: #0f1d36;
+      --muted: #4b5d7b;
+      --accent: #1d4ed8;
+      --danger: #c84b31;
+      --hairline: rgba(15, 29, 54, 0.12);
+      --serif: 'Fraunces', Georgia, serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    .top-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+      padding: 0.75rem clamp(1rem, 4vw, 3rem);
+      background: rgba(241, 244, 248, 0.9); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--mono); font-size: 0.74rem;
+    }
+    .nav-group { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .nav-group a, .nav-group button {
+      color: var(--muted); background: transparent; border: 1px solid var(--hairline);
+      border-radius: 999px; padding: 0.3rem 0.7rem; text-decoration: none; cursor: pointer; font: inherit;
+    }
+    .nav-group a:hover, .nav-group button:hover { color: var(--ink); border-color: var(--ink); }
+    .nav-group button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    main { max-width: 780px; margin: 0 auto; padding: clamp(2.5rem, 7vw, 5.5rem) clamp(1.1rem, 4vw, 2rem) 6rem; }
+    .eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.9rem; display: block; }
+    h1 { font-family: var(--serif); font-size: clamp(2.6rem, 6.2vw, 4.5rem); line-height: 1.02; letter-spacing: -0.025em; margin: 0 0 1.4rem; font-weight: 500; }
+    h2 { font-family: var(--serif); font-size: clamp(1.65rem, 3.2vw, 2.35rem); line-height: 1.12; margin: 3.4rem 0 1rem; font-weight: 500; }
+    p { font-size: clamp(1.02rem, 1.25vw, 1.14rem); line-height: 1.72; color: #243554; margin: 0 0 1.3rem; }
+
+    /* Bret Victor Tangle-Style Draggable Inline Prose Numbers */
+    .scrub-num {
+      display: inline-block;
+      font-family: var(--mono); font-weight: 600; font-size: 0.94em;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      border-bottom: 2px dashed rgba(29, 78, 216, 0.55);
+      padding: 0 0.2rem;
+      border-radius: 3px;
+      cursor: ew-resize;
+      user-select: none;
+      background: rgba(29, 78, 216, 0.06);
+      transition: background 0.15s ease;
+    }
+    .scrub-num:hover, .scrub-num.dragging { background: rgba(29, 78, 216, 0.16); }
+    .scrub-num.hot { color: var(--danger); border-bottom-color: rgba(200, 75, 49, 0.65); background: rgba(200, 75, 49, 0.09); }
+
+    /* Inline Explorable Micro-Lab (Ciechanowski Style) */
+    .lab-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: clamp(1rem, 2.5vw, 1.5rem);
+      margin: 2rem 0 2.4rem;
+      box-shadow: 0 12px 30px rgba(15, 29, 54, 0.05);
+    }
+    .lab-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+      margin-bottom: 0.9rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted);
+    }
+    .lab-badge {
+      padding: 0.22rem 0.55rem; border-radius: 999px; font-weight: 600;
+      background: rgba(29, 78, 216, 0.09); color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .lab-badge.peak { background: rgba(200, 75, 49, 0.14); color: var(--danger); }
+    canvas.lab-canvas { width: 100%; height: 270px; display: block; border-radius: 8px; background: #f8fafc; border: 1px solid rgba(15, 29, 54, 0.08); }
+    canvas.curve-canvas { width: 100%; height: 175px; display: block; border-radius: 8px; background: #f8fafc; border: 1px solid rgba(15, 29, 54, 0.08); margin-top: 0.85rem; }
+
+    .controls-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;
+      margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--hairline);
+    }
+    .ctrl label {
+      display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.74rem;
+      color: var(--muted); margin-bottom: 0.4rem; font-variant-numeric: tabular-nums;
+    }
+    .ctrl label strong { color: var(--ink); }
+    .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.95rem; }
+    .preset-btn {
+      font-family: var(--mono); font-size: 0.72rem; padding: 0.36rem 0.72rem;
+      border-radius: 6px; border: 1px solid var(--hairline); background: #f8fafc; color: var(--ink); cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .equation-strip {
+      font-family: var(--mono); font-size: clamp(0.84rem, 1.3vw, 0.96rem);
+      font-variant-numeric: tabular-nums;
+      background: #e7eef8; color: var(--ink);
+      border-left: 3px solid var(--accent);
+      padding: 0.9rem 1.1rem; border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0; overflow-x: auto;
+    }
+    .note-trust { font-size: 0.92rem; color: var(--muted); border-left: 2px solid var(--hairline); padding-left: 1rem; margin: 1.5rem 0; }
+
+    /* Plain-text escape hatch */
+    body.plain-text-mode .lab-card { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <nav class="nav-group" aria-label="Chapter Index">
+      <a href="#act-1">01 Hook</a>
+      <a href="#act-2">02 Push in Phase</a>
+      <a href="#act-3">03 The Spike</a>
+    </nav>
+    <div class="nav-group">
+      <button id="btn-tone" type="button" aria-pressed="false">Tone: Off</button>
+      <button id="btn-plain" type="button" aria-pressed="false">Skip to plain text</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="act-1">
+      <span class="eyebrow">Explorable Lab Kit · Ciechanowski × Bret Victor Pattern</span>
+      <h1>Why a Whisper at the Right Pitch Shatters Glass</h1>
+      <p>
+        You don't need brute force to break a crystal goblet — you need <strong>timing</strong>. Every rigid object has a natural rhythm it wants to ring at. Here, our glass rim wants to oscillate at exactly <strong>2.00 Hz</strong> (slowed 250× so your eyes can track every flex).
+      </p>
+      <p>
+        Try dragging directly on the dotted numbers right inside this sentence: drive the sound wave at
+        <span class="scrub-num" data-scrub="freq" data-min="0.6" data-max="3.4" data-step="0.02" title="Drag left/right to scrub frequency">1.20 Hz</span>
+        while the glass sheds energy with damping
+        <span class="scrub-num" data-scrub="damp" data-min="0.03" data-max="0.35" data-step="0.01" title="Drag left/right to scrub damping">0.08</span>.
+        Watch what happens the instant your driving pitch matches <strong>2.00 Hz</strong>.
+      </p>
+    </section>
+
+    <section id="act-2">
+      <div class="lab-card" aria-label="Interactive harmonic oscillator laboratory">
+        <div class="lab-head">
+          <span>LAB 01 · DRIVEN OSCILLATOR &amp; RIM FLEX</span>
+          <span class="lab-badge" id="gain-badge">GAIN: 1.5× · CALM</span>
+        </div>
+        <canvas class="lab-canvas" id="osc-canvas"></canvas>
+        <div class="controls-row">
+          <div class="ctrl">
+            <label for="sl-freq"><span>Driving Frequency (f)</span><strong id="val-freq">1.20 Hz</strong></label>
+            <input id="sl-freq" type="range" min="0.6" max="3.4" step="0.02" value="1.2" />
+          </div>
+          <div class="ctrl">
+            <label for="sl-damp"><span>Internal Damping (ζ)</span><strong id="val-damp">0.08</strong></label>
+            <input id="sl-damp" type="range" min="0.03" max="0.35" step="0.01" value="0.08" />
+          </div>
+        </div>
+        <div class="preset-row">
+          <button class="preset-btn" type="button" data-preset="1.15,0.08">Off-Pitch (1.15 Hz)</button>
+          <button class="preset-btn" type="button" data-preset="2.00,0.08">Hit Resonance (2.00 Hz)</button>
+          <button class="preset-btn" type="button" data-preset="2.00,0.04">Crystal Shatter (ζ = 0.04)</button>
+          <button class="preset-btn" type="button" data-preset="2.00,0.28">Damped Plastic Cup (ζ = 0.28)</button>
+        </div>
+      </div>
+
+      <h2>Why Timing Beats Force</h2>
+      <p>
+        When the incoming sound wave is off-pitch, half the time it pushes the glass rim outward while the rim is already swinging back inward — canceling its own work. At resonance, every push arrives in lockstep with the rim's velocity, banking energy cycle after cycle until stress exceeds the crystal lattice.
+      </p>
+      <div class="equation-strip" id="live-eq">
+        Gain(f) = 1 / √((1 − (f/f₀)²)² + (2ζ·f/f₀)²) = <strong>1.55×</strong> &nbsp;|&nbsp; Q-factor = 1/(2ζ) = <strong>6.25</strong>
+      </div>
+    </section>
+
+    <section id="act-3">
+      <h2>The Knife-Edge Resonance Curve</h2>
+      <p>
+        Below is the entire frequency landscape at once. Notice how lowering damping (<span class="scrub-num" data-scrub="damp" data-min="0.03" data-max="0.35" data-step="0.01">0.08</span>) doesn't just make the peak taller — it makes the sweet spot razor-thin. That's why a crystal glass rings clearly when tapped, while a dull plastic cup never shatters.
+      </p>
+      <div class="lab-card" aria-label="Frequency response curve">
+        <div class="lab-head">
+          <span>LAB 02 · AMPLITUDE RESPONSE VS. FREQUENCY</span>
+          <span id="shatter-status">SAFE MARGIN</span>
+        </div>
+        <canvas class="curve-canvas" id="curve-canvas"></canvas>
+      </div>
+      <p class="note-trust">
+        <strong>Model note:</strong> Real wineglasses resonate around 500–900 Hz; we map 2.00 Hz cleanly to visual time so you can watch the phase arrow align with the flexing rim in real time.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    // Single-Clock Master Bus + window.__ESSAY__ Deterministic Hook
+    const F0 = 2.0;
+    const state = { t: 0, freq: 1.2, damp: 0.08, x: 0, v: 0, trace: [], manualMode: false, audioOn: false };
+
+    function steadyGain(f, z) {
+      const r = f / F0;
+      return 1 / Math.sqrt(Math.pow(1 - r * r, 2) + Math.pow(2 * z * r, 2));
+    }
+
+    const oscCanvas = document.getElementById('osc-canvas');
+    const octx = oscCanvas.getContext('2d');
+    const curveCanvas = document.getElementById('curve-canvas');
+    const cctx = curveCanvas.getContext('2d');
+    const slFreq = document.getElementById('sl-freq');
+    const slDamp = document.getElementById('sl-damp');
+    const valFreq = document.getElementById('val-freq');
+    const valDamp = document.getElementById('val-damp');
+    const gainBadge = document.getElementById('gain-badge');
+    const shatterStatus = document.getElementById('shatter-status');
+    const liveEq = document.getElementById('live-eq');
+
+    let audioCtx = null, oscNode = null, gainNode = null;
+
+    function syncUI() {
+      slFreq.value = state.freq.toFixed(2);
+      slDamp.value = state.damp.toFixed(2);
+      valFreq.textContent = `${state.freq.toFixed(2)} Hz`;
+      valDamp.textContent = state.damp.toFixed(2);
+      const g = steadyGain(state.freq, state.damp);
+      const q = 1 / (2 * state.damp);
+      const isHot = g >= 5.5;
+      gainBadge.textContent = `GAIN: ${g.toFixed(1)}× · ${g >= 9.0 ? 'SHATTER ZONE' : isHot ? 'RESONATING' : 'CALM'}`;
+      gainBadge.classList.toggle('peak', isHot);
+      shatterStatus.textContent = g >= 9.0 ? 'CRITICAL STRESS (> 9×)' : isHot ? 'HIGH AMPLIFICATION' : 'SAFE MARGIN';
+      shatterStatus.style.color = isHot ? '#c84b31' : '#4b5d7b';
+      liveEq.innerHTML = `Gain(f) = 1 / √((1 − (${state.freq.toFixed(2)}/${F0.toFixed(2)})²)² + (2·${state.damp.toFixed(2)}·${(state.freq/F0).toFixed(2)})²) = <strong>${g.toFixed(2)}×</strong> &nbsp;|&nbsp; Q-factor = <strong>${q.toFixed(1)}</strong>`;
+      document.querySelectorAll('.scrub-num').forEach(el => {
+        const k = el.dataset.scrub;
+        el.textContent = k === 'freq' ? `${state.freq.toFixed(2)} Hz` : state.damp.toFixed(2);
+        el.classList.toggle('hot', isHot);
+      });
+      if (oscNode && gainNode && state.audioOn) {
+        oscNode.frequency.setTargetAtTime(220 * state.freq, audioCtx.currentTime, 0.04);
+        gainNode.gain.setTargetAtTime(Math.min(0.11, 0.012 * g), audioCtx.currentTime, 0.05);
+      }
+      drawCurve();
+    }
+
+    function fitCanvas(c, ctx) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = c.clientWidth || 640, h = c.clientHeight || 220;
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h };
+    }
+
+    function drawOsc() {
+      const { w, h } = fitCanvas(oscCanvas, octx);
+      octx.clearRect(0, 0, w, h);
+      const g = steadyGain(state.freq, state.damp);
+      const hot = g >= 5.5;
+      const accent = hot ? '#c84b31' : '#1d4ed8';
+
+      // Left side: top-down flexing crystal rim
+      const cx = w * 0.25, cy = h * 0.52, baseR = Math.min(w * 0.14, 62);
+      const flex = Math.max(-1.6, Math.min(1.6, state.x * 0.14));
+      octx.strokeStyle = 'rgba(15,29,54,0.12)'; octx.setLineDash([4, 4]);
+      octx.beginPath(); octx.arc(cx, cy, baseR, 0, Math.PI * 2); octx.stroke();
+      octx.setLineDash([]);
+
+      octx.strokeStyle = accent; octx.lineWidth = 3.5;
+      octx.fillStyle = hot ? 'rgba(200,75,49,0.12)' : 'rgba(29,78,216,0.08)';
+      octx.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        const r = baseR + Math.cos(2 * a) * flex * 18;
+        const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        i === 0 ? octx.moveTo(px, py) : octx.lineTo(px, py);
+      }
+      octx.closePath(); octx.fill(); octx.stroke();
+
+      // Incoming acoustic push arrow
+      const push = Math.sin(2 * Math.PI * state.freq * state.t);
+      const ax0 = cx - baseR - 46, ax1 = ax0 + push * 26;
+      octx.strokeStyle = '#0f1d36'; octx.lineWidth = 2.2;
+      octx.beginPath(); octx.moveTo(ax0, cy); octx.lineTo(ax1, cy); octx.stroke();
+      octx.fillStyle = '#0f1d36'; octx.font = '500 11px "JetBrains Mono", monospace';
+      octx.fillText('RIM FLEX', cx - 28, h - 16);
+
+      // Right side: live displacement oscilloscope
+      const ox = w * 0.48, ow = w * 0.48, oy = h * 0.52;
+      octx.strokeStyle = 'rgba(15,29,54,0.12)'; octx.lineWidth = 1;
+      octx.beginPath(); octx.moveTo(ox, oy); octx.lineTo(ox + ow, oy); octx.stroke();
+      // Shatter threshold rails
+      const railY = 82;
+      octx.strokeStyle = 'rgba(200,75,49,0.35)'; octx.setLineDash([5, 4]);
+      octx.beginPath(); octx.moveTo(ox, oy - railY); octx.lineTo(ox + ow, oy - railY);
+      octx.moveTo(ox, oy + railY); octx.lineTo(ox + ow, oy + railY); octx.stroke();
+      octx.setLineDash([]);
+      octx.fillStyle = 'rgba(200,75,49,0.85)'; octx.fillText('SHATTER LIMIT', ox + 6, oy - railY - 6);
+
+      octx.strokeStyle = accent; octx.lineWidth = 2.4;
+      octx.beginPath();
+      const n = state.trace.length;
+      for (let i = 0; i < n; i++) {
+        const px = ox + (i / Math.max(1, n - 1)) * ow;
+        const py = oy - Math.max(-96, Math.min(96, state.trace[i] * 9.5));
+        i === 0 ? octx.moveTo(px, py) : octx.lineTo(px, py);
+      }
+      octx.stroke();
+    }
+
+    function drawCurve() {
+      const { w, h } = fitCanvas(curveCanvas, cctx);
+      cctx.clearRect(0, 0, w, h);
+      const padL = 42, padR = 18, padT = 18, padB = 28;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const fMin = 0.6, fMax = 3.4, gMax = 14;
+
+      cctx.strokeStyle = 'rgba(15,29,54,0.12)'; cctx.lineWidth = 1;
+      cctx.beginPath(); cctx.moveTo(padL, padT + ph); cctx.lineTo(padL + pw, padT + ph); cctx.stroke();
+
+      // Natural frequency vertical guide
+      const fx0 = padL + ((F0 - fMin) / (fMax - fMin)) * pw;
+      cctx.strokeStyle = 'rgba(200,75,49,0.3)'; cctx.setLineDash([4, 4]);
+      cctx.beginPath(); cctx.moveTo(fx0, padT); cctx.lineTo(fx0, padT + ph); cctx.stroke();
+      cctx.setLineDash([]);
+
+      // Curve
+      cctx.strokeStyle = '#1d4ed8'; cctx.lineWidth = 2.5;
+      cctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = fMin + (i / 180) * (fMax - fMin);
+        const g = Math.min(gMax, steadyGain(f, state.damp));
+        const px = padL + (i / 180) * pw;
+        const py = padT + ph - (g / gMax) * ph;
+        i === 0 ? cctx.moveTo(px, py) : cctx.lineTo(px, py);
+      }
+      cctx.stroke();
+
+      // Current marker
+      const curX = padL + ((state.freq - fMin) / (fMax - fMin)) * pw;
+      const curG = Math.min(gMax, steadyGain(state.freq, state.damp));
+      const curY = padT + ph - (curG / gMax) * ph;
+      cctx.fillStyle = curG >= 5.5 ? '#c84b31' : '#1d4ed8';
+      cctx.beginPath(); cctx.arc(curX, curY, 6, 0, Math.PI * 2); cctx.fill();
+      cctx.fillStyle = '#4b5d7b'; cctx.font = '500 11px "JetBrains Mono", monospace';
+      cctx.fillText('f₀ = 2.00 Hz', fx0 + 6, padT + 14);
+      cctx.fillText('0.6 Hz', padL, h - 8);
+      cctx.fillText('3.4 Hz', padL + pw - 42, h - 8);
+    }
+
+    function step(dt = 1 / 60) {
+      const sub = 4, h = dt / sub, w0 = 2 * Math.PI * F0, wd = 2 * Math.PI * state.freq;
+      for (let i = 0; i < sub; i++) {
+        const drive = w0 * w0 * Math.sin(wd * state.t);
+        const a = drive - 2 * state.damp * w0 * state.v - w0 * w0 * state.x;
+        state.v += a * h; state.x += state.v * h; state.t += h;
+      }
+      state.trace.push(state.x);
+      if (state.trace.length > 180) state.trace.shift();
+      drawOsc();
+    }
+
+    // Inline drag-to-scrub numbers inside prose (Bret Victor Tangle pattern)
+    document.querySelectorAll('.scrub-num').forEach(el => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('dragging');
+        const key = el.dataset.scrub, min = +el.dataset.min, max = +el.dataset.max;
+        const startX = e.clientX, startVal = state[key];
+        const sens = (max - min) / 160;
+        const onMove = (ev) => {
+          state[key] = Math.min(max, Math.max(min, startVal + (ev.clientX - startX) * sens));
+          syncUI();
+        };
+        const onUp = () => { el.classList.remove('dragging'); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); };
+        el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp);
+      });
+    });
+
+    slFreq.addEventListener('input', () => { state.freq = +slFreq.value; syncUI(); });
+    slDamp.addEventListener('input', () => { state.damp = +slDamp.value; syncUI(); });
+    document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => {
+      const [f, d] = b.dataset.preset.split(',').map(Number);
+      state.freq = f; state.damp = d; syncUI();
+    }));
+
+    document.getElementById('btn-plain').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('plain-text-mode');
+      e.target.setAttribute('aria-pressed', String(on));
+      e.target.textContent = on ? 'Show interactive labs' : 'Skip to plain text';
+    });
+
+    document.getElementById('btn-tone').addEventListener('click', (e) => {
+      state.audioOn = !state.audioOn;
+      e.target.setAttribute('aria-pressed', String(state.audioOn));
+      e.target.textContent = state.audioOn ? 'Tone: On' : 'Tone: Off';
+      if (state.audioOn) {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          oscNode = audioCtx.createOscillator(); gainNode = audioCtx.createGain();
+          oscNode.type = 'sine'; gainNode.gain.value = 0.02;
+          oscNode.connect(gainNode).connect(audioCtx.destination); oscNode.start();
+        }
+        audioCtx.resume(); syncUI();
+      } else if (gainNode) {
+        gainNode.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+      }
+    });
+
+    window.addEventListener('resize', () => { drawOsc(); drawCurve(); });
+    const DUR = 18;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      state.manualMode = true; state.freq = 1.0 + p * 2.0; state.t = clamped;
+      syncUI(); step(1 / 60);
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = {
+      setManualMode(on) { state.manualMode = !!on; },
+      step(dt = 1 / 24) { step(dt); },
+      snapScene(freq = 2.0, damp = 0.06) { state.freq = freq; state.damp = damp; syncUI(); for (let i = 0; i < 60; i++) step(1 / 60); },
+      renderAt: window.renderAt,
+    };
+    window.__essay = { durationSec: DUR, get progress() { return Math.max(0, Math.min(1, (state.freq - 1.0) / 2.0)); }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+
+    syncUI();
+    for (let i = 0; i < 90; i++) step(1 / 60);
+    let last = performance.now();
+    (function loop(now) {
+      if (!state.manualMode) step(Math.min(0.04, (now - last) / 1000));
+      last = now;
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>

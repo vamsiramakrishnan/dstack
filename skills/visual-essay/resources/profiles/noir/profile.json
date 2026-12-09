@@ -1,0 +1,5 @@
+{
+  "name": "noir",
+  "does": "A lit glTF scene under one hard light, graded to monochrome and drawn as ASCII glyphs.",
+  "recipes": ["post", "mono-grade", "ascii-pass", "gltf-scrub", "instanced-field", "clip-reveal"]
+}

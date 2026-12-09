@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cantilever — Holographic Depth Transition (Awwwards / SOTD Tactic)</title>
+  <style>
+    /* First CSS Rule: Zero White Flash */
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #090d14; color: #f4f1ea;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    canvas#gl {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+      cursor: crosshair; z-index: 1;
+    }
+
+    /* Subtle directional sky scrim so daylight & twilight typography both stay effortless */
+    .scrim {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(ellipse 68% 64% at 22% 28%, rgba(8, 13, 22, 0.52), transparent 74%);
+      transition: opacity 0.4s ease;
+    }
+
+    /* Japanese Editorial Vertical Index Rail */
+    .v-rail {
+      position: fixed; top: 50%; left: clamp(14px, 2.2vw, 28px); z-index: 10;
+      transform: translateY(-50%) rotate(180deg);
+      writing-mode: vertical-rl;
+      font-family: ui-monospace, 'SFMono-Regular', monospace;
+      font-size: 10.5px; letter-spacing: 0.24em; text-transform: uppercase;
+      color: rgba(244, 241, 234, 0.72);
+      mix-blend-mode: difference;
+      pointer-events: none; user-select: none;
+    }
+
+    /* Top Minimalist Hairline Telemetry */
+    .top-hud {
+      position: fixed; top: clamp(18px, 3vh, 30px); left: clamp(22px, 4vw, 56px); right: clamp(22px, 4vw, 56px);
+      z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      font-family: ui-monospace, 'SFMono-Regular', monospace; font-size: 11px; letter-spacing: 0.16em;
+      text-transform: uppercase; pointer-events: none;
+    }
+    .hud-tag {
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(10, 15, 24, 0.48); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(244, 241, 234, 0.22); color: #f4f1ea;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-right { display: flex; gap: 10px; align-items: center; }
+
+    /* Asymmetric Upper-Left Editorial Typography (Anchored Strictly in Open Sky Negative Space) */
+    .editorial {
+      position: fixed; top: clamp(78px, 12vh, 128px); left: clamp(46px, 6.2vw, 96px);
+      max-width: min(460px, 44vw); z-index: 10; pointer-events: none;
+    }
+    .kicker {
+      font-family: ui-monospace, 'SFMono-Regular', monospace; font-size: 11px;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: #a9dbff; margin-bottom: 14px; display: block;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+    }
+    h1 {
+      font-family: 'Didot', 'Bodoni MT', 'Playfair Display', Georgia, serif;
+      font-size: clamp(2.3rem, 4.9vw, 4.35rem);
+      line-height: 0.98; letter-spacing: -0.025em; font-weight: 400; margin: 0 0 16px;
+      color: #faf7f0;
+      text-shadow: 0 8px 32px rgba(7, 12, 22, 0.52);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    h1 em { font-style: italic; color: #f3c178; }
+    .sub {
+      font-size: clamp(0.9rem, 1.1vw, 1.02rem); line-height: 1.58;
+      color: rgba(248, 245, 239, 0.94); margin: 0; max-width: 36ch;
+      text-shadow: 0 4px 18px rgba(7, 12, 22, 0.65);
+    }
+
+    /* Whisper-Quiet Floating Cinema Dock */
+    .dock {
+      position: fixed; bottom: clamp(18px, 3.2vh, 32px); left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+      padding: 10px 18px; border-radius: 999px;
+      background: rgba(10, 15, 24, 0.58); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(244, 241, 234, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      font-family: ui-monospace, 'SFMono-Regular', monospace; font-size: 11px; color: #e2e8f0;
+      max-width: calc(100vw - 24px);
+    }
+    .dock label { display: flex; align-items: center; gap: 10px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+    .dock input[type="range"] { width: clamp(110px, 18vw, 200px); accent-color: #7cc6fe; cursor: pointer; }
+    .dock button {
+      font: inherit; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #faf7f0; background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(244, 241, 234, 0.24); border-radius: 999px;
+      padding: 6px 13px; cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .dock button:hover { background: rgba(124, 198, 254, 0.2); border-color: #7cc6fe; }
+    .dock button.active { background: #7cc6fe; color: #090d14; border-color: #7cc6fe; font-weight: 600; }
+
+    @media (max-width: 720px) {
+      .v-rail, .hud-right { display: none; }
+      .editorial { top: 68px; left: 20px; right: 20px; max-width: none; }
+      .dock { border-radius: 16px; justify-content: center; gap: 8px; padding: 10px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl" aria-label="Full-bleed WebGL holographic depth transition over travertine architecture"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="v-rail">01 · MONOLITH EQUILIBRIUM · NANO BANANA × GLSL</div>
+
+  <header class="top-hud">
+    <span class="hud-tag" id="mode-pill">HOLOGRAPHIC DEPTH FRONTIER</span>
+    <div class="hud-right">
+      <span class="hud-tag" id="force-pill">COMPRESSION 420 kN · TENSION 185 kN</span>
+    </div>
+  </header>
+
+  <article class="editorial">
+    <span class="kicker" id="kicker">02 · DEPTH-CONTOUR PEEL</span>
+    <h1 id="headline">Peel back the <em>mass.</em></h1>
+    <p class="sub" id="sub">
+      Drag the depth frontier — or click anywhere on the concrete — to peel golden-hour travertine along its true 3D depth contours and expose the glowing tension vectors locked inside.
+    </p>
+  </article>
+
+  <nav class="dock" aria-label="Shader transition controls">
+    <label>
+      <span>Depth Peel</span>
+      <input id="sl-prog" type="range" min="0" max="1" step="0.002" value="0.28" />
+      <span id="val-prog" style="min-width:34px;font-variant-numeric:tabular-nums;">0.28</span>
+    </label>
+    <button id="btn-pulse" type="button">Sonar Pulse</button>
+    <button id="btn-auto" type="button">Auto Sweep</button>
+  </nav>
+
+  <script>
+    const canvas = document.getElementById('gl');
+    const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+    const slProg = document.getElementById('sl-prog');
+    const valProg = document.getElementById('val-prog');
+    const modePill = document.getElementById('mode-pill');
+    const kicker = document.getElementById('kicker');
+    const headline = document.getElementById('headline');
+    const btnAuto = document.getElementById('btn-auto');
+
+    const state = {
+      t: 0, progress: 0.28, targetProgress: 0.28,
+      px: 0.5, py: 0.5, tx: 0.5, ty: 0.5,
+      pulseOrigin: [0.62, 0.52], pulseTime: -10,
+      auto: false, manualMode: false, ready: 0,
+    };
+
+    const vsSrc = `
+      attribute vec2 aPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        vUv.y = 1.0 - vUv.y;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    // High-Craft Awwwards GLSL Fragment Shader:
+    // 1. Cover-aspect UV fit (never stretches!)
+    // 2. Sculptural 2.5D depth-map parallax driven by damped pointer inertia
+    // 3. True 3D depth-contour holographic transition wave (thin-film diffraction + RGB chromatic split)
+    // 4. Interactive click-triggered 3D sonar pulse + subtle liquid-glass pointer refraction
+    // 5. Animated 35mm film grain
+    const fsSrc = `
+      precision highp float;
+      uniform sampler2D uDay, uXray, uDepth;
+      uniform vec2 uRes, uImgRes, uPointer, uPulsePos;
+      uniform float uProgress, uTime, uPulseAge;
+      varying vec2 vUv;
+
+      vec3 thinFilm(float phase) {
+        return 0.54 + 0.46 * cos(6.28318 * (phase + vec3(0.00, 0.31, 0.64)));
+      }
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      void main() {
+        // Aspect-correct CSS object-fit: cover
+        float sAsp = uRes.x / max(1.0, uRes.y);
+        float iAsp = uImgRes.x / max(1.0, uImgRes.y);
+        vec2 uv = vUv;
+        if (sAsp > iAsp) {
+          float sc = iAsp / sAsp;
+          uv.y = (uv.y - 0.5) * sc + 0.5;
+        } else {
+          float sc = sAsp / iAsp;
+          uv.x = (uv.x - 0.5) * sc + 0.5;
+        }
+
+        // Subtle zoom margin so 2.5D parallax never exposes border clamps
+        uv = (uv - 0.5) * 0.94 + 0.5;
+        float d0 = texture2D(uDepth, uv).r;
+
+        // 2.5D Sculptural Depth Parallax + subtle cursor liquid-glass lens warp
+        vec2 par = (uPointer - 0.5) * vec2(0.032, 0.022) * (d0 - 0.35);
+        vec2 toPtr = uv - uPointer;
+        float ptrDist = length(toPtr * vec2(sAsp, 1.0));
+        float lensWarp = exp(-ptrDist * ptrDist * 32.0) * 0.008;
+        vec2 pUv = clamp(uv + par - normalize(toPtr + 1e-4) * lensWarp, 0.002, 0.998);
+        float depth = texture2D(uDepth, pUv).r;
+
+        // Expanding holographic sonar ring on click
+        float pDist = length((pUv - uPulsePos) * vec2(sAsp, 1.0));
+        float ring = exp(-pow((pDist - uPulseAge * 0.72) * 18.0, 2.0)) * smoothstep(2.2, 0.0, uPulseAge);
+
+        // True 3D Depth-Contour Wipe (peels closest stone/pine -> mid pool -> distant mountains)
+        float field = mix(1.0 - depth, pUv.x * 0.42 + (1.0 - pUv.y) * 0.12, 0.24);
+        float front = uProgress * 1.28 - 0.14;
+        float dist = field - front;
+        float mask = smoothstep(-0.048, 0.048, dist);
+
+        // Localized holographic prism rim + RGB chromatic aberration along frontier & sonar ring
+        float edge = exp(-pow(dist * 15.5, 2.0)) * smoothstep(0.0, 0.04, uProgress) * smoothstep(1.0, 0.96, uProgress);
+        float energy = clamp(edge + ring * 0.95, 0.0, 1.35);
+        vec2 ca = vec2(0.011, 0.004) * energy;
+
+        vec3 dayCol = vec3(
+          texture2D(uDay, clamp(pUv + ca, 0.002, 0.998)).r,
+          texture2D(uDay, pUv).g,
+          texture2D(uDay, clamp(pUv - ca, 0.002, 0.998)).b
+        );
+        vec3 xrayCol = vec3(
+          texture2D(uXray, clamp(pUv - ca, 0.002, 0.998)).r,
+          texture2D(uXray, pUv).g,
+          texture2D(uXray, clamp(pUv + ca, 0.002, 0.998)).b
+        );
+
+        vec3 base = mix(xrayCol, dayCol, mask);
+        // Micro-scanline + iridescent thin-film diffraction bloom along depth frontier
+        float scan = 0.86 + 0.14 * sin(pUv.y * 340.0 - uTime * 5.0);
+        vec3 prism = thinFilm(depth * 2.1 + pUv.x * 0.65 - uTime * 0.25);
+        vec3 col = base + prism * energy * 0.78 * scan + vec3(0.45, 0.78, 1.0) * ring * 0.35;
+
+        // Subtle animated 35mm film grain & vignette
+        float grain = (hash(gl_FragCoord.xy + fract(uTime) * 197.0) - 0.5) * 0.032;
+        float vig = 1.0 - dot((vUv - 0.5) * 0.9, (vUv - 0.5) * 0.9) * 0.22;
+        gl_FragColor = vec4(clamp(col * vig + grain, 0.0, 1.0), 1.0);
+      }
+    `;
+
+    function compile(t, src) {
+      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog); gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    function bindTex(unit, img, name) {
+      const tex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.uniform1i(gl.getUniformLocation(prog, name), unit);
+    }
+
+    function loadPlate(src, unit, name) {
+      const im = new Image();
+      im.onload = () => { bindTex(unit, im, name); state.ready++; render(); };
+      im.src = src;
+    }
+    loadPlate('assets/monolith_daylight.jpg', 0, 'uDay');
+    loadPlate('assets/monolith_xray.jpg',     1, 'uXray');
+    loadPlate('assets/monolith_depth.jpg',    2, 'uDepth');
+
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    const uImgRes = gl.getUniformLocation(prog, 'uImgRes');
+    const uProg = gl.getUniformLocation(prog, 'uProgress');
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    const uPtr = gl.getUniformLocation(prog, 'uPointer');
+    const uPulsePos = gl.getUniformLocation(prog, 'uPulsePos');
+    const uPulseAge = gl.getUniformLocation(prog, 'uPulseAge');
+
+    function syncCopy() {
+      const p = state.progress;
+      slProg.value = p.toFixed(3);
+      valProg.textContent = p.toFixed(2);
+      if (p < 0.35) {
+        modePill.textContent = 'DAYLIGHT · SURFACE TRAVERTINE';
+        kicker.textContent = '01 · ARCHITECTURAL STATICS';
+        headline.innerHTML = 'Stone looks <em>silent.</em>';
+      } else if (p < 0.72) {
+        modePill.textContent = 'HOLOGRAPHIC DEPTH FRONTIER';
+        kicker.textContent = '02 · DEPTH-CONTOUR PEEL';
+        headline.innerHTML = 'Peel back the <em>mass.</em>';
+      } else {
+        modePill.textContent = 'STRUCTURAL X-RAY · LOAD VECTORS';
+        kicker.textContent = '03 · INTERNAL EQUILIBRIUM';
+        headline.innerHTML = 'Every beam is a <em>tug-of-war.</em>';
+      }
+    }
+
+    function render() {
+      if (state.ready < 3) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(window.innerWidth * dpr);
+      const h = Math.round(window.innerHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+      gl.uniform2f(uRes, w, h);
+      gl.uniform2f(uImgRes, 1280, 720);
+      gl.uniform1f(uProg, state.progress);
+      gl.uniform1f(uTime, state.t);
+      gl.uniform2f(uPtr, state.px, state.py);
+      gl.uniform2f(uPulsePos, state.pulseOrigin[0], state.pulseOrigin[1]);
+      gl.uniform1f(uPulseAge, state.t - state.pulseTime);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    function step(dt = 1 / 60) {
+      state.t += dt;
+      if (state.auto) {
+        state.targetProgress = Math.sin(state.t * 0.75 - Math.PI / 2) * 0.5 + 0.5;
+      }
+      state.progress += (state.targetProgress - state.progress) * Math.min(1, dt * 8);
+      state.px += (state.tx - state.px) * Math.min(1, dt * 6);
+      state.py += (state.ty - state.py) * Math.min(1, dt * 6);
+      syncCopy();
+      render();
+    }
+
+    slProg.addEventListener('input', () => { state.auto = false; btnAuto.classList.remove('active'); state.targetProgress = +slProg.value; });
+    window.addEventListener('pointermove', (e) => { state.tx = e.clientX / window.innerWidth; state.ty = e.clientY / window.innerHeight; });
+    canvas.addEventListener('pointerdown', (e) => {
+      state.pulseOrigin = [e.clientX / window.innerWidth, e.clientY / window.innerHeight];
+      state.pulseTime = state.t;
+    });
+    document.getElementById('btn-pulse').addEventListener('click', () => { state.pulseOrigin = [0.64, 0.48]; state.pulseTime = state.t; });
+    btnAuto.addEventListener('click', () => { state.auto = !state.auto; btnAuto.classList.toggle('active', state.auto); });
+    window.addEventListener('wheel', (e) => {
+      state.auto = false; btnAuto.classList.remove('active');
+      state.targetProgress = Math.max(0, Math.min(1, state.targetProgress + e.deltaY * 0.0007));
+    }, { passive: true });
+
+    const DUR = 18;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      state.manualMode = true; state.auto = false; state.t = clamped;
+      state.progress = state.targetProgress = p; syncCopy(); render();
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = {
+      setManualMode(on) { state.manualMode = !!on; },
+      step(dt = 1 / 24) { step(dt); },
+      snapScene(p = 0.5) { state.progress = state.targetProgress = p; syncCopy(); render(); },
+      renderAt: window.renderAt,
+    };
+    window.__essay = { durationSec: DUR, get progress() { return state.progress; }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+
+    syncCopy();
+    let last = performance.now();
+    (function loop(now) {
+      if (!state.manualMode) step(Math.min(0.04, (now - last) / 1000));
+      last = now;
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>

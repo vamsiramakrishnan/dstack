@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Edge of Reality — Simulation Fracture &amp; Glitch-Void Tactic</title>
+  <style>
+    /* First CSS Rule: Zero White Flash */
+    html, body {
+      margin: 0; padding: 0; width: 100%;
+      background: #030408; color: #f2f5fa;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    * { box-sizing: border-box; }
+
+    /* 260vh Scroll Runway so Playwright / readers experience 3 progressive fracture states */
+    .runway { position: relative; height: 260vh; }
+    .stage { position: sticky; top: 0; width: 100%; height: 100vh; overflow: hidden; background: #030408; }
+
+    canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; cursor: crosshair; }
+    canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none; }
+
+    /* Subtle edge vignette framing the void cleanly without muting crisp neon accents */
+    .vignette {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background: radial-gradient(ellipse at 38% 60%, transparent 45%, rgba(3, 4, 8, 0.58) 100%);
+    }
+
+    /* Stark Cyber-Editorial Telemetry HUD (ZERO magazine serifs — brutalist technical typography) */
+    .hud-top {
+      position: absolute; top: clamp(16px, 2.6vh, 26px); left: clamp(18px, 3vw, 40px); right: clamp(18px, 3vw, 40px);
+      z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 11px; letter-spacing: 0.16em;
+      text-transform: uppercase; pointer-events: none;
+    }
+    .tag {
+      padding: 5px 11px; background: rgba(3, 4, 8, 0.78);
+      border: 1px solid rgba(0, 240, 255, 0.38); color: #e8f8ff;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .tag.alert { border-color: rgba(255, 30, 142, 0.65); color: #ff77bd; }
+
+    /* Asymmetric Right-Top Void Placement (Sits cleanly inside pure-black sky to the right of the standing figure) */
+    .thesis {
+      position: absolute; top: clamp(58px, 8.5vh, 92px); right: clamp(20px, 3.6vw, 48px);
+      max-width: min(340px, 31vw); z-index: 10; pointer-events: none; text-align: left;
+    }
+    .code-line {
+      font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.18em;
+      color: #00f0ff; margin-bottom: 12px; display: block;
+    }
+    h1 {
+      font-family: 'Helvetica Neue', 'Arial Black', system-ui, sans-serif;
+      font-size: clamp(2rem, 4.3vw, 3.7rem); font-weight: 800;
+      line-height: 0.94; letter-spacing: -0.04em; text-transform: uppercase;
+      margin: 0 0 14px; color: #ffffff;
+      text-shadow: 2px 0 0 rgba(255, 30, 142, 0.55), -2px 0 0 rgba(0, 240, 255, 0.55);
+    }
+    .sub {
+      font-family: ui-monospace, monospace; font-size: clamp(0.75rem, 0.92vw, 0.84rem);
+      line-height: 1.62; color: #b8c4d9; margin: 0;
+      background: rgba(3, 4, 8, 0.72); padding: 10px 13px;
+      border-left: 2px solid #ffe600;
+    }
+
+    /* Bottom Sharp Brutalist Control Strip */
+    .dock {
+      position: absolute; bottom: clamp(16px, 2.8vh, 26px); left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
+      padding: 8px 16px; background: rgba(3, 4, 8, 0.86); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-family: ui-monospace, monospace; font-size: 11px; color: #d8e1f0;
+      max-width: calc(100vw - 24px);
+    }
+    .dock label { display: flex; align-items: center; gap: 10px; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
+    .dock input[type="range"] { width: clamp(100px, 16vw, 180px); accent-color: #ff1e8e; cursor: pointer; }
+    .dock button {
+      font: inherit; text-transform: uppercase; letter-spacing: 0.1em;
+      color: #030408; background: #ffe600; border: none; padding: 6px 12px; cursor: pointer; font-weight: 700;
+    }
+    .dock button.alt { background: transparent; color: #00f0ff; border: 1px solid rgba(0, 240, 255, 0.5); }
+    .dock button:hover { opacity: 0.86; }
+
+    @media (max-width: 760px) {
+      .hud-top { top: 14px; left: 14px; right: 14px; }
+      .thesis { top: 68px; left: 16px; right: 16px; max-width: none; }
+      .tag.hide-sm { display: none; }
+      .sub { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { h1 { text-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="runway" id="runway">
+    <section class="stage" aria-label="Simulation fracture WebGL glitch abyss">
+      <canvas id="gl"></canvas>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="hud-top">
+        <span class="tag" id="coord-tag">SIM_BOUNDARY // LAYER 01</span>
+        <span class="tag alert hide-sm" id="int-tag">MESH INTEGRITY: 91%</span>
+      </header>
+
+      <article class="thesis" id="thesis">
+        <span class="code-line" id="phase-line">[ 01 · PHYSICAL EDGE · SIMULATION FRACTURE ]</span>
+        <h1 id="headline">WHERE THE MESH ENDS.</h1>
+        <p class="sub" id="story-copy">
+          Scroll to peel physical matter into exposed wireframe geometry. Localized CMY/RGB pixel tears spark strictly along the cliff boundary — preserving razor-sharp chiaroscuro in the void.
+        </p>
+      </article>
+
+      <nav class="dock" aria-label="Simulation glitch controls">
+        <label>
+          <span>Fracture</span>
+          <input id="sl-glitch" type="range" min="0" max="1" step="0.01" value="0.14" />
+          <span id="val-glitch" style="min-width:34px;font-variant-numeric:tabular-nums;">0.14</span>
+        </label>
+        <button id="btn-burst" type="button">Tear Burst</button>
+        <button class="alt" id="btn-freeze" type="button">Pause</button>
+      </nav>
+    </section>
+  </div>
+
+  <script>
+    const glCanvas = document.getElementById('gl');
+    const gl = glCanvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+    const fxCanvas = document.getElementById('fx');
+    const fctx = fxCanvas.getContext('2d');
+    const slGlitch = document.getElementById('sl-glitch');
+    const valGlitch = document.getElementById('val-glitch');
+    const intTag = document.getElementById('int-tag');
+    const coordTag = document.getElementById('coord-tag');
+    const phaseLine = document.getElementById('phase-line');
+    const storyCopy = document.getElementById('story-copy');
+    const thesisEl = document.getElementById('thesis');
+
+    const state = {
+      t: 0, glitch: 0.14, burst: 0.0, px: 0.5, py: 0.5, tx: 0.5, ty: 0.5,
+      paused: false, manualMode: false, ready: false, imgW: 968, imgH: 940, userDragging: false
+    };
+
+    const vs = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos*0.5+0.5; vUv.y=1.0-vUv.y; gl_Position=vec4(aPos,0.0,1.0); }`;
+    const fs = `
+      precision highp float;
+      uniform sampler2D uTex;
+      uniform vec2 uRes, uImgRes, uPtr;
+      uniform float uTime, uGlitch, uBurst;
+      varying vec2 vUv;
+
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+      void main() {
+        // Aspect-correct cover fit framed so the lone figure + cliff + glowing wireframe Earth stay hero-centered
+        float sAsp = uRes.x / max(1.0, uRes.y);
+        float iAsp = uImgRes.x / max(1.0, uImgRes.y);
+        vec2 uv = vUv;
+        if (sAsp > iAsp) {
+          uv.y = (uv.y - 0.5) * (iAsp / sAsp) + 0.43;
+        } else {
+          uv.x = (uv.x - 0.48) * (sAsp / iAsp) + 0.48;
+        }
+
+        // Subtle Steadicam pointer breathing
+        uv = (uv - 0.5) * 0.96 + 0.5 + (uPtr - 0.5) * 0.014;
+
+        // Quantized stepped glitch clock (crisp digital sparks, never blurred mush)
+        float stepT = floor(uTime * 9.0);
+        float g = clamp(uGlitch, 0.0, 1.0);
+        float power = clamp(g * g * 0.85 + uBurst * 0.9, 0.0, 1.25);
+
+        // Localized fracture mask: concentrates glitches along diagonal wireframe edge & lower-left cliff,
+        // keeping the top-right void crisp for headline legibility until extreme breach (g > 0.72)
+        float edgeBand = exp(-pow((uv.y - (0.34 + uv.x * 0.42)) * 4.2, 2.0));
+        float voidGuard = smoothstep(0.55, 0.95, g);
+        float localMask = clamp(edgeBand * 1.15 + voidGuard * 0.65 + uBurst * 0.8, 0.0, 1.0);
+
+        // Surgical horizontal slice shear (only on rare stepped bands!)
+        float band = floor(uv.y * 54.0);
+        float bandRand = hash(vec2(band, stepT));
+        float shearOn = step(1.0 - power * localMask * 0.22, bandRand);
+        float shear = shearOn * (hash(vec2(band, stepT + 13.0)) - 0.5) * (0.012 + 0.055 * power);
+
+        // Crisp small pixel-block corruption clusters (matching image.png scale!)
+        vec2 cell = floor(uv * vec2(64.0, 40.0));
+        float cellRand = hash(cell + stepT * 0.41);
+        float blockHit = step(1.0 - power * localMask * 0.055, cellRand);
+
+        vec2 gUv = clamp(vec2(uv.x + shear, uv.y), 0.002, 0.998);
+        // Razor-sharp base photo at low glitch; localized RGB channel split scales smoothly with fracture
+        float ca = (0.0008 + power * localMask * 0.009) * (1.0 + shearOn * 2.2 + blockHit * 1.8);
+        vec3 col = vec3(
+          texture2D(uTex, clamp(gUv + vec2(ca, 0.0), 0.002, 0.998)).r,
+          texture2D(uTex, gUv).g,
+          texture2D(uTex, clamp(gUv - vec2(ca, 0.0), 0.002, 0.998)).b
+        );
+
+        // Cyan wireframe energy shimmer intensifying along bright wireframe cyan lines as fracture grows
+        float cyanEnergy = clamp((col.b + col.g) * 0.5 - col.r, 0.0, 1.0);
+        col += vec3(0.0, 0.75, 1.0) * cyanEnergy * (0.25 + power * 0.85);
+
+        // Inject razor-sharp CMY/RGB pixel-block glitch sparks (small, surgical, authentic to image.png!)
+        if (blockHit > 0.5) {
+          float huePick = hash(cell + 19.3);
+          vec3 neon = huePick < 0.28 ? vec3(0.0, 0.94, 1.0)
+                    : huePick < 0.56 ? vec3(1.0, 0.08, 0.58)
+                    : huePick < 0.80 ? vec3(1.0, 0.90, 0.0)
+                    :                  vec3(0.24, 1.0, 0.42);
+          col = mix(col, neon, 0.88);
+        }
+
+        // Subtle CRT micro-scanline modulation only where fracture is active
+        float scan = 1.0 - (0.02 + power * 0.05) * (0.5 + 0.5 * sin(gl_FragCoord.y * 2.6));
+        gl_FragColor = vec4(col * scan, 1.0);
+      }
+    `;
+
+    function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const img = new Image();
+    img.onload = () => {
+      state.imgW = img.naturalWidth || 968; state.imgH = img.naturalHeight || 940;
+      const tex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+      state.ready = true;
+      syncScroll();
+      render();
+    };
+    img.src = 'assets/simulation_edge.jpg';
+
+    // Crisp 2D Canvas Vector Plane: small floating CMY pixel clusters & wireframe cubes orbiting the abyss rim
+    const COLORS = ['#00f0ff', '#ff1e8e', '#ffe600', '#3dff6b'];
+    const shards = Array.from({ length: 32 }, (_, i) => {
+      // Cluster naturally along the diagonal chasm + lower abyss (never cluttering the headline box!)
+      const u = ((i * 0.173 + 0.08) % 0.92);
+      const baseV = 0.42 + u * 0.40 + (((i * 37) % 100) / 100 - 0.5) * 0.28;
+      return {
+        x: u, y: Math.max(0.18, Math.min(0.92, baseV)),
+        size: 3 + (i % 4) * 2.5, speed: 0.008 + (i % 5) * 0.005,
+        wire: i % 4 === 0, col: COLORS[i % 4],
+      };
+    });
+
+    function drawOverlay() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth, h = window.innerHeight;
+      if (fxCanvas.width !== Math.round(w * dpr) || fxCanvas.height !== Math.round(h * dpr)) {
+        fxCanvas.width = Math.round(w * dpr); fxCanvas.height = Math.round(h * dpr);
+      }
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fctx.clearRect(0, 0, w, h);
+
+      const tRect = thesisEl.getBoundingClientRect();
+      const power = Math.min(1.2, state.glitch + state.burst);
+      const activeCount = Math.floor(10 + power * 22);
+
+      for (let i = 0; i < Math.min(shards.length, activeCount); i++) {
+        const s = shards[i];
+        const px = ((s.x + (state.px - 0.5) * 0.025) * w + w) % w;
+        const py = ((s.y - state.t * s.speed) % 1 + 1) % 1 * h;
+        // Never draw debris over the headline/copy box
+        if (px > tRect.left - 14 && px < tRect.right + 14 && py > tRect.top - 14 && py < tRect.bottom + 14) continue;
+
+        fctx.save();
+        fctx.translate(Math.round(px), Math.round(py));
+        if (s.wire) {
+          fctx.strokeStyle = s.col; fctx.lineWidth = 1; fctx.globalAlpha = 0.42 + power * 0.45;
+          const sz = s.size * 1.6;
+          fctx.strokeRect(-sz / 2, -sz / 2, sz, sz);
+          fctx.strokeRect(-sz / 2 + 3, -sz / 2 - 3, sz, sz);
+        } else {
+          fctx.fillStyle = s.col; fctx.globalAlpha = 0.65 + power * 0.3;
+          fctx.fillRect(0, 0, s.size, s.size);
+          if (power > 0.35 && i % 2 === 0) {
+            fctx.fillStyle = COLORS[(i + 1) % 4];
+            fctx.fillRect(s.size + 1, -2, Math.max(2, s.size * 0.6), Math.max(2, s.size * 0.6));
+          }
+        }
+        fctx.restore();
+      }
+    }
+
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    const uImgRes = gl.getUniformLocation(prog, 'uImgRes');
+    const uPtr = gl.getUniformLocation(prog, 'uPtr');
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    const uGlitch = gl.getUniformLocation(prog, 'uGlitch');
+    const uBurst = gl.getUniformLocation(prog, 'uBurst');
+
+    function updateEditorial() {
+      const g = state.glitch;
+      const integrity = Math.max(14, Math.round((1 - (g * 0.72 + state.burst * 0.25)) * 100));
+      intTag.textContent = `MESH INTEGRITY: ${integrity}%`;
+      if (g < 0.35) {
+        coordTag.textContent = 'SIM_BOUNDARY // LAYER 01: SURFACE';
+        phaseLine.textContent = '[ 01 · PHYSICAL EDGE · SIMULATION FRACTURE ]';
+        storyCopy.textContent = 'Scroll to peel physical matter into exposed wireframe geometry. Localized CMY/RGB pixel tears spark strictly along the cliff boundary — preserving razor-sharp chiaroscuro in the void.';
+      } else if (g < 0.72) {
+        coordTag.textContent = 'SIM_BOUNDARY // LAYER 02: WIREFRAME';
+        phaseLine.textContent = '[ 02 · WIREFRAME BREACH · RGB CHANNEL SPLIT ]';
+        storyCopy.textContent = 'Stepped 9 Hz clock bursts fracture the cliff edge into floating vector shards and quantized CMY pixel clusters while the underlying geometric lattice glows through.';
+      } else {
+        coordTag.textContent = 'SIM_BOUNDARY // LAYER 03: VOID BREACH';
+        phaseLine.textContent = '[ 03 · FULL DISSOLUTION · ABYSS TELEMETRY ]';
+        storyCopy.textContent = 'Horizontal scanline shear and high-energy chromatic displacement expose the raw simulation buffer behind Earth’s horizon.';
+      }
+      slGlitch.value = g.toFixed(2);
+      valGlitch.textContent = g.toFixed(2);
+    }
+
+    function syncScroll() {
+      if (state.userDragging) return;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const frac = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      // 0% scroll -> crisp 0.14 photographic presence; 45% -> 0.50 fracture; 90%+ -> 0.88 void breach
+      state.glitch = 0.14 + frac * 0.76;
+      updateEditorial();
+    }
+
+    function render() {
+      if (!state.ready) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+      if (glCanvas.width !== w || glCanvas.height !== h) { glCanvas.width = w; glCanvas.height = h; gl.viewport(0, 0, w, h); }
+      gl.uniform2f(uRes, w, h);
+      gl.uniform2f(uImgRes, state.imgW, state.imgH);
+      gl.uniform2f(uPtr, state.px, state.py);
+      gl.uniform1f(uTime, state.t);
+      gl.uniform1f(uGlitch, state.glitch);
+      gl.uniform1f(uBurst, state.burst);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      drawOverlay();
+    }
+
+    function step(dt = 1 / 60) {
+      if (!state.paused) {
+        state.t += dt;
+        state.burst = Math.max(0, state.burst - dt * 1.8);
+      }
+      state.px += (state.tx - state.px) * Math.min(1, dt * 7);
+      state.py += (state.ty - state.py) * Math.min(1, dt * 7);
+      updateEditorial();
+      render();
+    }
+
+    window.addEventListener('scroll', () => { state.userDragging = false; syncScroll(); render(); }, { passive: true });
+    slGlitch.addEventListener('input', () => { state.userDragging = true; state.glitch = +slGlitch.value; updateEditorial(); render(); });
+    document.getElementById('btn-burst').addEventListener('click', () => { state.burst = 0.85; render(); });
+    document.getElementById('btn-freeze').addEventListener('click', (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Resume' : 'Pause'; });
+    window.addEventListener('pointermove', (e) => { state.tx = e.clientX / window.innerWidth; state.ty = e.clientY / window.innerHeight; });
+    glCanvas.addEventListener('pointerdown', () => { state.burst = 0.85; });
+
+    const DUR = 18;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      state.manualMode = true; state.userDragging = true; state.t = clamped;
+      state.glitch = 0.14 + p * 0.76; state.burst = Math.sin(p * Math.PI) * 0.25; updateEditorial(); render();
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = {
+      setManualMode(on) { state.manualMode = !!on; },
+      step(dt = 1 / 24) { step(dt); },
+      snapScene(g = 0.48) { state.userDragging = true; state.glitch = g; state.burst = 0.15; updateEditorial(); render(); },
+      renderAt: window.renderAt,
+    };
+    window.__essay = { durationSec: DUR, get progress() { return Math.max(0, Math.min(1, (state.glitch - 0.14) / 0.76)); }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+
+    let last = performance.now();
+    (function loop(now) {
+      if (!state.manualMode) step(Math.min(0.04, (now - last) / 1000));
+      last = now;
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+name: dstack Creative Suite CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies (Pillow + Playwright Chromium)
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install pillow playwright
+          python3 -m playwright install chromium --with-deps
+
+      - name: Install offline dstack JS runtime into ~/.cache/dstack-runtime
+        run: |
+          mkdir -p ~/.cache/dstack-runtime
+          cp skills/dstack/runtime/package.json skills/dstack/runtime/package-lock.json ~/.cache/dstack-runtime/
+          npm --prefix ~/.cache/dstack-runtime ci
+
+      - name: Syntax check all Python scripts
+        run: |
+          python3 -B -m py_compile skills/dstack/scripts/*.py
+
+      - name: Run dstack unit test suite (51 tests)
+        run: |
+          python3 -B -m unittest discover -s skills/dstack/tests -v
+
+      - name: Run visual-essay-studio + 5-skill hygiene test suite (11 tests)
+        run: |
+          python3 -B -m unittest discover -s skills/visual-essay-studio/tests -v
+
+      - name: Verify install.sh dry-run target
+        run: |
+          bash ./install.sh --target /tmp/ci-skills-install
+          test -f /tmp/ci-skills-install/dstack/SKILL.md
+          test -f /tmp/ci-skills-install/visual-essay-studio/SKILL.md
+          test -f /tmp/ci-skills-install/visual-essay/SKILL.md
+          test -f /tmp/ci-skills-install/essay-gemini-art-director/SKILL.md
+          test -f /tmp/ci-skills-install/essay-tactic-composer/SKILL.md

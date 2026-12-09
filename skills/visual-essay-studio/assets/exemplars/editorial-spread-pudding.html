@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Geometry of Quiet Cities — Editorial Spread &amp; Pudding Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    /* Zero White Flash on Load */
+    html, body {
+      margin: 0; padding: 0;
+      background: #f6f2ea;
+      color: #161513;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    :root {
+      --ground: #f6f2ea;
+      --surface: #ede7db;
+      --ink: #161513;
+      --muted: #5d5850;
+      --vermilion: #c84b31;
+      --canopy: #2d6a4f;
+      --courtyard: #245b7d;
+      --hairline: rgba(22, 21, 19, 0.14);
+      --serif: 'Newsreader', Georgia, serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    .top-bar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+      padding: 0.75rem clamp(1rem, 3.5vw, 2.5rem);
+      background: rgba(246, 242, 234, 0.9); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--mono); font-size: 0.73rem;
+    }
+    .nav-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .nav-group a, .nav-group button {
+      color: var(--muted); background: transparent; border: 1px solid var(--hairline);
+      border-radius: 999px; padding: 0.28rem 0.68rem; text-decoration: none; cursor: pointer; font: inherit;
+    }
+    .nav-group a:hover, .nav-group button:hover { color: var(--ink); border-color: var(--ink); }
+
+    /* Pure CSS position:sticky Asymmetric 38/62 Split-Stage (No overflow:hidden on ancestors!) */
+    .split-shell {
+      display: grid;
+      grid-template-columns: minmax(290px, 39%) minmax(0, 61%);
+      max-width: 1420px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    .split-shell.flipped .prose-col { order: 2; border-left: 1px solid var(--hairline); border-right: none; }
+    .split-shell.flipped .stage-col { order: 1; }
+
+    .prose-col {
+      padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.25rem, 3.5vw, 3rem) 6rem;
+      border-right: 1px solid var(--hairline);
+    }
+    .stage-col {
+      position: sticky; top: 3.4rem; height: calc(100vh - 3.4rem);
+      padding: clamp(1.2rem, 3vw, 2.5rem);
+      display: flex; flex-direction: column; justify-content: center; gap: 1rem;
+    }
+
+    .eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vermilion); display: block; margin-bottom: 0.9rem; }
+    h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4.6vw, 4.1rem); line-height: 1.01; letter-spacing: -0.025em; margin: 0 0 1.4rem; font-weight: 500; }
+    h2 { font-family: var(--serif); font-size: clamp(1.55rem, 2.6vw, 2.2rem); line-height: 1.12; margin: 0 0 0.85rem; font-weight: 500; }
+    p { font-size: 1.04rem; line-height: 1.72; color: #2d2924; margin: 0 0 1.2rem; }
+    .step-block { padding: 2.8rem 0 3.2rem; border-top: 1px solid var(--hairline); }
+    .step-block:first-of-type { border-top: none; padding-top: 0; }
+
+    /* Pudding-Style Prose-Linked Colored Ink Pills */
+    .ink-pill {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      font: inherit; font-weight: 600; font-size: 0.94em;
+      padding: 0.05rem 0.48rem; border-radius: 5px; border: 1px solid transparent;
+      cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ink-pill:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
+    .pill-traffic { background: rgba(200, 75, 49, 0.14); color: #9c311b; border-color: rgba(200, 75, 49, 0.35); }
+    .pill-canopy { background: rgba(45, 106, 79, 0.15); color: #1b4d36; border-color: rgba(45, 106, 79, 0.35); }
+    .pill-courtyard { background: rgba(36, 91, 125, 0.14); color: #18435e; border-color: rgba(36, 91, 125, 0.35); }
+    .ink-pill.active { outline: 2px solid currentColor; outline-offset: 1px; }
+
+    /* Swiss Marginalia Note */
+    .marginalia {
+      font-family: var(--mono); font-size: 0.75rem; line-height: 1.55; color: var(--muted);
+      border-left: 2px solid var(--vermilion); padding: 0.45rem 0.85rem;
+      background: rgba(237, 231, 219, 0.65); margin-top: 0.75rem;
+    }
+
+    /* Architectural Map Frame */
+    .map-frame {
+      background: #fbf8f2; border: 1px solid var(--hairline); border-radius: 10px;
+      padding: 1.25rem; box-shadow: 0 18px 40px rgba(22, 21, 19, 0.06);
+    }
+    .map-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.75rem;
+      margin-bottom: 0.9rem; font-family: var(--mono); font-size: 0.75rem;
+    }
+    .db-readout { font-size: 1.45rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .db-bar-track { height: 6px; background: var(--surface); border-radius: 999px; overflow: hidden; margin-bottom: 1rem; }
+    .db-bar-fill { height: 100%; width: 78%; background: var(--vermilion); transition: width 0.35s ease, background 0.35s ease; }
+    svg.city-svg { width: 100%; height: auto; display: block; border-radius: 6px; background: #f3ede1; }
+    .layer-group { transition: opacity 0.3s ease; }
+    .layer-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+    .layer-btn {
+      font-family: var(--mono); font-size: 0.72rem; padding: 0.34rem 0.72rem;
+      border-radius: 999px; border: 1px solid var(--hairline); background: var(--ground); color: var(--ink); cursor: pointer;
+    }
+    .layer-btn.active { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+
+    body.plain-text-mode .stage-col { display: none !important; }
+    body.plain-text-mode .split-shell { display: block; max-width: 68ch; }
+    body.plain-text-mode .prose-col { border: none; }
+
+    @media (max-width: 840px) {
+      .split-shell { display: block; }
+      .prose-col { border: none; padding-bottom: 2rem; }
+      .stage-col { position: relative; top: 0; height: auto; padding-top: 0.5rem; padding-bottom: 3rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <nav class="nav-group" aria-label="Chapter Index">
+      <a href="#s1">01 Canyon</a>
+      <a href="#s2">02 Canopy</a>
+      <a href="#s3">03 Courtyard</a>
+    </nav>
+    <div class="nav-group">
+      <button id="btn-flip" type="button" aria-pressed="false">Act-3 Flip Stage</button>
+      <button id="btn-plain" type="button" aria-pressed="false">Skip to plain text</button>
+    </div>
+  </header>
+
+  <main class="split-shell" id="shell">
+    <article class="prose-col">
+      <section class="step-block" id="s1" data-layer="traffic">
+        <span class="eyebrow">Editorial Spread Kit · The Pudding × Swiss Print</span>
+        <h1>The Geometry of Quiet Cities</h1>
+        <p>
+          Urban quietness isn't the absence of people — it's the geometry of how sound waves bounce. On a flat concrete avenue,
+          <button type="button" class="ink-pill pill-traffic active" data-layer="traffic">arterial traffic</button>
+          reflects endlessly between parallel facades, amplifying street noise to <strong>78 dB</strong>.
+        </p>
+        <p>
+          Click or hover any highlighted ink pill in this essay to isolate how each architectural intervention reshapes the sound field live on the right.
+        </p>
+        <aside class="marginalia">01 · Marginalia: Decibels are logarithmic — cutting 10 dB reduces perceived street loudness by half.</aside>
+      </section>
+
+      <section class="step-block" id="s2" data-layer="canopy">
+        <h2>Scattering High-Frequency Glare</h2>
+        <p>
+          Planting layered street
+          <button type="button" class="ink-pill pill-canopy" data-layer="canopy">tree canopies</button>
+          doesn't block deep bass rumble alone, but thousands of irregular leaf surfaces scatter harsh mid-to-high tire hiss and mask mechanical hum with soft rustling broadband noise — trimming perceived street level to <strong>64 dB</strong>.
+        </p>
+      </section>
+
+      <section class="step-block" id="s3" data-layer="courtyard">
+        <h2>The Acoustic Shield of Courtyards</h2>
+        <p>
+          The real geometric breakthrough is the European perimeter block: placing a continuous building ring between road and
+          <button type="button" class="ink-pill pill-courtyard" data-layer="courtyard">interior courtyards</button>
+          forces sound waves to diffract up and over rooflines. Just 22 meters off the avenue, noise drops to a library-calm <strong>49 dB</strong>.
+        </p>
+        <aside class="marginalia">02 · Try "Act-3 Flip Stage" in the header — reversing the split column at the climax is a classic editorial scroll jolt.</aside>
+      </section>
+    </article>
+
+    <aside class="stage-col" aria-label="Interactive urban acoustic map">
+      <div class="map-frame">
+        <div class="map-meta">
+          <span id="layer-caption">ACTIVE LAYER · ARTERIAL TRAFFIC REFLECTION</span>
+          <span class="db-readout" id="db-readout">78 dB</span>
+        </div>
+        <div class="db-bar-track"><div class="db-bar-fill" id="db-bar"></div></div>
+
+        <svg class="city-svg" viewBox="0 0 600 380" role="img" aria-label="Top-down architectural city block acoustic diagram">
+          <!-- Perimeter blocks -->
+          <rect x="28" y="28" width="544" height="324" rx="8" fill="#efe7d8" stroke="#cfc4b0" stroke-width="1.5" />
+          <!-- Arterial Road -->
+          <rect x="28" y="282" width="544" height="70" fill="#dcd3c2" />
+          <line x1="40" y1="317" x2="560" y2="317" stroke="#f6f2ea" stroke-width="2" stroke-dasharray="12 10" />
+          <!-- Perimeter Buildings (Acoustic Wall) -->
+          <path d="M90 58 H510 V252 H90 Z M155 112 V198 H445 V112 Z" fill="#d4cab8" stroke="#6f675b" stroke-width="1.8" fill-rule="evenodd" />
+
+          <!-- Layer: Traffic Sound Waves -->
+          <g class="layer-group" id="svg-traffic">
+            <circle cx="190" cy="316" r="42" fill="none" stroke="#c84b31" stroke-width="2.2" opacity="0.85" />
+            <circle cx="190" cy="316" r="76" fill="none" stroke="#c84b31" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.6" />
+            <circle cx="410" cy="316" r="42" fill="none" stroke="#c84b31" stroke-width="2.2" opacity="0.85" />
+            <circle cx="410" cy="316" r="82" fill="none" stroke="#c84b31" stroke-width="1.6" stroke-dasharray="6 5" opacity="0.55" />
+            <text x="235" y="342" font-family="JetBrains Mono, monospace" font-size="11" fill="#9c311b" font-weight="600">78 dB STREET CANYON</text>
+          </g>
+
+          <!-- Layer: Tree Canopy Buffer -->
+          <g class="layer-group" id="svg-canopy" opacity="0.22">
+            <circle cx="120" cy="268" r="18" fill="#2d6a4f" opacity="0.72" />
+            <circle cx="195" cy="268" r="21" fill="#2d6a4f" opacity="0.82" />
+            <circle cx="275" cy="268" r="19" fill="#2d6a4f" opacity="0.75" />
+            <circle cx="355" cy="268" r="22" fill="#2d6a4f" opacity="0.82" />
+            <circle cx="435" cy="268" r="18" fill="#2d6a4f" opacity="0.75" />
+            <circle cx="495" cy="268" r="17" fill="#2d6a4f" opacity="0.72" />
+            <rect x="198" y="256" width="212" height="22" rx="11" fill="#1b4d36" />
+            <text x="304" y="271" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#f6f2ea" font-weight="600">SCATTERING CANOPY (-14 dB)</text>
+          </g>
+
+          <!-- Layer: Interior Courtyard Sanctuary -->
+          <g class="layer-group" id="svg-courtyard" opacity="0.22">
+            <rect x="160" y="117" width="280" height="76" rx="6" fill="rgba(36, 91, 125, 0.2)" stroke="#245b7d" stroke-width="2" />
+            <circle cx="300" cy="155" r="16" fill="#245b7d" opacity="0.24" />
+            <text x="218" y="159" font-family="JetBrains Mono, monospace" font-size="12" fill="#18435e" font-weight="600">49 dB QUIET COURTYARD</text>
+          </g>
+        </svg>
+
+        <div class="layer-controls" role="group" aria-label="Acoustic layers">
+          <button class="layer-btn active" type="button" data-layer="traffic">Traffic (78 dB)</button>
+          <button class="layer-btn" type="button" data-layer="canopy">Tree Canopy (64 dB)</button>
+          <button class="layer-btn" type="button" data-layer="courtyard">Courtyard (49 dB)</button>
+          <button class="layer-btn" type="button" data-layer="all">All Layers</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const LAYERS = {
+      traffic:   { db: 78, pct: '84%', color: '#c84b31', cap: 'ACTIVE LAYER · ARTERIAL TRAFFIC REFLECTION', op: [1, 0.22, 0.22] },
+      canopy:    { db: 64, pct: '60%', color: '#2d6a4f', cap: 'ACTIVE LAYER · CANOPY SCATTERING BUFFER',     op: [0.35, 1, 0.25] },
+      courtyard: { db: 49, pct: '34%', color: '#245b7d', cap: 'ACTIVE LAYER · ACOUSTIC COURTYARD SHIELD',   op: [0.22, 0.45, 1] },
+      all:       { db: 49, pct: '38%', color: '#161513', cap: 'COMPOSITE · ALL THREE ACOUSTIC LAYERS',       op: [0.85, 0.95, 1] },
+    };
+
+    function setLayer(id) {
+      const cfg = LAYERS[id] || LAYERS.traffic;
+      document.getElementById('layer-caption').textContent = cfg.cap;
+      document.getElementById('db-readout').textContent = `${cfg.db} dB`;
+      const bar = document.getElementById('db-bar');
+      bar.style.width = cfg.pct; bar.style.background = cfg.color;
+      document.getElementById('svg-traffic').style.opacity = cfg.op[0];
+      document.getElementById('svg-canopy').style.opacity = cfg.op[1];
+      document.getElementById('svg-courtyard').style.opacity = cfg.op[2];
+      document.querySelectorAll('[data-layer]').forEach(el => {
+        if (el.tagName === 'BUTTON') el.classList.toggle('active', el.dataset.layer === id);
+      });
+    }
+
+    document.querySelectorAll('button[data-layer]').forEach(btn => {
+      btn.addEventListener('click', () => setLayer(btn.dataset.layer));
+      if (btn.classList.contains('ink-pill')) btn.addEventListener('mouseenter', () => setLayer(btn.dataset.layer));
+    });
+
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(en => { if (en.isIntersecting) setLayer(en.target.dataset.layer); });
+    }, { rootMargin: '-38% 0px -48% 0px' });
+    document.querySelectorAll('section[data-layer]').forEach(s => obs.observe(s));
+
+    document.getElementById('btn-flip').addEventListener('click', (e) => {
+      const on = document.getElementById('shell').classList.toggle('flipped');
+      e.target.setAttribute('aria-pressed', String(on));
+    });
+    document.getElementById('btn-plain').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('plain-text-mode');
+      e.target.setAttribute('aria-pressed', String(on));
+      e.target.textContent = on ? 'Show visual map' : 'Skip to plain text';
+    });
+
+    const DUR = 18, LAYER_ORDER = ['traffic', 'canopy', 'courtyard', 'all'];
+    let curP = 0;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      curP = p;
+      setLayer(LAYER_ORDER[Math.min(LAYER_ORDER.length - 1, Math.floor(p * LAYER_ORDER.length))]);
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = { setManualMode() {}, step() {}, snapScene(layer = 'courtyard') { setLayer(layer); }, renderAt: window.renderAt };
+    window.__essay = { durationSec: DUR, get progress() { return curP; }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+    setLayer('traffic');
+  </script>
+</body>
+</html>

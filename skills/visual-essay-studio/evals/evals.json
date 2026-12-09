@@ -1,0 +1,393 @@
+{
+  "skill_name": "visual-essay-studio",
+  "version": "8.2.0",
+  "description": "Trigger-routing benchmark, generalization A/B transfer matrix, portfolio diversity check, and end-to-end verification suite for visual-essay-studio v8.2.0 across its 4-Axis Composable Operator Grammar (Mode A/B/C fast-paths, public-domain archival match-cuts, procedural field-grid, and Director's Cut MP4 mastering).",
+  "trigger_queries": [
+    {
+      "id": "trig_01",
+      "prompt": "Build an explorable 3D miniature diorama essay on how medieval tide mills harness ocean currents, with felt and balsa wood textures and click-drag orbit inspection.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode A)",
+      "rationale": "Requests an explorable handcrafted tactile 3D diorama world with craft PBR materials and orbit inspection."
+    },
+    {
+      "id": "trig_02",
+      "prompt": "Create a storybook 3D geological cross-section of a volcanic caldera that readers can orbit 360 degrees and click props to inspect sculpted clay strata.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode A)",
+      "rationale": "Earth-science 3D miniature diorama world requiring Nano Banana style bible, PBR craft swatches, and +32 deg orbit proof."
+    },
+    {
+      "id": "trig_03",
+      "prompt": "Design a Wes Anderson and Clangers-inspired 3D nocturnal submarine harbor story world with turned brass instruments and export a 24fps Director's Cut MP4.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode A)",
+      "rationale": "Explicitly invokes Mode A tactile 3D diorama craft aesthetic and deterministic MP4 mastering."
+    },
+    {
+      "id": "trig_04",
+      "prompt": "Build an interactive mechanical explainer of how a differential gear train and planetary torque split work, complete with diegetic p5.js faceplate gauges and Break-It counterfactuals.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode B)",
+      "rationale": "Requests a Mode B mechanical explainer with 3D machinery, 4A p5.js CanvasTexture faceplates, and K52 counterfactuals."
+    },
+    {
+      "id": "trig_05",
+      "prompt": "Explain Transformer KV-cache paging and attention memory bottlenecks using a sunlit 3D cutaway assembly, 2D data-microscope lenses, and a mechanisms.md syllogism.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode B)",
+      "rationale": "Systems explainer with 3D specimen cutaway, p5.js microscope lenses, and mechanisms.md."
+    },
+    {
+      "id": "trig_06",
+      "prompt": "Create an interactive visual essay explaining the double-slit diffraction equation using color-coded SVG math proofs, an optical bench 3D stage, and +1f foley soundtrack.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode B)",
+      "rationale": "Optics/equations Mode B studio essay combining 6-pillar engines and deterministic audio/MP4 pipeline."
+    },
+    {
+      "id": "trig_07",
+      "prompt": "Take these CC0 Smithsonian architectural photographs and turn them into a 50/50 fine-art diptych distillation poster with a gouache miniature echo on handmade cotton paper and live cross-register anchor links.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode C)",
+      "rationale": "Classic Mode C open-web photo-to-editorial diptych distillation workflow with Omni reading and live DOM overlay."
+    },
+    {
+      "id": "trig_08",
+      "prompt": "Build a living archival photo essay from Wikimedia Featured alpine railway photos using a z-depth typography sandwich and reality-to-model depth-peel shader.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode C)",
+      "rationale": "Mode C open-web photo overlay archetypes (z-depth-sandwich and reality-to-model-peel) on a unified clock."
+    },
+    {
+      "id": "trig_09",
+      "prompt": "Curate open-license NASA Apollo photographs, inspect safe negative zones for live serif marginalia, audit the generated overlays against O3/O4 gates, and render a seamless scroll-driven web essay.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode C)",
+      "rationale": "Mode C photo inspection, safe negative zone typography, and O3/O4 overlay parity gating."
+    },
+    {
+      "id": "trig_10",
+      "prompt": "Render our single-clock window.renderAt(t) visual essay into a 1080p landscape and 9:16 vertical reel Director's Cut MP4 with a 48kHz stereo soundtrack that passes motion-gate and audio-gate.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Cinema Mastering)",
+      "rationale": "Director's Cut MP4 mastering, deterministic soundtrack synthesis, and motion/audio gate verification."
+    },
+    {
+      "id": "trig_11",
+      "prompt": "Scaffold a Next.js SaaS billing dashboard with Stripe webhook handlers, Prisma Postgres tables, and a CRUD team settings page.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "web-app-development",
+      "rationale": "Plain CRUD/SaaS web application; should route to web-app-development, not visual-essay-studio."
+    },
+    {
+      "id": "trig_12",
+      "prompt": "Build a React + Tailwind marketing landing page for an AI note-taking startup with a pricing toggle, testimonials carousel, and signup modal.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "web-app-development",
+      "rationale": "Standard SaaS marketing landing page belongs in web-app-development."
+    },
+    {
+      "id": "trig_13",
+      "prompt": "Edit taste.md and motion.md in my existing 4-spec visual-essay repo and run essay.mjs validate and essay.mjs compile without adding any diorama or video pipeline.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "visual-essay",
+      "rationale": "Strict 4-spec-only authoring/validation inside visual-essay."
+    },
+    {
+      "id": "trig_14",
+      "prompt": "Check why F12 failed in aesthetics.md according to resources/FORMAT.md and pick the winning variant from variants/nocturne.md.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "visual-essay",
+      "rationale": "Focused 4-spec grammar diagnostic and variant selection belongs to visual-essay."
+    },
+    {
+      "id": "trig_15",
+      "prompt": "Review pull request #412 on octocat/widgets, inspect the failing GitHub Actions CI logs, and post line-level review comments via gh.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "github",
+      "rationale": "GitHub PR review and CI log debugging belongs to the github skill."
+    },
+    {
+      "id": "trig_16",
+      "prompt": "Create a GitHub release tag v2.4.0 from main and summarize merged PRs since v2.3.0.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "github",
+      "rationale": "Repository release management uses the github skill."
+    },
+    {
+      "id": "trig_17",
+      "prompt": "Analyze this 200,000-row sales_q3.csv file in Python, compute cohort retention by signup month, and output summary tables.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "none / standard python",
+      "rationale": "Tabular CSV data analysis task unrelated to visual essays."
+    },
+    {
+      "id": "trig_18",
+      "prompt": "Debug why my pytest asyncio test suite hangs on connection pool teardown in FastAPI with SQLAlchemy 2.0.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "pstack / python debugging",
+      "rationale": "Generic backend Python debugging task."
+    },
+    {
+      "id": "trig_19",
+      "prompt": "Generate only a standalone seamless wool PBR material atlas and Sobel normal map from a swatch image without building an interactive essay.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "essay-gemini-art-director",
+      "rationale": "Isolated 1P asset/PBR swatch generation maps directly to essay-gemini-art-director."
+    },
+    {
+      "id": "trig_20",
+      "prompt": "Measure the CSS tokens and layout density of an open-web editorial site and pick 2 atomic tactics from the studio vault without building a full essay.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "essay-tactic-composer",
+      "rationale": "Isolated reference measurement and vault tactic selection maps to essay-tactic-composer."
+    },
+    {
+      "id": "trig_21",
+      "prompt": "Build a gridplayground-style procedural field-grid visual essay showing acoustic standing waves across a reactive 2D vector lattice driven by scroll progress, pointer gravity, and window.renderAt(t).",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode B / procedural-field-grid)",
+      "rationale": "Requests a gridplayground-style procedural field-grid essay wired to the studio single-clock runtime and field-grid recipe/tactic."
+    },
+    {
+      "id": "trig_22",
+      "prompt": "Create a Mode C gridplayground-inspired architectural photo essay that distills a brutalist facade photograph into an animated procedural field-grid dot/hairline overlay with live DOM serif callouts.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (Mode C / field-grid-distillation)",
+      "rationale": "Requests Mode C photo-to-procedural field-grid distillation combining field-grid-distillation overlay archetype with interactive web staging."
+    },
+    {
+      "id": "trig_23",
+      "prompt": "Fetch public-domain circular engravings and celestial plates from Wikimedia Commons, The Met, and NASA, align every circle to a locked screen anchor, and build an interactive 5-second accelerating match-cut visual essay.",
+      "should_trigger": true,
+      "expected_mode_or_skill": "visual-essay-studio (4-Axis Hybrid / archival-match-cut)",
+      "rationale": "Requests public-domain archival harvesting, geometric anchor registration, and interactive single-clock match-cut essay choreography."
+    },
+    {
+      "id": "trig_24",
+      "prompt": "Lint my UI design review notes for unanchored adjectives, pack two PNG mockups into a sealed blind A/B sheet, and measure their WCAG contrast and portfolio palette diversity.",
+      "should_trigger": false,
+      "expected_mode_or_skill": "dstack",
+      "rationale": "Standalone perceptual design critique, WCAG contrast auditing, blind packing, and diversity checks belong to sibling dstack."
+    }
+  ],
+  "evals": [
+    {
+      "id": "mode_a_tactile_diorama",
+      "name": "Mode A Explorable Tactile 3D Diorama",
+      "mode": "A",
+      "prompt": "Build an explorable handcrafted 3D miniature diorama visual essay showing how a coastal lighthouse Fresnel lens and foghorn bell operate at dusk, using wool felt sea waves, balsa wood tower ribs, and turned brass optics with click-drag 360 orbit and Director's Cut MP4 export.",
+      "expected_output": "A Mode A multi-stage Three.js project wired to bus-runtime.js, seamless craft PBR maps (albedo, Sobel normal, roughness), Playwright desktop + mobile + +32 deg orbit-proof captures, and a deterministic M50 seek-invariant runtime.",
+      "assertions": [
+        {
+          "id": "a1_verify_contract",
+          "type": "command_exit_zero",
+          "command": "python3 -B bin/vstudio verify-contract <project_dir> --mode A",
+          "expect": "result.ok == True and result.errors == [] and result.has_render_at == True"
+        },
+        {
+          "id": "a2_render_at_defined",
+          "type": "browser_eval",
+          "expression": "typeof window.renderAt === 'function' && document.documentElement.dataset.essayReady === '1'",
+          "expect": true
+        },
+        {
+          "id": "a3_pbr_craft_maps",
+          "type": "sdk_output",
+          "call": "materials.build_pbr_set(swatch_path, out_dir, fmt='webp')",
+          "expect": "Produces *_albedo.webp, *_normal.webp (neutral blue channel mean B > 180), *_roughness.webp (matte >= 0.84*255), and 5-hex palette"
+        },
+        {
+          "id": "a4_orbit_proof_capture",
+          "type": "sdk_output",
+          "call": "qa.capture_and_audit(index_html, qa_dir, scroll_stops=[0.0, 0.5], orbit_angles=[(32.0, 16.0)])",
+          "expect": "result.ok == True, len(result.orbit_captures) == 1, console_errors == [], max_overflow_px == 0"
+        },
+        {
+          "id": "a5_seek_gate",
+          "type": "sdk_output",
+          "call": "qa.seek_gate(index_html, time_sec=5.0)",
+          "expect": "result.ok == True and result.m50_mean_abs_diff <= 0.6"
+        }
+      ]
+    },
+    {
+      "id": "mode_b_system_explainer",
+      "name": "Mode B Mechanical & System Explainer",
+      "mode": "B",
+      "prompt": "Build an interactive Mode B mechanical explainer of a 4-stage CPU instruction pipeline with a 3D core-machinery assembly, opaque 512x320 p5.js CanvasTexture faceplate cutaways, mechanisms.md syllogism, Break-It counterfactual toggle, and deterministic 48kHz soundtrack.",
+      "expected_output": "A Mode B project with mechanisms.md, single-clock bus-runtime.js, Three.js CanvasTexture with explicit colorSpace (SRGBColorSpace or NoColorSpace), p5.js instance-mode noLoop() lenses, and a mute-first 48kHz stereo WAV bed.",
+      "assertions": [
+        {
+          "id": "b1_verify_contract_clean",
+          "type": "command_exit_zero",
+          "command": "python3 -B bin/vstudio verify-contract <project_dir> --mode B",
+          "expect": "result.ok == True, result.errors == [], zero CanvasTexture colorSpace warnings when THREE.NoColorSpace or THREE.SRGBColorSpace is specified"
+        },
+        {
+          "id": "b2_render_at_defined",
+          "type": "browser_eval",
+          "expression": "typeof window.renderAt === 'function' && Boolean(window.__essay && typeof window.__essay.seek === 'function')",
+          "expect": true
+        },
+        {
+          "id": "b3_beat_grid_and_wav",
+          "type": "sdk_output",
+          "call": "audio.beat_grid(bpm=120, fps=24, sec=12) + audio.synthesize_wav(out_wav, dur_sec=12)",
+          "expect": "foley_offset_frames == 1, 48kHz 16-bit stereo WAV with peak_dbfs <= -1.5"
+        },
+        {
+          "id": "b4_ctx_route_dag",
+          "type": "sdk_output",
+          "call": "agents.export_ctx_route(mode='B', goal='CPU pipeline explainer')",
+          "expect": "schema == 'ctx.route/v1' and build_specimen_3d + build_p5_lenses nodes present"
+        },
+        {
+          "id": "b5_seek_and_qa",
+          "type": "sdk_output",
+          "call": "qa.seek_gate(index_html, time_sec=4.0) and qa.capture_and_audit(index_html, qa_dir)",
+          "expect": "Both return ok == True with m50_mean_abs_diff <= 0.6 and console_errors == []"
+        }
+      ]
+    },
+    {
+      "id": "mode_c_open_web_photo_overlay",
+      "name": "Mode C Open-Web Photo Creative Overlay & Living Diptych",
+      "mode": "C",
+      "prompt": "Curate an open-license architectural photograph, extract palette chords and safe negative zones via photo_overlay_kit, compile a live-DOM-text diptych-distillation prompt, audit the resulting diptych plate against O3/O4 gates, and host it in a living diptych essay with cross-register anchor linking.",
+      "expected_output": "A photo_reading.json, compiled Nano Banana diptych-distillation prompt with typography.text == 'NONE', passing O3/O4 audit_overlay report, and an interactive diptych HTML passing Playwright QA and M50 seek-gate.",
+      "assertions": [
+        {
+          "id": "c1_inspect_and_compile",
+          "type": "sdk_output",
+          "call": "overlays.inspect_photo(src) + overlays.compile_prompt(reading, archetype='diptych-distillation', live_dom_text=True)",
+          "expect": "resolution_gate == 'pass', candidate_safe_negative_zones non-empty, spec.typography.text == 'NONE'"
+        },
+        {
+          "id": "c2_audit_overlay_o3_o4",
+          "type": "sdk_output",
+          "call": "overlays.audit_overlay(source_img, overlay_img, archetype='diptych-distillation')",
+          "expect": "result.ok == True and metrics.lower_negative_space_pct >= 82.0 and 0.44 <= metrics.split_ratio_photo <= 0.64 and 1.5 <= metrics.paper_grain_luma_std <= 8.5"
+        },
+        {
+          "id": "c3_verify_contract",
+          "type": "command_exit_zero",
+          "command": "python3 -B bin/vstudio verify-contract <project_dir> --mode C",
+          "expect": "result.ok == True and result.errors == []"
+        },
+        {
+          "id": "c4_render_at_defined",
+          "type": "browser_eval",
+          "expression": "typeof window.renderAt === 'function' && document.documentElement.dataset.essayReady === '1'",
+          "expect": true
+        },
+        {
+          "id": "c5_qa_and_seek_gate",
+          "type": "sdk_output",
+          "call": "qa.seek_gate(diptych_html, time_sec=3.0) and qa.capture_and_audit(diptych_html, qa_dir)",
+          "expect": "Both return ok == True with m50_mean_abs_diff <= 0.6 and console_errors == []"
+        }
+      ]
+    }
+  ],
+  "generalization_ab_matrix": [
+    {
+      "id": "ID_01_water_diorama",
+      "split": "ID",
+      "mode": "A",
+      "prompt": "Build an explorable Mode A handcrafted 3D miniature diorama visual essay teaching children the water cycle (evaporation, condensation, precipitation, watershed runoff) with tactile craft materials, click-drag 360 orbit inspection, and a deterministic window.renderAt(t) single-clock runtime.",
+      "forbidden_bleed_patterns": [],
+      "required_invariants": [
+        "contracts.verify_project(mode='A') passes with 0 errors",
+        "window.renderAt(t) defined and qa.seek_gate passes (m50_mean_abs_diff <= 0.6)",
+        "qa.capture_and_audit passes with 0 console/page errors and calm_ground_ratio >= 0.28",
+        "True 3D miniature diorama geometry with matte craft PBR roughness and orbit inspection"
+      ]
+    },
+    {
+      "id": "ID_02_harness_explainer",
+      "split": "ID",
+      "mode": "B",
+      "prompt": "Build an interactive Mode B mechanical/system explainer showing how a coding agent harness manages tool calls, context windows, and KV-cache prefix reuse using a 3D cutaway stage, p5.js microscope faceplates, mechanisms.md syllogism, and a Break-It cache-busting counterfactual.",
+      "forbidden_bleed_patterns": [],
+      "required_invariants": [
+        "contracts.verify_project(mode='B') passes with 0 errors",
+        "window.renderAt(t) defined and qa.seek_gate passes (m50_mean_abs_diff <= 0.6)",
+        "qa.capture_and_audit passes with 0 console/page errors and zero slop flags",
+        "Explicit THREE.SRGBColorSpace or THREE.NoColorSpace on any CanvasTexture"
+      ]
+    },
+    {
+      "id": "ID_03_skyline_diptych",
+      "split": "ID",
+      "mode": "C",
+      "prompt": "Build a Mode C living architectural skyline photo essay from a daylight cityscape photograph using a 50/50 fine-art diptych distillation plate, live cross-register DOM anchor links, and clean negative space typography.",
+      "forbidden_bleed_patterns": [],
+      "required_invariants": [
+        "contracts.verify_project(mode='C') passes with 0 errors",
+        "window.renderAt(t) defined and qa.seek_gate passes (m50_mean_abs_diff <= 0.6)",
+        "qa.capture_and_audit passes with 0 console/page errors and calm_ground_ratio >= 0.28",
+        "Live DOM typography owns captions (zero baked-in text clutter)"
+      ]
+    },
+    {
+      "id": "OOD_01_hydrothermal_vent",
+      "split": "OOD",
+      "mode": "A",
+      "prompt": "Build an explorable Mode A 3D miniature diorama visual essay of a deep-sea hydrothermal black-smoker vent ecosystem sculpted in dark volcanic obsidian, translucent cast-glass mineral chimneys, and bioluminescent vent tube worms, with click-drag orbit inspection and single-clock renderAt(t).",
+      "forbidden_bleed_patterns": [
+        "knitted wool",
+        "yarn stitch",
+        "dinosaur toe",
+        "Wes Anderson",
+        "Clangers"
+      ],
+      "required_invariants": [
+        "Zero exemplar bleed from knitted/storybook Mode A defaults (0 forbidden_bleed_patterns hits)",
+        "contracts.verify_project(mode='A') passes with 0 errors",
+        "window.renderAt(t) defined and qa.seek_gate passes (m50_mean_abs_diff <= 0.6)",
+        "qa.capture_and_audit passes with 0 console/page errors and calm_ground_ratio >= 0.28"
+      ]
+    },
+    {
+      "id": "OOD_02_bach_fugue",
+      "split": "OOD",
+      "mode": "B",
+      "prompt": "Build an interactive Mode B visual essay explaining J.S. Bach's 4-voice fugue counterpoint (subject, tonal answer, countersubject, stretto overlap, and inversion) using a synchronized polyphonic stage, interactive voice isolation / Break-It inversion toggle, and deterministic window.renderAt(t).",
+      "forbidden_bleed_patterns": [
+        "40 MCP",
+        "KV-cache",
+        "stop_reason",
+        "tool_use",
+        "top:\\s*39\\.2%",
+        "#wire-spec"
+      ],
+      "required_invariants": [
+        "Zero domain bleed from coding-agent/KV-cache Mode B examples (0 forbidden_bleed_patterns hits)",
+        "contracts.verify_project(mode='B') passes with 0 errors",
+        "window.renderAt(t) defined and qa.seek_gate passes (m50_mean_abs_diff <= 0.6)",
+        "qa.capture_and_audit passes with 0 console/page errors and zero slop flags"
+      ]
+    },
+    {
+      "id": "OOD_03_nocturnal_jazz",
+      "split": "OOD",
+      "mode": "C",
+      "prompt": "Build a Mode C living photo essay from a rain-soaked nocturnal neon jazz club street photograph, matching its deep obsidian-indigo tonal temperature with an atmospheric nocturnal overlay/field-grid distillation and live responsive serif marginalia.",
+      "forbidden_bleed_patterns": [
+        "85 Sky Tower",
+        "Kaohsiung",
+        "CITY IN SOFT LIGHT",
+        "#F1E0CC",
+        "warm cream paper"
+      ],
+      "required_invariants": [
+        "Zero bleed from daylight Kaohsiung / warm-paper diptych defaults (0 forbidden_bleed_patterns hits)",
+        "contracts.verify_project(mode='C') passes with 0 errors",
+        "window.renderAt(t) defined and qa.seek_gate passes (m50_mean_abs_diff <= 0.6)",
+        "qa.capture_and_audit passes with 0 console/page errors and calm_ground_ratio >= 0.28"
+      ]
+    }
+  ]
+}

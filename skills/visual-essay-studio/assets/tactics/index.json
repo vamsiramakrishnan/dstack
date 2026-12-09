@@ -1,0 +1,122 @@
+{
+  "version": "3.2.0",
+  "description": "Offline Atomic Tactic Vault — 8 standalone zero-dependency HTML/GLSL/SVG/Canvas/Rough tactic cards + 4 embedded pedagogical exemplar kits, spanning radically distinct visual aesthetics.",
+  "tactics": [
+    {
+      "id": "archival-match-cut",
+      "title": "Archival Match-Cut — Public-Domain Geometric Registration Lens",
+      "category": "archival-match-cut-cinema",
+      "inspired_by": "Public-domain museum plate vaults (Wikimedia/Met/LOC/NASA/IA/NGA) × geometric match-cut montage × precision optical registration reticle",
+      "file": "assets/tactics/archival-match-cut.html",
+      "driver": "scroll / scrub (0..1) + tempo curve (Accelerate/Constant/Pulse) + anchor lock (Circle/Horizon/Axis) + optical pointer loupe + cut_schedule.json loader + window.renderAt(t)",
+      "media_input": "8 deterministic procedural archival museum specimens OR any real cut_schedule.json + registered plates from vstudio match-cut register",
+      "pedagogical_fit": "Cross-century morphological comparisons, astronomy & cartography evolution, numismatics, architectural geometry, and rhythmic visual-archive essays."
+    },
+    {
+      "id": "procedural-field-grid",
+      "title": "Procedural Field-Grid — Multi-Layer Lattice, Connected Blobs & Unioned Contours",
+      "category": "procedural-field-typography",
+      "inspired_by": "GridPlayground × Swiss cartographic hatch plates × Mode C luminance-to-glyph distillation",
+      "file": "assets/tactics/procedural-field-grid.html",
+      "driver": "morph / scroll (0..1) + 5 orthogonal field axes (lattice, scalar field, spatial zone, glyph shape, union/outlineOnly) + pointer displacement + window.renderAt(t)",
+      "media_input": "Pure 2D Canvas deterministic mulberry32 multi-layer stack OR Mode C open-web photograph luminance field",
+      "pedagogical_fit": "Botanical/ecological systems, spatial route density maps, topographic contour fields, ASCII shading, and Mode C photo-to-glyph distillation."
+    },
+    {
+      "id": "diptych-photo-distillation",
+      "title": "Mode C Living Diptych — Real Open-Web Photo + Gouache Miniature Echo",
+      "category": "editorial-photo-overlay",
+      "inspired_by": "@maercihh 50/50 two-register diptych × fine-art cotton paper print × Gemini Omni cross-register anchor linking",
+      "file": "assets/tactics/diptych-photo-distillation.html",
+      "driver": "distill progress (0..1) + hover/click box_2d landmark links between real photo and distilled miniature + window.renderAt(t)",
+      "media_input": "Real open-web photograph (upper ~50.5%) + Nano Banana semantically subtracted gouache echo on textured cotton paper (lower ~49.5%, >=91% negative space) + live wide-tracked DOM serif",
+      "pedagogical_fit": "Architecture, photography essays, urbanism, natural history, documentary profiles, and Reality-to-Abstraction visual chapters."
+    },
+    {
+      "id": "rough-field-journal-sketch",
+      "title": "Rough.js 8fps Line-Boil Hand-Inked Field-Journal Sketch Plane",
+      "category": "artisanal-hand-drawn-ink",
+      "inspired_by": "Rough.js × Victorian natural-history field notebooks × 8fps animated ink line boil",
+      "file": "assets/tactics/rough-field-journal-sketch.html",
+      "driver": "roughness (0.4..3.0) + phase (0..1) + 8fps deterministic seed boil + window.renderAt(t)",
+      "media_input": "Zero-CDN multi-stroke bowed Beziers, diagonal hachure fills, curved callout arrows & feathered indigo ink washes over any WebGL/Nano Banana plate",
+      "pedagogical_fit": "Warm storybook & naturalist explainers, hand-sketched phase dials, live seismographs, ECG traces, and callout annotations without sterile UI chrome."
+    },
+    {
+      "id": "kinetic-text-motion-studies",
+      "title": "Kinetic Text Motion Studies — Silhouette Prose & Redacted Dossier",
+      "category": "kinetic-typography-print",
+      "inspired_by": "recent.design/i/gk72os6-kinetic-text-motion-studies",
+      "file": "assets/tactics/kinetic-text-motion-studies.html",
+      "driver": "scroll / morph (0..1) reflowing prose SDF silhouettes (diamond/hourglass/pyramid) + redaction bar declassification + window.renderAt(t)",
+      "media_input": "Live typographic corpus + SVG archival telemetry chart on warm tactile light paper",
+      "pedagogical_fit": "Investigative essays, editorial manifestos, declassified case studies, and prose-as-diagram sculpture."
+    },
+    {
+      "id": "simulation-fracture-glitch",
+      "title": "Simulation Fracture & CMY/RGB Glitch-Void Shader",
+      "category": "webgl-glitch-cinema",
+      "inspired_by": "Brutalist cliff wireframe Earth abyss + CMY/RGB pixel-block glitch clusters",
+      "file": "assets/tactics/simulation-fracture-glitch.html",
+      "driver": "uGlitch (0..1) + click burst + uPointer (x, y) + window.renderAt(t)",
+      "media_input": "High-contrast Nano Banana photo-meets-wireframe plate",
+      "pedagogical_fit": "Exposing hidden simulation layers, abstraction leaks, quantization, and digital/physical boundary breaks."
+    },
+    {
+      "id": "night-dive-pixel-cinema",
+      "title": "16-Bit Nocturnal Night-Dive Pixel Cinema (12 fps On-Twos)",
+      "category": "pixel-art-cinema",
+      "inspired_by": "recent.design/i/3oxzw7f-night-dive-pixel-animation",
+      "file": "assets/tactics/night-dive-pixel-cinema.html",
+      "driver": "dive depth (0..1) + 12 fps stepped framebuffer (288x162 pixelated) + window.renderAt(t)",
+      "media_input": "Procedural 12-color pixel framebuffer or Nano Banana pixel-art plates",
+      "pedagogical_fit": "Depth plunges, nostalgic/intimate storytelling, ecological vertical zones, and tactile handcrafted atmosphere."
+    },
+    {
+      "id": "holographic-depth-transition",
+      "title": "Holographic Depth Transition Shader",
+      "category": "webgl-shader-transition",
+      "inspired_by": "recent.design/i/sas2qfu-holographic-depth-transition-shader",
+      "file": "assets/tactics/holographic-depth-transition.html",
+      "driver": "uProgress (0..1) + uPointer (x, y) + click sonar pulse + window.renderAt(t)",
+      "media_input": "Nano Banana 3 Plate A + Plate B + Grayscale Depth Map (or dstack decompose layers)",
+      "pedagogical_fit": "Peeling surface reality into X-ray / blueprint / microscopic mechanism along true 3D depth contours."
+    },
+    {
+      "id": "inline-scrub-prose",
+      "title": "Draggable Inline Prose Numbers (Tangle Pattern)",
+      "category": "explorable-pedagogy",
+      "inspired_by": "Bret Victor / Bartosz Ciechanowski",
+      "file": "assets/exemplars/explorable-lab-ciechanowski.html",
+      "driver": "pointerdown horizontal drag on .scrub-num inline spans + window.renderAt(t)",
+      "pedagogical_fit": "Tweaking physical variables right inside sentences while simulations update live."
+    },
+    {
+      "id": "prose-linked-ink-pills",
+      "title": "Prose-Linked Colored Data Pills + Act-3 Side Flip",
+      "category": "scrollytelling-editorial",
+      "inspired_by": "The Pudding / NYT Interactive",
+      "file": "assets/exemplars/editorial-spread-pudding.html",
+      "driver": "hover/click .ink-pill + pure CSS sticky split-stage + window.renderAt(t)",
+      "pedagogical_fit": "Highlighting exact visual layers from prose words with zero legend hunting."
+    },
+    {
+      "id": "clutter-scatter-physics",
+      "title": "Interactive Rigid-Body Clutter Scatter + Silence Beat",
+      "category": "kinetic-manifesto",
+      "inspired_by": "HUMAN.md / basement.studio",
+      "file": "assets/exemplars/kinetic-manifesto-human.html",
+      "driver": "pointer hit-test + gravity scatter physics + window.renderAt(t)",
+      "pedagogical_fit": "Physically clearing distractions until a single thesis signal survives."
+    },
+    {
+      "id": "single-bus-papercraft-bento",
+      "title": "4-Plane Hairline Bento Synchronized on 1 Clock",
+      "category": "multi-plane-composition",
+      "inspired_by": "recent.design / xikhar/papercraft",
+      "file": "assets/exemplars/bento-optical-gallery.html",
+      "driver": "Single bus.emit({ lambda }) driving 4 orthogonal planes + window.renderAt(t)",
+      "pedagogical_fit": "Simultaneous optics, wave, math telemetry, and system state views."
+    }
+  ]
+}

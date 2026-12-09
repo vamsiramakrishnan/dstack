@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diptych Photo-to-Distillation Living Overlay Tactic (Mode C)</title>
+  <style>
+    :root {
+      --paper: #f1e0cc;
+      --paper-deep: #e6d2b9;
+      --ink: #5c493a;
+      --ink-muted: rgba(92, 73, 58, 0.58);
+      --accent: #b85136;
+      --sky-top: #557491;
+      --sky-low: #8ea5b4;
+      --serif: 'Cormorant Garamond', 'Newsreader', Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%;
+      background: var(--paper-deep); color: var(--ink);
+      font-family: var(--serif);
+      overflow-x: clip;
+    }
+    .runway { position: relative; height: 220vh; }
+    main.stage {
+      position: sticky; top: 0; width: 100%; height: 100vh;
+      display: grid; place-items: center;
+      padding: 20px 16px 64px;
+      background: var(--paper-deep);
+    }
+    .poster {
+      position: relative;
+      height: min(84vh, 760px);
+      aspect-ratio: 3 / 4;
+      max-width: calc(100vw - 32px);
+      background: var(--paper);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(45, 32, 22, 0.16);
+      display: flex;
+      flex-direction: column;
+    }
+    /* Procedural fine cotton fiber paper tooth across whole sheet (luma_std ~ 3.5) */
+    .paper-grain {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      opacity: 0.24; mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    }
+    /* Upper Register (~50.5% real documentary photograph, zero hard border) */
+    .photo-register {
+      position: relative;
+      height: 50.5%;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
+    }
+    .photo-register canvas, .photo-register img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    /* Lower Register (~49.5% vast handmade paper, >=91% negative space) */
+    .paper-register {
+      position: relative;
+      height: 49.5%;
+      width: 100%;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6.2%;
+    }
+    .echo-wrap {
+      position: absolute;
+      top: 32%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44%;
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+    }
+    .echo-wrap canvas, .echo-wrap img {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+    }
+    .caption {
+      position: relative; z-index: 4;
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(10px, 1.35vh, 13px);
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-align: center;
+      user-select: text;
+    }
+    .anchor-note {
+      position: absolute;
+      top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 5;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      opacity: 0;
+      transition: opacity 220ms ease;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .anchor-note.visible { opacity: 1; }
+    .anchor-overlay {
+      position: absolute; inset: 0; z-index: 5; pointer-events: none;
+    }
+    .hit-zone {
+      position: absolute; z-index: 7; cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color 180ms ease;
+    }
+    .hit-zone:hover, .hit-zone.active {
+      border-color: rgba(241, 224, 204, 0.72);
+    }
+    .rail {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 24px;
+      border-top: 1px solid rgba(92, 73, 58, 0.18);
+      background: rgba(241, 224, 204, 0.92);
+      font-family: var(--mono); font-size: 11px;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
+    }
+    .rail label { display: flex; align-items: center; gap: 10px; }
+    .rail input[type="range"] { width: 132px; accent-color: var(--accent); }
+    .rail button {
+      font: inherit; color: var(--ink); background: none;
+      border: none; border-bottom: 1px solid var(--accent); cursor: pointer; padding: 2px 4px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="runway">
+    <main class="stage" aria-label="Mode C Living Diptych Photo-to-Distillation Tactic">
+      <article class="poster" id="poster">
+        <section class="photo-register" id="photo-register">
+          <canvas id="photo-canvas" width="600" height="404"></canvas>
+          <div class="hit-zone" data-anchor="spire" style="left:31%;top:12%;width:15%;height:54%;" title="85 Sky Tower"></div>
+          <div class="hit-zone" data-anchor="slab" style="left:50%;top:22%;width:18%;height:42%;" title="Sunlit Slab"></div>
+          <div class="hit-zone" data-anchor="roof" style="left:12%;top:62%;width:74%;height:26%;" title="Pavilion Truss Roof"></div>
+        </section>
+        <section class="paper-register" id="paper-register">
+          <div class="anchor-note" id="anchor-note"></div>
+          <div class="echo-wrap">
+            <canvas id="echo-canvas" width="320" height="180"></canvas>
+          </div>
+          <h1 class="caption" id="caption">CITY IN SOFT LIGHT.</h1>
+        </section>
+        <svg class="anchor-overlay" id="anchor-svg" viewBox="0 0 300 400" preserveAspectRatio="none"></svg>
+        <div class="paper-grain" aria-hidden="true"></div>
+      </article>
+      <nav class="rail">
+        <span>MODE C · DIPTYCH DISTILLATION (50/50 · 92% NEGATIVE SPACE)</span>
+        <label><span>Distill</span><input id="sl-p" type="range" min="0" max="1" step="0.01" value="1" /><span id="vp">1.00</span></label>
+        <button id="btn-cycle" type="button">Focus Landmark</button>
+      </nav>
+    </main>
+  </div>
+  <script>
+    const ANCHORS = [
+      { id: 'spire', label: 'PRESERVED · TERRACOTTA SPIRE SILHOUETTE', photoPt: [115, 110], echoPt: [130, 290] },
+      { id: 'slab', label: 'PRESERVED · GOLDEN-HOUR SUNLIT FACADE', photoPt: [176, 124], echoPt: [158, 295] },
+      { id: 'roof', label: 'SUBTRACTED RAILING & SIGNAGE · KEPT TRUSS ROOF', photoPt: [148, 168], echoPt: [148, 320] },
+    ];
+    const pCanvas = document.getElementById('photo-canvas');
+    const pCtx = pCanvas.getContext('2d');
+    const eCanvas = document.getElementById('echo-canvas');
+    const eCtx = eCanvas.getContext('2d');
+    const svg = document.getElementById('anchor-svg');
+    const noteEl = document.getElementById('anchor-note');
+    const slP = document.getElementById('sl-p');
+    const vp = document.getElementById('vp');
+    const state = { p: 1.0, activeAnchor: null };
+
+    // Optional live open-web photo + Nano Banana echo override via query params:
+    // ?photo=assets/source.jpg&echo=assets/echo.png&caption=A+QUIET+WALK.
+    const params = new URLSearchParams(location.search);
+    if (params.get('caption')) document.getElementById('caption').textContent = params.get('caption');
+
+    function drawProceduralPhoto(p) {
+      const w = pCanvas.width, h = pCanvas.height;
+      const sky = pCtx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#557491'); sky.addColorStop(0.7, '#9db0bd'); sky.addColorStop(1, '#c9bfb0');
+      pCtx.fillStyle = sky; pCtx.fillRect(0, 0, w, h);
+
+      // Background clutter (fades subtly when exploring subtraction)
+      const clutterAlpha = 0.25 + 0.75 * (1 - 0.35 * p);
+      pCtx.save(); pCtx.globalAlpha = clutterAlpha;
+      pCtx.fillStyle = '#a98c79'; pCtx.fillRect(0, 240, 115, 120);
+      pCtx.fillStyle = '#8b776b'; pCtx.fillRect(545, 232, 55, 130);
+      pCtx.restore();
+
+      // Iconic preserved landmarks
+      pCtx.fillStyle = '#485a6b'; pCtx.fillRect(102, 162, 48, 145);
+      pCtx.fillStyle = '#995342'; pCtx.fillRect(204, 72, 46, 210);
+      pCtx.fillStyle = '#733e32'; pCtx.fillRect(190, 178, 74, 110);
+      const slabGrad = pCtx.createLinearGradient(300, 102, 405, 290);
+      slabGrad.addColorStop(0, '#eef1f2'); slabGrad.addColorStop(0.55, '#f6e7d4'); slabGrad.addColorStop(1, '#d8c9b8');
+      pCtx.fillStyle = slabGrad; pCtx.fillRect(306, 102, 96, 185);
+      pCtx.fillStyle = '#4a707e'; pCtx.fillRect(436, 122, 88, 170);
+
+      // Pavilion roof with red caps
+      pCtx.fillStyle = '#2c2724'; pCtx.fillRect(88, 282, 412, 82);
+      pCtx.fillStyle = '#d14c48';
+      pCtx.beginPath(); pCtx.moveTo(192, 266); pCtx.lineTo(242, 256); pCtx.lineTo(256, 276); pCtx.lineTo(182, 276); pCtx.fill();
+      pCtx.beginPath(); pCtx.moveTo(334, 264); pCtx.lineTo(392, 264); pCtx.lineTo(400, 276); pCtx.lineTo(326, 276); pCtx.fill();
+      pCtx.fillStyle = '#e7dfd5';
+      pCtx.beginPath(); pCtx.moveTo(24, 304); pCtx.lineTo(148, 274); pCtx.lineTo(474, 274); pCtx.lineTo(526, 288);
+      pCtx.lineTo(522, 298); pCtx.lineTo(468, 288); pCtx.lineTo(152, 288); pCtx.lineTo(28, 318); pCtx.closePath(); pCtx.fill();
+
+      // Foreground chrome railing (noise stripped in lower gouache echo!)
+      pCtx.save(); pCtx.globalAlpha = clutterAlpha;
+      pCtx.fillStyle = '#3a3430'; pCtx.fillRect(0, 358, w, 14);
+      pCtx.fillStyle = '#c8bfb5'; pCtx.fillRect(0, 361, w, 4);
+      pCtx.restore();
+    }
+
+    function drawDistilledEcho(p, activeId) {
+      const w = eCanvas.width, h = eCanvas.height;
+      eCtx.clearRect(0, 0, w, h);
+      eCtx.save();
+      eCtx.globalAlpha = Math.max(0.08, Math.min(1, p));
+      // Soft watercolor/gouache miniature silhouettes ONLY (sky, side apartments, chrome railing omitted)
+      const hi = (id) => (activeId && activeId !== id ? 0.36 : 0.94);
+
+      eCtx.globalAlpha = p * hi('spire');
+      eCtx.fillStyle = '#5f7380'; eCtx.fillRect(60, 74, 26, 54);
+      eCtx.fillStyle = '#a7533f'; eCtx.fillRect(108, 28, 24, 96);
+      eCtx.fillStyle = '#8b4736'; eCtx.fillRect(101, 74, 38, 52);
+
+      eCtx.globalAlpha = p * hi('slab');
+      eCtx.fillStyle = '#f5eee4'; eCtx.fillRect(156, 44, 46, 80);
+      eCtx.strokeStyle = 'rgba(130, 118, 102, 0.28)'; eCtx.lineWidth = 1; eCtx.strokeRect(156, 44, 46, 80);
+      eCtx.fillStyle = '#5b8293'; eCtx.fillRect(214, 54, 42, 74);
+
+      eCtx.globalAlpha = p * hi('roof');
+      eCtx.fillStyle = '#4e585a'; eCtx.fillRect(52, 126, 206, 18);
+      eCtx.fillStyle = '#c85046'; eCtx.fillRect(104, 117, 26, 8); eCtx.fillRect(168, 117, 28, 8);
+      eCtx.fillStyle = '#ebe3d6';
+      eCtx.beginPath(); eCtx.moveTo(26, 134); eCtx.lineTo(94, 122); eCtx.lineTo(246, 122); eCtx.lineTo(266, 129);
+      eCtx.lineTo(264, 134); eCtx.lineTo(242, 129); eCtx.lineTo(96, 129); eCtx.lineTo(28, 141); eCtx.closePath(); eCtx.fill();
+
+      // Tiny olive foliage dabs grounding the miniature
+      eCtx.fillStyle = '#898862';
+      for (const [gx, gy, gr] of [[34, 143, 5], [46, 144, 4], [258, 142, 5], [270, 143, 4]]) {
+        eCtx.beginPath(); eCtx.arc(gx, gy, gr, 0, Math.PI * 2); eCtx.fill();
+      }
+      eCtx.restore();
+    }
+
+    function drawLink(activeId) {
+      svg.innerHTML = '';
+      if (!activeId) { noteEl.classList.remove('visible'); return; }
+      const a = ANCHORS.find((x) => x.id === activeId);
+      if (!a) return;
+      noteEl.textContent = a.label;
+      noteEl.classList.add('visible');
+      const [x1, y1] = a.photoPt;
+      const [x2, y2] = a.echoPt;
+      svg.innerHTML = `
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(184,81,54,0.45)" stroke-width="0.7" stroke-dasharray="2 3" />
+        <circle cx="${x1}" cy="${y1}" r="2.2" fill="none" stroke="rgba(241,224,204,0.9)" stroke-width="0.9" />
+        <circle cx="${x2}" cy="${y2}" r="2.2" fill="#b85136" />
+      `;
+    }
+
+    function render(p) {
+      state.p = Math.max(0, Math.min(1, p));
+      slP.value = state.p.toFixed(2);
+      vp.textContent = state.p.toFixed(2);
+      drawProceduralPhoto(state.p);
+      drawDistilledEcho(state.p, state.activeAnchor);
+      drawLink(state.activeAnchor);
+    }
+
+    document.querySelectorAll('.hit-zone').forEach((el) => {
+      el.addEventListener('mouseenter', () => { state.activeAnchor = el.dataset.anchor; render(state.p); });
+      el.addEventListener('mouseleave', () => { state.activeAnchor = null; render(state.p); });
+    });
+    slP.addEventListener('input', () => render(parseFloat(slP.value)));
+    let cycleIdx = -1;
+    document.getElementById('btn-cycle').addEventListener('click', () => {
+      cycleIdx = (cycleIdx + 1) % (ANCHORS.length + 1);
+      state.activeAnchor = cycleIdx < ANCHORS.length ? ANCHORS[cycleIdx].id : null;
+      document.querySelectorAll('.hit-zone').forEach((el) => el.classList.toggle('active', el.dataset.anchor === state.activeAnchor));
+      render(state.p);
+    });
+
+    window.addEventListener('scroll', () => {
+      if (params.has('p')) return;
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      render(Math.max(0.25, Math.min(1, window.scrollY / maxS)));
+    }, { passive: true });
+
+    // Deterministic single-clock hook for Visual Essay Studio capture & MP4 export
+    const DUR = 6.0;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      state.activeAnchor = clamped > 2.0 && clamped < 5.0 ? ANCHORS[Math.floor(clamped - 2.0) % ANCHORS.length].id : null;
+      render(p);
+      return { t: clamped, p };
+    };
+    window.__essay = { durationSec: DUR, get progress() { return state.p; }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode() {}, step(dt = 1 / 24) { return window.renderAt(state.p * DUR + dt); } };
+    window.__ESSAY__ = { setManualMode() {}, step: window.__essay.step, snapScene: (p = 0.5) => window.__essay.seek(p), renderAt: window.renderAt };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+
+    render(params.has('p') ? parseFloat(params.get('p')) : 1.0);
+  </script>
+</body>
+</html>

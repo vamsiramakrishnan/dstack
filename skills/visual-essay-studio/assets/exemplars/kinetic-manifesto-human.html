@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attention Is a Finite Aperture — Kinetic Manifesto Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* Zero White Flash on Load */
+    html, body {
+      margin: 0; padding: 0;
+      background: #0c0f14;
+      color: #f2efe9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    :root {
+      --ground: #0c0f14;
+      --ink: #f2efe9;
+      --muted: #8c95a6;
+      --accent: #e8a848;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+      padding: 0.85rem clamp(1rem, 4vw, 3rem);
+      background: rgba(12, 15, 20, 0.84); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+      font-family: var(--mono); font-size: 0.72rem;
+    }
+    .nav-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .nav-group a, .nav-group button {
+      color: var(--muted); background: transparent; border: 1px solid rgba(242, 239, 233, 0.16);
+      border-radius: 999px; padding: 0.3rem 0.72rem; text-decoration: none; cursor: pointer; font: inherit;
+    }
+    .nav-group a:hover, .nav-group button:hover { color: var(--ink); border-color: var(--ink); }
+
+    section.beat {
+      min-height: 88vh;
+      max-width: 1180px; margin: 0 auto;
+      padding: clamp(5rem, 11vh, 8rem) clamp(1.25rem, 5vw, 4rem);
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .eyebrow { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.5rem; }
+
+    /* 8:1 Optical Display-to-Body Scale Shock */
+    .display-xl {
+      font-family: var(--serif); font-weight: 400;
+      font-size: clamp(3.3rem, 9.6vw, 8.4rem);
+      line-height: 0.92; letter-spacing: -0.02em; margin: 0;
+    }
+    .display-xl em { color: var(--accent); font-style: italic; }
+    .body-note { font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.68; color: var(--muted); max-width: 44ch; margin-top: 2rem; }
+
+    /* Deliberate Tension Silence (HUMAN.md rule-break) */
+    .silence-beat {
+      min-height: 56vh; display: flex; align-items: center; justify-content: flex-start;
+      max-width: 1180px; margin: 0 auto; padding: 0 clamp(1.25rem, 5vw, 4rem);
+      border-top: 1px solid rgba(242, 239, 233, 0.08);
+    }
+    .silence-whisper { font-family: var(--mono); font-size: 0.84rem; color: var(--muted); letter-spacing: 0.12em; }
+
+    /* Interactive 2D Rigid-Body Clutter Scatter Stage */
+    .physics-arena {
+      position: relative; width: 100%; height: 390px;
+      border: 1px solid rgba(242, 239, 233, 0.14); border-radius: 10px;
+      background: radial-gradient(circle at 50% 50%, rgba(232, 168, 72, 0.08), rgba(12, 15, 20, 0.98) 68%);
+      overflow: hidden; margin-top: 1.6rem;
+    }
+    .arena-signal {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; text-align: center; padding: 1.5rem;
+    }
+    .arena-signal h2 { font-family: var(--serif); font-size: clamp(2.1rem, 4.5vw, 3.8rem); font-weight: 400; margin: 0; color: var(--accent); }
+    .arena-signal p { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-top: 0.65rem; }
+    canvas#clutter-canvas { position: relative; z-index: 2; width: 100%; height: 100%; display: block; cursor: pointer; }
+    .arena-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    .arena-btn {
+      font: inherit; color: var(--ink); background: transparent;
+      border: 1px solid rgba(242, 239, 233, 0.25); border-radius: 6px; padding: 0.36rem 0.75rem; cursor: pointer;
+    }
+    .arena-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    body.plain-text-mode .physics-arena, body.plain-text-mode .arena-actions, body.plain-text-mode .silence-beat { display: none !important; }
+    body.plain-text-mode section.beat { min-height: auto; padding-top: 5.5rem; padding-bottom: 1.5rem; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <nav class="nav-group" aria-label="Chapter Index">
+      <a href="#act-1">01 Aperture</a>
+      <a href="#act-2">02 Silence</a>
+      <a href="#act-3">03 Clear the Noise</a>
+    </nav>
+    <div class="nav-group">
+      <button id="btn-plain" type="button" aria-pressed="false">Skip to plain text</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="beat" id="act-1">
+      <span class="eyebrow">Kinetic Manifesto Kit · HUMAN.md × Scale Shock</span>
+      <h1 class="display-xl">Your mind holds <em>four</em> things at once.</h1>
+      <p class="body-note">
+        Not forty tabs. Not twelve KPIs. Cognitive science (Cowan's Limit) puts human working memory at roughly four chunks. Every extra badge you paint onto a canvas taxes the one idea you actually wanted remembered.
+      </p>
+    </section>
+
+    <div class="silence-beat" id="act-2">
+      <span class="silence-whisper">PAUSE. LET THE NEXT SENTENCE BREATHE.</span>
+    </div>
+
+    <section class="beat" id="act-3">
+      <span class="eyebrow">03 · Interactive Clutter Physics</span>
+      <h2 class="display-xl" style="font-size: clamp(2.4rem, 5.4vw, 4.8rem);">Remove until only the <em>signal</em> survives.</h2>
+      <div class="physics-arena" aria-label="Interactive clutter scatter simulation">
+        <div class="arena-signal">
+          <h2>One unmistakable idea.</h2>
+          <p>EVERYTHING ELSE WAS CHROME.</p>
+        </div>
+        <canvas id="clutter-canvas"></canvas>
+      </div>
+      <div class="arena-actions">
+        <button class="arena-btn" id="btn-scatter" type="button">Fling All Clutter</button>
+        <button class="arena-btn" id="btn-reset" type="button">Reset Cards</button>
+        <span id="remaining-lbl">Click any noisy card to knock it away — 12 clutter cards remaining</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LABELS = ['99+ UNREAD', 'KPI +14%', 'POPUP', 'SYNCING...', 'NEW BADGE', 'URGENT', 'TOOLTIP', 'BANNER', 'METRICS', 'ALERT', 'FEED', 'MODAL'];
+    const canvas = document.getElementById('clutter-canvas');
+    const ctx = canvas.getContext('2d');
+    const remLbl = document.getElementById('remaining-lbl');
+    let cards = [], manualMode = false, W = 900, H = 390;
+
+    function fit() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.clientWidth || 900; H = canvas.clientHeight || 390;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function resetCards() {
+      fit();
+      cards = LABELS.map((label, i) => {
+        const col = i % 4, row = Math.floor(i / 4);
+        return {
+          label,
+          w: Math.min(138, W * 0.22), h: 42,
+          x: W * (0.18 + col * 0.21) + ((i % 2) ? 14 : -12),
+          y: H * (0.24 + row * 0.24) + ((i % 3) - 1) * 10,
+          vx: 0, vy: 0, rot: ((i % 5) - 2) * 0.045, vrot: 0, falling: false, gone: false,
+        };
+      });
+      updateCounter(); draw();
+    }
+
+    function updateCounter() {
+      const left = cards.filter(c => !c.falling && !c.gone).length;
+      remLbl.textContent = left > 0
+        ? `Click any noisy card to knock it away — ${left} clutter cards remaining`
+        : 'Silence achieved. Only the single amber signal remains.';
+    }
+
+    function step(dt = 1 / 60) {
+      for (const c of cards) {
+        if (!c.falling || c.gone) continue;
+        c.vy += 1280 * dt;
+        c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vrot * dt;
+        if (c.y > H + 120) c.gone = true;
+      }
+      draw();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (const c of cards) {
+        if (c.gone) continue;
+        ctx.save();
+        ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+        ctx.fillStyle = '#181e29';
+        ctx.strokeStyle = 'rgba(242,239,233,0.22)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(-c.w / 2, -c.h / 2, c.w, c.h, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d3d9e3'; ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(c.label, 0, 1);
+        ctx.restore();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      for (let i = cards.length - 1; i >= 0; i--) {
+        const c = cards[i];
+        if (!c.falling && Math.abs(mx - c.x) <= c.w * 0.6 && Math.abs(my - c.y) <= c.h * 0.7) {
+          c.falling = true;
+          c.vx = (mx < c.x ? 1 : -1) * (240 + Math.random() * 260);
+          c.vy = -260 - Math.random() * 160;
+          c.vrot = (Math.random() - 0.5) * 9;
+          updateCounter();
+          break;
+        }
+      }
+    });
+
+    document.getElementById('btn-scatter').addEventListener('click', () => {
+      cards.forEach((c, idx) => {
+        if (!c.falling) {
+          c.falling = true;
+          c.vx = ((idx % 2) ? 1 : -1) * (180 + idx * 32);
+          c.vy = -220 - (idx % 4) * 75;
+          c.vrot = ((idx % 2) ? 1 : -1) * 5.2;
+        }
+      });
+      updateCounter();
+    });
+    document.getElementById('btn-reset').addEventListener('click', resetCards);
+    document.getElementById('btn-plain').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('plain-text-mode');
+      e.target.setAttribute('aria-pressed', String(on));
+      e.target.textContent = on ? 'Show kinetic canvas' : 'Skip to plain text';
+    });
+
+    window.addEventListener('resize', resetCards);
+    const DUR = 18;
+    let curP = 0;
+    window.renderAt = (tSec) => {
+      const clamped = Math.max(0, Math.min(DUR, Number(tSec) || 0)), p = clamped / DUR;
+      curP = p; manualMode = true; resetCards();
+      const dropCount = Math.floor(p * cards.length);
+      for (let i = 0; i < dropCount; i++) { cards[i].falling = true; cards[i].vx = ((i % 2) ? 1 : -1) * 260; cards[i].vy = 420; cards[i].vrot = 3.5; }
+      for (let k = 0; k < Math.round(p * 24); k++) step(1 / 60);
+      updateCounter(); draw();
+      return { t: clamped, p };
+    };
+    window.__ESSAY__ = { setManualMode(on) { manualMode = !!on; }, step(dt = 1 / 24) { step(dt); }, snapScene() { resetCards(); }, renderAt: window.renderAt };
+    window.__essay = { durationSec: DUR, get progress() { return curP; }, seek: (p) => window.renderAt((Number(p) || 0) * DUR), renderAt: window.renderAt, setManualMode: window.__ESSAY__.setManualMode, step: window.__ESSAY__.step };
+    document.documentElement.dataset.essayReady = '1';
+    window.__ready = true;
+    resetCards();
+    let last = performance.now();
+    (function loop(now) {
+      if (!manualMode) step(Math.min(0.04, (now - last) / 1000));
+      last = now;
+      requestAnimationFrame(loop);
+    })(last);
+  </script>
+</body>
+</html>
