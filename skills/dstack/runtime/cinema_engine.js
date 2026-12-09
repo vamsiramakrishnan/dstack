@@ -612,7 +612,9 @@
     }
     entries[curIdx].ensureInit();
 
+    let qaHold = false;
     function renderFrame(dt) {
+      if (qaHold) return;
       if (blackout) {
         renderer.setRenderTarget(null);
         renderer.setClearColor(0x000000, 1);
@@ -696,6 +698,7 @@
         };
       },
       seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4) {
+        qaHold = false;
         overlay = null;
         blackout = false;
         renderUI();
@@ -713,6 +716,7 @@
         return api.info();
       },
       transitionAt(fromIdx, toIdx, progress = 0.5) {
+        qaHold = true;
         overlay = null;
         blackout = false;
         renderUI();
