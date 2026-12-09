@@ -202,25 +202,27 @@ def cinema_bundle(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>{doc_title}</title>
 <style>
   /* One full-window picture. The only chrome is what the presenter asks for. */
   :root {{ --bg:#090b10; --panel:rgba(14,17,24,0.92); --text:#f3f0e8; --dim:#9da5b4; --sel:#3b82f6; color-scheme:dark; }}
-  html, body {{ height:100%; margin:0; padding:0; overflow:hidden; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
-  #stage {{ position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; touch-action:none; }}
+  html, body {{ height:100%; height:100dvh; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }}
+  #stage {{ position:fixed; inset:0; width:100%; height:100%; height:100dvh; display:block; outline:none; touch-action:none; }}
   #ui {{ position:fixed; inset:0; pointer-events:none; z-index:40; }}
   #ui > * {{ pointer-events:auto; }}
   body.idle {{ cursor:none; }}
-  .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px 28px; background:var(--panel); border-top:1px solid rgba(243,240,232,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
+  .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px 28px calc(18px + env(safe-area-inset-bottom, 0px)); background:var(--panel); border-top:1px solid rgba(243,240,232,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
   .notes p {{ margin:0; max-width:72ch; font-size:17px; white-space:pre-line; }}
   .notes .meta {{ color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }}
-  .over {{ position:absolute; inset:0; background:rgba(10,12,17,0.96); overflow:auto; padding:36px; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:22px; align-content:start; }}
+  .over {{ position:absolute; inset:0; background:rgba(10,12,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:calc(24px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px)); display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:22px; align-content:start; }}
   .over button {{ all:unset; cursor:pointer; display:grid; gap:8px; }}
   .over .th {{ aspect-ratio:16/9; background:#171b24 center/cover; border-radius:4px; outline:2px solid rgba(243,240,232,0.12); outline-offset:3px; }}
   .over button:hover .th, .over button:focus-visible .th, .over button[aria-current=true] .th {{ outline-color:var(--sel); }}
   .over span {{ color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
-  .help {{ position:absolute; right:24px; bottom:24px; background:var(--panel); border:1px solid rgba(243,240,232,0.16); border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
+  .help {{ position:absolute; right:24px; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,240,232,0.16); border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
   .help b {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }}
   .help span {{ color:var(--dim); }}
 </style>

@@ -383,9 +383,28 @@
     const pointerSmooth = { x: 0, y: 0 };
     const startWall = performance.now();
 
+    // Portrait-safe responsive FOV: preserve horizontal framing on narrow mobile screens
+    if (!THREE.PerspectiveCamera.prototype.__dstackPortraitFov) {
+      const origUpdateProj = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
+      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
+        if (this.__baseFov === undefined) this.__baseFov = this.fov;
+        const refAspect = 1.45;
+        if (this.aspect > 0 && this.aspect < refAspect) {
+          const baseRad = (this.__baseFov * Math.PI) / 180;
+          const targetFov = (2 * Math.atan(Math.tan(baseRad * 0.5) * (refAspect / this.aspect)) * 180) / Math.PI;
+          this.fov = Math.min(82, Math.max(this.__baseFov, targetFov));
+        } else {
+          this.fov = this.__baseFov;
+        }
+        return origUpdateProj.call(this);
+      };
+      THREE.PerspectiveCamera.prototype.__dstackPortraitFov = true;
+    }
+
     function handleResize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
+      const vv = window.visualViewport;
+      W = Math.round((vv && vv.width) || window.innerWidth);
+      H = Math.round((vv && vv.height) || window.innerHeight);
       DPR = Math.min(2, window.devicePixelRatio || 1);
       renderer.setPixelRatio(DPR);
       renderer.setSize(W, H, false);
@@ -397,6 +416,8 @@
       }
     }
     window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', handleResize);
     handleResize();
 
     function syncHash() {
@@ -538,12 +559,19 @@
       }, 2400);
     }
 
+    let lastTouchNav = 0;
     canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
       pointerTarget.x = (e.clientX / Math.max(1, W) - 0.5) * 2;
       pointerTarget.y = (e.clientY / Math.max(1, H) - 0.5) * 2;
       resetIdle();
     });
-    canvas.addEventListener('click', () => { resetIdle(); advance(); });
+    canvas.addEventListener('click', (e) => {
+      if (performance.now() - lastTouchNav < 450) return;
+      resetIdle();
+      if (e.clientX < W * 0.22) retreat();
+      else advance();
+    });
 
     let wheelLock = 0;
     window.addEventListener('wheel', (e) => {
@@ -590,14 +618,42 @@
       }
     });
 
-    // Touch swipe support
+    // Mobile touch navigation: swipe L/R, tap right 75% (next) / left 25% (back), 2-finger tap (overview)
     let touchX = null;
-    canvas.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    let touchY = null;
+    let touchCount = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      foley.unlock();
+      touchCount = e.touches.length;
+      if (touchCount === 1) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
     canvas.addEventListener('touchend', (e) => {
-      if (touchX === null) return;
-      const dx = e.changedTouches[0].clientX - touchX;
-      if (Math.abs(dx) > 48) { if (dx < 0) advance(); else retreat(); }
+      if (touchCount >= 2 && e.touches.length === 0) {
+        lastTouchNav = performance.now();
+        overlay = overlay === 'overview' ? null : 'overview';
+        renderUI();
+        touchCount = 0;
+        touchX = null;
+        return;
+      }
+      if (touchX === null || e.changedTouches.length === 0) return;
+      const ex = e.changedTouches[0].clientX;
+      const ey = e.changedTouches[0].clientY;
+      const dx = ex - touchX;
+      const dy = ey - touchY;
+      lastTouchNav = performance.now();
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) advance();
+        else retreat();
+      } else if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+        if (ex < W * 0.25) retreat();
+        else advance();
+      }
       touchX = null;
+      touchY = null;
     }, { passive: true });
 
     // Initialize first scene (or URL hash scene)
