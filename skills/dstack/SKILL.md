@@ -34,6 +34,7 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 | Studio Phase / Need | Reference |
 |---|---|
 | **Stage 0 Concept-First (START HERE)**: Hide-the-Text Test, Anti-Cliché Guard, 4-World Pin-Up, Anti-Delusion | [references/concept-first.md](references/concept-first.md) |
+| **Zero-Chrome 3D Cinema Decks**: Dual-FBO GLSL Transitions, Multi-Beat Scenes, Procedural Audio, Per-Scene Subagents | [references/cinema-presentations.md](references/cinema-presentations.md) |
 | Product Surface Modes (`operate`/`read`/`persuade`/`experience`), 8 Steering Verbs, `DESIGN.md` & Responsive/A11y | [references/product-modes-and-steering.md](references/product-modes-and-steering.md) |
 | Three.js ↔ NB 3 Optical Bridge (5 modes), 100× domain stack & 7 native Antigravity `/swarm` workflows | [references/workflows.md](references/workflows.md) |
 | Visual Genome (`B=3.0`), 4 regimes (`dense-instrument`), offline JS libraries, Antigravity native subagents | [references/genome-and-harness.md](references/genome-and-harness.md) |
@@ -42,12 +43,12 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 | `reframe + sharpen`, Native Reframe Writer, `attack-the-premise`, `correct`, `reflect`, `no-prose`, `visual-parity` | [references/mechanisms.md](references/mechanisms.md) |
 | Tier 0/1 `grammar-lock`, `pixel-audit --preset`, Alpha Keying / Z-Sandwich contract, Enforcement Ladder | [references/rubrics.md](references/rubrics.md) |
 
-## CLI Toolkit (scripts/dstack_cli.py + darkroom + genome + tooling + product)
+## CLI Toolkit (scripts/dstack_cli.py + darkroom + genome + tooling + product + cinema)
 
 Python >=3.12 + PIL + optional Playwright & cached Node JS libraries (`0` pass, `1` gate fail, `2` error; `--help` zero CWD writes):
 
 - **Stage 0 Concept, Product Modes & DOM/A11y**: `pitch-worlds` (4 orthogonal Narrative Visual Worlds), `concept-check` (Hide-the-Text + dual AI-neon & beige-prop cliché scanner), `design-md` (codebase token/WCAG scan → `DESIGN.md`), `steer` (8 verbs × 4 Surface Modes × 3 dials), `genome` (`list-atoms`/`validate`/`evolve`), `md-ast`, `precompute`, `dom-audit` (`--responsive` + `--a11y` + `rbush`), `gate-render`.
-- **Forge, Peel & Optical Darkroom**: `collide`, `crop-cell`, `matte` (`optical`|`solid`), `decompose` (NB 3 `L0..LN` + alpha `bbox` manifest), `svg-layer` (NB 3 editable layered SVG, CDN stripped), `relief` (Sobel normal/depth/roughness), `sandwich` (`--bg-plate`, `--optical-pass`, `--normal-map`), `rebake` (final light/reflection pass + `pixel-diff`/`jury` gate), `three-stage` (Three.js `2.75D` + `L0` IBL + `L3` GLSL refraction), `deck` (16:9 Optical-Cinema Keynote), `clay-bake` (Three.js Clay → NB 3 → Projected UV 3D).
+- **Zero-Chrome 3D Cinema & Darkroom**: `cinema-scaffold` (modular `scenes/01..NN.js` for parallel subagents), `cinema-bundle` (zero-CDN Three.js + Dual-FBO transitions + Web Audio foley → 1 HTML), `cinema-qa` (Playwright WebGL beat-by-beat + transition sheet), `collide`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `three-stage`, `deck`, `clay-bake`.
 - **Taste & Confidence Routing**: `taste` (`add --pole positive|negative|history` / `score` / `antipode`), `jury` (calibrated confidence router + optional `--compare` & `gemini-decision-1`).
 - **Pixel Gates**: `safe-zone`, `pixel-audit` (`minimal`|`editorial`|`chromatic-poster`|`dense-instrument`|`expressive-narrative`), `pixel-diff` (`--expect-change` + heatmap), `contrast`, `diversity-check`.
 - **Blind Pin-Up & Ledger**: `blind-lint`, `blind-pack`, `comp-sheet`, `lint-critique` (`--unslop`), `grade-ab`, `ledger` (`add`/`stats`/`diagnose`).

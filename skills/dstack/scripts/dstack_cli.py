@@ -45,6 +45,7 @@ if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
 import dstack_bridges  # noqa: E402
+import dstack_cinema  # noqa: E402
 import dstack_darkroom  # noqa: E402
 import dstack_genome  # noqa: E402
 import dstack_product  # noqa: E402
@@ -6094,6 +6095,34 @@ def build_parser() -> argparse.ArgumentParser:
     p_pw.add_argument("subject", help="Topic or brief to translate into 4 orthogonal narrative visual worlds.")
     p_pw.add_argument("--count", type=int, default=4, help="Number of visual worlds (2..4, default: 4).")
 
+    # 34. cinema-scaffold
+    p_cs = sub.add_parser(
+        "cinema-scaffold",
+        help="Scaffold a modular Zero-Chrome 3D Cinema presentation project (scenes/01_*.js .. NN_*.js) for parallel per-scene authoring.",
+    )
+    p_cs.add_argument("out_dir", help="Target directory for the modular 3D cinema project.")
+    p_cs.add_argument("--title", default="Untitled 3D Cinema Keynote", help="Presentation title.")
+    p_cs.add_argument("--scenes-json", default=None, help="Optional JSON file listing [{id, title, enterWith}] scenes.")
+
+    # 35. cinema-bundle
+    p_cbun = sub.add_parser(
+        "cinema-bundle",
+        help="Bundle cached Three.js + cinema_foley.js + cinema_engine.js + scenes/*.js into one zero-CDN self-contained HTML.",
+    )
+    p_cbun.add_argument("project_dir", help="Path to modular 3D cinema project containing scenes/*.js.")
+    p_cbun.add_argument("--out", required=True, help="Output path for the single-file offline HTML presentation.")
+    p_cbun.add_argument("--title", default=None, help="Optional HTML title override.")
+
+    # 36. cinema-qa
+    p_cqa = sub.add_parser(
+        "cinema-qa",
+        help="Capture every (scene, beat) and mid-transition WebGL frame via Playwright and stitch a labeled cinema_qa_sheet.jpg.",
+    )
+    p_cqa.add_argument("html", help="Path to bundled 3D cinema HTML presentation.")
+    p_cqa.add_argument("--out-dir", required=True, help="Output directory for per-beat PNGs and cinema_qa_sheet.jpg.")
+    p_cqa.add_argument("--viewport", default="1280x720", help="Viewport WxH (default: 1280x720).")
+    p_cqa.add_argument("--no-transitions", action="store_true", help="Skip mid-transition FBO shader captures.")
+
     return parser
 
 
@@ -6605,6 +6634,39 @@ def main(argv: list[str] | None = None) -> int:
             result = dstack_product.pitch_visual_worlds(
                 args.subject,
                 count=args.count,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "cinema-scaffold":
+            scenes_spec = _load_json_file(args.scenes_json) if args.scenes_json else None
+            result = dstack_cinema.cinema_scaffold(
+                args.out_dir,
+                title=args.title,
+                scenes=scenes_spec,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "cinema-bundle":
+            result = dstack_cinema.cinema_bundle(
+                args.project_dir,
+                args.out,
+                title=args.title,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "cinema-qa":
+            m = re.match(r"^\s*(\d+)\s*[xX]\s*(\d+)\s*$", args.viewport)
+            if not m:
+                raise ValueError(f"Invalid viewport '{args.viewport}'; expected WxH like 1280x720.")
+            vw, vh = int(m.group(1)), int(m.group(2))
+            result = dstack_cinema.cinema_qa(
+                args.html,
+                args.out_dir,
+                viewport=(vw, vh),
+                capture_transitions=not args.no_transitions,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1

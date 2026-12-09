@@ -2271,5 +2271,49 @@ class TestConceptFirstAndAntiCliche(unittest.TestCase):
             self.assertTrue(r_ex["ok"], r_ex)
 
 
+class TestCinemaEngine(unittest.TestCase):
+    def test_cinema_help_flags_zero_cwd_writes(self) -> None:
+        for args in (
+            ["cinema-scaffold", "--help"],
+            ["cinema-bundle", "--help"],
+            ["cinema-qa", "--help"],
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp)
+                proc = _run_cli(args, cwd=tmp_path)
+                self.assertEqual(proc.returncode, 0, f"{args} stderr: {proc.stderr}")
+                self.assertEqual(list(tmp_path.iterdir()), [], f"{args} wrote to CWD")
+
+    def test_cinema_scaffold_bundle_and_webgl_qa_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "mini_talk"
+            p_sc = _run_cli(["cinema-scaffold", str(proj), "--title", "Mini 3D Test"])
+            self.assertEqual(p_sc.returncode, 0, p_sc.stderr)
+            r_sc = json.loads(p_sc.stdout)
+            self.assertTrue(r_sc["ok"])
+            self.assertEqual(r_sc["scene_count"], 3)
+
+            out_html = root / "mini_talk.html"
+            p_bn = _run_cli(["cinema-bundle", str(proj), "--out", str(out_html)])
+            self.assertEqual(p_bn.returncode, 0, p_bn.stderr)
+            r_bn = json.loads(p_bn.stdout)
+            self.assertTrue(r_bn["ok"])
+            self.assertTrue(r_bn["zero_cdn"])
+            self.assertTrue(out_html.is_file())
+
+            qa_dir = root / "qa_out"
+            p_qa = _run_cli(["cinema-qa", str(out_html), "--out-dir", str(qa_dir), "--viewport", "640x360"])
+            self.assertEqual(p_qa.returncode, 0, p_qa.stdout + p_qa.stderr)
+            r_qa = json.loads(p_qa.stdout)
+            self.assertTrue(r_qa["ok"], r_qa)
+            self.assertEqual(r_qa["console_errors"], [])
+            self.assertEqual(r_qa["page_errors"], [])
+            self.assertEqual(r_qa["flat_frames"], [])
+            # 3 scenes * 2 beats + 2 transitions = 8 captured frames
+            self.assertEqual(r_qa["frame_count"], 8)
+            self.assertTrue(Path(r_qa["sheet_path"]).is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
