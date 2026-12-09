@@ -1,0 +1,392 @@
+{
+  "skill_name": "dstack",
+  "version": "5.0.0",
+  "description": "Balanced trigger-routing benchmark (15 should-trigger, 15 should-not-trigger) and 7 golden v5.0.0 perceptual-engineering, blind A/B, mechanism-refinement, polar-opposite combinatorial aesthetic, hybrid Z-sandwich, and Living Darkroom (relief, taste, jury) suites for dstack.",
+  "trigger_queries": [
+    {
+      "id": "trig_01",
+      "prompt": "Derive a subject-epistemology grammar-lock contract separating unbreakable Tier 0 invariants (>= 4.5:1 WCAG contrast, figure-ground ΔE >= 12) from overridable Tier 1 craft defaults (min_calm, max_accent) before rendering our editorial poster.",
+      "should_trigger": true,
+      "expected_skill": "dstack (subject-epistemology + grammar-lock)",
+      "rationale": "Explicitly requests subject-epistemology grammar-lock and Tier 0/Tier 1 separation."
+    },
+    {
+      "id": "trig_02",
+      "prompt": "Fork 3 candidates using the Divergence Quota (1 Proven + 1 Cross-Hybrid + 1 Uncharted Wildcard), assemble an interactive zero-CDN <agent-embed> comp-sheet with grayscale value-check and 2x synchronized loupe, and graft the winning typography onto the best layout.",
+      "should_trigger": true,
+      "expected_skill": "dstack (divergence-quota + comp-sheet)",
+      "rationale": "Divergence Quota multi-candidate arena, grayscale/loupe checks, and grafting workflow."
+    },
+    {
+      "id": "trig_03",
+      "prompt": "Run a sealed blind-eye pixel-court review comparing 4 shader renders as CANDIDATE X/Y/Z/W with zero filenames or titles, and lint the written critique with --unslop to reject unanchored adjectives and AI review filler.",
+      "should_trigger": true,
+      "expected_skill": "dstack (pixel-court + blind-pack + lint-critique --unslop)",
+      "rationale": "N-candidate sealed blind critique and zero-adjective/unslop critique linting."
+    },
+    {
+      "id": "trig_04",
+      "prompt": "Run pixel-audit on this dense topographic map render with a declared Tier 1 override (--override min_calm=0.28:dense-cartography) and verify Tier 0 figure-ground ΔE still passes without lowering legibility.",
+      "should_trigger": true,
+      "expected_skill": "dstack (pixel-audit + Tier 1 override)",
+      "rationale": "Perceptual pixel auditing with declared Tier 1 override contracts."
+    },
+    {
+      "id": "trig_05",
+      "prompt": "Audit our muted slate caption hex #8B8E94 against #F4F1EA with dstack contrast to check WCAG 2.1 AA normal and Lab ΔE, and compute the nearest luminance-adjusted foreground hex achieving >= 4.5:1.",
+      "should_trigger": true,
+      "expected_skill": "dstack (contrast)",
+      "rationale": "Exact WCAG 2.1 contrast + CIE76 ΔE + suggested foreground adjustment."
+    },
+    {
+      "id": "trig_06",
+      "prompt": "Run a 5-step single-variable look-dev loop verifying each change with pixel-diff --expect-change, logging premises, ΔE, and kept/reverted verdicts in visual-ledger, and running ledger diagnose to catch habit streaks or stuck premises.",
+      "should_trigger": true,
+      "expected_skill": "dstack (look-dev-loop + pixel-diff + visual-ledger + attack-the-premise)",
+      "rationale": "Single-variable look-dev iteration with pixel-diff proof, habit tracking, and premise-breaking."
+    },
+    {
+      "id": "trig_07",
+      "prompt": "Run diversity-check across our 6 rendered essay hero frames and prompt_operators.json to detect palette collapse (mean pairwise ΔE < 14), monochrome polarity lock-in, or >50% operator reuse.",
+      "should_trigger": true,
+      "expected_skill": "dstack (diversity-check)",
+      "rationale": "Portfolio anti-sameness gate across Lab palette ΔE, polarity spread, and operator entropy."
+    },
+    {
+      "id": "trig_08",
+      "prompt": "Split art direction of this interactive shader poster across a plane-swarm (spatial framing, live SVG typography, material grain, and motion timing) on disjoint file paths before compositing.",
+      "should_trigger": true,
+      "expected_skill": "dstack (plane-swarm)",
+      "rationale": "Orthogonal sensory-plane parallelization for visual production."
+    },
+    {
+      "id": "trig_09",
+      "prompt": "Audit this crowded dashboard card grid using a semantic-subtraction-gate: remove redundant borders and dark gradient scrims, and fix headline legibility via negative-space crop and value separation.",
+      "should_trigger": true,
+      "expected_skill": "dstack (semantic-subtraction + fix-composition-not-scrims)",
+      "rationale": "Surface budget subtraction and root-cause composition fixes instead of scrims."
+    },
+    {
+      "id": "trig_10",
+      "prompt": "We generalized our editorial-layout skill from an architectural style to arbitrary topics. Scan packets with blind-lint, pack sealed CANDIDATE X/Y sheets across 3 ID and 3 OOD prompts, and run dual-pass order-swapped grade-ab to decide KEEP or REVERT.",
+      "should_trigger": true,
+      "expected_skill": "dstack (generalization-ab + blind-lint + dual-pass grade-ab)",
+      "rationale": "6-prompt ID/OOD sealed blind A/B generalization grading with blinding hygiene and order-swap bias cancellation."
+    },
+    {
+      "id": "trig_11",
+      "prompt": "Reframe and sharpen my vague design brief for this scientific instrumentation dashboard: disambiguate the visual problem, teach me 8-12 ranked craft terms with verified references, borrow terms from neighboring fields like horology or cartography, and rewrite the brief.",
+      "should_trigger": true,
+      "expected_skill": "dstack (reframe + sharpen)",
+      "rationale": "Upstream craft-vocabulary reframing and design brief sharpening before rendering."
+    },
+    {
+      "id": "trig_12",
+      "prompt": "Agents keep repeating low-contrast caption mistakes and scrim overlays in our visual system. Run ledger diagnose and the Design Enforcement Ladder (correct + no-prose blinded ablation) to encode rules into tokens/CLI gates and delete redundant design-skill prose.",
+      "should_trigger": true,
+      "expected_skill": "dstack (correct + reflect + no-prose)",
+      "rationale": "Mechanism refinement: escalating recurring design mistakes into structural gates and ablating redundant prose."
+    },
+    {
+      "id": "trig_13",
+      "prompt": "Debug a memory leak in our Python asyncio Kafka consumer and fix the connection pool teardown bug with a failing unit test first.",
+      "should_trigger": false,
+      "expected_skill": "pstack",
+      "rationale": "Pure backend engineering bug fix belongs to pstack, not dstack."
+    },
+    {
+      "id": "trig_14",
+      "prompt": "Generate a standalone seamless terracotta clay PBR swatch (albedo, Sobel normal, and roughness) from a reference photo without running any design critique or A/B grading.",
+      "should_trigger": false,
+      "expected_skill": "essay-gemini-art-director",
+      "rationale": "Standalone 1P generative PBR asset creation without design critique routes to essay-gemini-art-director."
+    },
+    {
+      "id": "trig_15",
+      "prompt": "Optimize a slow PostgreSQL aggregation query across 40M rows and write an Alembic migration adding a composite partial index.",
+      "should_trigger": false,
+      "expected_skill": "pstack",
+      "rationale": "Backend database performance engineering belongs to pstack."
+    },
+    {
+      "id": "trig_16",
+      "prompt": "Inspect pull request #184 on acme/core-api, download the failing GitHub Actions logs, and post a review comment via gh.",
+      "should_trigger": false,
+      "expected_skill": "github",
+      "rationale": "GitHub PR and CI log operations belong to the github skill."
+    },
+    {
+      "id": "trig_17",
+      "prompt": "Build an entire Mode A 3D miniature tide-mill diorama visual essay with Three.js, p5.js microscopes, and a 24fps Director's Cut MP4 export.",
+      "should_trigger": false,
+      "expected_skill": "visual-essay-studio",
+      "rationale": "End-to-end 3D/MP4 essay production belongs to visual-essay-studio."
+    },
+    {
+      "id": "trig_18",
+      "prompt": "Scaffold a Next.js + Prisma multi-tenant SaaS billing dashboard with Stripe webhooks and team role management.",
+      "should_trigger": false,
+      "expected_skill": "web-app-development",
+      "rationale": "Standard SaaS CRUD web app scaffolding routes to web-app-development."
+    },
+    {
+      "id": "trig_19",
+      "prompt": "Validate aesthetics.md and motion.md in an existing 4-spec visual-essay repo using essay.mjs validate and compile.",
+      "should_trigger": false,
+      "expected_skill": "visual-essay",
+      "rationale": "Strict 4-spec authoring and validation belongs to visual-essay."
+    },
+    {
+      "id": "trig_20",
+      "prompt": "Extract CSS design tokens from a reference editorial URL and select 2 bundled interactive tactics from the studio vault.",
+      "should_trigger": false,
+      "expected_skill": "essay-tactic-composer",
+      "rationale": "Reference URL CSS extraction and vault tactic selection routes to essay-tactic-composer."
+    },
+    {
+      "id": "trig_21",
+      "prompt": "Profile LCP, INP, CLS, and main-thread Long Animation Frames on our production e-commerce homepage via Playwright CDP traces and reduce third-party JS payload.",
+      "should_trigger": false,
+      "expected_skill": "web-perf-optimizer",
+      "rationale": "Runtime Core Web Vitals & JS payload profiling belongs to web-perf-optimizer."
+    },
+    {
+      "id": "trig_22",
+      "prompt": "Inspect this fresh cloud VM workspace, install Rust and pnpm dependencies from the lockfile, verify cargo test passes, and save a repeatable environment setup script.",
+      "should_trigger": false,
+      "expected_skill": "env-setup",
+      "rationale": "Cloud VM dependency setup and verification belongs to env-setup."
+    },
+    {
+      "id": "trig_23",
+      "prompt": "Refactor our Go gRPC authentication interceptor to eliminate a race condition on token refresh and verify with go test -race.",
+      "should_trigger": false,
+      "expected_skill": "pstack",
+      "rationale": "Pure backend concurrency refactoring belongs to pstack."
+    },
+    {
+      "id": "trig_24",
+      "prompt": "Draft a quarterly Notion engineering digest summarizing merged backend PRs, pager incidents, and team blockers from the past two weeks.",
+      "should_trigger": false,
+      "expected_skill": "notion-weekly-project-digest",
+      "rationale": "Notion team status reporting routes to notion-weekly-project-digest."
+    },
+    {
+      "id": "trig_25",
+      "prompt": "Cross-pollinate polar-opposite aesthetics for a mechanical watch cover with dstack collide, forge a 3x3 contact sheet, slice it with crop-cell --split-all for diversity-check, and gate the winning high-impact 2-hue poster using pixel-audit --preset chromatic-poster and safe-zone --ratio 3:4.",
+      "should_trigger": true,
+      "expected_skill": "dstack (collide + crop-cell + chromatic-poster + safe-zone)",
+      "rationale": "Polar-opposite combinatorial aesthetic generation, contact-sheet slicing, chromatic-poster preset auditing, and safe-zone verification."
+    },
+    {
+      "id": "trig_26",
+      "prompt": "Write a Terraform module provisioning an AWS RDS PostgreSQL replica with KMS encryption and automated snapshot retention.",
+      "should_trigger": false,
+      "expected_skill": "pstack",
+      "rationale": "Cloud infrastructure provisioning has zero design/perceptual scope."
+    },
+    {
+      "id": "trig_27",
+      "prompt": "Key our translucent glass macro plate shot on clean #000000 with dstack matte --mode optical (and compare --mode solid on an opaque brass specimen), interleave giant display typography behind the subject and crisp 9px archival captions in front across a 5-plane Z-sandwich via dstack sandwich, proof the rendered cover with Playwright and view_file, and inspect the [G] two-value notan check.",
+      "should_trigger": true,
+      "expected_skill": "dstack (matte + sandwich + z-sandwich + view_file proofing)",
+      "rationale": "Native hybrid Z-sandwich compositing: optical/solid alpha keying from clean #000000 macro plates, 5-plane Z-interleaving via sandwich, Playwright + view_file visual proofing, and [G] two-value notan inspection."
+    },
+    {
+      "id": "trig_28",
+      "prompt": "Build a headless Node.js worker using sharp and BullMQ to batch-resize uploaded user avatars into WebP thumbnails, strip EXIF headers, and stream them to an S3 bucket with retry backoff and unit tests.",
+      "should_trigger": false,
+      "expected_skill": "pstack",
+      "rationale": "Headless backend image-thumbnail batch pipeline for S3 uploads belongs to pstack, not art direction or perceptual design critique (dstack)."
+    },
+    {
+      "id": "trig_29",
+      "prompt": "Peel the portrait from a messy street photo via de-occlusion inpainting, extract Sobel tangent-space normal and roughness maps via dstack relief for 2.5D relighting, run a round-trip Nano Banana rim bounce match, score against our T+/T- Taste Manifold (dstack taste), and route via dstack jury.",
+      "should_trigger": true,
+      "expected_skill": "dstack (living-darkroom: relief + taste + jury)",
+      "rationale": "Explicitly invokes Living Darkroom 2.5D relief extraction, Taste Manifold Canon/Slop scoring, round-trip relighting, and confidence-gated jury routing."
+    },
+    {
+      "id": "trig_30",
+      "prompt": "Train an XGBoost credit-card transaction fraud classifier on Kafka streams with SHAP feature importance exports, AUC-ROC CI gates, and FastAPI Prometheus metrics.",
+      "should_trigger": false,
+      "expected_skill": "pstack",
+      "rationale": "Backend tabular fraud ML training and FastAPI serving belong to pstack, not visual design or art direction."
+    }
+  ],
+  "evals": [
+    {
+      "id": "eval_perceptual_gates_v2",
+      "name": "Zero-Adjective Critique, WCAG/Lab Contrast & Pixel-Audit with Tier 1 Override",
+      "playbook": "pixel-court",
+      "prompt": "Gate design critiques with lint-critique (including T0/T1, ΔE, and override: anchors), verify WCAG 2.1 contrast with nearest >= 4.5:1 suggestion, and run pixel-audit verifying Tier 0 immutability vs declared Tier 1 overrides.",
+      "expected_output": "Unanchored subjective lines fail (exit 1) while T0/T1/override: anchored lines pass (exit 0); failing contrast emits a suggested_fg_hex verified >= 4.5:1; pixel-audit fails high-accent/dense frames by default, passes with declared Tier 1 --override, and rejects Tier 0 overrides.",
+      "assertions": [
+        {
+          "id": "lint_accepts_v2_anchors",
+          "command": "dstack_cli.py lint-critique --text 'Layout looks clean under T1 and override:min_calm=0.30 with ΔE=42.'",
+          "expect": "exit_code == 0, ok == True, objective_density == 1.0"
+        },
+        {
+          "id": "contrast_suggests_accessible_fg",
+          "command": "dstack_cli.py contrast '#999999' '#FFFFFF' --json",
+          "expect": "exit_code == 1, aa_normal == False, suggested_fg_hex != None, suggested_contrast_ratio >= 4.5"
+        },
+        {
+          "id": "pixel_audit_tier1_override",
+          "command": "dstack_cli.py pixel-audit dense_accent.png --override 'max_accent=0.35:thermal-scale'",
+          "expect": "exit_code == 0, tier0_pass == True, tier1_pass == True, len(overrides_applied) == 1"
+        }
+      ]
+    },
+    {
+      "id": "eval_comp_sheet_and_multicase_blind_ab",
+      "name": "N-Candidate Blind Pack, Zero-Leak Comp-Sheet Arena & Multi-Case Grade-AB",
+      "playbook": "generalization-ab",
+      "prompt": "Pack 3 Divergence-Quota candidates via blind-pack --labels and generate a sealed --blind comp-sheet HTML arena with zero title/filename leaks; unseal a multi-case ID/OOD answer_key.json with grade-ab.",
+      "expected_output": "blind_sheet.jpg tiles CANDIDATE X/Y/Z with zero EXIF or label leaks; blind comp-sheet HTML strips all filenames, titles, and notes while writing answer_key.json; grade-ab resolves per-case X/Y mappings from cases dict and emits KEEP or REVERT accurately.",
+      "assertions": [
+        {
+          "id": "blind_pack_3_candidates",
+          "command": "dstack_cli.py blind-pack a.png b.png c.png out_dir --seed 42 --labels proven,hybrid,wildcard",
+          "expect": "exit_code == 0, count == 3, answer_key has candidates X/Y/Z and zero label leaks in JPEG"
+        },
+        {
+          "id": "comp_sheet_blind_zero_leak",
+          "command": "dstack_cli.py comp-sheet a.png b.png c.png --out blind.html --titles Proven,Hybrid,Wildcard --notes 'n1|n2|n3' --blind --seed 42 --key-out key.json",
+          "expect": "exit_code == 0, blind.html contains CANDIDATE X/Y/Z, zero CDN URLs, zero title/note/filename leaks"
+        },
+        {
+          "id": "grade_ab_multicase_key",
+          "command": "dstack_cli.py grade-ab --verdict verdict_multi.json --key key_multi.json --metrics-a ma.json --metrics-b mb.json",
+          "expect": "exit_code == 0, decision == 'KEEP', summary.id_wins_b >= summary.id_wins_a, summary.ood_bleed_delta <= 0"
+        }
+      ]
+    },
+    {
+      "id": "eval_ledger_habits_and_portfolio_diversity",
+      "name": "Habit-Aware Visual Ledger & Portfolio Anti-Sameness Diversity Gate",
+      "playbook": "portfolio-diversity",
+      "prompt": "Track operators, palettes, and overrides in visual-ledger to detect 3-streak habit_warning, and gate portfolio renders with diversity-check across pairwise CIE Lab ΔE, polarity spread, and operator entropy.",
+      "expected_output": "ledger stats sets habit_warning=True once 3 consecutive kept entries repeat one primary operator; diversity-check exits 0 on perceptually varied portfolios and exits 1 with collapse_warning=True on monochrome or >50% operator-reused suites.",
+      "assertions": [
+        {
+          "id": "ledger_habit_warning",
+          "command": "dstack_cli.py ledger ledger.jsonl stats",
+          "expect": "exit_code == 0, habit_warning == True when last 3 kept entries share primary operator"
+        },
+        {
+          "id": "diversity_check_pass_vs_collapse",
+          "command": "dstack_cli.py diversity-check portfolio_dir/ --min-palette-de 14.0 --operators-json ops.json",
+          "expect": "exit_code == 0 on diverse portfolio (collapse_warning == False); exit_code == 1 on collapsed portfolio (collapse_warning == True)"
+        }
+      ]
+    },
+    {
+      "id": "eval_mechanism_refinement_v3",
+      "name": "Mechanism-Refinement Levers: Pixel-Diff, Blind-Lint, Unslop, Order-Swap & Premise-Breaker Diagnose",
+      "playbook": "attack-the-premise",
+      "prompt": "Verify before/after visual deltas with pixel-diff, audit candidate and judge packets with blind-lint, catch AI prose slop via lint-critique --unslop, cancel position bias in grade-ab via prefer_swapped, and diagnose repeated reverts via ledger diagnose.",
+      "expected_output": "pixel-diff fails no-op edits under --expect-change and emits exact changed_box_2d + heatmap on real edits; blind-lint catches meta-eval terms in candidate mode and model/variant names in judge mode while passing clean blind HTML; lint-critique --unslop flags AI filler; grade-ab collapses order flips to tie; ledger diagnose flags premise_warning and Enforcement Ladder escalations on >= 2 reverts.",
+      "assertions": [
+        {
+          "id": "pixel_diff_work_check",
+          "command": "dstack_cli.py pixel-diff before.png after.png --expect-change --out-heatmap diff.png",
+          "expect": "exit_code == 0 on changed plates (did_work_happen == True, changed_box_2d != None), exit_code == 1 on identical plates"
+        },
+        {
+          "id": "blind_lint_candidate_and_judge",
+          "command": "dstack_cli.py blind-lint blind_arena.html --mode judge --forbidden-terms 'proven,wildcard'",
+          "expect": "exit_code == 0 on sealed blind HTML, exit_code == 1 when model name or variant term leaks"
+        },
+        {
+          "id": "ledger_premise_breaker_diagnose",
+          "command": "dstack_cli.py ledger lookdev.jsonl diagnose",
+          "expect": "exit_code == 1, premise_warning == True, len(mistake_classes) >= 1 when >= 2 reverts fail one rule or premise"
+        },
+        {
+          "id": "grade_ab_order_swap_cancellation",
+          "command": "dstack_cli.py grade-ab --verdict dual_pass.json --key key.json",
+          "expect": "order flips coerced to tie, summary.order_flips >= 1, summary.position_bias_warning == True when flip rate > 0.34"
+        }
+      ]
+    },
+    {
+      "id": "eval_combinatorial_collide_and_chromatic_preset_v3_1",
+      "name": "Polar-Opposite Collide, Crop-Cell Grounding, Chromatic-Poster Preset & Safe-Zone Gate",
+      "playbook": "collide",
+      "prompt": "Generate 9 polar-opposite combinatorial cover recipes with collide, slice a 3x3 sheet via crop-cell (--cell and --split-all + --grayscale), verify chromatic-poster passes disciplined 2-hue posters while rejecting 5-hue rainbow clutter, and validate 3:4 aspect ratio + overlay via safe-zone.",
+      "expected_output": "collide balances light/dark polarity (spread >= 0.67) and downweights ledger-overused operators; crop-cell extracts clean trimmed cells; pixel-audit --preset chromatic-poster exits 0 on 2-hue dyads (chromatic_hue_clusters <= 2) and exits 1 on rainbow clutter; safe-zone passes 3:4 and fails 16:9.",
+      "assertions": [
+        {
+          "id": "collide_balanced_polar_opposites",
+          "command": "dstack_cli.py collide --subject 'Mechanical watch' --n 9 --seed 42",
+          "expect": "exit_code == 0, count == 9, polarity_balance.spread >= 0.67, exact quoted titles in contact_sheet_prompt"
+        },
+        {
+          "id": "chromatic_poster_2hue_vs_rainbow",
+          "command": "dstack_cli.py pixel-audit poster.png --preset chromatic-poster",
+          "expect": "exit_code == 0 on 2-hue dyad (chromatic_hue_clusters <= 2), exit_code == 1 on 5-hue rainbow clutter (T1-hue-clusters)"
+        },
+        {
+          "id": "crop_cell_and_safe_zone",
+          "command": "dstack_cli.py crop-cell sheet.png --cell 1 --out c1.png && dstack_cli.py safe-zone c1.png --ratio 3:4 --out-overlay ov.png",
+          "expect": "exit_code == 0, clean cropped PNG and safe-zone overlay written"
+        }
+      ]
+    },
+    {
+      "id": "eval_hybrid_z_sandwich_v4",
+      "name": "Native Hybrid Z-Sandwich Compositing, Alpha Keying & Premise-Breaking Medium Promotion",
+      "playbook": "hybrid-z-sandwich",
+      "prompt": "Build a high-impact 3:4 editorial cover colliding polar-opposite worlds where bold display typography sits behind a translucent macro subject shot on clean #000000 and razor-sharp 9px archival metadata crosses in front: promote from pure raster into a native 5-plane HTML/SVG Z-sandwich using matte (--mode optical and --mode solid), assemble the 5-plane composite via sandwich (with [G] two-value notan check), render and inspect the cover with Playwright + view_file, and gate the final pixels with pixel-audit --preset chromatic-poster and safe-zone --ratio 3:4.",
+      "expected_output": "matte cleanly keys #000000 macro plates to RGBA PNGs with zero edge haloing (optical mode preserves translucent mid-alpha glass/caustics; solid mode produces opaque silhouette masks); sandwich emits a self-contained zero-CDN 5-plane HTML/SVG composite interleaving Plane 2 display type behind Plane 3 RGBA subject and Plane 4 crisp 9px archival metadata in front with interactive [G] two-value notan toggle; Playwright screenshot inspected via view_file confirms crisp <10px typography, true Z-depth occlusion, and balanced two-value notan massing; pixel-audit --preset chromatic-poster and safe-zone --ratio 3:4 both exit 0.",
+      "assertions": [
+        {
+          "id": "matte_optical_and_solid_keying",
+          "command": "dstack_cli.py matte macro_glass_black.png --out subject_optical.png --mode optical && dstack_cli.py matte opaque_specimen_black.png --out subject_solid.png --mode solid",
+          "expect": "exit_code == 0, both outputs are RGBA PNGs with corner background alpha == 0, non-zero foreground alpha coverage, and optical mode preserves translucent mid-alpha pixels"
+        },
+        {
+          "id": "sandwich_5plane_z_interleaving",
+          "command": "dstack_cli.py sandwich --plate subject_optical.png --out cover_sandwich.html",
+          "expect": "exit_code == 0, cover_sandwich.html is self-contained with zero CDN URLs, interleaves 5 Z-planes (display type behind Plane 3 subject, crisp 9px archival metadata on Plane 4 in front), and includes interactive [G] two-value notan check"
+        },
+        {
+          "id": "playwright_and_view_file_proofing",
+          "command": "Playwright render cover_sandwich.html -> cover_final.png (3:4) + view_file cover_final.png",
+          "expect": "Direct visual inspection via view_file verifies clean Z-occlusion behind the translucent subject, razor-sharp legible 9px foreground metadata, zero dark matte fringe, and clean [G] two-value notan separation"
+        },
+        {
+          "id": "pixel_audit_and_safe_zone_v4_gate",
+          "command": "dstack_cli.py pixel-audit cover_final.png --preset chromatic-poster && dstack_cli.py safe-zone cover_final.png --ratio 3:4",
+          "expect": "exit_code == 0, tier0_pass == True, tier1_pass == True, chromatic_hue_clusters <= 2, and exact 3:4 aspect ratio within tolerance"
+        }
+      ]
+    },
+    {
+      "id": "eval_living_darkroom_v5",
+      "name": "Living Darkroom: 2.5D Sobel Relief, Taste Manifold Canon/Slop Geometry & Calibrated Jury Routing",
+      "playbook": "living-darkroom",
+      "prompt": "Upgrade a peeled portrait and a round-trip relit Kintsugi plate using dstack relief to extract tangent-space Sobel Normal/Depth/Roughness maps, seed a T+/T- Taste Manifold via dstack taste, score a crisp cover against an AI-slop neon counterexample, compute an orthogonal antipode jump, and route via dstack jury.",
+      "expected_output": "relief outputs valid RGB tangent-space normal, depth, and roughness PNGs; taste score assigns positive taste_pull to high-craft plates and flags AI-slop clutter with in_slop_basin == True (exit 1); taste antipode returns distant T+ bridge; jury emits calibrated confidence and routes slop to ANTIPODE_JUMP vs clean covers to SHIP_APPROVED.",
+      "assertions": [
+        {
+          "id": "relief_normal_depth_roughness",
+          "command": "dstack_cli.py relief bowl_relit.webp --out-dir relief/ --prefix bowl",
+          "expect": "exit_code == 0, writes bowl_normal.png (RGB), bowl_depth.png (L), and bowl_roughness.png (L) with non-zero relief_energy"
+        },
+        {
+          "id": "taste_manifold_separates_canon_and_slop",
+          "command": "dstack_cli.py taste manifold.json score slop.jpg",
+          "expect": "exit_code == 1, in_slop_basin == True on AI slop, exit_code == 0 on canon plates"
+        },
+        {
+          "id": "jury_confidence_gated_routing",
+          "command": "dstack_cli.py jury slop.jpg --manifold manifold.json",
+          "expect": "exit_code == 1, route == 'ANTIPODE_JUMP', calibrated mean_confidence reported"
+        }
+      ]
+    }
+  ]
+}
