@@ -30,6 +30,7 @@ Curiosity-driven, open visual essay studio using **1P Google generative media ON
 ## Native Code Execution SDK & Unified CLI
 - **Unified CLI**: `bin/vstudio {doctor|archives|match-cut|aesthetics|engines|kits|tactics|scaffold|materials|overlay|essay|verify-contract|qa|seek-gate|beat-grid|soundtrack|render-mp4|motion-gate|audio-gate|agents}`
 - **1-Turn Batch Python SDK (`ctx py`)**: `PYTHONPATH=$SKILL/sdk/python python3 -B -c "from visual_essay_sdk import overlays, materials, qa, cinema, audio, contracts, agents; print(contracts.doctor()['ok'])"`
+- **Sibling `dstack` 3D Cinema Interop**: `dstack_cli.py cinema-bundle` natively implements `window.renderAt(t)` + `window.__essay` + `data-essay-ready="1"`, so `bin/vstudio verify-contract`, `seek-gate`, `qa --orbit 32,16`, and `render-mp4` work directly on `dstack` Zero-Chrome 3D Cinema presentations.
 
 ## Gotchas
 1. **Single Master Clock**: Wire every 3D, `p5.js`, archival match-cut, GSAP, and DOM layer to `sdk/js/bus-runtime.js` (`window.renderAt(t)` + `window.__essay`) so `?p=` seeks and MP4 renders are `100%` deterministic.

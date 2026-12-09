@@ -2307,6 +2307,8 @@ class TestCinemaEngine(unittest.TestCase):
             self.assertEqual(p_qa.returncode, 0, p_qa.stdout + p_qa.stderr)
             r_qa = json.loads(p_qa.stdout)
             self.assertTrue(r_qa["ok"], r_qa)
+            self.assertTrue(r_qa["cross_skill_bus_ok"], r_qa)
+            self.assertTrue(r_qa["taste_gate_ok"], r_qa)
             self.assertEqual(r_qa["console_errors"], [])
             self.assertEqual(r_qa["page_errors"], [])
             self.assertEqual(r_qa["flat_frames"], [])
@@ -2315,5 +2317,70 @@ class TestCinemaEngine(unittest.TestCase):
             self.assertTrue(Path(r_qa["sheet_path"]).is_file())
 
 
+class TestQueryConditionedConceptAndInterop(unittest.TestCase):
+    def test_query_earns_domain_motifs_while_unprompted_defaults_are_flagged(self) -> None:
+        # 1. Unprompted sci-fi plasma core on an unrelated query is flagged as unearned default
+        scifi_draft = "A glowing plasma core inside a gyroscopic ring with a floating hud pill."
+        p_unearned = _run_cli([
+            "concept-check",
+            "--text",
+            scifi_draft,
+            "--query",
+            "Quarterly retail accounting workflow",
+            "--presentation",
+        ])
+        self.assertEqual(p_unearned.returncode, 1)
+        rules = {v["rule"] for v in json.loads(p_unearned.stdout)["violations"]}
+        self.assertIn("C0-unearned-scifi-default", rules)
+
+        # 2. The EXACT same plasma core & torus PASSES when earned by the user's query (e.g. Tokamak fusion)!
+        fusion_draft = "A glowing plasma core confined inside a magnetic torus chamber."
+        p_earned_fusion = _run_cli([
+            "concept-check",
+            "--text",
+            fusion_draft,
+            "--query",
+            "Explain Tokamak nuclear fusion plasma confinement",
+            "--presentation",
+        ])
+        self.assertEqual(p_earned_fusion.returncode, 0, p_earned_fusion.stdout)
+        self.assertTrue(json.loads(p_earned_fusion.stdout)["ok"])
+
+        # 3. Travertine plinth & glass prism PASS when earned by an architecture/stone/optics query!
+        arch_draft = "Sunlight passing through a glass prism onto a travertine plinth."
+        p_earned_arch = _run_cli([
+            "concept-check",
+            "--text",
+            arch_draft,
+            "--query",
+            "Roman travertine stone architecture and glass optics exhibition",
+        ])
+        self.assertEqual(p_earned_arch.returncode, 0, p_earned_arch.stdout)
+        self.assertTrue(json.loads(p_earned_arch.stdout)["ok"])
+
+    def test_pstack_ledger_export_tsv(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lf = root / "visual.jsonl"
+            dstack_cli.ledger_add(
+                lf,
+                rule="Q0-query-alignment",
+                premise="Derive lighting and materiality from the user's query",
+                hypothesis="Add PMREM IBL and soft shadows matched to chosen world",
+                verdict="kept",
+                operators=["pmrem-ibl", "pcf-shadow"],
+                delta_e=18.4,
+            )
+            tsv_out = root / "decisions.tsv"
+            p_tsv = _run_cli(["ledger", str(lf), "export-tsv", "--out", str(tsv_out)])
+            self.assertEqual(p_tsv.returncode, 0, p_tsv.stdout)
+            tsv_lines = tsv_out.read_text(encoding="utf-8").strip().splitlines()
+            self.assertEqual(tsv_lines[0], "ts\tphase\tdecision\twhy\tevidence\tresult")
+            self.assertEqual(len(tsv_lines), 2)
+            self.assertIn("Q0-query-alignment", tsv_lines[1])
+            self.assertIn("kept", tsv_lines[1])
+
+
 if __name__ == "__main__":
     unittest.main()
+

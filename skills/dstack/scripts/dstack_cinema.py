@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""dstack v6.0 Zero-Chrome 3D Cinema Deck Scaffolding, Offline Bundling & Beat-by-Beat WebGL QA.
+"""dstack v6.1 Zero-Chrome Physical Daylight & Cross-Skill 3D Cinema Engine CLI.
 
-Powers the modular multi-scene workflow inspired by forensic study of full-window
-Three.js cinema presentations:
-  1. `cinema_scaffold`: scaffolds a modular `scenes/01_*.js .. NN_*.js` workspace for parallel subagents.
-  2. `cinema_bundle`: packs cached Three.js (`three.module.min.js`) + `cinema_foley.js` + `cinema_engine.js`
-     + all `scenes/*.js` into ONE zero-CDN, CSP-proof, self-contained HTML artifact.
-  3. `cinema_qa`: launches Playwright Chromium (SwiftShader WebGL), seeks every `(scene, beat)` and
-     mid-transition frame via `window.deck.seek(...)`, verifies zero console/page errors and non-flat
-     WebGL frames, and stitches a labeled proof sheet `cinema_qa_sheet.jpg` for See-First `view_file`.
+Powers modular multi-scene 3D cinema decks with architectural daylight physicality
+(PMREMGenerator HDR IBL + 2048x2048 PCFSoftShadowMap + pixel-locked FBO grotesk overlay),
+unified Cross-Skill Studio Bus compatibility (window.renderAt / window.__essay), and
+Taste Manifold ($T^+$ canon vs $T^-$ kitsch/slop) gating:
+  1. `cinema_scaffold`: scaffolds modular `scenes/01_*.js .. NN_*.js` with daylight physicality defaults.
+  2. `cinema_bundle`: packs cached Three.js + `cinema_foley.js` + `cinema_engine.js` + `scenes/*.js`
+     into ONE zero-CDN, CSP-proof, mobile-accessible HTML artifact.
+  3. `cinema_qa`: launches Playwright Chromium (SwiftShader WebGL), captures every `(scene, beat)`
+     and mid-transition frame, verifies Cross-Skill Studio Bus (`window.renderAt` / `window.__essay`),
+     scores every beat against `data/default_taste_manifold.json` ($T^+$/$T^-$) to reject dark-neon
+     sci-fi kitsch, and stitches `cinema_qa_sheet.jpg` for mandatory Art-Director `view_file` pin-up.
 """
 
 from __future__ import annotations
@@ -20,8 +23,11 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageStat
 
+import dstack_darkroom
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 RUNTIME_DIR = SKILL_DIR / "runtime"
+DEFAULT_MANIFOLD_PATH = SKILL_DIR / "data" / "default_taste_manifold.json"
 
 
 def _find_three_module_min() -> Path:
@@ -64,36 +70,59 @@ window.__CINEMA_SCENES__.push({{
   title: "{title}",
   enterWith: "{enter_with}",
   beats: [
-    {{ dur: 1.2, sfx: "click", note: "{title} — Beat 1: establish the 3D world." }},
-    {{ dur: 1.4, sfx: "swell", note: "{title} — Beat 2: trigger spatial transformation." }}
+    {{ dur: 3.4, hold: 0.8, sfx: "click", note: "{title} — Beat 1: establish tactile daylight world." }},
+    {{ dur: 3.8, hold: 1.0, sfx: "swell", note: "{title} — Beat 2: physical scale shift." }}
   ],
-  create({{ THREE, createTextPlane, easeOutCubic }}) {{
+  create({{ THREE, setupPhysicalWorld, createSunLight, createOverlay, lerp }}) {{
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c0f16);
-    scene.fog = new THREE.FogExp2(0x0c0f16, 0.045);
+    setupPhysicalWorld(scene, {{ preset: "daylight", bg: 0xf3f0ea, fogDensity: 0.012 }});
 
-    const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 120);
-    camera.position.set(0, 1.4, 9.5);
+    const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 120);
+    camera.position.set(0, 2.6, 9.2);
 
-    const amb = new THREE.AmbientLight(0xd8e2ff, 0.6);
-    const key = new THREE.DirectionalLight(0xfff1dc, 1.8);
-    key.position.set(5, 8, 6);
-    scene.add(amb, key);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xd8d0c4, 0.72);
+    const sun = createSunLight({{ position: [6, 11, 7], intensity: 2.2, bounds: 10 }});
+    scene.add(hemi, sun, sun.target);
 
-    const geo = new THREE.IcosahedronGeometry(1.5, 2);
-    const mat = new THREE.MeshStandardMaterial({{ color: 0x3b82f6, roughness: 0.25, metalness: 0.65 }});
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(2.2, 0.2, 0);
-    scene.add(mesh);
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({{ color: 0xebe6dc, roughness: 0.92, metalness: 0.0 }})
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-    const titlePlane = createTextPlane({{
-      kicker: "SCENE {num:02d}",
-      lines: ["{title}"],
-      sub: "Replace with bespoke 3D InstancedMesh + GLSL scene choreography.",
-      worldWidth: 6.2,
+    const blockMat = new THREE.MeshPhysicalMaterial({{
+      color: 0xfaf8f4,
+      roughness: 0.42,
+      metalness: 0.02,
+      clearcoat: 0.08,
     }});
-    titlePlane.position.set(-2.4, 0.4, 0);
-    scene.add(titlePlane);
+    const accentMat = new THREE.MeshPhysicalMaterial({{
+      color: 0xc94a38,
+      roughness: 0.48,
+      metalness: 0.02,
+    }});
+
+    const hero = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.4, 0.36), blockMat);
+    hero.position.set(1.35, 1.2, 0);
+    hero.castShadow = true;
+    hero.receiveShadow = true;
+    scene.add(hero);
+
+    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), accentMat);
+    marker.position.set(0.15, 0.21, 1.15);
+    marker.castShadow = true;
+    marker.receiveShadow = true;
+    scene.add(marker);
+
+    const overlay = createOverlay({{
+      text: "{title}.",
+      page: "{num}",
+      color: "#16181d",
+      align: "left",
+      valign: "top",
+    }});
 
     return {{
       resize(w, h) {{
@@ -102,12 +131,16 @@ window.__CINEMA_SCENES__.push({{
       }},
       render(renderer, state) {{
         const b1 = state.at(1);
-        mesh.rotation.y = state.sceneT * 0.45 + b1 * Math.PI;
-        mesh.scale.setScalar(1 + b1 * 0.35);
-        camera.position.x = state.pointer.x * 0.45;
-        camera.position.y = 1.4 - state.pointer.y * 0.3;
-        camera.lookAt(0, 0.2, 0);
+        hero.rotation.y = -0.28 + b1 * 0.52;
+        hero.position.y = lerp(1.2, 1.55, b1);
+        marker.position.x = lerp(0.15, 1.05, b1);
+        const oy = (state.orbit && state.orbit.active) ? (state.orbit.yaw * Math.PI) / 180 : 0;
+        camera.position.x = Math.sin(oy) * 9.2 + state.pointer.x * 0.35;
+        camera.position.z = Math.cos(oy) * 9.2;
+        camera.position.y = 2.6 - state.pointer.y * 0.2;
+        camera.lookAt(0.6, 1.0, 0);
         renderer.render(scene, camera);
+        overlay.render(renderer);
       }},
     }};
   }}
@@ -128,8 +161,8 @@ def cinema_scaffold(
 
     scene_specs = scenes or [
         {"id": "cold-open", "title": "The Last Boring Slide", "enterWith": "fade"},
-        {"id": "core-shift", "title": "The Structural Shift", "enterWith": "tear"},
-        {"id": "scale-finale", "title": "Scale & Horizon", "enterWith": "portal-in"},
+        {"id": "core-shift", "title": "The Physical Mechanism", "enterWith": "tear"},
+        {"id": "scale-finale", "title": "Scale in Daylight", "enterWith": "fold"},
     ]
 
     created_files: list[str] = []
@@ -147,7 +180,7 @@ def cinema_scaffold(
         created_files.append(str(fpath))
         manifest_entries.append({"file": f"scenes/{fname}", "id": sid, "title": stitle, "enterWith": enter})
 
-    manifest = {"title": title, "engine": "dstack-cinema-v6", "scenes": manifest_entries}
+    manifest = {"title": title, "engine": "dstack-cinema-v6.1", "scenes": manifest_entries}
     mpath = root / "manifest.json"
     mpath.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
@@ -194,7 +227,6 @@ def cinema_bundle(
     scene_chunks: list[str] = []
     for sf in scene_files:
         raw = sf.read_text(encoding="utf-8")
-        # Guard against closing </script> tags inside string literals
         safe = raw.replace("</script>", "<\\/script>")
         scene_chunks.append(f"// === {sf.name} ===\n{safe}\n")
 
@@ -202,27 +234,28 @@ def cinema_bundle(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>{doc_title}</title>
 <style>
   /* One full-window picture. The only chrome is what the presenter asks for. */
-  :root {{ --bg:#090b10; --panel:rgba(14,17,24,0.92); --text:#f3f0e8; --dim:#9da5b4; --sel:#3b82f6; color-scheme:dark; }}
-  html, body {{ height:100%; height:100dvh; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }}
-  #stage {{ position:fixed; inset:0; width:100%; height:100%; height:100dvh; display:block; outline:none; touch-action:none; }}
+  :root {{ --bg:#f4f2ed; --panel:rgba(16,18,24,0.93); --text:#f3f2ee; --dim:#a3aab7; --sel:#2b5cff; --target-size:24px; }}
+  @media (pointer: coarse) {{ :root {{ --target-size:44px; }} }}
+  html, body {{ height:100%; height:100dvh; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }}
+  #stage {{ position:fixed; inset:0; width:100%; height:100%; height:100dvh; display:block; outline:none; touch-action:none; background:var(--bg); }}
   #ui {{ position:fixed; inset:0; pointer-events:none; z-index:40; }}
   #ui > * {{ pointer-events:auto; }}
   body.idle {{ cursor:none; }}
-  .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px 28px calc(18px + env(safe-area-inset-bottom, 0px)); background:var(--panel); border-top:1px solid rgba(243,240,232,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
-  .notes p {{ margin:0; max-width:72ch; font-size:17px; white-space:pre-line; }}
+  .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px max(28px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); background:var(--panel); border-top:1px solid rgba(243,242,238,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
+  .notes p {{ margin:0; max-width:72ch; font-size:17px; white-space:pre-line; text-wrap:pretty; overflow-wrap:break-word; }}
   .notes .meta {{ color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }}
-  .over {{ position:absolute; inset:0; background:rgba(10,12,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:calc(24px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px)); display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:22px; align-content:start; }}
-  .over button {{ all:unset; cursor:pointer; display:grid; gap:8px; }}
-  .over .th {{ aspect-ratio:16/9; background:#171b24 center/cover; border-radius:4px; outline:2px solid rgba(243,240,232,0.12); outline-offset:3px; }}
+  .over {{ position:absolute; inset:0; background:rgba(12,13,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(28px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px)); display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:22px; align-content:start; }}
+  .over button {{ all:unset; cursor:pointer; display:grid; gap:8px; min-block-size:var(--target-size); min-inline-size:var(--target-size); }}
+  .over .th {{ aspect-ratio:16/9; background:#1c2029 center/cover; border-radius:4px; outline:2px solid rgba(243,242,238,0.14); outline-offset:3px; }}
   .over button:hover .th, .over button:focus-visible .th, .over button[aria-current=true] .th {{ outline-color:var(--sel); }}
-  .over span {{ color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
-  .help {{ position:absolute; right:24px; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,240,232,0.16); border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
+  .over span {{ color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-wrap:balance; }}
+  .help {{ position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(24px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
   .help b {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }}
   .help span {{ color:var(--dim); }}
 </style>
@@ -278,13 +311,20 @@ def cinema_qa(
     *,
     viewport: tuple[int, int] = (1280, 720),
     capture_transitions: bool = True,
+    strict_taste: bool = True,
+    manifold_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Capture every (scene, beat) + mid-transition WebGL frame via Playwright and stitch a labeled proof sheet."""
+    """Capture every (scene, beat) + mid-transition frame, verify Cross-Skill Studio Bus, and score Taste ($T^+$/$T^-$)."""
     from playwright.sync_api import sync_playwright
 
     hp = Path(html_path).resolve()
     if not hp.is_file():
         raise FileNotFoundError(f"HTML deck not found: {hp}")
+
+    resolved_manifold = Path(manifold_path).resolve() if manifold_path else None
+    if resolved_manifold is not None and not resolved_manifold.is_file():
+        raise FileNotFoundError(f"Manifold file not found: {resolved_manifold}")
+    use_manifold = resolved_manifold is not None
 
     out_p = Path(out_dir).resolve()
     out_p.mkdir(parents=True, exist_ok=True)
@@ -293,6 +333,7 @@ def cinema_qa(
     console_errors: list[str] = []
     page_errors: list[str] = []
     frames: list[dict[str, Any]] = []
+    cross_skill_bus: dict[str, Any] = {}
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -308,8 +349,17 @@ def cinema_qa(
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
 
-        page.goto(f"file://{hp}", wait_until="load", timeout=45000)
+        page.goto(f"file://{hp}?freeze=1", wait_until="load", timeout=45000)
         page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
+
+        cross_skill_bus = page.evaluate(
+            """() => ({
+              has_renderAt: typeof window.renderAt === 'function',
+              has_essay_bus: !!window.__essay && typeof window.__essay.seek === 'function',
+              essay_ready_attr: document.documentElement.dataset.essayReady === '1',
+              duration_sec: window.__essay ? window.__essay.durationSec : 0
+            })"""
+        )
 
         manifest = page.evaluate("() => window.deck.manifest()")
         for s in manifest:
@@ -322,17 +372,29 @@ def cinema_qa(
                 page.screenshot(path=str(shot))
                 with Image.open(shot) as im:
                     gray = im.convert("L")
-                    luma_std = round(ImageStat.Stat(gray).stddev[0], 2)
-                frames.append({
+                    stat = ImageStat.Stat(gray)
+                    luma_std = round(stat.stddev[0], 2)
+                    luma_mean = round(stat.mean[0] / 255.0, 4)
+
+                frame_rec: dict[str, Any] = {
                     "kind": "beat",
                     "scene_index": s_idx,
                     "scene_id": s["id"],
                     "beat": b_idx,
                     "label": f"S{s_idx + 1:02d} B{b_idx + 1}/{n_beats} · {s['title']}",
                     "path": str(shot),
+                    "luma_mean": luma_mean,
                     "luma_std": luma_std,
                     "non_flat": luma_std >= 2.0,
-                })
+                }
+                if use_manifold and resolved_manifold is not None:
+                    ts = dstack_darkroom.taste_score(resolved_manifold, shot, backend="local")
+                    frame_rec["taste_pull"] = ts["taste_pull"]
+                    frame_rec["in_slop_basin"] = bool(ts["in_slop_basin"])
+                    frame_rec["nearest_positive"] = ts["nearest_positive"]["label"]
+                    frame_rec["nearest_slop"] = ts["nearest_slop"]["label"]
+                frames.append(frame_rec)
+
             if capture_transitions and s_idx < len(manifest) - 1:
                 next_s = manifest[s_idx + 1]
                 page.evaluate("([fi, ti]) => window.deck.transitionAt(fi, ti, 0.5)", [s_idx, s_idx + 1])
@@ -353,11 +415,11 @@ def cinema_qa(
                 })
         browser.close()
 
-    # Stitch labeled contact sheet (3 columns) for mandatory See-First view_file inspection
+    # Stitch labeled contact sheet (3 columns) for mandatory Art-Director view_file inspection
     cw, ch, bar, pad = 420, 236, 26, 8
     cols = 3
     rows = max(1, (len(frames) + cols - 1) // cols)
-    sheet = Image.new("RGB", (cols * (cw + pad) + pad, rows * (ch + bar + pad) + pad), (12, 14, 19))
+    sheet = Image.new("RGB", (cols * (cw + pad) + pad, rows * (ch + bar + pad) + pad), (20, 22, 27))
     draw = ImageDraw.Draw(sheet)
     for idx, fr in enumerate(frames):
         r, c = divmod(idx, cols)
@@ -365,14 +427,39 @@ def cinema_qa(
         y = pad + r * (ch + bar + pad)
         with Image.open(fr["path"]) as im:
             sheet.paste(im.convert("RGB").resize((cw, ch), Image.Resampling.LANCZOS), (x, y))
-        draw.rectangle((x, y + ch, x + cw, y + ch + bar), fill=(22, 26, 34))
-        draw.text((x + 8, y + ch + 7), fr["label"][:52], fill=(242, 240, 234))
+        is_bad = fr.get("in_slop_basin", False)
+        bar_bg = (92, 24, 28) if is_bad else (28, 31, 38)
+        draw.rectangle((x, y + ch, x + cw, y + ch + bar), fill=bar_bg)
+        tp_tag = f" [T={fr['taste_pull']:+.2f}]" if "taste_pull" in fr else ""
+        draw.text((x + 8, y + ch + 7), (fr["label"][:42] + tp_tag)[:54], fill=(242, 240, 234))
 
     sheet_path = out_p / "cinema_qa_sheet.jpg"
     sheet.save(sheet_path, quality=90)
 
     flat_frames = [f["label"] for f in frames if not f["non_flat"]]
-    ok = (len(console_errors) == 0) and (len(page_errors) == 0) and (len(flat_frames) == 0) and (len(frames) > 0)
+    beat_frames = [f for f in frames if f["kind"] == "beat"]
+    slop_frames = [f["label"] for f in beat_frames if f.get("in_slop_basin")]
+    mean_taste_pull = (
+        round(sum(float(f.get("taste_pull", 0.0)) for f in beat_frames) / max(1, len(beat_frames)), 4)
+        if use_manifold and beat_frames
+        else None
+    )
+    slop_ratio = round(len(slop_frames) / max(1, len(beat_frames)), 4) if (use_manifold and beat_frames) else 0.0
+    taste_gate_ok = (not use_manifold) or (slop_ratio <= 0.25 and (mean_taste_pull or 0.0) >= 0.0)
+    cross_skill_bus_ok = bool(
+        cross_skill_bus.get("has_renderAt")
+        and cross_skill_bus.get("has_essay_bus")
+        and cross_skill_bus.get("essay_ready_attr")
+    )
+
+    ok = (
+        len(console_errors) == 0
+        and len(page_errors) == 0
+        and len(flat_frames) == 0
+        and len(frames) > 0
+        and cross_skill_bus_ok
+        and (taste_gate_ok if (use_manifold and strict_taste) else True)
+    )
 
     return {
         "ok": ok,
@@ -380,6 +467,14 @@ def cinema_qa(
         "html": str(hp),
         "sheet_path": str(sheet_path),
         "frame_count": len(frames),
+        "cross_skill_bus_ok": cross_skill_bus_ok,
+        "cross_skill_bus": cross_skill_bus,
+        "manifold_used": str(resolved_manifold) if resolved_manifold else None,
+        "taste_gate_ok": taste_gate_ok,
+        "strict_taste": strict_taste,
+        "mean_taste_pull": mean_taste_pull,
+        "slop_ratio": slop_ratio,
+        "slop_frames": slop_frames,
         "console_errors": console_errors,
         "page_errors": page_errors,
         "flat_frames": flat_frames,

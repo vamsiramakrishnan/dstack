@@ -767,6 +767,43 @@ BANNED_AI_SAAS_CLICHES: tuple[str, ...] = (
     "stock isometric rocket",
 )
 
+UNEARNED_SCIFI_STOCK_DEFAULTS: tuple[str, ...] = (
+    "plasma core",
+    "molten core",
+    "plasma sphere",
+    "crystalline monolith",
+    "obsidian monolith",
+    "holographic barrier",
+    "hologram wall",
+    "energy pulse orb",
+    "gyroscopic ring",
+    "armored drone",
+    "space drone",
+    "floating hud pill",
+    "cyber pylon",
+    "neon torus",
+)
+
+# Domain cues in the user's query that naturally earn specific visual vocabularies
+_QUERY_DOMAIN_GRANTS: tuple[tuple[re.Pattern[str], set[str]], ...] = (
+    (
+        re.compile(r"\b(?:fusion|tokamak|plasma|nuclear|astrophys|stellar|solar|laser|optic|photon|quantum|reactor|space|sci-fi|scifi|spacecraft|drone|aerospace|orbital)\b", re.I),
+        {"scifi", "abstract_prop"},
+    ),
+    (
+        re.compile(r"\b(?:cyber|neon|synthwave|arcade| cyberpunk|tron|hologram|holographic|vr|ar|metaverse|gaming|futur)\b", re.I),
+        {"scifi", "saas", "abstract_prop"},
+    ),
+    (
+        re.compile(r"\b(?:stone|travertine|marble|limestone|architect|interior|horolog|watch|clock|glass|crystal|prism|brass|bronze|gallery|sculpture|minimalist|kinfolk)\b", re.I),
+        {"beige", "abstract_prop"},
+    ),
+    (
+        re.compile(r"\b(?:dashboard|admin|telemetry|analytics|kpi|metrics|saas|table|monitoring|console)\b", re.I),
+        {"dashboard", "saas"},
+    ),
+)
+
 _ABSTRACT_PROP_RE = re.compile(
     r"\b(?:abstract|minimalist|sculptural|floating|glowing|luminous|fluted|amber|smoked|translucent|solitary|lone)\s+"
     r"(?:glass\s+|brass\s+|crystal\s+|metal\s+|geometric\s+|optical\s+)?"
@@ -783,109 +820,162 @@ NARRATIVE_VISUAL_WORLDS: tuple[dict[str, Any], ...] = (
     {
         "id": "editorial_conceptual_wit",
         "name": "Editorial Conceptual Wit",
-        "lineage": "The New Yorker · Christoph Niemann · Malika Favre · NYT Op-Ed Illustration",
-        "medium": "Bold graphic editorial illustration (flat gouache / ink / silkscreen print texture, unapologetic color)",
-        "hide_the_text_rule": "Every frame is ONE unmistakable visual pun, physical inversion, or witty causal gag that makes a viewer grin and 'get it' in 1.5 seconds with zero words.",
-        "anti_cliche_lock": "Zero floating glass orbs, zero hotel-lobby beige rooms, zero glowing sci-fi brains.",
+        "lineage": "Graphic visual metaphor & distillation tailored to the query's core tension",
+        "medium": "Graphic editorial illustration / print / high-contrast visual pun derived from the query",
+        "hide_the_text_rule": "Frame ONE clear visual contrast or causal inversion specific to the user's query so the idea reads in 2 seconds.",
+        "anti_cliche_lock": "Avoid interchangeable stock filler unconnected to the user's query.",
         "recommended_preset": "expressive-narrative",
     },
     {
         "id": "cutaway_mechanical_world",
-        "name": "Intricate Architectural Cutaway & Living Cross-Section",
-        "lineage": "Stephen Biesty · Isometric Technical Cutaways · Wes Anderson Miniature Sets · Studio Ghibli Machinery",
-        "medium": "Rich hand-illustrated or miniature-diorama isometric cross-section packed with readable visual cause-and-effect",
-        "hide_the_text_rule": "Viewers can trace the literal physical flow of inputs, wires, switches, workers, safety valves, and bottlenecks directly across the cross-section.",
-        "anti_cliche_lock": "Dense narrative storytelling beats empty minimalist voids; every room/detail earns its place by explaining the mechanism.",
+        "name": "Domain-Native Mechanism & Spatial Cross-Section",
+        "lineage": "Readable causal/spatial architecture built from the subject's actual working parts",
+        "medium": "Spatial cross-section, physical mechanism, or domain-native environment matched to the query",
+        "hide_the_text_rule": "Let viewers trace the real inputs, bottlenecks, feedback loops, or forces of the queried system directly.",
+        "anti_cliche_lock": "Every object and light choice earns its place from the subject's own mechanics.",
         "recommended_preset": "expressive-narrative",
     },
     {
         "id": "brutalist_print_manifesto",
-        "name": "High-Chroma Print Manifesto & Photomontage",
-        "lineage": "Paula Scher · Swiss Constructivism · Japanese Risograph Zines · Rodchenko Collages",
-        "medium": "Tactile halftone newsprint, torn archival photography, overprinted fluorescent/vermilion/cobalt risograph inks, explosive kinetic typography",
-        "hide_the_text_rule": "Scale, contrast, cropping, and visual collision (e.g., 100 tangled patch cords vs 1 giant stamped plug) carry the argument physically.",
-        "anti_cliche_lock": "No polite quiet beige templates; commit to fearless graphic tension and unmistakable editorial voice.",
+        "name": "High-Contrast Graphic & Archival Collision",
+        "lineage": "Bold typographic scale, archival primary artifacts, or kinetic composition",
+        "medium": "Primary archival plates, overprinted ink/vector fields, and decisive scale hierarchy tuned to the query's tone",
+        "hide_the_text_rule": "Scale, cropping, and physical/graphic collision carry the query's argument directly.",
+        "anti_cliche_lock": "Commit coherently to the chosen graphic register without mixing unrelated UI widgets.",
         "recommended_preset": "chromatic-poster",
     },
     {
         "id": "surreal_human_documentary",
-        "name": "Surreal Human-Scale Documentary Cinema",
-        "lineage": "Spike Jonze · Michel Gondry · Gregory Crewdson · Practical-Effects Film Stills",
-        "medium": "35mm cinematic photography featuring real human actors, hands, tactile physical props, and impossible scale inversions in real-world rooms",
-        "hide_the_text_rule": "Put a real person or tangible real-world scene inside the metaphor (e.g., a frantic vintage telephone switchboard operator drowned in cords; a tiny pilot inside a vast glass-and-steel air traffic control tower).",
-        "anti_cliche_lock": "Humanity, humor, lived-in physical environments, and emotional drama — never sterile empty studio tabletop props.",
+        "name": "Tactile / Cinematic Scale World (Uncharted Wildcard)",
+        "lineage": "Query-derived physical or atmospheric cinema free of canned house presets",
+        "medium": "Atmospheric 3D / photographic / tactile world whose lighting (daylight, nocturnal, clinical, or surreal) comes directly from the query and user references",
+        "hide_the_text_rule": "Anchor abstract scale or causality in a tangible spatial experience tailored to the user's prompt.",
+        "anti_cliche_lock": "Never force a fixed house material; derive lighting, texture, and pacing from the user's query.",
         "recommended_preset": "expressive-narrative",
     },
 )
 
 
+def _query_earned_tokens_and_grants(query: str | None, allow_materials: list[str] | None) -> tuple[set[str], set[str]]:
+    q = (query or "").strip().lower()
+    tokens = {w for w in re.findall(r"[a-z0-9_-]{4,}", q)}
+    for m in (allow_materials or []):
+        m_low = m.strip().lower()
+        if m_low:
+            tokens.add(m_low)
+            tokens.update(re.findall(r"[a-z0-9_-]{4,}", m_low))
+    grants: set[str] = set()
+    if q:
+        for pat, gr in _QUERY_DOMAIN_GRANTS:
+            if pat.search(q):
+                grants.update(gr)
+    return tokens, grants
+
+
+def _is_earned_by_query(phrase: str, query_low: str, earned_tokens: set[str]) -> bool:
+    p_low = phrase.lower()
+    if query_low and p_low in query_low:
+        return True
+    p_words = [w for w in re.findall(r"[a-z0-9_-]{4,}", p_low)]
+    return any(any( (w in tok or tok in w) for tok in earned_tokens ) for w in p_words)
+
+
 def check_visual_concept(
     text: str,
     *,
+    query: str | None = None,
     allow_materials: list[str] | None = None,
     presentation_mode: bool = False,
 ) -> dict[str, Any]:
-    """Run Stage 0 Concept-First Gate: Hide-the-Text test + Anti-Cliché (AI Neon + Beige Prop) scanner."""
+    """Query-conditioned Stage 0 Concept Check: honors anything earned by the user's query while flagging unprompted stock defaults."""
     raw = (text or "").strip()
     if not raw:
         raise ValueError("Concept text/prompt must be non-empty.")
 
     low = raw.lower()
-    allowed = {m.strip().lower() for m in (allow_materials or []) if m.strip()}
+    query_low = (query or "").strip().lower()
+    earned_tokens, grants = _query_earned_tokens_and_grants(query, allow_materials)
     violations: list[dict[str, Any]] = []
 
-    beige_hits = [
-        phrase for phrase in BANNED_BEIGE_PROP_CLICHES
-        if phrase in low and not any(a in phrase for a in allowed)
-    ]
-    if beige_hits:
-        violations.append({
-            "rule": "C0-cliche-beige-prop",
-            "hits": beige_hits,
-            "message": (
-                f"Detected {len(beige_hits)} recycled hotel-lobby/beige-prop cliche(s) ({', '.join(beige_hits[:4])}). "
-                "Derive imagery from the subject's actual human/mechanical story, not travertine/brass/glass orbs."
-            ),
-        })
+    if "beige" not in grants:
+        beige_hits = [
+            phrase for phrase in BANNED_BEIGE_PROP_CLICHES
+            if phrase in low and not _is_earned_by_query(phrase, query_low, earned_tokens)
+        ]
+        if beige_hits:
+            violations.append({
+                "rule": "C0-cliche-beige-prop",
+                "hits": beige_hits,
+                "message": (
+                    f"Detected unprompted hotel-lobby/beige-prop default(s) ({', '.join(beige_hits[:4])}) not requested by the query. "
+                    "Derive materials from the user's query (or pass --query / --allow-material if intentional)."
+                ),
+            })
 
-    saas_hits = [phrase for phrase in BANNED_AI_SAAS_CLICHES if phrase in low]
-    if saas_hits:
-        violations.append({
-            "rule": "C0-cliche-ai-saas",
-            "hits": saas_hits,
-            "message": f"Detected generic AI SaaS visual cliche(s): {', '.join(saas_hits[:4])}.",
-        })
+    if "saas" not in grants:
+        saas_hits = [
+            phrase for phrase in BANNED_AI_SAAS_CLICHES
+            if phrase in low and not _is_earned_by_query(phrase, query_low, earned_tokens)
+        ]
+        if saas_hits:
+            violations.append({
+                "rule": "C0-cliche-ai-saas",
+                "hits": saas_hits,
+                "message": f"Detected unprompted AI SaaS stock cliche(s) not grounded in the query: {', '.join(saas_hits[:4])}.",
+            })
 
-    prop_matches = _ABSTRACT_PROP_RE.findall(raw)
-    narrative_cues = any(
-        w in low
-        for w in (
-            "person", "human", "hand", "hands", "operator", "pilot", "worker", "factory",
-            "switchboard", "cockpit", "blueprint", "cutaway", "comic", "cartoon", "puppet",
-            "orchestra", "conductor", "traffic", "tangled", "maze", "bridge", "train",
-            "engine", "aircraft", "airline", "assembly", "workshop", "stage", "crowd",
-            "editorial illustration", "risograph", "collage", "photomontage", "satire",
+    if "scifi" not in grants:
+        scifi_hits = [
+            phrase for phrase in UNEARNED_SCIFI_STOCK_DEFAULTS
+            if phrase in low and not _is_earned_by_query(phrase, query_low, earned_tokens)
+        ]
+        if scifi_hits:
+            violations.append({
+                "rule": "C0-unearned-scifi-default",
+                "hits": scifi_hits,
+                "message": (
+                    f"Detected unprompted sci-fi hardware default(s) ({', '.join(scifi_hits[:4])}) not earned by the user's query. "
+                    "If the user's query is actually sci-fi/physics/aerospace, pass --query '<user query>'."
+                ),
+            })
+
+    if "abstract_prop" not in grants:
+        prop_matches = [
+            m for m in _ABSTRACT_PROP_RE.findall(raw)
+            if not _is_earned_by_query(m, query_low, earned_tokens)
+        ]
+        narrative_cues = any(
+            w in low
+            for w in (
+                "person", "human", "hand", "hands", "operator", "pilot", "worker", "factory",
+                "switchboard", "cockpit", "blueprint", "cutaway", "comic", "cartoon", "puppet",
+                "orchestra", "conductor", "traffic", "tangled", "maze", "bridge", "train",
+                "engine", "aircraft", "airline", "assembly", "workshop", "stage", "crowd",
+                "editorial illustration", "risograph", "collage", "photomontage", "satire",
+            )
         )
-    )
-    if prop_matches and not narrative_cues:
-        violations.append({
-            "rule": "C0-hide-the-text-fail",
-            "hits": prop_matches[:5],
-            "message": (
-                "Fails the Hide-the-Text Test: relies on abstract floating/sculptural props without "
-                "concrete actors, causal action, or recognizable visual storytelling."
-            ),
-        })
+        if prop_matches and not narrative_cues:
+            violations.append({
+                "rule": "C0-hide-the-text-fail",
+                "hits": prop_matches[:5],
+                "message": (
+                    "Fails the Hide-the-Text Test: relies on abstract floating props without query-specific "
+                    "causal action, domain mechanism, or visual storytelling."
+                ),
+            })
 
-    if presentation_mode:
-        dash_hits = _DASHBOARD_SLIDE_RE.findall(raw)
+    if presentation_mode and "dashboard" not in grants:
+        dash_hits = [
+            m for m in _DASHBOARD_SLIDE_RE.findall(raw)
+            if not _is_earned_by_query(m, query_low, earned_tokens)
+        ]
         if dash_hits:
             violations.append({
                 "rule": "C0-anti-dashboard-slide",
                 "hits": dash_hits[:5],
                 "message": (
-                    f"Keynote plan defaults to dashboard UI chrome ({', '.join(dash_hits[:3])}). "
-                    "Replace UI card/widget boxes with unmistakable full-bleed visual storytelling."
+                    f"Presentation defaults to unrequested dashboard UI widgets ({', '.join(dash_hits[:3])}). "
+                    "Use visual storytelling suited to the query (unless the query asks for a dashboard)."
                 ),
             })
 
@@ -893,28 +983,30 @@ def check_visual_concept(
     return {
         "ok": ok,
         "command": "concept-check",
+        "query": query or "",
+        "earned_domain_grants": sorted(grants),
         "verdict": "PASS_CONCEPT" if ok else "REJECT_GENERIC_PROP",
         "violation_count": len(violations),
         "violations": violations,
         "hide_the_text_checklist": [
-            "Cover every word on screen: can a stranger still guess the exact idea in 2 seconds?",
-            "Is there a concrete visual contrast, causal action, human scale, or conceptual wit — not a lone prop?",
-            "Did you show 3–4 genuinely different visual worlds to the human BEFORE full production?",
-            "Remember: green mechanical checks (dom-audit / pixel-audit ok: true) NEVER mean the art is interesting.",
+            "Is every material, lighting mood, and metaphor earned by the USER'S QUERY (never a hardcoded house style)?",
+            "Cover the headline: does the visual structure or motion still express this specific query's idea?",
+            "If the user's aesthetic is open, did you pitch 3–4 genuinely different query-derived forks before full build?",
+            "Remember: green mechanical checks (ok: true) verify hygiene, not taste or query fidelity.",
         ],
     }
 
 
 def pitch_visual_worlds(subject: str, *, count: int = 4) -> dict[str, Any]:
-    """Generate 4 radically orthogonal Narrative Visual Worlds (zero beige-prop defaults) for pre-build human pin-up."""
+    """Generate 4 orthogonal query-derived candidate directions for pre-build user alignment."""
     subj = (subject or "").strip()
     if not subj:
-        raise ValueError("Subject must be non-empty.")
+        raise ValueError("Subject/query must be non-empty.")
     n = max(2, min(len(NARRATIVE_VISUAL_WORLDS), int(count)))
     selected = [dict(w) for w in NARRATIVE_VISUAL_WORLDS[:n]]
     for w in selected:
         w["subject_hook"] = (
-            f"Translate '{subj}' into {w['name']} ({w['medium']}): {w['hide_the_text_rule']}"
+            f"Derive '{subj}' via {w['name']} ({w['medium']}): {w['hide_the_text_rule']}"
         )
     return {
         "ok": True,
@@ -923,8 +1015,8 @@ def pitch_visual_worlds(subject: str, *, count: int = 4) -> dict[str, Any]:
         "world_count": len(selected),
         "worlds": selected,
         "mandatory_workflow": (
-            "Shoot 1 vivid proof plate per world (4 genuinely different visual idioms), "
-            "inspect all 4 via view_file, run the Hide-the-Text Test, and pin up all 4 to the user BEFORE building the full deck or app."
+            "Derive 3–4 genuinely distinct visual directions from the user's query (honoring any user reference), "
+            "render 1 fast proof frame per fork, inspect via view_file, and align with the user before full production."
         ),
     }
 

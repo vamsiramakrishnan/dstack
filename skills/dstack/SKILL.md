@@ -5,11 +5,11 @@ metadata:
     author: visual-essay-studio
     version: 5.0.0
 license: MIT
-compatibility: "Requires Python >=3.12 with Pillow (PIL); optional Playwright for HTML/hybrid proofing, Node >=20 for offline runtime/lib_bridge.mjs, and google-genai >=3.5.0 for live Embedding 2 / Decision 1 backends. Composes with pstack, visual-essay-studio, essay-gemini-art-director, and generative_ui."
+compatibility: "Requires Python >=3.12 with Pillow (PIL); optional Playwright for HTML/hybrid proofing, Node >=20 for offline runtime/lib_bridge.mjs, and google-genai >=3.5.0 for live Embedding 2 / Decision 1 backends. Composes with pstack, visual-essay-studio, visual-essay, essay-gemini-art-director, essay-tactic-composer, modern-web-guidance, web-app-development, and generative_ui."
 ---
-# dstack v5.0.0 — Living Darkroom & Hybrid Compositing Stack
+# dstack v5.0.0 — Query-Grounded Art-Direction, Living Darkroom & 3D Cinema Stack
 
-Perceptual counterpart to `pstack`. Fuses cold studio hygiene (`WCAG`, Lab `ΔE`, zero matte halos, tight hue budgets) with a **Bidirectional Living Darkroom**: Nano Banana 3 native `RGBA` + single-call Layer Decomposition (`decompose`), editable layered SVG (`svg-layer`), 2.5D normal/roughness relief (`relief`), optical-pass `sandwich` compositing, final-stage geometry-locked light/reflection re-bake (`rebake`), geometric Taste Manifolds ($T^+$ canon vs $T^-$ slop), and calibrated confidence-gated routing.
+Perceptual counterpart to `pstack`. **Style-agnostic craft & compositing engine** — never imposes a hardcoded house palette or prop list; every visual world, lighting key, metaphor, and typographic voice is derived from the **user's query, subject epistemology, and references**. Fuses perceptual hygiene (`WCAG`, Lab `ΔE`, zero matte halos) with Nano Banana 3 `RGBA` + `decompose` + `svg-layer` + `relief` + `sandwich --optical-pass` + `rebake`, Three.js Zero-Chrome 3D Cinema (`PMREMGenerator` IBL, `PCFSoftShadowMap`, Dual-FBO transitions, `createOverlay`), reference-seeded Taste Manifolds ($T^+$ / $T^-$), and unified cross-skill clocks (`window.renderAt(t)` / `window.__essay` + `pstack` `decisions.tsv`).
 
 ## Native Medium Split
 
@@ -17,54 +17,48 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 | Engine / Surface | Native Superpower | Never Ask It To Do |
 |---|---|---|
-| **Multimodal Vision + Decisions** (`view_file`, `[G]` notan, `gemini-decision-1`) | Optical pin-up critique, semantic segmentation/landmarks (`[y,x]`), and calibrated confidence gating (`jury`) | Judge rendered craft from CSS alone or eyeball exact WCAG/ΔE numbers |
-| **Nano Banana 3 + Omni** (`gemini-nano-banana-3`, `gemini-omni-1.2-flash`) | Native `RGBA` cutouts (`background="transparent"`), single-call `decompose`, editable `svg-layer`, soft-mask visual doodle edits, final-stage `rebake`, `3×3 collide` sheets | Set `< 10px` colophons, replace ELK schematics (`dense-instrument`), or burn `rebake` in early loops |
-| **HTML + SVG + WebGL + Playwright** (`sandwich --optical-pass` + `relief`) | 5-plane Z-Sandwich (`Z0` de-occluded/procedural substrate, `Z1` SVG field, `Z2` multiply display type + `<feDisplacementMap>` refraction, `Z3` RGBA plate + 2.5D relief, `Z4` front rule, `Z5` unifying grain) | Fake physical sculpture or macro lens refraction in flat static CSS |
-| **Python CLI + Embeddings** (`scripts/dstack_cli.py`, `gemini-embedding-2`) | Deterministic `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `taste`, `jury`, `pixel-audit`, `pixel-diff`, `safe-zone`, `contrast`, `blind-pack`, `grade-ab`, `diversity-check`, `ledger` | Rule unilaterally on tight ambiguous taste calls without human pin-up |
+| **Multimodal Vision + Decisions** (`view_file`, `[G]` notan, `gemini-decision-1`) | Art-Director pin-up critique, semantic landmarks (`[y,x]`), and calibrated confidence gating (`jury`) | Sign off in QA-only mode (`console_errors==0`) without judging fit to the user's query |
+| **Nano Banana 3 + Omni** (`gemini-nano-banana-3`, `gemini-omni-1.2-flash`) | Native `RGBA` cutouts, single-call `decompose`, editable `svg-layer`, soft-mask edits, final-stage `rebake`, `3×3 collide` sheets | Set `< 10px` colophons, replace ELK schematics (`dense-instrument`), or burn `rebake` early |
+| **HTML + SVG + WebGL Cinema** (`sandwich --optical-pass`, `cinema-bundle`) | 5-plane Z-Sandwich (`Z0..Z5`) & Zero-Chrome 3D Cinema (`PMREMGenerator` IBL, `PCFSoftShadowMap`, Dual-FBO shaders, `createOverlay`) | Force one frozen house aesthetic across queries or ship unlit plastic 3D without matching light |
+| **Python CLI + Embeddings** (`scripts/dstack_cli.py`, `gemini-embedding-2`) | Query-aware `concept-check --query`, `cinema-qa`, `matte`, `decompose`, `relief`, `sandwich`, `rebake`, `taste`, `jury`, `pixel-audit`, `pixel-diff`, `safe-zone`, `contrast`, `blind-pack`, `grade-ab`, `diversity-check`, `ledger` | Rule unilaterally on tight ambiguous taste calls without human pin-up |
 
-## 4 Native Studio Loops (Mapped to /pstack)
+## 4 Native Studio Loops & Cross-Skill Interoperability
 
-1. **Reframe & Route** *(pstack: reframe + architect)* — Sharpen vague briefs via `reframe + sharpen` (8–12 domain terms, 2–3 cross-field borrows with break points), derive material grammar via `subject-epistemology`, evolve 3 orthogonal forks via `genome evolve` (6 genes, Balanced Attention Budget `B=3.0`, `<=1` compensated Tier 1 break), query `taste antipode`, pick the Native Medium Split, and lock `grammar-lock`: unbreakable **Tier 0** physics (`contrast >= 4.5:1`, `figure-ground ΔE >= 12`, `M50` seek parity) vs overridable **Tier 1** presets (`minimal`, `editorial`, `chromatic-poster`, `dense-instrument`).
-2. **Play, Decompose & Precompute in Parallel** *(pstack: arena + swarm)* — Extract `.md` specs via `md-ast` + Doc Analyst `invoke_subagent`; run `collide` for 9 polar-opposite aesthetics + `crop-cell`; shoot native `RGBA` or peel photos via `decompose` (single-call `L0..LN` + alpha `bbox` manifest) or `matte` (strict 1:1 studio cutouts), draft editable vectors with `svg-layer`, extract `relief`, fan out `plane-swarm` + `precompute` (`ELK.js`, `Culori`/`apca-w3`, `opentype.js`, `d3-contour`, `polylabel`) to native Antigravity Code Workers, assemble in `sandwich --bg-plate --optical-pass`, and pin up forks in `comp-sheet`.
-3. **See-First Pin-Up, Final Re-Bake & Confidence Jury** *(pstack: interrogate + prove-it-works)* — Never ship an uninspected frame. Gate live HTML renders via `dom-audit` + `gate-render` (Playwright + `rbush` 0-overlaps + `safe-zone` + `pixel-audit` + `pixel-diff --expect-change` + `contrast` + `diversity-check` + `taste score` + `jury` [`SHIP_APPROVED` | `AUTO_FIX_HTML` | `ROUND_TRIP_RELIGHT` | `ANTIPODE_JUMP` | `HUMAN_TASTE_PINUP`]). On `ROUND_TRIP_RELIGHT` (only after layout locks, never on `dense-instrument`), run final-stage `rebake` (geometry-locked light/reflection pass gated by `pixel-diff` + `jury`), inspect pixels via `view_file` + `[G]` notan, and seal reviews with `blind-lint`, `blind-pack`, `lint-critique --unslop`, and `grade-ab`.
-4. **Premise Break & Encode** *(pstack: attack-the-premise + correct + no-prose)* — Log hypotheses, premises, rule IDs, ΔE, and verdicts in `visual-ledger`. On `premise_warning` (`>= 2` reverts), break the premise (promote failed pure-raster Z-order/micro-copy to Hybrid Z-Sandwich; fix composition, never scrims; cut clutter via semantic subtraction). Encode recurring fixes via `correct`, distill canon picks into $T^+$ / $T^-$ + `reflect`, and prune dead prose via `no-prose` ablation.
+1. **Reframe & Derive From Query** *(pstack: reframe + architect; visual-essay-studio Wave 0)* — Sharpen vague briefs via `reframe + sharpen`, derive material/light grammar from the user's query via `subject-epistemology`, check `concept-check --query "<user query>"` (honoring all query-earned motifs while catching unprompted stock defaults), evolve divergent forks via `genome evolve` (`B=3.0`) / `pitch-worlds`, query `taste antipode`, and lock **Tier 0** physics (`contrast >= 4.5:1`, `figure-ground ΔE >= 12`, `M50` seek parity) vs **Tier 1** presets (`minimal`, `editorial`, `chromatic-poster`, `dense-instrument`, `expressive-narrative`).
+2. **Play, Decompose & Build in Parallel** *(pstack: arena + swarm; modern-web-guidance; web-app-development)* — Run `collide` + `crop-cell`; peel layers via `decompose`/`matte` + `svg-layer` + `relief`; or scaffold modular 3D scenes via `cinema-scaffold`, fanning out `plane-swarm` / disjoint scene files to parallel subagents and assembling via `cinema-bundle` / `sandwich` / `comp-sheet`.
+3. **See-First Pin-Up, Cross-Skill QA & Re-Bake** *(pstack: interrogate; visual-essay-studio; generative_ui)* — Gate web UI via `dom-audit --responsive --a11y` + `gate-render`, and gate 3D decks via `cinema-qa` (verifying `cross_skill_bus_ok` [`window.renderAt(t)` + `window.__essay` for `bin/vstudio verify-contract`, `seek-gate`, and `render-mp4`] + optional `--manifold <ref.json>` alignment). Run final `rebake` only after layout locks; inspect renders via `view_file` (`blind-lint`, `blind-pack`, `lint-critique --unslop`, `grade-ab`), and deliver standalone artifacts with `ArtifactMetadata` (`UserFacing: true`).
+4. **Premise Break & Encode** *(pstack: attack-the-premise + show-me-your-work)* — Log iterations in `ledger` and export `decisions.tsv` (`ledger <file> export-tsv --out decisions.tsv`) for `pstack`. On `premise_warning` (`>= 2` reverts), break the premise cleanly (`correct`, `reflect`, `no-prose`).
 
 ## Reference Routing
 
 | Studio Phase / Need | Reference |
 |---|---|
-| **Stage 0 Concept-First (START HERE)**: Hide-the-Text Test, Anti-Cliché Guard, 4-World Pin-Up, Anti-Delusion | [references/concept-first.md](references/concept-first.md) |
-| **Zero-Chrome 3D Cinema Decks**: Dual-FBO GLSL Transitions, Multi-Beat Scenes, Procedural Audio, Per-Scene Subagents | [references/cinema-presentations.md](references/cinema-presentations.md) |
-| Product Surface Modes (`operate`/`read`/`persuade`/`experience`), 8 Steering Verbs, `DESIGN.md` & Responsive/A11y | [references/product-modes-and-steering.md](references/product-modes-and-steering.md) |
+| **Stage 0 Query-Grounded Concept & Visual Forking**: Earned vs Unearned Defaults, `pitch-worlds` | [references/concept-first.md](references/concept-first.md) |
+| **Zero-Chrome 3D Cinema Engine**: IBL, Soft Shadows, Dual-FBO Shaders, `createOverlay`, Cross-Skill Bus | [references/cinema-presentations.md](references/cinema-presentations.md) |
+| Product Surface Modes (`operate`/`read`/`persuade`/`experience`), 8 Steering Verbs, `DESIGN.md` & A11y | [references/product-modes-and-steering.md](references/product-modes-and-steering.md) |
 | Three.js ↔ NB 3 Optical Bridge (5 modes), 100× domain stack & 7 native Antigravity `/swarm` workflows | [references/workflows.md](references/workflows.md) |
 | Visual Genome (`B=3.0`), 4 regimes (`dense-instrument`), offline JS libraries, Antigravity native subagents | [references/genome-and-harness.md](references/genome-and-harness.md) |
-| Living Darkroom (NB 3 `decompose`, `svg-layer`, soft-mask edits, `relief`, optical-pass, `rebake`, `taste`, `jury`, 2D→3D) | [references/living-darkroom.md](references/living-darkroom.md) |
+| Living Darkroom (NB 3 `decompose`, `svg-layer`, soft-mask edits, `relief`, optical-pass, `rebake`, `taste`, `jury`) | [references/living-darkroom.md](references/living-darkroom.md) |
 | Medium Split, `collide`, `plane-swarm`, `matte`/`sandwich`, `comp-sheet`, `pixel-court`, `look-dev-loop`, diversity | [references/playbooks.md](references/playbooks.md) |
 | `reframe + sharpen`, Native Reframe Writer, `attack-the-premise`, `correct`, `reflect`, `no-prose`, `visual-parity` | [references/mechanisms.md](references/mechanisms.md) |
 | Tier 0/1 `grammar-lock`, `pixel-audit --preset`, Alpha Keying / Z-Sandwich contract, Enforcement Ladder | [references/rubrics.md](references/rubrics.md) |
 
 ## CLI Toolkit (scripts/dstack_cli.py + darkroom + genome + tooling + product + cinema)
 
-Python >=3.12 + PIL + optional Playwright & cached Node JS libraries (`0` pass, `1` gate fail, `2` error; `--help` zero CWD writes):
-
-- **Stage 0 Concept, Product Modes & DOM/A11y**: `pitch-worlds` (4 orthogonal Narrative Visual Worlds), `concept-check` (Hide-the-Text + dual AI-neon & beige-prop cliché scanner), `design-md` (codebase token/WCAG scan → `DESIGN.md`), `steer` (8 verbs × 4 Surface Modes × 3 dials), `genome` (`list-atoms`/`validate`/`evolve`), `md-ast`, `precompute`, `dom-audit` (`--responsive` + `--a11y` + `rbush`), `gate-render`.
-- **Zero-Chrome 3D Cinema & Darkroom**: `cinema-scaffold` (modular `scenes/01..NN.js` for parallel subagents), `cinema-bundle` (zero-CDN Three.js + Dual-FBO transitions + Web Audio foley → 1 HTML), `cinema-qa` (Playwright WebGL beat-by-beat + transition sheet), `collide`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `three-stage`, `deck`, `clay-bake`.
-- **Taste & Confidence Routing**: `taste` (`add --pole positive|negative|history` / `score` / `antipode`), `jury` (calibrated confidence router + optional `--compare` & `gemini-decision-1`).
-- **Pixel Gates**: `safe-zone`, `pixel-audit` (`minimal`|`editorial`|`chromatic-poster`|`dense-instrument`|`expressive-narrative`), `pixel-diff` (`--expect-change` + heatmap), `contrast`, `diversity-check`.
-- **Blind Pin-Up & Ledger**: `blind-lint`, `blind-pack`, `comp-sheet`, `lint-critique` (`--unslop`), `grade-ab`, `ledger` (`add`/`stats`/`diagnose`).
+- **Stage 0 Query Concept, Product Modes & DOM/A11y**: `pitch-worlds`, `concept-check` (`--query "<user query>"`), `design-md`, `steer`, `genome`, `md-ast`, `precompute`, `dom-audit` (`--responsive --a11y`), `gate-render`.
+- **Zero-Chrome 3D Cinema & Darkroom**: `cinema-scaffold`, `cinema-bundle` (zero-CDN Three.js + IBL/shadows + `createOverlay` + `window.renderAt`/`window.__essay`), `cinema-qa` (Playwright WebGL + Cross-Skill Bus + optional `--manifold`), `collide`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `three-stage`, `deck`, `clay-bake`.
+- **Taste, Pixel Gates & pstack Bridge**: `taste`, `jury`, `safe-zone`, `pixel-audit`, `pixel-diff`, `contrast`, `diversity-check`, `blind-lint`, `blind-pack`, `comp-sheet`, `lint-critique --unslop`, `grade-ab`, `ledger` (`add`/`stats`/`diagnose`/`export-tsv`).
 
 ## 4 Reverse Lessons for /pstack
 
-1. **Confidence-gated pin-ups prevent silent over-automation** — Auto-heal deterministic physics; yield low-confidence forks to human judgment.
-2. **Geometric canons ($T^+$ / $T^-$) outscale sprawling lint prose** — Contrastive attraction/repulsion vectors capture style without doc bloat.
-3. **Round-trip bidirectional synthesis beats one-shot pipes** — Feeding optically coupled browser renders into final-stage `rebake` marries physics and crisp vector code.
-4. **Up-front budgets & sensory proofs catch hidden regressions** — Attention/layer budgets (`B=3.0`), `rbush` overlap checks, notan views, and pixel diffs expose flaws missed by unit assertions.
+1. **Confidence-gated pin-ups prevent silent over-automation** — Auto-heal deterministic physics; yield open aesthetic forks to user steering.
+2. **Query-seeded canons ($T^+$ / $T^-$) beat hardcoded lint rules** — Seed manifolds from the user's reference or chosen proof fork, never one global style.
+3. **Engine physics serves any aesthetic** — Proper IBL, shadows, and FBO typography make dark, bright, graphic, or tactile worlds equally convincing.
+4. **Shared clocks unify skills** — Exposing `window.renderAt(t)` + `window.__essay` + `decisions.tsv` lets `dstack`, `visual-essay-studio`, `visual-essay`, and `pstack` compose zero-friction.
 
 ## Studio Gotchas
 
-- **`"ok": true` NEVER means good art** — Green CLI checks only verify layout hygiene, NOT conceptual wit or beauty. Pass `concept-check` (Hide-the-Text Test) and pin up **4 radically different visual worlds** (`pitch-worlds`) for the user *before* generating full decks.
-- **Ban BOTH purple AI slop AND beige hotel-lobby prop slop** — Never default to travertine plinths, brass orbs, glass prisms, or empty Kinfolk rooms unless native to the subject; use `--preset expressive-narrative` for rich illustration/cinema so hygiene gates don't sterilize color.
-- **No raw 3×3 sheets or blind CSS-only sign-off** — Always pull cells with `crop-cell` and inspect Playwright PNGs with `view_file` + `[G]` notan.
-- **Zero coding-agent taste inference** — Keep native coding subagents on AST/library wiring and `gate-render` repair; leave taste to real human pin-ups, $T^+$/$T^-$, and `gemini-decision-1`.
-- **Guard `decompose` registration & `rebake` budget** — Check `layers_manifest.json` `alpha_bbox_norm`; run `rebake` only as final polish after layout locks, never on `dense-instrument` schematics.
-- **Never breach Tier 0 or leak blind runs** — Gate blind packets with `blind-lint`, keep contrast/figure-ground unbreakable, break stalled premises cleanly.
+- **Never hardcode an aesthetic — derive from the user's query** — No material, palette, or lighting mood is globally mandated or banned; only flag *unearned* stock defaults disconnected from `--query`. When the aesthetic is open, pitch 3–4 query-derived proof forks before full production.
+- **`"ok": true` NEVER means good art** — Always inspect renders and `cinema_qa_sheet.jpg` via `view_file` as an Art Director checking coherence, material honesty, and fidelity to the user's intent/reference.
+- **No raw 3×3 sheets or blind CSS-only sign-off** — Pull cells with `crop-cell`; match 3D lighting (`setupPhysicalWorld` / shadows) and typography (`createOverlay` / `createTextPlane`) to the chosen world.
+- **Zero coding-agent taste inference** — Keep coding subagents on verified visual briefs; keep Tier 0 unbreakable, guard `decompose`/`rebake` budgets, and gate blind runs with `blind-lint`.

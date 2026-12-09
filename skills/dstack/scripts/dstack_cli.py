@@ -2849,6 +2849,39 @@ def ledger_diagnose(ledger_path: str | Path) -> dict[str, Any]:
     }
 
 
+def ledger_export_tsv(ledger_path: str | Path, out_tsv: str | Path) -> dict[str, Any]:
+    """Export a dstack JSONL visual decision ledger into pstack's show-me-your-work decisions.tsv format."""
+    path = Path(ledger_path)
+    entries = _read_ledger_entries(path)
+    out_p = Path(out_tsv)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+
+    def _clean(val: Any) -> str:
+        return re.sub(r"[\t\r\n]+", " ", str(val or "")).strip()
+
+    lines = ["ts\tphase\tdecision\twhy\tevidence\tresult"]
+    for e in entries:
+        ts = _clean(e.get("timestamp") or e.get("ts") or "")
+        phase = _clean(e.get("rule") or "dstack")
+        ops = ",".join(e.get("operators") or [])
+        decision = _clean(f"{e.get('hypothesis', '')}" + (f" [{ops}]" if ops else ""))
+        why = _clean(e.get("premise") or e.get("override") or "perceptual gate iteration")
+        de = e.get("delta_e")
+        ev_parts = [p for p in (e.get("before"), e.get("after"), f"dE={de}" if de is not None else "") if p]
+        evidence = _clean(" -> ".join(str(x) for x in ev_parts) or str(path.name))
+        result = _clean(e.get("verdict") or "logged")
+        lines.append(f"{ts}\t{phase}\t{decision}\t{why}\t{evidence}\t{result}")
+
+    out_p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {
+        "ok": True,
+        "action": "export-tsv",
+        "ledger": str(path),
+        "out_tsv": str(out_p),
+        "rows": len(entries),
+    }
+
+
 # ---------------------------------------------------------------------------
 # 9. pixel-diff (Perceptual Before/After Diff & Visual Parity Gate)
 # ---------------------------------------------------------------------------
@@ -5526,6 +5559,11 @@ def build_parser() -> argparse.ArgumentParser:
         "diagnose",
         help="Mine recurring mistake classes, premise-breaker stops, habit streaks, and override fatigue.",
     )
+    p_etsv = ledger_sub.add_parser(
+        "export-tsv",
+        help="Export JSONL visual decision ledger into pstack decisions.tsv format.",
+    )
+    p_etsv.add_argument("--out", required=True, help="Output path for pstack decisions.tsv file.")
 
     # 9. pixel-diff
     p_diff = sub.add_parser(
@@ -6080,12 +6118,13 @@ def build_parser() -> argparse.ArgumentParser:
     # 32. concept-check
     p_cc = sub.add_parser(
         "concept-check",
-        help="Stage 0 Hide-the-Text & Anti-Cliché Gate: rejects beige hotel-lobby props, AI neon slop, and dashboard-box slide plans before production.",
+        help="Query-conditioned Stage 0 Concept Check: honors anything earned by --query while flagging unprompted stock defaults.",
     )
     p_cc.add_argument("file", nargs="?", default=None, help="Optional path to prompt/storyboard markdown or text file.")
     p_cc.add_argument("--text", default=None, help="Inline visual concept or prompt text to check.")
-    p_cc.add_argument("--allow-material", action="append", default=[], help="Explicitly allow a material if truly native to the subject.")
-    p_cc.add_argument("--presentation", action="store_true", help="Also enforce Anti-Dashboard Slide check (no generic widget/bullet slides).")
+    p_cc.add_argument("--query", default=None, help="The user's original query/request, which determines what visual motifs are earned.")
+    p_cc.add_argument("--allow-material", action="append", default=[], help="Explicitly allow a material if native to the subject.")
+    p_cc.add_argument("--presentation", action="store_true", help="Check for unrequested dashboard-widget slides.")
 
     # 33. pitch-worlds
     p_pw = sub.add_parser(
@@ -6116,12 +6155,14 @@ def build_parser() -> argparse.ArgumentParser:
     # 36. cinema-qa
     p_cqa = sub.add_parser(
         "cinema-qa",
-        help="Capture every (scene, beat) and mid-transition WebGL frame via Playwright and stitch a labeled cinema_qa_sheet.jpg.",
+        help="Capture every (scene, beat) and mid-transition WebGL frame, verify Cross-Skill Studio Bus, and gate Taste ($T^+$/$T^-$).",
     )
     p_cqa.add_argument("html", help="Path to bundled 3D cinema HTML presentation.")
     p_cqa.add_argument("--out-dir", required=True, help="Output directory for per-beat PNGs and cinema_qa_sheet.jpg.")
     p_cqa.add_argument("--viewport", default="1280x720", help="Viewport WxH (default: 1280x720).")
     p_cqa.add_argument("--no-transitions", action="store_true", help="Skip mid-transition FBO shader captures.")
+    p_cqa.add_argument("--no-strict-taste", action="store_true", help="Report $T^+$/$T^-$ taste/kitsch scores without failing exit code.")
+    p_cqa.add_argument("--manifold", default=None, help="Optional custom Taste Manifold JSON (defaults to data/default_taste_manifold.json).")
 
     return parser
 
@@ -6255,6 +6296,10 @@ def main(argv: list[str] | None = None) -> int:
                 result = ledger_diagnose(args.ledger_path)
                 print(json.dumps(result, indent=2))
                 return 0 if result["ok"] else 1
+            if args.ledger_cmd == "export-tsv":
+                result = ledger_export_tsv(args.ledger_path, args.out)
+                print(json.dumps(result, indent=2))
+                return 0
 
         if args.command == "pixel-diff":
             result = pixel_diff(
@@ -6624,6 +6669,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("Must provide either <file> or --text.")
             result = dstack_product.check_visual_concept(
                 content,
+                query=args.query,
                 allow_materials=args.allow_material,
                 presentation_mode=args.presentation,
             )
@@ -6667,6 +6713,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.out_dir,
                 viewport=(vw, vh),
                 capture_transitions=not args.no_transitions,
+                strict_taste=not args.no_strict_taste,
+                manifold_path=args.manifold,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1
