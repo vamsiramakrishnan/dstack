@@ -24,7 +24,7 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 ## 4 Native Studio Loops & Cross-Skill Interoperability
 
-1. **Reframe & Derive From Query** *(pstack: reframe + architect; visual-essay-studio Wave 0)* — Sharpen vague briefs via `reframe + sharpen`, derive material/light grammar from the user's query via `subject-epistemology`, check `concept-check --query "<user query>"` (honoring all query-earned motifs while catching unprompted stock defaults), evolve divergent forks via `genome evolve` (`B=3.0`) / `pitch-worlds`, query `taste antipode`, and lock **Tier 0** physics (`contrast >= 4.5:1`, `figure-ground ΔE >= 12`, `M50` seek parity) vs **Tier 1** presets (`minimal`, `editorial`, `chromatic-poster`, `dense-instrument`, `expressive-narrative`).
+1. **Write First, Derive Imagery Second, Design Third** *(pstack: reframe + architect; visual-essay-studio Wave 0)* — Lock the **first-principles causal writing spine** *before* inventing props (`reframe + sharpen`, `Base mechanism -> Boundary -> Next primitive -> Combined capability -> Bottleneck`), then derive mechanistic imagery that physically enacts each step (`subject-epistemology`), verify via `concept-check --query "<user query>" [--technical]`, evolve divergent forks via `genome evolve` (`B=3.0`) / `pitch-worlds` / `taste antipode`, and lock **Tier 0** physics (`contrast >= 4.5:1`, `figure-ground ΔE >= 12`, `M50` seek parity) vs **Tier 1** presets (`minimal`, `editorial`, `chromatic-poster`, `dense-instrument`, `expressive-narrative`).
 2. **Play, Decompose & Build in Parallel** *(pstack: arena + swarm; modern-web-guidance; web-app-development)* — Run `collide` + `crop-cell`; peel layers via `decompose`/`matte` + `svg-layer` + `relief`; or scaffold modular 3D scenes via `cinema-scaffold`, fanning out `plane-swarm` / disjoint scene files to parallel subagents and assembling via `cinema-bundle` / `sandwich` / `comp-sheet`.
 3. **See-First Pin-Up, Cross-Skill QA & Re-Bake** *(pstack: interrogate; visual-essay-studio; generative_ui)* — Gate web UI via `dom-audit --responsive --a11y` + `gate-render`, and gate 3D decks via `cinema-qa` (verifying `cross_skill_bus_ok` [`window.renderAt(t)` + `window.__essay` for `bin/vstudio verify-contract`, `seek-gate`, and `render-mp4`] + optional `--manifold <ref.json>` alignment). Run final `rebake` only after layout locks; inspect renders via `view_file` (`blind-lint`, `blind-pack`, `lint-critique --unslop`, `grade-ab`), and deliver standalone artifacts with `ArtifactMetadata` (`UserFacing: true`).
 4. **Premise Break & Encode** *(pstack: attack-the-premise + show-me-your-work)* — Log iterations in `ledger` and export `decisions.tsv` (`ledger <file> export-tsv --out decisions.tsv`) for `pstack`. On `premise_warning` (`>= 2` reverts), break the premise cleanly (`correct`, `reflect`, `no-prose`).
@@ -33,7 +33,7 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 | Studio Phase / Need | Reference |
 |---|---|
-| **Stage 0 Query-Grounded Concept & Visual Forking**: Earned vs Unearned Defaults, `pitch-worlds` | [references/concept-first.md](references/concept-first.md) |
+| **Stage 0 Writing → Mechanistic Imagery → Design**: Causal Spine, Earned vs Unearned Defaults, `pitch-worlds` | [references/concept-first.md](references/concept-first.md) |
 | **Zero-Chrome 3D Cinema Engine**: IBL, Soft Shadows, Dual-FBO Shaders, `createOverlay`, Cross-Skill Bus | [references/cinema-presentations.md](references/cinema-presentations.md) |
 | Product Surface Modes (`operate`/`read`/`persuade`/`experience`), 8 Steering Verbs, `DESIGN.md` & A11y | [references/product-modes-and-steering.md](references/product-modes-and-steering.md) |
 | Three.js ↔ NB 3 Optical Bridge (5 modes), 100× domain stack & 7 native Antigravity `/swarm` workflows | [references/workflows.md](references/workflows.md) |
@@ -45,20 +45,20 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 ## CLI Toolkit (scripts/dstack_cli.py + darkroom + genome + tooling + product + cinema)
 
-- **Stage 0 Query Concept, Product Modes & DOM/A11y**: `pitch-worlds`, `concept-check` (`--query "<user query>"`), `design-md`, `steer`, `genome`, `md-ast`, `precompute`, `dom-audit` (`--responsive --a11y`), `gate-render`.
+- **Stage 0 Causal Spine, Query Concept, Product Modes & DOM/A11y**: `pitch-worlds`, `concept-check` (`--query "<user query>" --technical`), `design-md`, `steer`, `genome`, `md-ast`, `precompute`, `dom-audit` (`--responsive --a11y`), `gate-render`.
 - **Zero-Chrome 3D Cinema & Darkroom**: `cinema-scaffold`, `cinema-bundle` (zero-CDN Three.js + IBL/shadows + `createOverlay` + `window.renderAt`/`window.__essay`), `cinema-qa` (Playwright WebGL + Cross-Skill Bus + optional `--manifold`), `collide`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `three-stage`, `deck`, `clay-bake`.
 - **Taste, Pixel Gates & pstack Bridge**: `taste`, `jury`, `safe-zone`, `pixel-audit`, `pixel-diff`, `contrast`, `diversity-check`, `blind-lint`, `blind-pack`, `comp-sheet`, `lint-critique --unslop`, `grade-ab`, `ledger` (`add`/`stats`/`diagnose`/`export-tsv`).
 
 ## 4 Reverse Lessons for /pstack
 
-1. **Confidence-gated pin-ups prevent silent over-automation** — Auto-heal deterministic physics; yield open aesthetic forks to user steering.
+1. **Writing spine precedes visual metaphor** — Derive mechanisms from first principles before choosing props; never let pretty props dictate empty slogans.
 2. **Query-seeded canons ($T^+$ / $T^-$) beat hardcoded lint rules** — Seed manifolds from the user's reference or chosen proof fork, never one global style.
 3. **Engine physics serves any aesthetic** — Proper IBL, shadows, and FBO typography make dark, bright, graphic, or tactile worlds equally convincing.
 4. **Shared clocks unify skills** — Exposing `window.renderAt(t)` + `window.__essay` + `decisions.tsv` lets `dstack`, `visual-essay-studio`, `visual-essay`, and `pstack` compose zero-friction.
 
 ## Studio Gotchas
 
-- **Never hardcode an aesthetic — derive from the user's query** — No material, palette, or lighting mood is globally mandated or banned; only flag *unearned* stock defaults disconnected from `--query`. When the aesthetic is open, pitch 3–4 query-derived proof forks before full production.
+- **Never invent imagery before locking the writing spine** — For technical or explanatory queries, establish the step-by-step causal argument first, then derive mechanisms that enact those exact steps, then design typography and layout.
+- **Never hardcode an aesthetic — derive from the user's query** — No material, palette, or lighting mood is globally mandated or banned; only flag *unearned* stock defaults disconnected from `--query`.
 - **`"ok": true` NEVER means good art** — Always inspect renders and `cinema_qa_sheet.jpg` via `view_file` as an Art Director checking coherence, material honesty, and fidelity to the user's intent/reference.
-- **No raw 3×3 sheets or blind CSS-only sign-off** — Pull cells with `crop-cell`; match 3D lighting (`setupPhysicalWorld` / shadows) and typography (`createOverlay` / `createTextPlane`) to the chosen world.
-- **Zero coding-agent taste inference** — Keep coding subagents on verified visual briefs; keep Tier 0 unbreakable, guard `decompose`/`rebake` budgets, and gate blind runs with `blind-lint`.
+- **Zero coding-agent taste inference** — Keep coding subagents on verified briefs; keep Tier 0 unbreakable, guard `decompose`/`rebake` budgets, and gate blind runs with `blind-lint`.

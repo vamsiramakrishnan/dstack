@@ -2380,6 +2380,38 @@ class TestQueryConditionedConceptAndInterop(unittest.TestCase):
             self.assertIn("Q0-query-alignment", tsv_lines[1])
             self.assertIn("kept", tsv_lines[1])
 
+    def test_technical_causal_writing_gate(self) -> None:
+        # 1. Empty bumper-sticker slogans fail --technical with C0-slogan-starvation
+        p_slogan = _run_cli([
+            "concept-check",
+            "--text",
+            "One call. Then it stops. One standard plug. A raw model scatters.",
+            "--query",
+            "Explain autoregressive LLMs, tool calling, MCP, and harnesses",
+            "--technical",
+        ])
+        self.assertEqual(p_slogan.returncode, 1)
+        rules = {v["rule"] for v in json.loads(p_slogan.stdout)["violations"]}
+        self.assertIn("C0-slogan-starvation", rules)
+
+        # 2. First-principles causal mechanism chain passes --technical cleanly
+        p_causal = _run_cli([
+            "concept-check",
+            "--text",
+            (
+                "An autoregressive model predicts the next token and appends it back to the input sequence. "
+                "Functions execute deterministic code from typed schemas. Combining them lets the model emit "
+                "a structured function call, while MCP provides one protocol to list and fetch tool schemas on "
+                "demand, a loop feeds returned tokens back into context, and a deterministic harness constrains "
+                "and verifies every edit."
+            ),
+            "--query",
+            "Explain autoregressive LLMs, tool calling, MCP, and harnesses",
+            "--technical",
+        ])
+        self.assertEqual(p_causal.returncode, 0, p_causal.stdout)
+        self.assertTrue(json.loads(p_causal.stdout)["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

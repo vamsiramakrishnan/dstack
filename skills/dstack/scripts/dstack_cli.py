@@ -6125,6 +6125,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cc.add_argument("--query", default=None, help="The user's original query/request, which determines what visual motifs are earned.")
     p_cc.add_argument("--allow-material", action="append", default=[], help="Explicitly allow a material if native to the subject.")
     p_cc.add_argument("--presentation", action="store_true", help="Check for unrequested dashboard-widget slides.")
+    p_cc.add_argument("--technical", action="store_true", help="Verify concrete first-principles causal mechanism clauses vs empty slogan writing.")
 
     # 33. pitch-worlds
     p_pw = sub.add_parser(
@@ -6672,6 +6673,7 @@ def main(argv: list[str] | None = None) -> int:
                 query=args.query,
                 allow_materials=args.allow_material,
                 presentation_mode=args.presentation,
+                technical_mode=args.technical,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1

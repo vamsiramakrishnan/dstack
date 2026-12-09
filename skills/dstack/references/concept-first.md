@@ -1,41 +1,34 @@
-# Stage 0 — Query-Grounded Concept Derivation & Visual Forking
+# Stage 0 — Writing First → Mechanistic Imagery Second → Design Third
 
-> **THE IRON LAW OF `dstack`:** Mechanical green checks (`dom-audit: ok`, `pixel-audit: ok`, `console_errors: []`) only verify layout and runtime hygiene — **never** conceptual fit or visual taste. And **taste is never a hardcoded house palette or prop list**: every aesthetic, lighting key, material, and metaphor must be earned by the **user's query, domain, and references**.
-
----
-
-## 1. Earned Choices vs. Unearned LLM Defaults
-
-Nothing is globally banned or globally mandated across all queries:
-- **Earned by Query (Always Valid):** Any visual motif, lighting mood, or material native to the user's prompt, subject epistemology, or reference — e.g., glowing plasma & magnetic toruses for a fusion physics query; pitch-dark bioluminescence or phosphor for deep-sea/sonar; travertine & brass for stone architecture; high-chroma neon for Tokyo nightlife; tactile paper/wood for an analog craft metaphor.
-- **Unearned Default (What Causes "Slop" & "Tackiness"):** Reaching for high-probability model habits *when the user's query didn't ask for them and the subject doesn't earn them* — e.g., unprompted purple SaaS cards, unprompted hotel-lobby glass orbs, or unprompted sci-fi holograms pasted onto an unrelated topic.
-
-Use `concept-check --query "<user query>"` to check whether abstract/stock tropes in a draft prompt are **earned by the user's query** vs **unearned filler**.
+> **THE TWO IRON LAWS OF `dstack`:**
+> 1. **Never let visual props write the copy:** Lock the **first-principles causal argument** (plain, exact technical/editorial writing) *before* inventing imagery, and derive imagery strictly from those mechanisms *before* styling layout/design.
+> 2. **Query-driven, never house-mandated:** Mechanical green checks (`ok: true`) only verify runtime hygiene, and no palette, lighting mood, or material is globally banned or mandated — every choice must be earned by the **user's query, domain mechanics, and references**.
 
 ---
 
-## 2. The Four Query-Driven Stage 0 Steps
+## 1. The Mandatory 3-Phase Creation Order
 
-1. **Derive From the Query First (Subject Epistemology):**
-   - Ask: *What is the user's topic, intent, tone, and audience? Did they share a reference URL/file? How is this domain naturally seen, built, or experienced?* (Composes directly with `visual-essay-studio` Wave 0.)
-2. **Pass the Hide-the-Text Test (For Narrative / Explainer Queries):**
-   - If you hide the headline, does the visual structure or causal motion still communicate the query's specific mechanism or mood — rather than an interchangeable stock decoration that could sit on any random slide?
-3. **Fork Divergent Candidate Worlds Before Full Production (`pitch-worlds` / `W0.5`):**
-   - When the user hasn't locked a specific aesthetic, propose **3–4 genuinely distinct directions derived from their query** (spanning literal domain materiality, spatial/causal analogy, graphic/editorial distillation, and an uncharted wildcard free of named presets), shoot 1 fast proof frame per fork, and align with the user before building an entire multi-scene artifact.
-4. **Match the Audit Preset & Manifold to the Chosen World:**
-   - Choose the `pixel-audit` preset (`minimal`, `editorial`, `chromatic-poster`, `dense-instrument`, `expressive-narrative`) and optional `taste` manifold ($T^+$/$T^-$ seeded from the user's own reference or chosen proof frame) that fit **that query's world** — never force a dark or high-chroma query through a quiet-daylight filter, or vice versa.
+Never jump from a user prompt straight into props, shaders, or layout:
+
+1. **Phase 0A — First-Principles Causal Spine (Writing First, Zero Props Yet):**
+   - Build an unbroken deductive chain from first principles: *What does base mechanism $A$ actually do? Where is its hard boundary? What independent primitive $B$ exists? What happens when $A + B$ combine, and what exact bottleneck forces step $C$?* (Show the deduction directly through concrete nouns and verbs — never announce meta-labels for logical forms, and never collapse technical mechanisms into vague 4-word fortune-cookie slogans.)
+2. **Phase 0B — Mechanistic Imagery (Derived Strictly From Phase 0A):**
+   - Only *after* the writing spine is locked, design physical/spatial mechanisms whose **moving parts enact Phase 0A's exact operation** (Pass the **Hide-the-Text & Match-the-Mechanism Test**: if the writing explains on-demand catalog lookup `list -> get -> call`, the visual mechanism must enact *indexing and pulling one item on demand*, not generic "tangled wires").
+   - When the aesthetic register is open, fork **3–4 genuinely distinct query-derived worlds** (`pitch-worlds`), render 1 fast proof frame per fork, and align with the user.
+3. **Phase 0C — Visual & Typographic Design (Serving Phases 0A & 0B):**
+   - Pair a crisp causal headline with a concrete mechanism sub-line (50–65ch editorial measure, WCAG contrast) + accurate diegetic labels inside the scene, and match lighting/audit presets to the query's chosen world.
 
 ---
 
-## 3. Quick CLI Flow
+## 2. Earned Choices vs. Unearned Defaults (`concept-check --query`)
+
+- **Earned by Query (Always Valid):** Any motif, lighting key, or material native to the user's prompt or reference (glowing plasma/toruses for fusion; dark phosphor for sonar; travertine/brass for architecture; cotton paper/wood for tactile studio craft).
+- **Unearned Default / Slogan Starvation (Flagged):** Unprompted stock tropes disconnected from `--query`, or `--technical` scripts that starve real mechanisms into empty poetic riddles without concrete causal clauses.
 
 ```bash
-# 1. Generate 4 orthogonal candidate world axes tailored to the user's query
+# 1. Verify technical/causal writing substance + query-conditioned visual concept
+python3 -B scripts/dstack_cli.py concept-check storyboard.md --query "<user query>" --presentation --technical
+
+# 2. Fork 4 query-derived visual worlds once the writing spine is locked
 python3 -B scripts/dstack_cli.py pitch-worlds "<user query>"
-
-# 2. Check draft storyboard against unearned defaults while honoring all query-native terms
-python3 -B scripts/dstack_cli.py concept-check storyboard.md --query "<user query>" --presentation
-
-# 3. Audit rendered proof using the preset matching the user's chosen world
-python3 -B scripts/dstack_cli.py pixel-audit proof.png --preset expressive-narrative
 ```

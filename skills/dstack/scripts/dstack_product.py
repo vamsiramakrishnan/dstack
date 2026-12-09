@@ -886,8 +886,9 @@ def check_visual_concept(
     query: str | None = None,
     allow_materials: list[str] | None = None,
     presentation_mode: bool = False,
+    technical_mode: bool = False,
 ) -> dict[str, Any]:
-    """Query-conditioned Stage 0 Concept Check: honors anything earned by the user's query while flagging unprompted stock defaults."""
+    """Query-conditioned Stage 0 Concept Check: honors anything earned by the user's query while flagging unprompted stock defaults and (when --technical) empty slogan writing."""
     raw = (text or "").strip()
     if not raw:
         raise ValueError("Concept text/prompt must be non-empty.")
@@ -979,20 +980,43 @@ def check_visual_concept(
                 ),
             })
 
+    if technical_mode:
+        if re.search(r"\bsyllogis(?:m|ms|tic)\b", low):
+            violations.append({
+                "rule": "C0-meta-logic-jargon",
+                "hits": ["syllogism"],
+                "message": "Show the step-by-step causal deduction directly through domain mechanics instead of naming logical meta-terms.",
+            })
+        causal_markers = re.findall(
+            r"\b(predict\w*|append\w*|emit\w*|execut\w*|return\w*|discover\w*|list\w*|fetch\w*|invok\w*|loop\w*|isolat\w*|verif\w*|constrain\w*|deterministic|probabilistic|stochastic|token\w*|schema\w*|context|function\w*|protocol)\b",
+            low,
+        )
+        word_count = len(re.findall(r"\b\w+\b", raw))
+        if word_count < 30 or len(set(causal_markers)) < 4:
+            violations.append({
+                "rule": "C0-slogan-starvation",
+                "hits": sorted(set(causal_markers))[:5],
+                "message": (
+                    "Technical writing lacks concrete first-principles mechanism clauses (found too few causal verbs/nouns). "
+                    "Write the step-by-step causal argument FIRST before inventing metaphors or props."
+                ),
+            })
+
     ok = len(violations) == 0
     return {
         "ok": ok,
         "command": "concept-check",
         "query": query or "",
+        "technical_mode": technical_mode,
         "earned_domain_grants": sorted(grants),
         "verdict": "PASS_CONCEPT" if ok else "REJECT_GENERIC_PROP",
         "violation_count": len(violations),
         "violations": violations,
         "hide_the_text_checklist": [
+            "Did you lock the step-by-step first-principles writing spine BEFORE inventing visual props?",
+            "Does each visual mechanism physically enact the writing's exact causal operation (not a loose bumper-sticker metaphor)?",
             "Is every material, lighting mood, and metaphor earned by the USER'S QUERY (never a hardcoded house style)?",
-            "Cover the headline: does the visual structure or motion still express this specific query's idea?",
-            "If the user's aesthetic is open, did you pitch 3–4 genuinely different query-derived forks before full build?",
-            "Remember: green mechanical checks (ok: true) verify hygiene, not taste or query fidelity.",
+            "Remember: green mechanical checks (ok: true) verify hygiene, not technical clarity or taste.",
         ],
     }
 

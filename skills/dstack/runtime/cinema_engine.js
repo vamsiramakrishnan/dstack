@@ -265,9 +265,58 @@
       selectionColor: '#2B5CFF',
       cursorVisible: false,
       bg: null,
+      maxWidthRatio: null,
     }, initialOpts);
 
     let lastKey = '';
+
+    function wrapTextLines(textStr, maxW) {
+      const paragraphs = String(textStr).split('\n');
+      const out = [];
+      for (const para of paragraphs) {
+        const words = para.split(' ').filter((w) => w.length > 0);
+        if (!words.length) {
+          out.push('');
+          continue;
+        }
+        let cur = '';
+        for (const w of words) {
+          const test = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(test).width > maxW && cur) {
+            out.push(cur);
+            cur = w;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) out.push(cur);
+      }
+      // Prevent 1-word trailing orphans on wrapped paragraphs
+      if (out.length >= 2) {
+        const lastWords = out[out.length - 1].split(' ').filter(Boolean);
+        const prevWords = out[out.length - 2].split(' ').filter(Boolean);
+        if (lastWords.length === 1 && prevWords.length >= 4) {
+          const moved = prevWords.pop();
+          const candidateLast = moved + ' ' + out[out.length - 1];
+          if (ctx.measureText(candidateLast).width <= maxW) {
+            out[out.length - 2] = prevWords.join(' ');
+            out[out.length - 1] = candidateLast;
+          }
+        }
+      }
+      return out;
+    }
+
+    function isLightHexOrRgb(col) {
+      const c = String(col || '').trim().toLowerCase();
+      if (c.startsWith('#') && (c.length === 7 || c.length === 4)) {
+        const r = c.length === 7 ? parseInt(c.slice(1, 3), 16) : parseInt(c[1] + c[1], 16);
+        const g = c.length === 7 ? parseInt(c.slice(3, 5), 16) : parseInt(c[2] + c[2], 16);
+        const b = c.length === 7 ? parseInt(c.slice(5, 7), 16) : parseInt(c[3] + c[3], 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+      }
+      return c.includes('255') || c.includes('245') || c.includes('248');
+    }
 
     function syncAndDraw(force = false) {
       const vp = getViewport();
@@ -283,6 +332,7 @@
         Math.round((state.sizeScale || 1) * 100), state.fontWeight,
         Math.round(Math.max(0, Math.min(1, state.opacity)) * 100),
         state.selectionBox ? 1 : 0, state.cursorVisible ? 1 : 0, state.bg || '',
+        state.maxWidthRatio || '',
       ].join('|');
 
       if (!force && key === lastKey) return;
@@ -301,14 +351,22 @@
       }
 
       const s = targetW / vw; // CSS-px -> Canvas-px factor
-      const padX = Math.round(Math.max(24, Math.min(84, vw * 0.058)) * s);
-      const padY = Math.round(Math.max(24, Math.min(76, vh * 0.072)) * s);
-      const maxTextW = Math.max(160 * s, targetW - padX * 2);
+      const padX = Math.round(Math.max(24, Math.min(84, vw * 0.056)) * s);
+      const padY = Math.round(Math.max(24, Math.min(68, vh * 0.064)) * s);
+      const fullSafeW = Math.max(160 * s, targetW - padX * 2);
+      const isWideLandscape = vw > vh * 1.18;
+      const defaultColRatio = state.align === 'center' ? 0.88 : (isWideLandscape ? 0.75 : 1.0);
+      const colRatio = typeof state.maxWidthRatio === 'number' ? state.maxWidthRatio : defaultColRatio;
+      const maxTextW = Math.max(160 * s, Math.round(fullSafeW * colRatio));
+      const subRatio = typeof state.maxWidthRatio === 'number'
+        ? state.maxWidthRatio
+        : (state.align === 'center' ? 0.88 : (isWideLandscape ? 0.84 : 1.0));
+      const maxSubW = Math.max(160 * s, Math.round(fullSafeW * subRatio));
 
       // Responsive clean grotesk display size (never clips narrow mobile screens)
-      const baseCssPx = Math.max(24, Math.min(56, Math.min(vw * 0.044, vh * 0.068)));
+      const baseCssPx = Math.max(23, Math.min(48, Math.min(vw * 0.038, vh * 0.062)));
       const fontSize = Math.round(baseCssPx * (state.sizeScale || 1.0) * s);
-      const lineHeight = Math.round(fontSize * 1.14);
+      const lineHeight = Math.round(fontSize * 1.15);
 
       if (state.text && state.opacity > 0.005) {
         ctx.save();
@@ -319,32 +377,21 @@
         ctx.textAlign = state.align === 'center' ? 'center' : 'left';
         ctx.textBaseline = 'top';
 
-        // Word-wrap explicit \n paragraphs cleanly within maxTextW
-        const paragraphs = String(state.text).split('\n');
-        const wrapped = [];
-        for (const para of paragraphs) {
-          const words = para.split(' ').filter((w) => w.length > 0);
-          if (!words.length) {
-            wrapped.push('');
-            continue;
-          }
-          let cur = '';
-          for (const w of words) {
-            const test = cur ? cur + ' ' + w : w;
-            if (ctx.measureText(test).width > maxTextW && cur) {
-              wrapped.push(cur);
-              cur = w;
-            } else {
-              cur = test;
-            }
-          }
-          if (cur) wrapped.push(cur);
-        }
-
+        const wrapped = wrapTextLines(state.text, maxTextW);
         const blockH = wrapped.length * lineHeight;
-        const subFontPx = Math.round(Math.max(14, Math.min(22, baseCssPx * 0.42)) * s);
-        const subGap = state.sub ? Math.round(fontSize * 0.36) : 0;
-        const totalH = blockH + (state.sub ? subGap + subFontPx * 1.4 : 0);
+
+        const subFontPx = Math.round(Math.max(14, Math.min(20, baseCssPx * 0.43)) * s);
+        const subLineH = Math.round(subFontPx * 1.38);
+        let subWrapped = [];
+        if (state.sub) {
+          ctx.save();
+          if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+          ctx.font = `400 ${subFontPx}px ${GROTESK_STACK}`;
+          subWrapped = wrapTextLines(state.sub, maxSubW);
+          ctx.restore();
+        }
+        const subGap = subWrapped.length ? Math.round(fontSize * 0.32) : 0;
+        const totalH = blockH + (subWrapped.length ? subGap + subWrapped.length * subLineH : 0);
 
         let startY = padY;
         if (state.valign === 'middle') startY = Math.round((targetH - totalH) * 0.47);
@@ -410,24 +457,18 @@
           ctx.restore();
         }
 
-        if (state.sub) {
+        if (subWrapped.length) {
           y += subGap;
           if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
           ctx.font = `400 ${subFontPx}px ${GROTESK_STACK}`;
-          ctx.fillStyle = state.subColor || 'rgba(20, 22, 28, 0.56)';
-          const subWords = String(state.sub).split(' ');
-          let sLine = '';
-          for (const w of subWords) {
-            const tLine = sLine ? sLine + ' ' + w : w;
-            if (ctx.measureText(tLine).width > maxTextW && sLine) {
-              ctx.fillText(sLine, anchorX, y);
-              y += Math.round(subFontPx * 1.4);
-              sLine = w;
-            } else {
-              sLine = tLine;
-            }
+          const autoSub = isLightHexOrRgb(state.color)
+            ? 'rgba(244, 247, 252, 0.84)'
+            : 'rgba(20, 22, 28, 0.72)';
+          ctx.fillStyle = state.subColor || autoSub;
+          for (const sLn of subWrapped) {
+            ctx.fillText(sLn, anchorX, y);
+            y += subLineH;
           }
-          if (sLine) ctx.fillText(sLine, anchorX, y);
         }
         ctx.restore();
       }
