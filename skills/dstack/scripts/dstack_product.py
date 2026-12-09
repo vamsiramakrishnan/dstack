@@ -730,3 +730,201 @@ def extract_design_md(
         result["json_out"] = str(jp)
 
     return result
+
+
+# ---------------------------------------------------------------------------
+# 4. Stage 0: Concept-First Visual Storytelling Gate & 4-World Pitch Engine
+# ---------------------------------------------------------------------------
+
+BANNED_BEIGE_PROP_CLICHES: tuple[str, ...] = (
+    "travertine plinth",
+    "fluted crystal prism",
+    "fluted optical glass prism",
+    "brushed brass vernier",
+    "brushed-brass horology",
+    "oxidized patina bronze",
+    "north-window atelier",
+    "kinfolk",
+    "glass orb",
+    "amber glass sphere",
+    "brass pendulum",
+    "obsidian slate table",
+    "concentric gyroscope",
+    "cotton rag fiber",
+    "alabaster limestone",
+    "minimalist gallery plinth",
+)
+
+BANNED_AI_SAAS_CLICHES: tuple[str, ...] = (
+    "glowing neon brain",
+    "purple cyan gradient",
+    "holographic hud",
+    "floating glassmorphism",
+    "cyberpunk circuit brain",
+    "glowing blue neural network",
+    "futuristic robotic hand",
+    "3-column icon card",
+    "stock isometric rocket",
+)
+
+_ABSTRACT_PROP_RE = re.compile(
+    r"\b(?:abstract|minimalist|sculptural|floating|glowing|luminous|fluted|amber|smoked|translucent|solitary|lone)\s+"
+    r"(?:glass\s+|brass\s+|crystal\s+|metal\s+|geometric\s+|optical\s+)?"
+    r"(?:sphere|orb|prism|cube|torus|cylinder|ring|monolith|object|prop|pendulum)s?\b",
+    re.IGNORECASE,
+)
+
+_DASHBOARD_SLIDE_RE = re.compile(
+    r"\b(?:telemetry strip|2-column card grid|bullet list|admin panel|kpi widget|progress bar widget|metric card)\b",
+    re.IGNORECASE,
+)
+
+NARRATIVE_VISUAL_WORLDS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "editorial_conceptual_wit",
+        "name": "Editorial Conceptual Wit",
+        "lineage": "The New Yorker · Christoph Niemann · Malika Favre · NYT Op-Ed Illustration",
+        "medium": "Bold graphic editorial illustration (flat gouache / ink / silkscreen print texture, unapologetic color)",
+        "hide_the_text_rule": "Every frame is ONE unmistakable visual pun, physical inversion, or witty causal gag that makes a viewer grin and 'get it' in 1.5 seconds with zero words.",
+        "anti_cliche_lock": "Zero floating glass orbs, zero hotel-lobby beige rooms, zero glowing sci-fi brains.",
+        "recommended_preset": "expressive-narrative",
+    },
+    {
+        "id": "cutaway_mechanical_world",
+        "name": "Intricate Architectural Cutaway & Living Cross-Section",
+        "lineage": "Stephen Biesty · Isometric Technical Cutaways · Wes Anderson Miniature Sets · Studio Ghibli Machinery",
+        "medium": "Rich hand-illustrated or miniature-diorama isometric cross-section packed with readable visual cause-and-effect",
+        "hide_the_text_rule": "Viewers can trace the literal physical flow of inputs, wires, switches, workers, safety valves, and bottlenecks directly across the cross-section.",
+        "anti_cliche_lock": "Dense narrative storytelling beats empty minimalist voids; every room/detail earns its place by explaining the mechanism.",
+        "recommended_preset": "expressive-narrative",
+    },
+    {
+        "id": "brutalist_print_manifesto",
+        "name": "High-Chroma Print Manifesto & Photomontage",
+        "lineage": "Paula Scher · Swiss Constructivism · Japanese Risograph Zines · Rodchenko Collages",
+        "medium": "Tactile halftone newsprint, torn archival photography, overprinted fluorescent/vermilion/cobalt risograph inks, explosive kinetic typography",
+        "hide_the_text_rule": "Scale, contrast, cropping, and visual collision (e.g., 100 tangled patch cords vs 1 giant stamped plug) carry the argument physically.",
+        "anti_cliche_lock": "No polite quiet beige templates; commit to fearless graphic tension and unmistakable editorial voice.",
+        "recommended_preset": "chromatic-poster",
+    },
+    {
+        "id": "surreal_human_documentary",
+        "name": "Surreal Human-Scale Documentary Cinema",
+        "lineage": "Spike Jonze · Michel Gondry · Gregory Crewdson · Practical-Effects Film Stills",
+        "medium": "35mm cinematic photography featuring real human actors, hands, tactile physical props, and impossible scale inversions in real-world rooms",
+        "hide_the_text_rule": "Put a real person or tangible real-world scene inside the metaphor (e.g., a frantic vintage telephone switchboard operator drowned in cords; a tiny pilot inside a vast glass-and-steel air traffic control tower).",
+        "anti_cliche_lock": "Humanity, humor, lived-in physical environments, and emotional drama — never sterile empty studio tabletop props.",
+        "recommended_preset": "expressive-narrative",
+    },
+)
+
+
+def check_visual_concept(
+    text: str,
+    *,
+    allow_materials: list[str] | None = None,
+    presentation_mode: bool = False,
+) -> dict[str, Any]:
+    """Run Stage 0 Concept-First Gate: Hide-the-Text test + Anti-Cliché (AI Neon + Beige Prop) scanner."""
+    raw = (text or "").strip()
+    if not raw:
+        raise ValueError("Concept text/prompt must be non-empty.")
+
+    low = raw.lower()
+    allowed = {m.strip().lower() for m in (allow_materials or []) if m.strip()}
+    violations: list[dict[str, Any]] = []
+
+    beige_hits = [
+        phrase for phrase in BANNED_BEIGE_PROP_CLICHES
+        if phrase in low and not any(a in phrase for a in allowed)
+    ]
+    if beige_hits:
+        violations.append({
+            "rule": "C0-cliche-beige-prop",
+            "hits": beige_hits,
+            "message": (
+                f"Detected {len(beige_hits)} recycled hotel-lobby/beige-prop cliche(s) ({', '.join(beige_hits[:4])}). "
+                "Derive imagery from the subject's actual human/mechanical story, not travertine/brass/glass orbs."
+            ),
+        })
+
+    saas_hits = [phrase for phrase in BANNED_AI_SAAS_CLICHES if phrase in low]
+    if saas_hits:
+        violations.append({
+            "rule": "C0-cliche-ai-saas",
+            "hits": saas_hits,
+            "message": f"Detected generic AI SaaS visual cliche(s): {', '.join(saas_hits[:4])}.",
+        })
+
+    prop_matches = _ABSTRACT_PROP_RE.findall(raw)
+    narrative_cues = any(
+        w in low
+        for w in (
+            "person", "human", "hand", "hands", "operator", "pilot", "worker", "factory",
+            "switchboard", "cockpit", "blueprint", "cutaway", "comic", "cartoon", "puppet",
+            "orchestra", "conductor", "traffic", "tangled", "maze", "bridge", "train",
+            "engine", "aircraft", "airline", "assembly", "workshop", "stage", "crowd",
+            "editorial illustration", "risograph", "collage", "photomontage", "satire",
+        )
+    )
+    if prop_matches and not narrative_cues:
+        violations.append({
+            "rule": "C0-hide-the-text-fail",
+            "hits": prop_matches[:5],
+            "message": (
+                "Fails the Hide-the-Text Test: relies on abstract floating/sculptural props without "
+                "concrete actors, causal action, or recognizable visual storytelling."
+            ),
+        })
+
+    if presentation_mode:
+        dash_hits = _DASHBOARD_SLIDE_RE.findall(raw)
+        if dash_hits:
+            violations.append({
+                "rule": "C0-anti-dashboard-slide",
+                "hits": dash_hits[:5],
+                "message": (
+                    f"Keynote plan defaults to dashboard UI chrome ({', '.join(dash_hits[:3])}). "
+                    "Replace UI card/widget boxes with unmistakable full-bleed visual storytelling."
+                ),
+            })
+
+    ok = len(violations) == 0
+    return {
+        "ok": ok,
+        "command": "concept-check",
+        "verdict": "PASS_CONCEPT" if ok else "REJECT_GENERIC_PROP",
+        "violation_count": len(violations),
+        "violations": violations,
+        "hide_the_text_checklist": [
+            "Cover every word on screen: can a stranger still guess the exact idea in 2 seconds?",
+            "Is there a concrete visual contrast, causal action, human scale, or conceptual wit — not a lone prop?",
+            "Did you show 3–4 genuinely different visual worlds to the human BEFORE full production?",
+            "Remember: green mechanical checks (dom-audit / pixel-audit ok: true) NEVER mean the art is interesting.",
+        ],
+    }
+
+
+def pitch_visual_worlds(subject: str, *, count: int = 4) -> dict[str, Any]:
+    """Generate 4 radically orthogonal Narrative Visual Worlds (zero beige-prop defaults) for pre-build human pin-up."""
+    subj = (subject or "").strip()
+    if not subj:
+        raise ValueError("Subject must be non-empty.")
+    n = max(2, min(len(NARRATIVE_VISUAL_WORLDS), int(count)))
+    selected = [dict(w) for w in NARRATIVE_VISUAL_WORLDS[:n]]
+    for w in selected:
+        w["subject_hook"] = (
+            f"Translate '{subj}' into {w['name']} ({w['medium']}): {w['hide_the_text_rule']}"
+        )
+    return {
+        "ok": True,
+        "command": "pitch-worlds",
+        "subject": subj,
+        "world_count": len(selected),
+        "worlds": selected,
+        "mandatory_workflow": (
+            "Shoot 1 vivid proof plate per world (4 genuinely different visual idioms), "
+            "inspect all 4 via view_file, run the Hide-the-Text Test, and pin up all 4 to the user BEFORE building the full deck or app."
+        ),
+    }
+

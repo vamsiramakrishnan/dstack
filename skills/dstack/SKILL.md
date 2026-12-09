@@ -33,6 +33,7 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 | Studio Phase / Need | Reference |
 |---|---|
+| **Stage 0 Concept-First (START HERE)**: Hide-the-Text Test, Anti-Cliché Guard, 4-World Pin-Up, Anti-Delusion | [references/concept-first.md](references/concept-first.md) |
 | Product Surface Modes (`operate`/`read`/`persuade`/`experience`), 8 Steering Verbs, `DESIGN.md` & Responsive/A11y | [references/product-modes-and-steering.md](references/product-modes-and-steering.md) |
 | Three.js ↔ NB 3 Optical Bridge (5 modes), 100× domain stack & 7 native Antigravity `/swarm` workflows | [references/workflows.md](references/workflows.md) |
 | Visual Genome (`B=3.0`), 4 regimes (`dense-instrument`), offline JS libraries, Antigravity native subagents | [references/genome-and-harness.md](references/genome-and-harness.md) |
@@ -45,10 +46,10 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 Python >=3.12 + PIL + optional Playwright & cached Node JS libraries (`0` pass, `1` gate fail, `2` error; `--help` zero CWD writes):
 
-- **Product Modes, Steering & DOM/A11y**: `design-md` (codebase token/WCAG scan → portable `DESIGN.md`), `steer` (8 verbs × 4 Surface Modes × 3 macro dials), `genome` (`list-atoms`/`validate`/`evolve`), `md-ast` (`remark` AST), `precompute` (`ELK`/`Culori`/`APCA`/`OpenType`/`d3-contour`/`polylabel`), `dom-audit` (`--responsive` 1440/768/390 + `--a11y` + `rbush`), `gate-render`.
+- **Stage 0 Concept, Product Modes & DOM/A11y**: `pitch-worlds` (4 orthogonal Narrative Visual Worlds), `concept-check` (Hide-the-Text + dual AI-neon & beige-prop cliché scanner), `design-md` (codebase token/WCAG scan → `DESIGN.md`), `steer` (8 verbs × 4 Surface Modes × 3 dials), `genome` (`list-atoms`/`validate`/`evolve`), `md-ast`, `precompute`, `dom-audit` (`--responsive` + `--a11y` + `rbush`), `gate-render`.
 - **Forge, Peel & Optical Darkroom**: `collide`, `crop-cell`, `matte` (`optical`|`solid`), `decompose` (NB 3 `L0..LN` + alpha `bbox` manifest), `svg-layer` (NB 3 editable layered SVG, CDN stripped), `relief` (Sobel normal/depth/roughness), `sandwich` (`--bg-plate`, `--optical-pass`, `--normal-map`), `rebake` (final light/reflection pass + `pixel-diff`/`jury` gate), `three-stage` (Three.js `2.75D` + `L0` IBL + `L3` GLSL refraction), `deck` (16:9 Optical-Cinema Keynote), `clay-bake` (Three.js Clay → NB 3 → Projected UV 3D).
 - **Taste & Confidence Routing**: `taste` (`add --pole positive|negative|history` / `score` / `antipode`), `jury` (calibrated confidence router + optional `--compare` & `gemini-decision-1`).
-- **Pixel Gates**: `safe-zone`, `pixel-audit` (`minimal`|`editorial`|`chromatic-poster`|`dense-instrument`), `pixel-diff` (`--expect-change` + heatmap), `contrast`, `diversity-check`.
+- **Pixel Gates**: `safe-zone`, `pixel-audit` (`minimal`|`editorial`|`chromatic-poster`|`dense-instrument`|`expressive-narrative`), `pixel-diff` (`--expect-change` + heatmap), `contrast`, `diversity-check`.
 - **Blind Pin-Up & Ledger**: `blind-lint`, `blind-pack`, `comp-sheet`, `lint-critique` (`--unslop`), `grade-ab`, `ledger` (`add`/`stats`/`diagnose`).
 
 ## 4 Reverse Lessons for /pstack
@@ -60,8 +61,9 @@ Python >=3.12 + PIL + optional Playwright & cached Node JS libraries (`0` pass, 
 
 ## Studio Gotchas
 
+- **`"ok": true` NEVER means good art** — Green CLI checks only verify layout hygiene, NOT conceptual wit or beauty. Pass `concept-check` (Hide-the-Text Test) and pin up **4 radically different visual worlds** (`pitch-worlds`) for the user *before* generating full decks.
+- **Ban BOTH purple AI slop AND beige hotel-lobby prop slop** — Never default to travertine plinths, brass orbs, glass prisms, or empty Kinfolk rooms unless native to the subject; use `--preset expressive-narrative` for rich illustration/cinema so hygiene gates don't sterilize color.
 - **No raw 3×3 sheets or blind CSS-only sign-off** — Always pull cells with `crop-cell` and inspect Playwright PNGs with `view_file` + `[G]` notan.
-- **Zero coding-agent taste inference** — Keep native coding subagents on AST/library wiring and `gate-render` repair; leave taste to $T^+$/$T^-$, `gemini-decision-1`, and blind human pin-ups.
-- **Guard `decompose` registration & `rebake` budget** — Check `layers_manifest.json` `alpha_bbox_norm` (use `matte` for strict 1:1 studio cutouts); run `rebake` (`thinking_level="high"`, ~60–90s) only as final polish after layout locks, never on `dense-instrument` schematics.
-- **No gradient scrims; couple optics across layers** — Fix lighting/crop, use `sandwich --optical-pass` (multiply ink, normal-map refraction, unifying grain), or jump out of $T^-$ slop via `taste antipode`.
+- **Zero coding-agent taste inference** — Keep native coding subagents on AST/library wiring and `gate-render` repair; leave taste to real human pin-ups, $T^+$/$T^-$, and `gemini-decision-1`.
+- **Guard `decompose` registration & `rebake` budget** — Check `layers_manifest.json` `alpha_bbox_norm`; run `rebake` only as final polish after layout locks, never on `dense-instrument` schematics.
 - **Never breach Tier 0 or leak blind runs** — Gate blind packets with `blind-lint`, keep contrast/figure-ground unbreakable, break stalled premises cleanly.

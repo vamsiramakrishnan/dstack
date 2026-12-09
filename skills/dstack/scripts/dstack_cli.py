@@ -649,6 +649,13 @@ AUDIT_PRESETS: dict[str, dict[str, float | int | None]] = {
         "max_hue_clusters": 3,
         "min_fg_de": 24.0,
     },
+    "expressive-narrative": {
+        "min_calm": 0.12,
+        "max_accent": 1.0,
+        "min_grain": 0.0,
+        "max_hue_clusters": None,
+        "min_fg_de": 16.0,
+    },
 }
 
 
@@ -6029,8 +6036,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_cb.add_argument(
         "--style-prompt",
-        default="Hand-forged oxidized patina bronze and frosted cobalt optical glass, soft north-window atelier daylight, subtle 120mm film grain.",
-        help="Physical material craft prompt for NB3 materialization.",
+        default="Subject-derived physical material craft specified by the active concept brief.",
+        help="Physical material craft prompt for NB3 materialization (derive from the subject, never default props).",
     )
     p_cb.add_argument("--style-bible", default=None, help="Optional style bible reference image path.")
     p_cb.add_argument("--clay-image", default=None, help="Optional custom Three.js clay render image (skips headless capture).")
@@ -6068,6 +6075,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_st.add_argument("--density", type=int, default=None, help="Macro dial 1..10: information/component density.")
     p_st.add_argument("--motion", type=int, default=None, help="Macro dial 1..10: kinetic choreography intensity.")
     p_st.add_argument("--genome", default=None, help="Optional genome JSON path to attach concrete patch guidance.")
+
+    # 32. concept-check
+    p_cc = sub.add_parser(
+        "concept-check",
+        help="Stage 0 Hide-the-Text & Anti-Cliché Gate: rejects beige hotel-lobby props, AI neon slop, and dashboard-box slide plans before production.",
+    )
+    p_cc.add_argument("file", nargs="?", default=None, help="Optional path to prompt/storyboard markdown or text file.")
+    p_cc.add_argument("--text", default=None, help="Inline visual concept or prompt text to check.")
+    p_cc.add_argument("--allow-material", action="append", default=[], help="Explicitly allow a material if truly native to the subject.")
+    p_cc.add_argument("--presentation", action="store_true", help="Also enforce Anti-Dashboard Slide check (no generic widget/bullet slides).")
+
+    # 33. pitch-worlds
+    p_pw = sub.add_parser(
+        "pitch-worlds",
+        help="Stage 0 4-World Pitch Engine: generate 4 radically different Narrative Visual Worlds (Editorial Wit, Cutaway, Print Manifesto, Human Cinema) for pre-build human pin-up.",
+    )
+    p_pw.add_argument("subject", help="Topic or brief to translate into 4 orthogonal narrative visual worlds.")
+    p_pw.add_argument("--count", type=int, default=4, help="Number of visual worlds (2..4, default: 4).")
 
     return parser
 
@@ -6552,6 +6577,34 @@ def main(argv: list[str] | None = None) -> int:
                 density=args.density,
                 motion=args.motion,
                 genome_path=args.genome,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "concept-check":
+            if args.text is not None and args.file is not None:
+                raise ValueError("Provide either <file> or --text, not both.")
+            if args.text is not None:
+                content = args.text
+            elif args.file is not None:
+                fp = Path(args.file)
+                if not fp.is_file():
+                    raise FileNotFoundError(f"Concept file not found: {fp}")
+                content = fp.read_text(encoding="utf-8")
+            else:
+                raise ValueError("Must provide either <file> or --text.")
+            result = dstack_product.check_visual_concept(
+                content,
+                allow_materials=args.allow_material,
+                presentation_mode=args.presentation,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "pitch-worlds":
+            result = dstack_product.pitch_visual_worlds(
+                args.subject,
+                count=args.count,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1

@@ -2203,5 +2203,73 @@ body {
             self.assertGreater(mobile_rep["overflow_x_px"], 100)
 
 
+class TestConceptFirstAndAntiCliche(unittest.TestCase):
+    def test_stage0_help_flags_zero_cwd_writes(self) -> None:
+        for args in (["concept-check", "--help"], ["pitch-worlds", "--help"]):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp)
+                proc = _run_cli(args, cwd=tmp_path)
+                self.assertEqual(proc.returncode, 0, f"{args} stderr: {proc.stderr}")
+                self.assertEqual(list(tmp_path.iterdir()), [], f"{args} wrote to CWD")
+
+    def test_concept_check_rejects_beige_props_and_passes_narrative_wit(self) -> None:
+        beige_prompt = (
+            "Minimalist gallery plinth with a fluted crystal prism and amber glass sphere on an "
+            "obsidian slate table in north-window atelier daylight, plus a 2-column card grid and telemetry strip."
+        )
+        p_fail = _run_cli(["concept-check", "--text", beige_prompt, "--presentation"])
+        self.assertEqual(p_fail.returncode, 1)
+        r_fail = json.loads(p_fail.stdout)
+        self.assertFalse(r_fail["ok"])
+        self.assertEqual(r_fail["verdict"], "REJECT_GENERIC_PROP")
+        rules = {v["rule"] for v in r_fail["violations"]}
+        self.assertIn("C0-cliche-beige-prop", rules)
+        self.assertIn("C0-hide-the-text-fail", rules)
+        self.assertIn("C0-anti-dashboard-slide", rules)
+
+        strong_concept = (
+            "New Yorker style editorial illustration of a frantic 1960s telephone switchboard operator "
+            "tangled in 100 chaotic red patch cords on the left, contrasting with a calm conductor "
+            "snapping one clean universal plug into a neat wall of sockets on the right."
+        )
+        p_pass = _run_cli(["concept-check", "--text", strong_concept, "--presentation"])
+        self.assertEqual(p_pass.returncode, 0, p_pass.stdout + p_pass.stderr)
+        r_pass = json.loads(p_pass.stdout)
+        self.assertTrue(r_pass["ok"])
+        self.assertEqual(r_pass["verdict"], "PASS_CONCEPT")
+
+    def test_pitch_worlds_and_expressive_narrative_preset(self) -> None:
+        p_pw = _run_cli(["pitch-worlds", "Evolution of AI Agents"])
+        self.assertEqual(p_pw.returncode, 0, p_pw.stderr)
+        r_pw = json.loads(p_pw.stdout)
+        self.assertTrue(r_pw["ok"])
+        self.assertEqual(r_pw["world_count"], 4)
+        ids = {w["id"] for w in r_pw["worlds"]}
+        self.assertEqual(
+            ids,
+            {
+                "editorial_conceptual_wit",
+                "cutaway_mechanical_world",
+                "brutalist_print_manifesto",
+                "surreal_human_documentary",
+            },
+        )
+
+        # Verify expressive-narrative preset allows vibrant multi-hue full-bleed art
+        with tempfile.TemporaryDirectory() as tmp:
+            vivid = Path(tmp) / "vivid.png"
+            img = Image.new("RGB", (160, 120), (242, 232, 200))
+            draw = ImageDraw.Draw(img)
+            draw.rectangle((0, 0, 40, 120), fill=(215, 45, 38))
+            draw.rectangle((40, 0, 80, 120), fill=(30, 95, 195))
+            draw.rectangle((80, 0, 120, 120), fill=(235, 185, 25))
+            draw.rectangle((120, 0, 160, 120), fill=(32, 145, 78))
+            img.save(vivid)
+            p_ex = _run_cli(["pixel-audit", str(vivid), "--preset", "expressive-narrative"])
+            self.assertEqual(p_ex.returncode, 0, p_ex.stdout + p_ex.stderr)
+            r_ex = json.loads(p_ex.stdout)
+            self.assertTrue(r_ex["ok"], r_ex)
+
+
 if __name__ == "__main__":
     unittest.main()
