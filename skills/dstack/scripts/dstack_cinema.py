@@ -255,6 +255,13 @@ def cinema_bundle(
   .over .th {{ aspect-ratio:16/9; background:#1c2029 center/cover; border-radius:4px; outline:2px solid rgba(243,242,238,0.14); outline-offset:3px; }}
   .over button:hover .th, .over button:focus-visible .th, .over button[aria-current=true] .th {{ outline-color:var(--sel); }}
   .over span {{ color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-wrap:balance; }}
+  .ladder {{ position:absolute; inset:0; background:rgba(12,13,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:max(24px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); display:grid; gap:10px; align-content:start; max-width:980px; margin:0 auto; }}
+  .ladder button {{ all:unset; cursor:pointer; display:grid; grid-template-columns:56px minmax(0,1fr); gap:14px; padding:12px 16px; border-radius:6px; border:1px solid rgba(243,242,238,0.12); background:rgba(24,27,36,0.78); min-block-size:var(--target-size); }}
+  .ladder button:hover, .ladder button:focus-visible, .ladder button[aria-current=true] {{ border-color:var(--sel); background:rgba(43,92,255,0.14); }}
+  .ladder .lnum {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; padding-top:2px; }}
+  .ladder .lbody {{ display:grid; gap:3px; }}
+  .ladder .ltitle {{ font-weight:600; font-size:15px; color:var(--text); }}
+  .ladder .lchain {{ font-size:12.5px; color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
   .help {{ position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(24px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
   .help b {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }}
   .help span {{ color:var(--dim); }}

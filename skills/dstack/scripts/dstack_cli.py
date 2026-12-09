@@ -6135,6 +6135,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_pw.add_argument("subject", help="Topic or brief to translate into 4 orthogonal narrative visual worlds.")
     p_pw.add_argument("--count", type=int, default=4, help="Number of visual worlds (2..4, default: 4).")
 
+    # 33b. ladder-check
+    p_lc = sub.add_parser(
+        "ladder-check",
+        help="Validate a multi-layer Causal Evolution Ladder (Layer k Solves X -> Mechanism -> Unblocks -> Layer k+1 Problem).",
+    )
+    p_lc.add_argument("file", help="Path to Markdown or JSON causal ladder specification.")
+    p_lc.add_argument("--query", default=None, help="The user's query to condition earned domain concepts.")
+
     # 34. cinema-scaffold
     p_cs = sub.add_parser(
         "cinema-scaffold",
@@ -6682,6 +6690,17 @@ def main(argv: list[str] | None = None) -> int:
             result = dstack_product.pitch_visual_worlds(
                 args.subject,
                 count=args.count,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "ladder-check":
+            fp = Path(args.file)
+            if not fp.is_file():
+                raise FileNotFoundError(f"Causal ladder file not found: {fp}")
+            result = dstack_product.check_causal_ladder(
+                fp.read_text(encoding="utf-8"),
+                query=args.query,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1

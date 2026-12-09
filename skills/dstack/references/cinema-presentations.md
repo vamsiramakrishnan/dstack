@@ -10,23 +10,17 @@ Style-agnostic, full-window Three.js + Dual-FBO GLSL + procedural Web Audio runt
 
 ## Core Engine Capabilities (Neutral Primitives, Query-Driven Aesthetic)
 
-1. **Zero Permanent Chrome:** One full-window `<canvas id="stage">`, auto-hiding cursor (`body.idle`), and an empty `#ui` container. Presenter notes (`N`), overview grid (`O`/`G`), pause (`P`), help (`?`), mute (`M`), and blackout (`B`) appear only on demand.
-2. **Query-Derived World & Lighting (`setupPhysicalWorld` + `createSunLight`):**
-   - Derive palette, lighting mood (daylight, nocturnal, clinical studio, high-chroma graphic, archival, or custom shader), and material language directly from the user's prompt and subject epistemology (composing with `visual-essay-studio` Wave 0).
-   - When 3D dielectric or metallic surfaces need realistic light-wrap and contact grounding, use `setupPhysicalWorld(scene, { preset, bg, fogDensity, envIntensity })` (`THREE.PMREMGenerator` IBL) and `createSunLight({ mapSize: 2048 })` (`PCFSoftShadowMap`) so materials don't render as unlit plastic.
-3. **Composable 2-Tier Typography (`createOverlay` & `createTextPlane`):**
-   - `createOverlay({ text, sub, page, maxWidthRatio })` renders an aspect-adaptive, pixel-locked orthographic Canvas2D pass *inside* `rtA`/`rtB` (constrained to a readable ~66% editorial column on widescreen desktop and 100% safe width on portrait mobile, with WCAG-safe `subColor`) so technical talks carry real causal substance without clutter or FBO perspective blur.
+1. **Zero Permanent Chrome + On-Demand Causal Ladder (`L`):** One full-window `<canvas id="stage">`, auto-hiding cursor (`body.idle`), and an empty `#ui` container. Causal Evolution Ladder (`L`, showing each chapter's `Solves → Unblocks` chain), overview grid (`O`/`G`), presenter notes (`N`), chapter jump (`[`/`]`), pause (`P`), help (`?`), mute (`M`), and blackout (`B`) appear only on demand.
+2. **Query-Derived World, Lighting & Automatic GPU Eviction (`setupPhysicalWorld` · `createSunLight` · `park()`):**
+   - Derive palette, lighting mood, and material language directly from the user's prompt and subject epistemology.
+   - Cached `THREE.PMREMGenerator` IBL + `2048×2048` `PCFSoftShadowMap` ground physical surfaces, while engine-level `park()` automatically disposes GPU geometries, textures, and shadow maps outside a $\pm 2$-scene sliding window so 15–30 scene decks keep a flat VRAM footprint on desktop and mobile.
+3. **Causal-Link Editorial Typography (`createOverlay` & `createTextPlane`):**
+   - `createOverlay({ kicker, text, sub, bridge, page })` renders an aspect-adaptive, orphan-free orthographic Canvas2D pass *inside* `rtA`/`rtB` — pairing top-left `kicker` (`LAYER NN · SOLVES: ...`), main claim (`text`), concrete mechanism (`sub`), and bottom-left causal handoff (`bridge`: `UNBLOCKS: ... → NEXT: ...`) with zero HUD boxes or perspective blur.
    - `createTextPlane(opts)` places diegetic tokens, schemas, and instrument markings directly onto 3D surfaces inside the mechanism.
-4. **Craft Coherence Over Unprompted Gimmicks:**
-   - Commit coherently to the visual grammar chosen for the query rather than stacking unrelated effects or falling back to unprompted stock tropes disconnected from the brief.
-5. **Multi-Beat Choreography & Dual-FBO Transitions (`beats` · `enterWith`):**
-   - Pace `beats: [{ dur, hold, page, sfx, note }]` to match the argument's deductive steps.
-   - Transition between scenes via 8 Dual-FBO GLSL shaders (`tear`, `fold`, `slam`, `portal-in`, `portal-out`, `wash`, `line`, `fade`) + procedural Web Audio foley (`cinema_foley.js`).
-6. **Unified Cross-Skill Studio Bus (`window.renderAt(t)` + `window.__essay`):**
-   - Every bundled HTML automatically exposes `window.deck` **and** the `visual-essay-studio` / `visual-essay` clock contract (`window.renderAt(t)`, `window.__essay`, `?p=0..1`, `?t=sec`, `?freeze=1`, `?orbit=yaw,pitch`, `data-essay-ready="1"`), enabling `bin/vstudio verify-contract`, `seek-gate`, `qa --orbit 32,16`, and `render-mp4` directly.
-7. **Deterministic WebGL QA + Optional Reference Manifold (`cinema-qa`):**
-   - Captures every `(scene, beat)` and mid-transition frame in Playwright WebGL, checks `0` console/page errors, non-flat frames, and `cross_skill_bus_ok`.
-   - Pass `--manifold <project_or_ref_manifold.json>` only when scoring alignment against a user-chosen reference aesthetic ($T^+$/$T^-$).
+4. **Multi-Beat Choreography, Dual-FBO Transitions & Unified Studio Bus:**
+   - 8 Dual-FBO GLSL shaders (`tear`, `fold`, `slam`, `portal-in`, `portal-out`, `wash`, `line`, `fade`) + `cinema_foley.js` + automatic `window.renderAt(t)` / `window.__essay` clock bus (`bin/vstudio verify-contract`, `seek-gate`, `render-mp4`).
+5. **Deterministic WebGL QA (`cinema-qa`):**
+   - Captures every `(scene, beat)` and mid-transition frame in Playwright WebGL, verifies `0` console/page errors, non-flat frames, and `cross_skill_bus_ok` (plus optional `--manifold <ref.json>`).
 
 ---
 
@@ -35,15 +29,13 @@ Style-agnostic, full-window Three.js + Dual-FBO GLSL + procedural Web Audio runt
 ```bash
 CLI=scripts/dstack_cli.py
 
-# 1. Verify causal writing spine + query-earned visual concepts
-python3 -B "$CLI" concept-check storyboard.md --query "<user query>" --presentation --technical
+# 1. Verify unbroken multi-layer causal ladder (Solves -> Mechanism -> Unblocks -> Next Problem)
+python3 -B "$CLI" ladder-check causal_ladder.md --query "<user query>"
 
-# 2. Scaffold modular 3D cinema project & author scenes/01_*.js .. NN_*.js in parallel
+# 2. Scaffold & bundle modular 3D cinema scenes (01_*.js .. NN_*.js) -> one zero-CDN HTML
 python3 -B "$CLI" cinema-scaffold ./my_talk --title "<Query Title>"
-
-# 3. Bundle cached Three.js + cinema_foley.js + cinema_engine.js + scenes/*.js -> one zero-CDN HTML
 python3 -B "$CLI" cinema-bundle ./my_talk --out ./my_talk.html
 
-# 4. Run beat-by-beat WebGL + Cross-Skill Studio Bus QA (optionally pass --manifold <ref.json>)
+# 3. Run beat-by-beat WebGL + Cross-Skill Studio Bus QA (optionally pass --manifold <ref.json>)
 python3 -B "$CLI" cinema-qa ./my_talk.html --out-dir ./qa_frames
 ```

@@ -45,8 +45,8 @@ Route every piece to **Pure Raster**, **5-Plane Hybrid Z-Sandwich**, or **Live C
 
 ## CLI Toolkit (scripts/dstack_cli.py + darkroom + genome + tooling + product + cinema)
 
-- **Stage 0 Causal Spine, Query Concept, Product Modes & DOM/A11y**: `pitch-worlds`, `concept-check` (`--query "<user query>" --technical`), `design-md`, `steer`, `genome`, `md-ast`, `precompute`, `dom-audit` (`--responsive --a11y`), `gate-render`.
-- **Zero-Chrome 3D Cinema & Darkroom**: `cinema-scaffold`, `cinema-bundle` (zero-CDN Three.js + IBL/shadows + `createOverlay` + `window.renderAt`/`window.__essay`), `cinema-qa` (Playwright WebGL + Cross-Skill Bus + optional `--manifold`), `collide`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `three-stage`, `deck`, `clay-bake`.
+- **Stage 0 Causal Spine, Query Concept, Product Modes & DOM/A11y**: `ladder-check` (`Solves -> Mechanism -> Unblocks -> Next Problem`), `concept-check` (`--query "<user query>" --technical`), `pitch-worlds`, `design-md`, `steer`, `genome`, `md-ast`, `precompute`, `dom-audit` (`--responsive --a11y`), `gate-render`.
+- **Zero-Chrome 3D Cinema & Darkroom**: `cinema-scaffold`, `cinema-bundle` (zero-CDN Three.js + IBL/shadows + `createOverlay` [`kicker`/`text`/`sub`/`bridge`] + LRU GPU `park()` + `[L]` Causal Ladder + `window.renderAt`/`window.__essay`), `cinema-qa` (Playwright WebGL + Cross-Skill Bus + optional `--manifold`), `collide`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `rebake`, `three-stage`, `deck`, `clay-bake`.
 - **Taste, Pixel Gates & pstack Bridge**: `taste`, `jury`, `safe-zone`, `pixel-audit`, `pixel-diff`, `contrast`, `diversity-check`, `blind-lint`, `blind-pack`, `comp-sheet`, `lint-critique --unslop`, `grade-ab`, `ledger` (`add`/`stats`/`diagnose`/`export-tsv`).
 
 ## 4 Reverse Lessons for /pstack

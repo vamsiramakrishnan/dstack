@@ -2412,6 +2412,51 @@ class TestQueryConditionedConceptAndInterop(unittest.TestCase):
         self.assertEqual(p_causal.returncode, 0, p_causal.stdout)
         self.assertTrue(json.loads(p_causal.stdout)["ok"])
 
+    def test_causal_ladder_check_continuity_and_breaks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good_md = root / "good_ladder.md"
+            good_md.write_text(
+                """### Layer 01: Code Execution as Planning and Execution
+- **Solves:** Multi-turn JSON tool round-trips flood the context window with raw payloads.
+- **Mechanism:** The model writes and executes a Python program with loops, branches, and SDK imports to filter data in memory.
+- **Unblocks:** Composing twenty SDK calls into one turn and returning only compact tokens.
+- **Next Problem:** Executing arbitrary generated code on a bare host machine risks filesystem damage and leaked credentials.
+
+### Layer 02: Sandboxed Code Execution
+- **Solves:** Arbitrary generated code threatening the host machine filesystem and raw credentials.
+- **Mechanism:** Execute scripts inside isolated microVM sandboxes with boundary proxy token swapping.
+- **Unblocks:** Safe full-computer code execution without exposing secrets.
+""",
+                encoding="utf-8",
+            )
+            p_good = _run_cli(["ladder-check", str(good_md), "--query", "code execution and sandboxes"])
+            self.assertEqual(p_good.returncode, 0, p_good.stdout)
+            res_good = json.loads(p_good.stdout)
+            self.assertTrue(res_good["ok"])
+            self.assertEqual(res_good["layer_count"], 2)
+            self.assertEqual(res_good["verified_links"], 1)
+
+            bad_md = root / "broken_ladder.md"
+            bad_md.write_text(
+                """### Layer 01: Autoregressive Token Prediction
+- **Solves:** Static regex parsers cannot model open natural language.
+- **Mechanism:** Predict the next token and append it to the sequence.
+- **Unblocks:** Fluent prose synthesis.
+- **Next Problem:** Frozen weights cannot query live databases.
+
+### Layer 02: Ceramic Glaze Kiln Firing
+- **Solves:** Clay pots crack under thermal shock during cooling.
+- **Mechanism:** Ramp kiln temperature deterministically across vitrification stages.
+- **Unblocks:** Durable stoneware vessels.
+""",
+                encoding="utf-8",
+            )
+            p_bad = _run_cli(["ladder-check", str(bad_md), "--query", "agents evolution"])
+            self.assertEqual(p_bad.returncode, 1)
+            bad_rules = {v["rule"] for v in json.loads(p_bad.stdout)["violations"]}
+            self.assertIn("L2-broken-causal-handoff", bad_rules)
+
 
 if __name__ == "__main__":
     unittest.main()

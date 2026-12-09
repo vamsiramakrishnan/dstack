@@ -1044,3 +1044,128 @@ def pitch_visual_worlds(subject: str, *, count: int = 4) -> dict[str, Any]:
         ),
     }
 
+
+_LADDER_STOPWORDS = frozenset({
+    "that", "this", "with", "from", "into", "when", "what", "where", "which", "while",
+    "every", "their", "there", "these", "those", "still", "only", "across", "without",
+    "before", "after", "through", "between", "under", "over", "cannot", "does", "have",
+})
+
+
+def _ladder_terms(text: str) -> set[str]:
+    words = {w for w in re.findall(r"[a-z0-9_]{4,}", (text or "").lower()) if w not in _LADDER_STOPWORDS}
+    # Add 4-char stems so 'schema'/'schemas', 'verify'/'verified', 'sandbox'/'sandboxed' link cleanly
+    stems = {w[:5] for w in words if len(w) >= 5}
+    return words | stems
+
+
+def check_causal_ladder(
+    content: str,
+    *,
+    query: str | None = None,
+) -> dict[str, Any]:
+    """Validate an evolutionary Causal Ladder: each Layer k must solve Problem X_k, state its Mechanism, state what it Unblocked, and link cleanly to Layer k+1's Problem."""
+    raw = (content or "").strip()
+    if not raw:
+        raise ValueError("Causal ladder content must be non-empty.")
+
+    layers: list[dict[str, str]] = []
+    if raw.lstrip().startswith(("{", "[")):
+        parsed = json.loads(raw)
+        items = parsed.get("layers", []) if isinstance(parsed, dict) else parsed
+        for idx, item in enumerate(items, start=1):
+            layers.append({
+                "index": idx,
+                "title": str(item.get("title") or f"Layer {idx:02d}"),
+                "solves": str(item.get("solves") or item.get("problem") or "").strip(),
+                "mechanism": str(item.get("mechanism") or "").strip(),
+                "unblocks": str(item.get("unblocks") or item.get("unblocked") or "").strip(),
+                "next_problem": str(item.get("next_problem") or item.get("next") or "").strip(),
+            })
+    else:
+        header_re = re.compile(r"^#{2,4}\s+(?:Layer|Stage|Act|Step)\s+\d+\s*[:·—-]\s*(.+)$", re.MULTILINE | re.IGNORECASE)
+        matches = list(header_re.finditer(raw))
+        for idx, m in enumerate(matches, start=1):
+            start = m.end()
+            end = matches[idx].start() if idx < len(matches) else len(raw)
+            block = raw[start:end]
+
+            def _extract_field(names: tuple[str, ...]) -> str:
+                pat = r"^\s*[-*]?\s*\*\*(?:" + "|".join(names) + r")\s*:\*\*\s*(.+)$"
+                fm = re.search(pat, block, re.MULTILINE | re.IGNORECASE)
+                if fm:
+                    return fm.group(1).strip()
+                pat2 = r"^\s*[-*]?\s*(?:" + "|".join(names) + r")\s*:\s*(.+)$"
+                fm2 = re.search(pat2, block, re.MULTILINE | re.IGNORECASE)
+                return fm2.group(1).strip() if fm2 else ""
+
+            layers.append({
+                "index": idx,
+                "title": m.group(1).strip(),
+                "solves": _extract_field(("Solves", "Problem", "Problem Solved")),
+                "mechanism": _extract_field(("Mechanism", "How It Solves It", "Solution")),
+                "unblocks": _extract_field(("Unblocks", "What It Unblocked", "Unblocked")),
+                "next_problem": _extract_field(("Next Problem", "Next Bottleneck", "Exposes")),
+            })
+
+    violations: list[dict[str, Any]] = []
+    if len(layers) < 2:
+        violations.append({
+            "rule": "L0-too-few-layers",
+            "message": "Causal ladder requires at least 2 layers (`### Layer NN: Title` with Solves / Mechanism / Unblocks / Next Problem).",
+        })
+
+    links: list[dict[str, Any]] = []
+    for i, lyr in enumerate(layers):
+        missing = [k for k in ("solves", "mechanism", "unblocks") if not lyr.get(k)]
+        if i < len(layers) - 1 and not lyr.get("next_problem"):
+            missing.append("next_problem")
+        if missing:
+            violations.append({
+                "rule": "L1-incomplete-layer",
+                "layer": lyr["index"],
+                "title": lyr["title"],
+                "missing": missing,
+                "message": f"Layer {lyr['index']} ({lyr['title']}) is missing required causal field(s): {', '.join(missing)}.",
+            })
+
+        if i < len(layers) - 1:
+            nxt = layers[i + 1]
+            handoff_terms = _ladder_terms(f"{lyr.get('unblocks', '')} {lyr.get('next_problem', '')}")
+            target_terms = _ladder_terms(f"{nxt.get('title', '')} {nxt.get('solves', '')} {nxt.get('mechanism', '')}")
+            shared = sorted(handoff_terms & target_terms)
+            linked = len(shared) >= 1
+            links.append({
+                "from_layer": lyr["index"],
+                "to_layer": nxt["index"],
+                "linked": linked,
+                "shared_anchors": shared[:6],
+            })
+            if not linked:
+                violations.append({
+                    "rule": "L2-broken-causal-handoff",
+                    "from_layer": lyr["index"],
+                    "to_layer": nxt["index"],
+                    "message": (
+                        f"Broken causal link from Layer {lyr['index']} ({lyr['title']}) -> Layer {nxt['index']} ({nxt['title']}): "
+                        "Layer k's Unblocks/Next Problem shares no domain anchor with Layer k+1's Solves/Mechanism."
+                    ),
+                })
+
+    concept_res = check_visual_concept(raw, query=query, presentation_mode=True, technical_mode=True)
+    for v in concept_res.get("violations", []):
+        violations.append(v)
+
+    ok = len(violations) == 0
+    return {
+        "ok": ok,
+        "command": "ladder-check",
+        "query": query or "",
+        "layer_count": len(layers),
+        "verified_links": sum(1 for lk in links if lk["linked"]),
+        "expected_links": max(0, len(layers) - 1),
+        "violations": violations,
+        "links": links,
+        "layers": layers,
+    }
+

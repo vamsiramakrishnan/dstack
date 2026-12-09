@@ -247,14 +247,19 @@
       toneMapped: false,
       fog: false,
     });
-    ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ovMat));
+    const ovQuadGeo = new THREE.PlaneGeometry(2, 2);
+    ovScene.add(new THREE.Mesh(ovQuadGeo, ovMat));
 
     let state = Object.assign({
+      kicker: '',
       text: '',
       sub: '',
+      bridge: '',
       page: '',
       color: '#14161C',
+      kickerColor: '',
       subColor: '',
+      bridgeColor: '',
       pageColor: '',
       align: 'left',       // 'left' | 'center'
       valign: 'top',       // 'top' | 'middle' | 'bottom'
@@ -327,8 +332,9 @@
       const targetH = Math.min(2560, Math.round(vh * scale));
 
       const key = [
-        targetW, targetH, state.text, state.sub, state.page, state.color,
-        state.subColor, state.pageColor, state.align, state.valign,
+        targetW, targetH, state.kicker, state.text, state.sub, state.bridge, state.page,
+        state.color, state.kickerColor, state.subColor, state.bridgeColor, state.pageColor,
+        state.align, state.valign,
         Math.round((state.sizeScale || 1) * 100), state.fontWeight,
         Math.round(Math.max(0, Math.min(1, state.opacity)) * 100),
         state.selectionBox ? 1 : 0, state.cursorVisible ? 1 : 0, state.bg || '',
@@ -352,7 +358,7 @@
 
       const s = targetW / vw; // CSS-px -> Canvas-px factor
       const padX = Math.round(Math.max(24, Math.min(84, vw * 0.056)) * s);
-      const padY = Math.round(Math.max(24, Math.min(68, vh * 0.064)) * s);
+      const padY = Math.round(Math.max(22, Math.min(62, vh * 0.058)) * s);
       const fullSafeW = Math.max(160 * s, targetW - padX * 2);
       const isWideLandscape = vw > vh * 1.18;
       const defaultColRatio = state.align === 'center' ? 0.88 : (isWideLandscape ? 0.75 : 1.0);
@@ -362,25 +368,37 @@
         ? state.maxWidthRatio
         : (state.align === 'center' ? 0.88 : (isWideLandscape ? 0.84 : 1.0));
       const maxSubW = Math.max(160 * s, Math.round(fullSafeW * subRatio));
+      const isLightText = isLightHexOrRgb(state.color);
 
       // Responsive clean grotesk display size (never clips narrow mobile screens)
-      const baseCssPx = Math.max(23, Math.min(48, Math.min(vw * 0.038, vh * 0.062)));
+      const baseCssPx = Math.max(22, Math.min(46, Math.min(vw * 0.036, vh * 0.059)));
       const fontSize = Math.round(baseCssPx * (state.sizeScale || 1.0) * s);
       const lineHeight = Math.round(fontSize * 1.15);
 
       if (state.text && state.opacity > 0.005) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, state.opacity));
-        ctx.font = `${state.fontWeight || 500} ${fontSize}px ${GROTESK_STACK}`;
-        if ('letterSpacing' in ctx) ctx.letterSpacing = `${(-0.024 * fontSize).toFixed(2)}px`;
-        ctx.fillStyle = state.color || '#14161C';
         ctx.textAlign = state.align === 'center' ? 'center' : 'left';
         ctx.textBaseline = 'top';
 
+        const kickerPx = Math.round(Math.max(11, Math.min(13.5, baseCssPx * 0.29)) * s);
+        const kickerLineH = Math.round(kickerPx * 1.38);
+        let kickerWrapped = [];
+        if (state.kicker) {
+          ctx.save();
+          ctx.font = `600 ${kickerPx}px ${MONO_STACK}`;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = `${(0.035 * kickerPx).toFixed(2)}px`;
+          kickerWrapped = wrapTextLines(String(state.kicker).toUpperCase(), maxSubW);
+          ctx.restore();
+        }
+        const kickerGap = kickerWrapped.length ? Math.round(fontSize * 0.26) : 0;
+
+        ctx.font = `${state.fontWeight || 500} ${fontSize}px ${GROTESK_STACK}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${(-0.024 * fontSize).toFixed(2)}px`;
         const wrapped = wrapTextLines(state.text, maxTextW);
         const blockH = wrapped.length * lineHeight;
 
-        const subFontPx = Math.round(Math.max(14, Math.min(20, baseCssPx * 0.43)) * s);
+        const subFontPx = Math.round(Math.max(13.5, Math.min(19.5, baseCssPx * 0.42)) * s);
         const subLineH = Math.round(subFontPx * 1.38);
         let subWrapped = [];
         if (state.sub) {
@@ -390,16 +408,35 @@
           subWrapped = wrapTextLines(state.sub, maxSubW);
           ctx.restore();
         }
-        const subGap = subWrapped.length ? Math.round(fontSize * 0.32) : 0;
-        const totalH = blockH + (subWrapped.length ? subGap + subWrapped.length * subLineH : 0);
+        const subGap = subWrapped.length ? Math.round(fontSize * 0.30) : 0;
+        const kickerH = kickerWrapped.length ? (kickerWrapped.length * kickerLineH + kickerGap) : 0;
+        const totalH = kickerH + blockH + (subWrapped.length ? subGap + subWrapped.length * subLineH : 0);
 
         let startY = padY;
         if (state.valign === 'middle') startY = Math.round((targetH - totalH) * 0.47);
         else if (state.valign === 'bottom') startY = Math.max(padY, targetH - padY - totalH);
 
         const anchorX = state.align === 'center' ? Math.round(targetW * 0.5) : padX;
-        let maxMeasuredW = 0;
         let y = startY;
+
+        if (kickerWrapped.length) {
+          ctx.save();
+          ctx.font = `600 ${kickerPx}px ${MONO_STACK}`;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = `${(0.035 * kickerPx).toFixed(2)}px`;
+          ctx.fillStyle = state.kickerColor || (isLightText ? 'rgba(226, 235, 248, 0.72)' : 'rgba(20, 22, 28, 0.58)');
+          for (const kLn of kickerWrapped) {
+            ctx.fillText(kLn, anchorX, y);
+            y += kickerLineH;
+          }
+          ctx.restore();
+          y += kickerGap;
+        }
+
+        const headlineStartY = y;
+        ctx.font = `${state.fontWeight || 500} ${fontSize}px ${GROTESK_STACK}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${(-0.024 * fontSize).toFixed(2)}px`;
+        ctx.fillStyle = state.color || '#14161C';
+        let maxMeasuredW = 0;
         for (let i = 0; i < wrapped.length; i++) {
           const ln = wrapped[i];
           ctx.fillText(ln, anchorX, y);
@@ -422,7 +459,7 @@
           const bw = Math.max(Math.round(220 * s), Math.round(maxMeasuredW + padBoxX * 2));
           const bh = Math.round(blockH + padBoxY * 1.5);
           const bx = state.align === 'center' ? Math.round(anchorX - bw * 0.5) : Math.round(anchorX - padBoxX);
-          const by = Math.round(startY - padBoxY * 0.75);
+          const by = Math.round(headlineStartY - padBoxY * 0.75);
           const selCol = state.selectionColor || '#2B5CFF';
 
           ctx.save();
@@ -461,9 +498,9 @@
           y += subGap;
           if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
           ctx.font = `400 ${subFontPx}px ${GROTESK_STACK}`;
-          const autoSub = isLightHexOrRgb(state.color)
+          const autoSub = isLightText
             ? 'rgba(244, 247, 252, 0.84)'
-            : 'rgba(20, 22, 28, 0.72)';
+            : 'rgba(20, 22, 28, 0.74)';
           ctx.fillStyle = state.subColor || autoSub;
           for (const sLn of subWrapped) {
             ctx.fillText(sLn, anchorX, y);
@@ -473,13 +510,34 @@
         ctx.restore();
       }
 
-      // Subtle bottom-right tabular page / scale counter (Last Boring Slide motif)
+      // Bottom-left Causal Bridge Line (UNBLOCKS -> NEXT PROBLEM)
+      if (state.bridge && state.opacity > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, state.opacity));
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+        const bridgePx = Math.round(Math.max(11.5, Math.min(14, vw * 0.0112)) * s);
+        const bridgeLineH = Math.round(bridgePx * 1.35);
+        ctx.font = `500 ${bridgePx}px ${MONO_STACK}`;
+        ctx.fillStyle = state.bridgeColor || (isLightText ? 'rgba(228, 236, 248, 0.76)' : 'rgba(20, 22, 28, 0.62)');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        const maxBridgeW = Math.max(140 * s, targetW - padX - Math.round(96 * s));
+        const bLines = wrapTextLines(String(state.bridge), maxBridgeW);
+        const baseBottomY = targetH - Math.round(20 * s);
+        for (let i = 0; i < bLines.length; i++) {
+          const rev = bLines.length - 1 - i;
+          ctx.fillText(bLines[i], padX, baseBottomY - rev * bridgeLineH);
+        }
+        ctx.restore();
+      }
+
+      // Subtle bottom-right tabular page / layer counter
       if (state.page !== undefined && state.page !== null && String(state.page) !== '') {
         ctx.save();
         if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
         const pagePx = Math.round(Math.max(12, Math.min(15, vw * 0.011)) * s);
         ctx.font = `500 ${pagePx}px ${MONO_STACK}`;
-        ctx.fillStyle = state.pageColor || 'rgba(20, 22, 28, 0.44)';
+        ctx.fillStyle = state.pageColor || (isLightText ? 'rgba(228, 236, 248, 0.56)' : 'rgba(20, 22, 28, 0.48)');
         ctx.textAlign = 'right';
         ctx.textBaseline = 'bottom';
         ctx.fillText(String(state.page), targetW - Math.round(26 * s), targetH - Math.round(20 * s));
@@ -495,6 +553,13 @@
       },
       resize() {
         syncAndDraw(true);
+      },
+      dispose() {
+        tex.dispose();
+        ovMat.dispose();
+        ovQuadGeo.dispose();
+        cvs.width = 1;
+        cvs.height = 1;
       },
       render(renderer) {
         syncAndDraw(false);
@@ -697,14 +762,18 @@
 
     // Cached Procedural Studio/Daylight HDR Environment Maps
     const envCache = {};
+    const envTexSet = new Set();
+    let creatingEntry = null;
     function getEnvMap(preset = 'daylight') {
       if (!envCache[preset]) {
         envCache[preset] = buildProceduralEnvMap(THREE, renderer, preset);
+        envTexSet.add(envCache[preset]);
       }
       return envCache[preset];
     }
 
     function setupPhysicalWorld(scene, opts = {}) {
+      if (creatingEntry && scene) creatingEntry._scenes.add(scene);
       const {
         preset = 'daylight',
         bg = 0xf2efe9,
@@ -752,6 +821,7 @@
       sun.shadow.bias = bias;
       sun.shadow.normalBias = normalBias;
       sun.shadow.radius = 2.5;
+      if (creatingEntry) creatingEntry._lights.add(sun);
       return sun;
     }
 
@@ -785,6 +855,7 @@
       createOverlay: (o) => {
         const ov = createOverlay(THREE, () => ({ w: W, h: H, dpr: DPR }), o);
         activeOverlays.push(ov);
+        if (creatingEntry) creatingEntry._overlays.add(ov);
         return ov;
       },
       createTextPlane: (o) => createTextPlane(THREE, o),
@@ -797,7 +868,26 @@
       lerp: (a, b, t) => a + (b - a) * t,
     };
 
-    // Wrap each scene definition with lifecycle, beat state, and GPU parking
+    function disposeSceneGraph(sc) {
+      if (!sc || !sc.traverse) return;
+      sc.traverse((obj) => {
+        if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+        for (const m of mats) {
+          for (const k of Object.keys(m)) {
+            const v = m[k];
+            if (v && v.isTexture && !envTexSet.has(v) && v.dispose) v.dispose();
+          }
+          if (m.dispose) m.dispose();
+        }
+        if (obj.shadow && obj.shadow.map && obj.shadow.map.dispose) {
+          obj.shadow.map.dispose();
+          obj.shadow.map = null;
+        }
+      });
+    }
+
+    // Wrap each scene definition with lifecycle, beat state, and automatic GPU parking
     const entries = sceneDefs.map((def, idx) => {
       const beats = def.beats && def.beats.length ? def.beats : [{ dur: 3.5, note: '' }];
       const state = {
@@ -826,18 +916,50 @@
         state,
         inst: null,
         thumbUrl: def.thumb || '',
+        _scenes: new Set(),
+        _lights: new Set(),
+        _overlays: new Set(),
         ensureInit() {
           if (!this.inst) {
-            this.inst = def.create(helpers);
-            if (this.inst.resize) this.inst.resize(W, H);
+            const prevCreating = creatingEntry;
+            creatingEntry = this;
+            try {
+              this.inst = def.create(helpers);
+            } finally {
+              creatingEntry = prevCreating;
+            }
+            if (this.inst && this.inst.resize) this.inst.resize(W, H);
           }
           return this.inst;
         },
         park() {
-          if (this.inst && this.inst.park) this.inst.park();
+          if (!this.inst) return;
+          if (this.inst.park) this.inst.park();
+          for (const l of this._lights) {
+            if (l.shadow && l.shadow.map && l.shadow.map.dispose) {
+              l.shadow.map.dispose();
+              l.shadow.map = null;
+            }
+          }
+          for (const sc of this._scenes) disposeSceneGraph(sc);
+          for (const ov of this._overlays) {
+            if (ov.dispose) ov.dispose();
+            const ix = activeOverlays.indexOf(ov);
+            if (ix >= 0) activeOverlays.splice(ix, 1);
+          }
+          this._lights.clear();
+          this._scenes.clear();
+          this._overlays.clear();
+          this.inst = null;
         },
       };
     });
+
+    function parkFarScenes(anchorIdx) {
+      entries.forEach((e, i) => {
+        if (Math.abs(i - anchorIdx) > 2) e.park();
+      });
+    }
 
     // Build deterministic global timeline segments for window.renderAt(t) & window.__essay
     const timelineSegments = [];
@@ -941,10 +1063,12 @@
     function captureThumbIfNeeded(entry) {
       if (entry.thumbUrl) return;
       try {
+        const wasNull = !entry.inst;
         entry.ensureInit();
         renderer.setRenderTarget(null);
         entry.inst.render(renderer, entry.state, 0.016);
         entry.thumbUrl = canvas.toDataURL('image/jpeg', 0.68);
+        if (wasNull && Math.abs(entry.idx - curIdx) > 2) entry.park();
       } catch (_) {}
     }
 
@@ -982,6 +1106,7 @@
       if (trans) {
         trans.progress = 1;
         trans = null;
+        parkFarScenes(curIdx);
         return;
       }
       const cur = entries[curIdx];
@@ -1013,7 +1138,7 @@
       }
     }
 
-    /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / ?) */
+    /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / L / ?) */
     function renderUI() {
       uiRoot.innerHTML = '';
       if (!overlay) return;
@@ -1025,7 +1150,8 @@
         const ss = String(elapsedS % 60).padStart(2, '0');
         const el = document.createElement('div');
         el.className = 'notes';
-        el.innerHTML = `<p>${bDef.note || cur.def.title}</p>
+        const chainHint = cur.def.solves ? `\nSolves: ${cur.def.solves}${cur.def.unblocks ? '  →  Unblocks: ' + cur.def.unblocks : ''}` : '';
+        el.innerHTML = `<p>${(bDef.note || cur.def.title) + chainHint}</p>
           <div class="meta">${cur.def.title} &middot; Beat ${cur.state.beat + 1}/${cur.state.beats.length}<br>Scene ${curIdx + 1}/${entries.length} &middot; ${mm}:${ss}</div>`;
         uiRoot.appendChild(el);
       } else if (overlay === 'overview') {
@@ -1046,16 +1172,39 @@
           });
           grid.appendChild(btn);
         });
+        // Restore current scene after thumbnail sweep
+        entries[curIdx].ensureInit();
         uiRoot.appendChild(grid);
+      } else if (overlay === 'ladder') {
+        const list = document.createElement('div');
+        list.className = 'ladder';
+        entries.forEach((e, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-current', String(i === curIdx));
+          const solves = e.def.solves ? `Solves: ${e.def.solves}` : '';
+          const unblocks = e.def.unblocks ? `Unblocks: ${e.def.unblocks}` : '';
+          const chain = [solves, unblocks].filter(Boolean).join('  →  ') || `${e.state.beats.length} beats`;
+          btn.innerHTML = `<div class="lnum">${String(i + 1).padStart(2, '0')}/${String(entries.length).padStart(2, '0')}</div>
+            <div class="lbody"><div class="ltitle">${e.def.title}</div><div class="lchain">${chain}</div></div>`;
+          btn.addEventListener('click', () => {
+            overlay = null;
+            renderUI();
+            startTransition(i, 0);
+          });
+          list.appendChild(btn);
+        });
+        uiRoot.appendChild(list);
       } else if (overlay === 'help') {
         const box = document.createElement('div');
         box.className = 'help';
         box.innerHTML = `
           <b>&rarr; / Space / Click</b><span>Next beat or scene</span>
           <b>&larr;</b><span>Previous beat or scene</span>
-          <b>1&ndash;9</b><span>Jump directly to scene</span>
-          <b>N</b><span>Toggle presenter notes</span>
+          <b>[ / ]</b><span>Previous / next chapter</span>
+          <b>L</b><span>Toggle causal evolution ladder</span>
           <b>O / G</b><span>Toggle visual overview grid</span>
+          <b>N</b><span>Toggle presenter notes</span>
           <b>P</b><span>Pause / resume motion</span>
           <b>M</b><span>Mute / unmute procedural audio</span>
           <b>B</b><span>Toggle blackout</span>
@@ -1105,8 +1254,19 @@
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
         e.preventDefault();
         retreat();
+      } else if (e.key === ']') {
+        if (curIdx < entries.length - 1) startTransition(curIdx + 1, 0);
+      } else if (e.key === '[') {
+        if (curIdx > 0) startTransition(curIdx - 1, 0);
+      } else if (e.key === 'Home') {
+        startTransition(0, 0);
+      } else if (e.key === 'End') {
+        startTransition(entries.length - 1, 0);
       } else if (e.key === 'n' || e.key === 'N') {
         overlay = overlay === 'notes' ? null : 'notes';
+        renderUI();
+      } else if (e.key === 'l' || e.key === 'L') {
+        overlay = overlay === 'ladder' ? null : 'ladder';
         renderUI();
       } else if (e.key === 'o' || e.key === 'O' || e.key === 'g' || e.key === 'G') {
         overlay = overlay === 'overview' ? null : 'overview';
@@ -1282,6 +1442,8 @@
           id: e.def.id,
           index: e.idx,
           title: e.def.title,
+          solves: e.def.solves || '',
+          unblocks: e.def.unblocks || '',
           enterWith: e.def.enterWith || 'fade',
           beats: e.state.beats.length,
         }));
@@ -1294,6 +1456,8 @@
           beat: cur.state.beat,
           beats: cur.state.beats.length,
           title: cur.def.title,
+          solves: cur.def.solves || '',
+          unblocks: cur.def.unblocks || '',
           paused,
         };
       },
@@ -1312,6 +1476,7 @@
         cur.state.pointer.y = 0;
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0.016);
+        parkFarScenes(curIdx);
         qaHold = true;
         return api.info();
       },
@@ -1343,6 +1508,9 @@
         renderer.render(postScene, postCam);
         trans = null;
         curIdx = ti;
+        entries.forEach((e, i) => {
+          if (i !== fi && i !== ti && Math.abs(i - ti) > 2) e.park();
+        });
         return { from: fi, to: ti, kind: kindName, progress };
       },
     };
