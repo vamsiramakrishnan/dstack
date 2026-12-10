@@ -801,9 +801,13 @@ def gate_render(
     responsive: bool = False,
     check_a11y: bool = False,
 ) -> dict[str, Any]:
-    """Run DOM/rbush (+ optional responsive & a11y) + safe-zone + pixel-audit + optional taste + jury on an HTML render."""
+    """Gate the render on browser and pixel checks. Report quality advice for the primary capture."""
     import dstack_cli
     import dstack_darkroom
+
+    man_p = Path(manifold_path) if manifold_path is not None else None
+    if man_p is not None and not man_p.is_file():
+        raise FileNotFoundError(f"Taste manifold file not found: {man_p}")
 
     genome = _load_json_or_dict(genome_path)
     vw, vh = int(viewport[0]), int(viewport[1])
@@ -830,33 +834,29 @@ def gate_render(
 
     pa = dstack_cli.pixel_audit(out_p, overrides=overrides, preset=preset)
 
-    man_p = Path(manifold_path) if manifold_path else None
-    taste_res = None
-    if man_p and man_p.is_file():
-        taste_res = dstack_darkroom.taste_score(man_p, out_p, backend=backend)
-
     jury = dstack_darkroom.calibrate_jury(
         out_p,
-        manifold_path=man_p if (man_p and man_p.is_file()) else None,
+        manifold_path=man_p,
         preset=preset,
         genome=genome,
         backend=backend,
     )
 
-    a11y_ok = True if not check_a11y else bool(dom.get("a11y", {}).get("ok"))
-    mechanical_ok = (
-        len(dom["console_errors"]) == 0
-        and len(dom["page_errors"]) == 0
-        and dom["overflow_ok"]
-        and dom["out_of_bounds_count"] == 0
-        and dom["overlap_count"] == 0
-        and a11y_ok
-        and sz["ok"]
-        and pa["tier0_pass"]
-    )
-    overall_ok = mechanical_ok and pa["ok"]
+    taste_res = jury["taste"]
+
+    # run_dom_audit aggregates every requested viewport, including page errors,
+    # missing visual surfaces and accessibility violations seen only on mobile.
+    mechanical_ok = dom["ok"] and sz["ok"] and pa["tier0_pass"]
+    render_ok = mechanical_ok and pa["ok"]
+    if not render_ok:
+        disposition = "repair_render"
+    elif jury["route"] != "SHIP_APPROVED" or (taste_res and taste_res["in_slop_basin"]):
+        disposition = "review_quality"
+    else:
+        disposition = "render_passed"
 
     dom_summary: dict[str, Any] = {
+        "ok": dom["ok"],
         "console_errors": dom["console_errors"],
         "page_errors": dom["page_errors"],
         "overflow_ok": dom["overflow_ok"],
@@ -872,6 +872,11 @@ def gate_render(
             {
                 "viewport": r["viewport"],
                 "ok": r["ok"],
+                "console_errors": r["console_errors"],
+                "page_errors": r["page_errors"],
+                "has_visual_surface": r["has_visual_surface"],
+                "leaf_text_count": r["leaf_text_count"],
+                "out_of_bounds_count": r["out_of_bounds_count"],
                 "overflow_x_px": r["overflow_x_px"],
                 "overlap_count": r["overlap_count"],
                 "out_png": r["out_png"],
@@ -882,7 +887,9 @@ def gate_render(
         dom_summary["a11y"] = dom.get("a11y")
 
     return {
-        "ok": overall_ok,
+        "ok": render_ok,
+        "render_ok": render_ok,
+        "disposition": disposition,
         "command": "gate-render",
         "mechanical_ok": mechanical_ok,
         "genome_id": genome.get("id"),
@@ -908,6 +915,8 @@ def gate_render(
             "backend": taste_res["backend"],
         } if taste_res else None,
         "jury": {
+            "advisory": True,
+            "viewport": [vw, vh],
             "route": jury["route"],
             "mean_confidence": jury["mean_confidence"],
             "backend": jury["backend"],

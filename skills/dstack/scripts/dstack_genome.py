@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 from typing import Any
 
@@ -402,7 +403,7 @@ def validate_genome(genome: dict[str, Any], *, budget: float = DEFAULT_ATTENTION
     for axis_key in ("G", "T", "C", "S", "O", "X"):
         atom_id = genes.get(axis_key)
         axis_map = GENOME_AXES[axis_key]
-        if not atom_id or atom_id not in axis_map:
+        if not isinstance(atom_id, str) or atom_id not in axis_map:
             errors.append(f"Axis '{axis_key}' has unknown or missing atom '{atom_id}'.")
             continue
         atom = axis_map[atom_id]
@@ -469,6 +470,10 @@ def validate_genome(genome: dict[str, Any], *, budget: float = DEFAULT_ATTENTION
     }
 
 
+def _genome_terms(text: str) -> set[str]:
+    return set(re.findall(r"[a-z]{3,}", text.casefold())) - {"and", "the", "with", "from", "for", "into", "one", "single"}
+
+
 def spawn_three_forks(
     subject: str,
     *,
@@ -476,87 +481,76 @@ def spawn_three_forks(
     parent_genome: str | None = None,
     budget: float = DEFAULT_ATTENTION_BUDGET,
     seed: int = 2026,
+    directions: list[dict[str, Any]] | dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Generate 3 strictly orthogonal Balanced-Tension forks for Guided Micro-Evolution:
-    Fork A (Exploit Elite), Fork B (Polar Crossbreed), Fork C (Compensated Tier 1 Transgression).
-    """
-    rng = random.Random(seed)
+    """Compile the brief's proof directions into validated working genomes."""
+    import dstack_product
+
     if mode not in ("md-visual", "poster"):
         raise ValueError(f"Unsupported mode '{mode}'; choose 'md-visual' or 'poster'.")
-
-    if mode == "md-visual":
-        fork_a = dict(REFERENCE_GENOMES["braun-ulm-schematic"])
-        fork_a["id"] = "fork_a_exploit"
-        fork_a["lineage"] = "Exploit Elite (Braun/Ulm Schematic Architecture)"
-
-        fork_b = dict(REFERENCE_GENOMES["oliver-hamrin-swiss-riso"])
-        fork_b["id"] = "fork_b_crossbreed"
-        fork_b["lineage"] = "Polar Crossbreed (Neo-Swiss 3-Col Cage x Risograph Razor-Slit Metaphor)"
-
-        fork_c = dict(REFERENCE_GENOMES["tufte-phase-terrain"])
-        fork_c["id"] = "fork_c_transgression"
-        fork_c["lineage"] = "Compensated Tier 1 Transgression (d3-Contour Phase Terrain x 4-Angle CMYK Halftone)"
-    else:
-        # Poster creative mode with stochastic exploration within validated grammar
-        parent_key = parent_genome if parent_genome in REFERENCE_GENOMES else "muse-editorial-veil"
-        fork_a = dict(REFERENCE_GENOMES[parent_key])
-        fork_a["id"] = "fork_a_exploit"
-        fork_a["lineage"] = f"Exploit Elite ({fork_a['name']})"
-
-        fork_b = dict(REFERENCE_GENOMES["oliver-hamrin-swiss-riso"])
-        cross_ops = ["razor-slit-over-degraded", "quantized-pixel-kinetic", "step-repeat-echo"]
-        fork_b["genes"] = dict(fork_b["genes"], O=rng.choice(cross_ops))
-        fork_b["id"] = "fork_b_crossbreed"
-        fork_b["lineage"] = "Polar Crossbreed (Neo-Swiss 3-Col x Electric Single-Wedge Operator)"
-
-        fork_c = {
-            "name": "Compensated High-Voltage CMYK Z-Sandwich",
-            "id": "fork_c_transgression",
-            "lineage": "Compensated Tier 1 Transgression (High-Chroma Field x 0%-Chroma Rag Void)",
-            "preset": "chromatic-poster",
-            "genes": {
-                "G": "void-80-20",
-                "T": "tight-neogrotesk",
-                "C": "single-wedge-duotone",
-                "S": "cmyk-4angle-halftone",
-                "O": "z-sandwich-type-behind",
-                "X": "silence-vs-voltage",
-            },
-            "transgression": {
-                "rule": "T1-accent-share",
-                "override_flag": "max_accent=0.42:single-wedge-voltage-flood",
-                "compensation_note": "Caps palette to single hue cluster and enforces 80/20 void negative space for zero-scrim clarity.",
-            },
-            "description": "Breaks minimal accent ceiling via a single chromatic wedge paid for by 80/20 calm void.",
-        }
-
-    # Allow slight non-colliding seed perturbation only when extra headroom permits on poster mode
-    forks = [fork_a, fork_b, fork_c]
+    if parent_genome and parent_genome not in REFERENCE_GENOMES:
+        raise ValueError(f"Unknown parent genome '{parent_genome}'.")
+    board = dstack_product.pitch_visual_worlds(subject, count=4 if directions is not None else 3, directions=directions)
+    candidates = list(REFERENCE_GENOMES)
+    random.Random(seed).shuffle(candidates)  # Tiebreak only when evidence ranks two baselines equally.
     validated_forks = []
-    for fk in forks:
-        v = validate_genome(fk, budget=budget)
-        if not v["ok"]:
-            raise ValueError(f"Fork '{fk['id']}' failed genome validation: {v['errors']}")
-        fk_out = dict(fk)
-        fk_out["subject"] = subject
-        fk_out["mode"] = mode
-        fk_out["validation"] = v
-        fk_out["jury_profile"] = {
-            "preset": v["preset"],
-            "hero_operator": fk["genes"]["O"],
-            "has_transgression": bool(fk.get("transgression")),
-            "override_flags": v["override_flags"],
-        }
-        validated_forks.append(fk_out)
-
-    # Assert orthogonality: all 3 forks have distinct hero operators
-    ops = [f["genes"]["O"] for f in validated_forks]
-    if len(set(ops)) != 3:
-        raise ValueError(f"Forks must span 3 distinct Hero Operators, got {ops}")
+    used_operators: set[str] = set()
+    for index, direction in enumerate(board["worlds"]):
+        if "genes" in direction:
+            genome = {k: direction[k] for k in ("genes", "preset", "transgression") if k in direction}
+            lineage = "authored"
+        else:
+            words = _genome_terms(" ".join(str(direction.get(k, "")) for k in ("name", "claim", "evidence", "proof", "medium")))
+            cues = _genome_terms(direction.get("medium", ""))
+            ranked = []
+            for key in candidates:
+                reference = REFERENCE_GENOMES[key]
+                operator = reference["genes"]["O"]
+                if operator in used_operators and board["surface_mode"] != "operate":
+                    continue
+                if not validate_genome(reference, budget=budget)["ok"]:
+                    continue
+                atoms = [GENOME_AXES[axis][atom] for axis, atom in reference["genes"].items()]
+                tags = {tag for atom in atoms for tag in atom["tags"]}
+                corpus = _genome_terms(" ".join([key, reference["description"], *tags, *reference["genes"].values()]))
+                score = len(words & corpus) + 2 * len(cues & corpus)
+                if board["surface_mode"] == "operate" and reference["preset"] == "dense-instrument":
+                    score += 4
+                if mode == "poster" and "poster" in tags:
+                    score += 1
+                ranked.append((score, key))
+            if not ranked:
+                raise ValueError(f"No distinct working genome fits direction '{direction['id']}' at budget {budget}.")
+            lineage = parent_genome if index == 0 and parent_genome else max(ranked, key=lambda item: item[0])[1]
+            genome = dict(REFERENCE_GENOMES[lineage])
+        checked = validate_genome(genome, budget=budget)
+        if not checked["ok"]:
+            raise ValueError(f"Direction '{direction['id']}' failed genome validation: {checked['errors']}")
+        used_operators.add(genome["genes"]["O"])
+        validated_forks.append({
+            **genome,
+            "name": direction["name"],
+            "id": direction["id"],
+            "lineage": lineage,
+            "direction": direction,
+            "subject": subject,
+            "mode": mode,
+            "preset": checked["preset"],
+            "validation": checked,
+            "jury_profile": {
+                "preset": checked["preset"],
+                "hero_operator": genome["genes"]["O"],
+                "has_transgression": bool(genome.get("transgression")),
+                "override_flags": checked["override_flags"],
+            },
+        })
 
     return {
         "ok": True,
         "command": "genome-evolve",
+        "origin": board["origin"],
+        "reference": board["reference"],
+        "surface_mode": board["surface_mode"],
         "subject": subject,
         "mode": mode,
         "seed": seed,

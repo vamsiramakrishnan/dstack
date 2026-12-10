@@ -12,6 +12,7 @@ redesigns with:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter
@@ -816,46 +817,6 @@ _DASHBOARD_SLIDE_RE = re.compile(
     re.IGNORECASE,
 )
 
-NARRATIVE_VISUAL_WORLDS: tuple[dict[str, Any], ...] = (
-    {
-        "id": "editorial_conceptual_wit",
-        "name": "Editorial Conceptual Wit",
-        "lineage": "Graphic visual metaphor & distillation tailored to the query's core tension",
-        "medium": "Graphic editorial illustration / print / high-contrast visual pun derived from the query",
-        "hide_the_text_rule": "Frame ONE clear visual contrast or causal inversion specific to the user's query so the idea reads in 2 seconds.",
-        "anti_cliche_lock": "Avoid interchangeable stock filler unconnected to the user's query.",
-        "recommended_preset": "expressive-narrative",
-    },
-    {
-        "id": "cutaway_mechanical_world",
-        "name": "Domain-Native Mechanism & Spatial Cross-Section",
-        "lineage": "Readable causal/spatial architecture built from the subject's actual working parts",
-        "medium": "Spatial cross-section, physical mechanism, or domain-native environment matched to the query",
-        "hide_the_text_rule": "Let viewers trace the real inputs, bottlenecks, feedback loops, or forces of the queried system directly.",
-        "anti_cliche_lock": "Every object and light choice earns its place from the subject's own mechanics.",
-        "recommended_preset": "expressive-narrative",
-    },
-    {
-        "id": "brutalist_print_manifesto",
-        "name": "High-Contrast Graphic & Archival Collision",
-        "lineage": "Bold typographic scale, archival primary artifacts, or kinetic composition",
-        "medium": "Primary archival plates, overprinted ink/vector fields, and decisive scale hierarchy tuned to the query's tone",
-        "hide_the_text_rule": "Scale, cropping, and physical/graphic collision carry the query's argument directly.",
-        "anti_cliche_lock": "Commit coherently to the chosen graphic register without mixing unrelated UI widgets.",
-        "recommended_preset": "chromatic-poster",
-    },
-    {
-        "id": "surreal_human_documentary",
-        "name": "Tactile / Cinematic Scale World (Uncharted Wildcard)",
-        "lineage": "Query-derived physical or atmospheric cinema free of canned house presets",
-        "medium": "Atmospheric 3D / photographic / tactile world whose lighting (daylight, nocturnal, clinical, or surreal) comes directly from the query and user references",
-        "hide_the_text_rule": "Anchor abstract scale or causality in a tangible spatial experience tailored to the user's prompt.",
-        "anti_cliche_lock": "Never force a fixed house material; derive lighting, texture, and pacing from the user's query.",
-        "recommended_preset": "expressive-narrative",
-    },
-)
-
-
 def _query_earned_tokens_and_grants(query: str | None, allow_materials: list[str] | None) -> tuple[set[str], set[str]]:
     q = (query or "").strip().lower()
     tokens = {w for w in re.findall(r"[a-z0-9_-]{4,}", q)}
@@ -945,23 +906,13 @@ def check_visual_concept(
             m for m in _ABSTRACT_PROP_RE.findall(raw)
             if not _is_earned_by_query(m, query_low, earned_tokens)
         ]
-        narrative_cues = any(
-            w in low
-            for w in (
-                "person", "human", "hand", "hands", "operator", "pilot", "worker", "factory",
-                "switchboard", "cockpit", "blueprint", "cutaway", "comic", "cartoon", "puppet",
-                "orchestra", "conductor", "traffic", "tangled", "maze", "bridge", "train",
-                "engine", "aircraft", "airline", "assembly", "workshop", "stage", "crowd",
-                "editorial illustration", "risograph", "collage", "photomontage", "satire",
-            )
-        )
-        if prop_matches and not narrative_cues:
+        if prop_matches:
             violations.append({
                 "rule": "C0-hide-the-text-fail",
                 "hits": prop_matches[:5],
                 "message": (
-                    "Fails the Hide-the-Text Test: relies on abstract floating props without query-specific "
-                    "causal action, domain mechanism, or visual storytelling."
+                    "Unrequested abstract prop in the description. Cite the source or allow the material. "
+                    "Readability and narrative meaning require a rendered proof."
                 ),
             })
 
@@ -987,19 +938,22 @@ def check_visual_concept(
                 "hits": ["syllogism"],
                 "message": "Show the step-by-step causal deduction directly through domain mechanics instead of naming logical meta-terms.",
             })
-        causal_markers = re.findall(
-            r"\b(predict\w*|append\w*|emit\w*|execut\w*|return\w*|discover\w*|list\w*|fetch\w*|invok\w*|loop\w*|isolat\w*|verif\w*|constrain\w*|deterministic|probabilistic|stochastic|token\w*|schema\w*|context|function\w*|protocol)\b",
-            low,
+        # Indicators of an explicit relation, independent of the nouns in the brief.
+        # Structured storyboards can use named input/action/result fields instead.
+        connector = (
+            r"\b(?:because|therefore|thereby|when|while|unless|until|causes?|allows?|"
+            r"lets?|leads? to|results? in|in response to|so that|as a result)\b|→|->"
         )
-        word_count = len(re.findall(r"\b\w+\b", raw))
-        if word_count < 30 or len(set(causal_markers)) < 4:
+        clauses = [part.strip() for part in re.split(connector, low) if part.strip()]
+        explicit_relation = len(clauses) >= 2 and all(re.search(r"\w", part) for part in clauses)
+        conditional = re.search(r"\b(?:if|when|as|unless)\s+\w[^.!?\n]{1,160},\s*\w", low)
+        cause_field = re.search(r"^\s*[-* ]*\*{0,2}(?:cause|mechanism):\**\s*[^\s*]", low, re.M)
+        result_field = re.search(r"^\s*[-* ]*\*{0,2}(?:effect|result|unblocks):\**\s*[^\s*]", low, re.M)
+        if not (explicit_relation or conditional or (cause_field and result_field)):
             violations.append({
                 "rule": "C0-slogan-starvation",
-                "hits": sorted(set(causal_markers))[:5],
-                "message": (
-                    "Technical writing lacks concrete first-principles mechanism clauses (found too few causal verbs/nouns). "
-                    "Write the step-by-step causal argument FIRST before inventing metaphors or props."
-                ),
+                "hits": [],
+                "message": "State an explicit relation between a change and its consequence, or use Mechanism and Result fields.",
             })
 
     ok = len(violations) == 0
@@ -1008,12 +962,14 @@ def check_visual_concept(
         "command": "concept-check",
         "query": query or "",
         "technical_mode": technical_mode,
+        "check_scope": "text_lint",
+        "render_review_required": True,
         "earned_domain_grants": sorted(grants),
         "verdict": "PASS_CONCEPT" if ok else "REJECT_GENERIC_PROP",
         "violation_count": len(violations),
         "violations": violations,
         "hide_the_text_checklist": [
-            "Did you lock the step-by-step first-principles writing spine BEFORE inventing visual props?",
+            "Inspect the rendered scene with explanatory copy hidden. What operation and outcome can a new viewer infer?",
             "Does each visual mechanism physically enact the writing's exact causal operation (not a loose bumper-sticker metaphor)?",
             "Is every material, lighting mood, and metaphor earned by the USER'S QUERY (never a hardcoded house style)?",
             "Remember: green mechanical checks (ok: true) verify hygiene, not technical clarity or taste.",
@@ -1021,28 +977,150 @@ def check_visual_concept(
     }
 
 
-def pitch_visual_worlds(subject: str, *, count: int = 4) -> dict[str, Any]:
-    """Generate 4 orthogonal query-derived candidate directions for pre-build user alignment."""
-    subj = (subject or "").strip()
-    if not subj:
-        raise ValueError("Subject/query must be non-empty.")
-    n = max(2, min(len(NARRATIVE_VISUAL_WORLDS), int(count)))
-    selected = [dict(w) for w in NARRATIVE_VISUAL_WORLDS[:n]]
-    for w in selected:
-        w["subject_hook"] = (
-            f"Derive '{subj}' via {w['name']} ({w['medium']}): {w['hide_the_text_rule']}"
-        )
+def pitch_visual_worlds(
+    subject: str,
+    *,
+    count: int = 4,
+    mode: str | None = None,
+    reference: str | None = None,
+    directions: list[dict[str, Any]] | dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Prepare grounded proof assignments, or admit independently authored art directions."""
+    brief = subject.strip()
+    if not brief or not 1 <= count <= 4:
+        raise ValueError("Supply a nonempty brief and a count between 1 and 4.")
+    # A frozen pitch carries its original grounding sources through genome compilation.
+    origin = "authored_directions"
+    if isinstance(directions, dict):
+        if directions.get("origin") == "proof_assignments":
+            origin = "proof_assignments"
+        if directions.get("subject", brief) != brief:
+            raise ValueError("Direction board belongs to a different brief.")
+        if reference is None:
+            reference = directions.get("reference")
+        if mode is None:
+            mode = directions.get("surface_mode")
+        directions = directions.get("worlds")
+        if directions is None:
+            raise ValueError("A direction board must contain worlds.")
+    if reference is not None and not isinstance(reference, str):
+        raise ValueError("Reference text must be a string.")
+    reference = (reference or "").strip()
+    if mode is None:
+        # Infer a task only from an actionable brief. A story about a dashboard
+        # can explicitly choose its surface mode with --mode.
+        if re.search(r"\b(repair|resolve|approve|reconcile|retry|recover|triage|workflow|form)\b", brief, re.I):
+            mode = "operate"
+        else:
+            mode, _ = _infer_surface_mode(brief.lower())
+    if not isinstance(mode, str) or mode not in SURFACE_MODES:
+        raise ValueError(f"Unknown surface mode '{mode}'.")
+
+    if directions is None:
+        worlds = _brief_proofs(brief, reference, mode)[:count]
+        origin = "proof_assignments"
+    else:
+        if not isinstance(directions, list) or not 1 <= len(directions) <= count:
+            raise ValueError(f"Supply between 1 and {count} authored directions.")
+        worlds = []
+        for direction in directions:
+            if not isinstance(direction, dict):
+                raise ValueError("Each direction must be an object.")
+            for key in ("id", "name", "claim", "evidence", "proof"):
+                if not isinstance(direction.get(key), str) or not direction[key].strip():
+                    raise ValueError(f"Missing or empty direction field '{key}'.")
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", direction["id"]):
+                raise ValueError("Direction IDs must use letters, digits, underscores or hyphens.")
+            if "medium" in direction and not isinstance(direction["medium"], str):
+                raise ValueError("The direction medium must be text.")
+            world = dict(direction)
+            quote = world["evidence"].strip()
+            if quote in brief:
+                source = "brief"
+            elif reference and quote in reference:
+                source = "reference"
+            else:
+                raise ValueError(f"Direction '{world['id']}' needs a verbatim evidence quote from the brief or reference text.")
+            world["evidence_source"] = source
+            worlds.append(world)
+        for key in ("id", "proof", "claim"):
+            values = {" ".join(w[key].casefold().split()) for w in worlds}
+            if len(values) != len(worlds):
+                raise ValueError(f"Directions require distinct {key} values.")
+
     return {
         "ok": True,
         "command": "pitch-worlds",
-        "subject": subj,
-        "world_count": len(selected),
-        "worlds": selected,
+        "subject": brief,
+        "reference": reference,
+        "surface_mode": mode,
+        "origin": origin,
+        "world_count": len(worlds),
+        "worlds": worlds,
         "mandatory_workflow": (
-            "Derive 3–4 genuinely distinct visual directions from the user's query (honoring any user reference), "
-            "render 1 fast proof frame per fork, inspect via view_file, and align with the user before full production."
+            "Render the cheapest proof that tests each claim. Inspect the rendered result. "
+            "Carry the selected evidence, references and decisions into production."
         ),
     }
+
+
+def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]:
+    # These are questions a cheap proof can answer. The art director supplies
+    # the domain interpretation and may replace every medium or composition.
+    clauses = [s.strip(" .?!:;") for s in re.split(r"[.!?;]\s+|\n+", brief) if s.strip()]
+    anchor = next((s for s in clauses if s), brief)
+    if reference:
+        assignments = [
+            ("reference-study", "Reference study", reference,
+             "Which reference decisions must survive the change?",
+             f"Apply “{anchor}” while preserving “{reference}”. Compare corresponding regions at the same scale.",
+             "aligned reference and revision"),
+        ]
+    elif mode == "operate":
+        assignments = [
+            ("task", "Complete the task", anchor, "Can the operator find the next valid action?",
+             f"For “{anchor}”, draw the actual starting state, the action and the resulting record. Use the real field labels.", "interactive task flow"),
+            ("recovery", "Recover from an exception", anchor, "Can the operator explain what failed and resume?",
+             f"Interrupt “{anchor}” at the consequential decision. Show the evidence, repair action and restored state.", "state comparison"),
+        ]
+    else:
+        contrast = re.search(r"(.+?)\s+(?:versus|vs\.?|compared (?:with|to)|rather than)\s+(.+)", anchor, re.I)
+        quantity = re.search(r"\b(?:\d+(?:[.,]\d+)*|half|double|million|billion|percent|ratio|fraction)\b", anchor, re.I)
+        assignments = []
+        if contrast:
+            a, b = contrast.groups()
+            assignments.append(("comparison", "Compare the alternatives", anchor, "Which visible difference changes the conclusion?",
+                                f"Show “{a}” beside “{b}” using the same viewpoint and scale. Mark the one difference that decides the comparison.", "registered diptych"))
+        if quantity:
+            assignments.append(("scale", "Make the quantity inspectable", anchor, "Can a viewer reconstruct the stated magnitude?",
+                                f"For “{anchor}”, show a unit, the count or ratio, and the resulting whole in a single composition.", "scale and hierarchy diagram"))
+        for index, (key, name, claim, proof, medium) in enumerate((
+            ("mechanism", "Demonstrate the mechanism", "What visible change explains the result?",
+             "Draw the input, the operation and its consequence. Keep the same object recognizable across the change.", "cutaway or action study"),
+            ("artifact", "Show the evidence", "Which observable detail would convince a skeptical viewer?",
+             "Choose a verifiable primary artifact. Crop to the decisive detail; record its source before using it.", "annotated evidence plate"),
+            ("counterfactual", "Change one condition", "Can a viewer predict the consequence of changing one input?",
+             "Hold the composition fixed. Reverse or remove one condition and show its effect in the next state.", "paired state study"),
+            ("perspective", "Follow the participant", "What changes for the person or object that experiences this?",
+             "Follow one participant through the pivotal moment. Establish the scale and point of view before changing either.", "continuous viewpoint"),
+        )):
+            quote = clauses[min(index, len(clauses) - 1)] or anchor
+            assignments.append((key, name, quote, claim, f"For “{quote}”: {proof}", medium))
+
+    result = []
+    for key, name, quote, claim, proof, medium in assignments:
+        ident = hashlib.sha256((key + "\0" + quote + "\0" + brief).encode()).hexdigest()[:12]
+        result.append({
+            "id": f"{key}-{ident}",
+            "name": name,
+            "claim": claim,
+            "evidence": quote,
+            "evidence_source": "reference" if reference else "brief",
+            "proof": proof,
+            "medium": medium,
+            "subject_hook": proof,
+        })
+    return result
 
 
 _LADDER_STOPWORDS = frozenset({
@@ -1131,8 +1209,8 @@ def check_causal_ladder(
 
         if i < len(layers) - 1:
             nxt = layers[i + 1]
-            handoff_terms = _ladder_terms(f"{lyr.get('unblocks', '')} {lyr.get('next_problem', '')}")
-            target_terms = _ladder_terms(f"{nxt.get('title', '')} {nxt.get('solves', '')} {nxt.get('mechanism', '')}")
+            handoff_terms = _ladder_terms(lyr.get('next_problem', ''))
+            target_terms = _ladder_terms(nxt.get('solves', ''))
             shared = sorted(handoff_terms & target_terms)
             linked = len(shared) >= 1
             links.append({
@@ -1148,11 +1226,12 @@ def check_causal_ladder(
                     "to_layer": nxt["index"],
                     "message": (
                         f"Broken causal link from Layer {lyr['index']} ({lyr['title']}) -> Layer {nxt['index']} ({nxt['title']}): "
-                        "Layer k's Unblocks/Next Problem shares no domain anchor with Layer k+1's Solves/Mechanism."
+                        "The stated next problem shares no content anchor with the following problem statement. Check the handoff."
                     ),
                 })
 
-    concept_res = check_visual_concept(raw, query=query, presentation_mode=True, technical_mode=True)
+    layer_prose = "\n".join(f"Mechanism: {layer['mechanism']}\nResult: {layer['unblocks']}" for layer in layers)
+    concept_res = check_visual_concept(f"{raw}\n{layer_prose}", query=query, presentation_mode=True, technical_mode=True)
     for v in concept_res.get("violations", []):
         violations.append(v)
 
@@ -1162,6 +1241,8 @@ def check_causal_ladder(
         "command": "ladder-check",
         "query": query or "",
         "layer_count": len(layers),
+        "check_scope": "field_presence_and_lexical_overlap",
+        "render_review_required": True,
         "verified_links": sum(1 for lk in links if lk["linked"]),
         "expected_links": max(0, len(layers) - 1),
         "violations": violations,

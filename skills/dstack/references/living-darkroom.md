@@ -1,11 +1,10 @@
 # dstack v5.0.0 — The Bidirectional Living Darkroom (Nano Banana 3 Optical Stack)
 
-Cold rules prevent ugly; they do not synthesize magic. The **Living Darkroom** bridges deterministic art-direction hygiene with obsessive physical light transport across **Nano Banana 3** (`gemini-nano-banana-3`, `v1beta/interactions`, `Api-Revision: 2026-05-20`, `131K` input context), HTML/SVG/WebGL optical compositing, geometric Taste Manifolds, and calibrated confidence routing.
+Use the darkroom when a photographic subject needs a new background, a different light or an adjustment to a specific part of a composition. Work on the layers while composition is fluid. Reserve the final model edit for a selected frame.
 
-**The Obsessive Artist 3-Stage Loop:** Real artists never drop opaque cutouts on top of a flat backdrop ("sticker collage"). Every physical layer must **affect the layers beneath and around it**:
-1. **Stage 1 — Semantic Separation (`decompose` / Native `RGBA` / `svg-layer`):** Split flat plates into de-occluded `L0` substrates + real `RGBA` foregrounds (`L1..LN`), generate native transparent props (`background="transparent"`), or draft editable layered SVGs (`task="svg_layering"`).
-2. **Stage 2 — Optical-Pass Coupling (`relief` + `sandwich --bg-plate --optical-pass`):** Drink `Z2` ink into `Z0` paper (`mix-blend-mode: multiply` + `0.45px` press bleed), refract & scatter `Z2` through translucent `Z3` alpha masks using Sobel normal-map `<feDisplacementMap>`, and unify `Z0`–`Z4` under one `Z5` analog film grain (`soft-light`).
-3. **Stage 3 — Final-Stage Light & Reflection Re-Bake (`rebake`):** Only *after* geometry, layout (`rbush`), and `[G]` notan lock, run a single geometry-locked NB 3 light/reflection-only pass (`thinking_level="high"`) gated by `pixel-diff` (`locked_pixel_pct`) and `jury` (`optical_cohesion` delta).
+1. **Separate the layers.** Use `decompose`, `matte` or `svg-layer` to extract editable parts. Inspect registration before placing them.
+2. **Composite the frame.** Use `relief` and `sandwich --optical-pass` to align material, alpha and light. Keep type and factual marks editable in source.
+3. **Revise the lighting.** Use `rebake` on the approved geometry. Supply protected boxes for labels and logos, and identify where the requested change and its shadow may appear. Review the diff and the before/after optical-cohesion estimate.
 
 ---
 
@@ -49,31 +48,48 @@ scripts/dstack_cli.py sandwich \
 
 ---
 
-## 3. Final-Stage Round-Trip Physics Re-Bake (`dstack_cli.py rebake`)
+## 3. Revise a photographic frame
 
-When moving or compositing photographic `Z3` props leaves mismatched contact shadows, stale mirror reflections, or missing cross-object bounce light:
+For a 1200 × 900 composite, this `regions.json` protects a label and allows a lighting change on a sphere and the adjacent paper. Coordinates use source pixels and half-open bounds `[left, top, right, bottom]`.
 
-```bash
-scripts/dstack_cli.py rebake composite_moved.jpg --out composite_rebaked.jpg \
-  --instruction "Ground directional shadow under moved sphere; update mirror reflection and amber bounce light." \
-  --manifold manifold.json --preset editorial --heatmap rebake_diff_heatmap.png
+```json
+{
+  "protected": [{"name": "Caption", "box": [40, 80, 380, 130]}],
+  "editable": [{"name": "Sphere", "box": [525, 390, 720, 585]}],
+  "shadow": [{"name": "Contact shadow", "box": [500, 575, 790, 645]}]
+}
 ```
 
-- Sends the assembled composite to `gemini-nano-banana-3` (`thinking_level="high"` default) with a **strict geometry-lock, light-and-reflection-only** prompt.
-- Automatically gates the output with `pixel-diff` (`locked_pixel_pct` vs `changed_pixel_pct`, plus optional `--heatmap`) and before/after `jury` (`optical_cohesion_delta`).
-- **Cost & Scope Guardrails:** `rebake` with `thinking_level="high"` takes **~60–90s** (`~12K–16K` thought tokens). Run it **only once as a final optical-marriage polish** after composition, typography, and `rbush` overlap gates are locked — never inside early exploration loops and **never** on `dense-instrument` ELK/SVG schematics.
+```bash
+scripts/dstack_cli.py rebake composite.png --out relit.png \
+  --instruction "Ground the sphere on the paper. Cast its shadow to the right." \
+  --regions regions.json --heatmap diff.png --jury-backend local
+```
+
+The image edit uses the configured Google image endpoint. `--jury-backend local` computes its review scores locally. PNG is a useful output for protecting small marks. JPEG compression alone can exceed strict regional tolerances.
+
+| Check | Promotion criterion |
+|---|---|
+| Dimensions and edit | The candidate has the source dimensions and `pixel-diff` detects a change. |
+| Whole frame | At most 15% of the sampled image exceeds CIE76 ΔE 2.3. `locked_pixel_pct` is the complement of this measured percentage. The diff samples a maximum dimension of 256 px. |
+| Opacity | When either image has transparency, at most 15% of native pixels may change opacity by more than 8 channel levels. |
+| Protected regions | Every native pixel stays within 2 levels per RGBA channel. Protection takes priority over an overlapping edit or shadow box. |
+| Outside allowed regions | Supplying an `editable` or `shadow` list restricts changes to their union. Each native pixel outside the union stays within 8 levels per RGBA channel. Supplying only `protected` leaves the rest subject to the whole-frame cap. |
+| Candidate hygiene | The candidate passes the deterministic Tier 0 pixel audit. |
+
+The command stages output before promotion. `ok` and `promoted` report success. A rejected revision preserves the existing destination, including in-place edits. Inspect `violations`, `region_checks` and the requested heatmap. A size mismatch yields null change percentages. The optional before/after jury and `optical_cohesion_delta` provide review evidence after geometry passes. Inspect the actual shadows, labels and edges before accepting the visual result.
 
 ---
 
 ## 4. Personal Taste Manifold ($T^+$ Canon vs. $T^-$ Slop Basin)
 
-Prose lists of banned styles ("don't make purple neon slop") bloat prompts and still leave blind spots. Replace dogma with geometry (`gemini-embedding-2` in shared image+text space, or deterministic `local-perceptual-64d` offline):
+Record project-specific positive and negative references. Scoring compares the candidate with the nearest anchors and its similarity to the shipped history. Use one embedding backend throughout a manifold.
 
 $$\text{TastePull}(x) = \max_{t \in T^+} \cos(e(x), e(t)) - \lambda \max_{s \in T^-} \cos(e(x), e(s)) - \alpha \overline{\cos}(e(x), H)$$
 
 - **$T^+$ (Canon):** Winning posters, monographs, stills, and every human-picked winner from blind pin-ups.
 - **$T^-$ (Slop Basin):** Rejected plastic/neon bokeh renders, over-cluttered templates, and past reverts.
-- **Tension Ridge:** Beauty lives where craft execution pulls strongly toward $T^+$ while novelty stays far from your recent portfolio centroid $H$.
+- **Palette evidence.** The color heuristic reports `color_warning` for high magenta/cyan coverage or high neon coverage with broad hue entropy. A positive reference authorizes that palette when its embedding cosine is at least 0.95, exceeds the nearest negative similarity, and all three color measures differ by at most 0.08. The report names it in `palette_reference`. Similarity to a negative reference, low overall taste alignment, clutter and deterministic legibility checks retain their own effect.
 - **Antipode Jump:** If `taste score` flags `in_slop_basin: true` (or history saturation climbs), run `taste antipode` to compute an orthogonal vector away from $T^-$ and $H$, then launch a fresh 3×3 `collide` sweep.
 
 ```bash
@@ -87,19 +103,23 @@ scripts/dstack_cli.py taste manifold.json antipode
 
 ## 5. Calibrated Confidence-Gated Routing (`jury`)
 
-Run closed-ended evaluation (`gemini-decision-1` over `v1beta` with **0 output tokens**, or `local-calibrated-v5` offline) to decide **who acts next**:
+The live jury sends five closed-ended perceptual questions. The local jury derives scores from image measurements. Each reports its actual backend.
 
 ```bash
-scripts/dstack_cli.py jury candidate.png --manifold manifold.json --preset chromatic-poster
+scripts/dstack_cli.py jury candidate.png --manifold manifold.json --preset chromatic-poster --backend local
 ```
 
-| Condition | Route Emitted | Studio Action |
-|---|---|---|
-| `in_slop_basin` or severe neon/clutter (`conf >= 0.60`) | **`ANTIPODE_JUMP`** | Abandon current branch; re-collide from `taste antipode` |
-| Tier 0 contrast / legibility breach | **`AUTO_FIX_HTML`** | Auto-heal ink tokens, crop pocket, or polarity in HTML/SVG silently |
-| Margin halo / lighting detach (`conf >= 0.60`) | **`ROUND_TRIP_RELIGHT`** | Re-light `Z3` against HTML field in Nano Banana and re-key |
-| Tight A/B margin (`< 0.14`) or `mean_confidence < 0.60` | **`HUMAN_TASTE_PINUP`** | Yield ambiguous irreducible taste fork to blind pin-up (`comp-sheet`) |
-| All gates pass cleanly | **`SHIP_APPROVED`** | Lock render and log `verdict=kept` into `visual-ledger` |
+| Live jury outcome in priority order | Route |
+|---|---|
+| Deterministic Tier 0 failure | `AUTO_FIX_HTML` |
+| Any confidence below the lower threshold (default 0.60), or a requested comparison | `HUMAN_TASTE_PINUP` |
+| Evidence of clutter or a negative taste match | `ANTIPODE_JUMP` |
+| Weak legibility | `AUTO_FIX_HTML` |
+| Weak optical cohesion | `ROUND_TRIP_RELIGHT` |
+| Mean confidence below the upper threshold (default 0.85), a Tier 1 failure, or another unresolved quality answer | `HUMAN_TASTE_PINUP` |
+| Gates clear, sufficient confidence and positive perceptual answers | `SHIP_APPROVED` |
+
+The local scorer also measures figure-ground separation, hue coverage, clutter and margin statistics. It routes close pairwise scores to a human pin-up. Keep the rendered evidence with the route and record the reviewer's choice separately.
 
 ---
 

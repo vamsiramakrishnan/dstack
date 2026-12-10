@@ -22,6 +22,7 @@ import json
 import math
 import os
 import re
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -29,7 +30,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 
 # ---------------------------------------------------------------------------
@@ -632,13 +633,25 @@ def taste_score(
     slop_sim = best_neg[1]
     taste_pull = pos_pull - lambda_slop * slop_sim - alpha_history * mean_hist
 
+    # A positive reference can explicitly authorize its palette for this manifold.
+    # Require both a close embedding match and similar color coverage; a generic
+    # affinity for the composition alone cannot waive the color heuristic.
+    color_features = ("magenta_cyan_slop", "neon_frac", "hue_entropy")
+    palette_reference = next((
+        entry["label"] for entry, (_, similarity) in zip(pos, pos_sims)
+        if similarity >= 0.95 and similarity > slop_sim
+        and all(abs(metrics[k] - entry.get("metrics", {}).get(k, -1.0)) <= 0.08 for k in color_features)
+    ), None)
+    color_warning = (
+        metrics["magenta_cyan_slop"] >= 0.14
+        or (metrics["neon_frac"] >= 0.25 and metrics["hue_entropy"] >= 0.65)
+    )
     # Productively surprising ridge: craft pulls toward T+ without collapsing into T- or exact clone of H
     novelty = max(0.0, 1.0 - max_hist)
     in_slop_basin = bool(
         (neg_sims and slop_sim >= pos_pull)
         or taste_pull < -0.05
-        or metrics["magenta_cyan_slop"] >= 0.14
-        or (metrics["neon_frac"] >= 0.25 and metrics["hue_entropy"] >= 0.65)
+        or (color_warning and palette_reference is None)
     )
 
     tension_ridge = max(0.0, min(1.0, (pos_pull * 0.55) + (1.0 - slop_sim) * 0.30 + novelty * 0.15))
@@ -658,6 +671,8 @@ def taste_score(
         "nearest_positive": {"label": best_pos[0], "cosine": round(best_pos[1], 4)},
         "nearest_slop": {"label": best_neg[0], "cosine": round(best_neg[1], 4)},
         "in_slop_basin": in_slop_basin,
+        "color_warning": color_warning,
+        "palette_reference": palette_reference,
         "metrics": metrics,
         "vector": vec,
     }
@@ -822,6 +837,8 @@ def calibrate_jury(
         raise ValueError(f"Unsupported backend '{backend}'; choose 'auto', 'local', or 'gemini'.")
 
     overrides: list[str] = []
+    if not 0 <= low_conf <= high_conf <= 1:
+        raise ValueError("Jury thresholds must satisfy 0 <= low_conf <= high_conf <= 1.")
     if isinstance(genome, dict):
         if genome.get("preset") in ("minimal", "editorial", "chromatic-poster", "dense-instrument"):
             preset = str(genome["preset"])
@@ -831,9 +848,11 @@ def calibrate_jury(
 
     audit = dstack_cli.pixel_audit(src, overrides=overrides, preset=preset)
     _, craft = _local_perceptual_64d(src)
-    taste_res: dict[str, Any] | None = None
+    taste_res = None
+    taste_summary = None
     if manifold_path is not None:
-        taste_res = taste_score(manifold_path, src, backend="local" if backend == "local" else backend)
+        taste_res = taste_score(manifold_path, src, backend=backend)
+        taste_summary = {k: taste_res[k] for k in ("taste_pull", "tension_ridge", "in_slop_basin", "backend")}
 
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_ACCESS_TOKEN") or ""
     if backend == "gemini" or (backend == "auto" and bool(api_key)):
@@ -910,7 +929,13 @@ def calibrate_jury(
                 answers_out["no_slop_clutter"]["p_yes"] < 0.45
                 or (taste_res is not None and taste_res["in_slop_basin"])
             )
-            if in_slop:
+            if not audit["tier0_pass"]:
+                route = "AUTO_FIX_HTML"
+                reason = "The render failed a deterministic Tier 0 check."
+            elif min(v["confidence"] for v in answers_out.values()) < low_conf or compare_path is not None:
+                route = "HUMAN_TASTE_PINUP"
+                reason = "A low-confidence observation or requested comparison requires human review."
+            elif in_slop:
                 route = "ANTIPODE_JUMP"
                 reason = "gemini-decision-1 flagged neon/clutter slop or T- slop basin membership; trigger taste antipode jump."
             elif answers_out["t0_legibility"]["p_yes"] < 0.45:
@@ -919,7 +944,8 @@ def calibrate_jury(
             elif answers_out["optical_cohesion"]["p_yes"] < 0.50:
                 route = "ROUND_TRIP_RELIGHT"
                 reason = "gemini-decision-1 detected rim/edge lighting disparity; run round-trip relight pass."
-            elif mean_conf < low_conf or compare_path is not None:
+            elif (mean_conf < high_conf or not audit["tier1_pass"]
+                  or min(v["p_yes"] for v in answers_out.values()) < 0.5):
                 route = "HUMAN_TASTE_PINUP"
                 reason = f"Mean confidence ({mean_conf:.2f}) requires human aesthetic adjudication; present blind pin-up."
             else:
@@ -941,7 +967,7 @@ def calibrate_jury(
                 "usage": usage_out,
                 "tier0_pass": audit["tier0_pass"],
                 "tier1_pass": audit["tier1_pass"],
-                "taste": {k: taste_res[k] for k in ("taste_pull", "tension_ridge", "in_slop_basin")} if taste_res else None,
+                "taste": taste_summary,
             }
 
     # Local calibrated decision scorer grounded in CIE76 Lab pixel-audit + perceptual craft stats
@@ -962,11 +988,10 @@ def calibrate_jury(
     p_chroma = 0.93 if (hues <= max_hues and craft["neon_frac"] < 0.22) else (0.16 if hues >= 4 or craft["neon_frac"] >= 0.30 else 0.58)
     c_chroma = 0.91 if (hues <= 2 or hues >= 4) else 0.58
 
-    slop_signal = (
-        craft["magenta_cyan_slop"] * 2.4
-        + max(0.0, craft["neon_frac"] - 0.15) * 1.4
-        + max(0.0, craft["clutter_frac"] - 0.18) * 1.2
-    )
+    color_penalty = craft["magenta_cyan_slop"] * 2.4 + max(0.0, craft["neon_frac"] - 0.15) * 1.4
+    if taste_res is not None and taste_res["palette_reference"] is not None:
+        color_penalty = 0.0
+    slop_signal = color_penalty + max(0.0, craft["clutter_frac"] - 0.18) * 1.2
     p_noslop = max(0.06, min(0.95, 0.94 - slop_signal))
     c_noslop = 0.93 if (p_noslop > 0.78 or p_noslop < 0.28) else 0.55
 
@@ -1037,7 +1062,7 @@ def calibrate_jury(
         "reason": reason,
         "tier0_pass": audit["tier0_pass"],
         "tier1_pass": audit["tier1_pass"],
-        "taste": {k: taste_res[k] for k in ("taste_pull", "tension_ridge", "in_slop_basin")} if taste_res else None,
+        "taste": taste_summary,
     }
 
 
@@ -1437,6 +1462,58 @@ _DEFAULT_REBAKE_PREAMBLE = (
 )
 
 
+def _read_revision_regions(path: str | Path | None, size: tuple[int, int]) -> dict:
+    if path is None:
+        return {}
+    regions = json.loads(Path(path).read_text(encoding="utf-8"))
+    kinds = {"protected", "editable", "shadow"}
+    if not isinstance(regions, dict) or regions.keys() - kinds or not regions:
+        raise ValueError("Revision regions require protected, editable, or shadow lists.")
+    for kind, items in regions.items():
+        if not isinstance(items, list):
+            raise ValueError(f"Revision regions for {kind} must be a list.")
+        for item in items:
+            if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"].strip():
+                raise ValueError(f"Every {kind} region needs a name.")
+            box = item.get("box")
+            if (not isinstance(box, list) or len(box) != 4 or any(type(v) is not int for v in box)
+                    or not (0 <= box[0] < box[2] <= size[0] and 0 <= box[1] < box[3] <= size[1])):
+                raise ValueError(f"Region {item['name']} needs a source-pixel box [left,top,right,bottom] within {size}.")
+    return regions
+
+
+def _check_revision_regions(before: Path, after: Path, regions: dict) -> list[dict]:
+    """Check alpha and protected details at native resolution, before any downsampling."""
+    with Image.open(before) as source, Image.open(after) as candidate:
+        has_alpha = any("A" in im.getbands() or "transparency" in im.info for im in (source, candidate))
+        if not has_alpha and not regions:
+            return []
+        channels = ImageChops.difference(source.convert("RGBA"), candidate.convert("RGBA")).split()
+    reports = []
+    if has_alpha:
+        hist = channels[3].histogram()
+        changed_pct = 100 * sum(hist[9:]) / sum(hist)
+        reports.append({"kind": "alpha", "name": "opacity", "ok": changed_pct <= 15,
+                        "changed_pixel_pct": round(changed_pct, 2), "max_changed_pct": 15, "tolerance": 8})
+    if not regions:
+        return reports
+    delta = channels[0]
+    for channel in channels[1:]:
+        delta = ImageChops.lighter(delta, channel)
+    for item in regions.get("protected", []):
+        peak = delta.crop(item["box"]).getextrema()[1]
+        reports.append({"kind": "protected", "name": item["name"], "ok": peak <= 2, "max_channel_delta": peak,
+                        "tolerance": 2})
+    if "editable" in regions or "shadow" in regions:
+        outside = delta.copy()
+        for item in regions.get("editable", []) + regions.get("shadow", []):
+            outside.paste(0, item["box"])
+        peak = outside.getextrema()[1]
+        reports.append({"kind": "outside", "name": "outside editable and shadow regions", "ok": peak <= 8,
+                        "max_channel_delta": peak, "tolerance": 8})
+    return reports
+
+
 def rebake_physics(
     composite_path: str | Path,
     out_path: str | Path,
@@ -1449,12 +1526,13 @@ def rebake_physics(
     manifold_path: str | Path | None = None,
     preset: str = "editorial",
     diff_heatmap_out: str | Path | None = None,
+    regions_path: str | Path | None = None,
     jury_backend: str = "auto",
 ) -> dict[str, Any]:
     """Final-stage Light-and-Reflection-Only Round-Trip Physics Re-Bake via Nano Banana 3.
 
-    Automatically gates geometry retention via dstack_cli.pixel_diff (locked_pixel_pct) and
-    optical cohesion lift via calibrate_jury before vs after.
+    Promote a staged candidate only after deterministic checks pass. Optical-cohesion
+    scores are advisory. Region boxes use half-open source-image pixel coordinates.
     """
     import dstack_cli
 
@@ -1470,17 +1548,28 @@ def rebake_physics(
 
     with Image.open(src) as im:
         w, h = im.size
+    regions = _read_revision_regions(regions_path, (w, h))
     ratio = aspect_ratio or _infer_aspect_ratio(w, h)
     raw, mime = _image_bytes_and_mime(src)
     b64 = base64.b64encode(raw).decode("ascii")
 
     out_p = Path(out_path)
+    if diff_heatmap_out is not None:
+        heatmap = Path(diff_heatmap_out)
+        for artifact in (src, out_p, regions_path, manifold_path):
+            if artifact is None:
+                continue
+            p = Path(artifact)
+            if heatmap.resolve() == p.resolve() or (heatmap.exists() and p.exists() and heatmap.samefile(p)):
+                raise ValueError("Heatmap must use a separate path from the source, output and review inputs.")
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_mime = "image/png" if out_p.suffix.lower() == ".png" else "image/jpeg"
 
     full_prompt = _DEFAULT_REBAKE_PREAMBLE
     if instruction and instruction.strip():
         full_prompt = f"{_DEFAULT_REBAKE_PREAMBLE}\nSpecific optical notes: {instruction.strip()}"
+    if regions:
+        full_prompt += "\nRegions in source pixels [left, top, right, bottom), protected takes priority: " + json.dumps(regions)
 
     payload: dict[str, Any] = {
         "model": model,
@@ -1502,20 +1591,9 @@ def rebake_physics(
     if not media:
         raise ValueError(f"Nano Banana 3 rebake returned 0 images (status={data.get('status')}).")
 
-    out_p.write_bytes(media[0]["raw"])
-
-    diff = dstack_cli.pixel_diff(src, out_p, out_heatmap=diff_heatmap_out)
-    changed_pct = float(diff.get("changed_pct", 0.0))
-    locked_pct = round(max(0.0, 100.0 - changed_pct), 2)
-
-    jury_before = calibrate_jury(src, manifold_path=manifold_path, preset=preset, backend=jury_backend)
-    jury_after = calibrate_jury(out_p, manifold_path=manifold_path, preset=preset, backend=jury_backend)
-    cohesion_before = float(jury_before["answers"]["optical_cohesion"]["p_yes"])
-    cohesion_after = float(jury_after["answers"]["optical_cohesion"]["p_yes"])
-    cohesion_delta = round(cohesion_after - cohesion_before, 3)
-
-    return {
-        "ok": True,
+    report: dict[str, Any] = {
+        "ok": False,
+        "promoted": False,
         "command": "rebake",
         "backend": model,
         "thinking_level": thinking_level,
@@ -1523,15 +1601,42 @@ def rebake_physics(
         "latency_s": latency_s,
         "source_path": str(src),
         "out_path": str(out_p),
-        "locked_pixel_pct": locked_pct,
-        "changed_pixel_pct": changed_pct,
-        "mean_delta_e": diff.get("mean_delta_e"),
-        "diff_heatmap": str(diff_heatmap_out) if diff_heatmap_out else None,
-        "optical_cohesion_before": cohesion_before,
-        "optical_cohesion_after": cohesion_after,
-        "optical_cohesion_delta": cohesion_delta,
-        "jury_before": {"route": jury_before["route"], "mean_confidence": jury_before["mean_confidence"]},
-        "jury_after": {"route": jury_after["route"], "mean_confidence": jury_after["mean_confidence"]},
+        "optical_cohesion_before": None, "optical_cohesion_after": None, "optical_cohesion_delta": None,
+        "jury_before": None, "jury_after": None, "region_checks": [], "violations": [],
         "usage": data.get("usage") or {},
     }
+    with tempfile.TemporaryDirectory(prefix=".dstack-rebake-", dir=out_p.parent) as staging:
+        # Compare the exact submitted input even if another run updates src in flight.
+        baseline = Path(staging) / ("source.png" if mime == "image/png" else "source.jpg")
+        baseline.write_bytes(raw)
+        candidate = Path(staging) / ("candidate" + out_p.suffix)
+        candidate.write_bytes(media[0]["raw"])
+        with Image.open(candidate) as image:
+            expected_format = "PNG" if out_mime == "image/png" else "JPEG"
+            if image.format != expected_format or getattr(image, "n_frames", 1) != 1:
+                raise ValueError(f"Rebake requested a single {expected_format} image, received {image.format}.")
+        diff = dstack_cli.pixel_diff(baseline, candidate, max_changed_pct=15.0, expect_change=True, out_heatmap=diff_heatmap_out)
+        changes = None if diff["size_mismatch"] else diff["changed_pixel_pct"]
+        report.update(changed_pixel_pct=changes, locked_pixel_pct=None if changes is None else round(100 - changes, 2),
+                      mean_delta_e=diff.get("mean_delta_e"), diff_heatmap=diff.get("heatmap"),
+                      violations=list(diff["violations"]))
+        if not diff["size_mismatch"]:
+            report["region_checks"] = _check_revision_regions(baseline, candidate, regions)
+            report["violations"].extend({"rule": "revision-region", **r} for r in report["region_checks"] if not r["ok"])
+        if report["violations"]:
+            return report
+        for point, path in (("before", baseline), ("after", candidate)):
+            jury = calibrate_jury(path, manifold_path=manifold_path, preset=preset, backend=jury_backend)
+            report[f"jury_{point}"] = {k: jury[k] for k in ("route", "mean_confidence", "backend", "tier0_pass")}
+            report[f"optical_cohesion_{point}"] = jury["answers"]["optical_cohesion"]["p_yes"]
+        report["optical_cohesion_delta"] = round(report["optical_cohesion_after"] - report["optical_cohesion_before"], 3)
+        if not report["jury_after"]["tier0_pass"]:
+            report["violations"].append({"rule": "revision-tier0", "message": "Candidate failed deterministic Tier 0."})
+            return report
+        if _image_bytes_and_mime(src)[0] != raw:
+            report["violations"].append({"rule": "revision-stale-source", "message": "The source changed during review."})
+            return report
+        os.replace(candidate, out_p)
+        report.update(ok=True, promoted=True)
+    return report
 

@@ -12,7 +12,7 @@ Use **only** when the user provides a live, open `200 OK` reference URL to analy
 Run a single multi-viewport Playwright capture + slop audit, inspect the contact sheet and color/zone metrics, and emit objective `R1..R7` observations for `design.md` / `aesthetics.md`:
 
 ```bash
-VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
 
 # 1. Capture desktop (1280x720 across scroll stops) + mobile (390x844), slop audit, and contact_sheet.jpg
 python3 -B "$VSTUDIO" qa "<https://open-site.example>" ./ref_audit --scroll 0,0.35,0.7

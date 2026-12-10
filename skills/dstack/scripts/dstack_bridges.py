@@ -6,9 +6,9 @@ Provides three composable production engines imported cleanly by dstack_cli.py:
      Sobel normal/depth/roughness maps into a self-contained zero-CDN Three.js 2.75D volumetric stage
      with L0 PMREM IBL, ShadowMaterial catcher, live 3D hero mesh, GLSL screen-space refraction behind
      translucent LN, and deterministic window.renderAt(t).
-  2. build_cinema_deck (deck) — Compiles a Markdown outline (via md-ast) + optional Visual Genome +
+  2. build_cinema_deck (deck) — Compiles a Markdown outline + optional Visual Genome +
      optional decomposed hero plates into a self-contained zero-CDN 16:9 Optical-Cinema Keynote HTML
-     featuring 4 slide archetypes (hero-optical, system-elk, data-contour, split-editorial/counterfactual),
+     featuring hero plates, authored diagrams, evidence tables, and interactive case comparisons,
      [W] Slide Wall overview, [G] Notan, [O] Optical Pass, [P] Presenter Notes, and optional 1920x1080
      Playwright PNG/rbush export.
   3. run_clay_bake (clay-bake) — Bridge 3: Renders deterministic Three.js Clay + Depth passes at key
@@ -846,6 +846,11 @@ def build_three_stage(
 # ---------------------------------------------------------------------------
 
 
+def _table_cells(row: str) -> list[str]:
+    parts = re.split(r"(?<!\\)\|", row.strip()[1:-1])
+    return [cell.strip().replace(r"\|", "|") for cell in parts]
+
+
 def _parse_deck_markdown(md_text: str) -> tuple[str, list[dict[str, Any]]]:
     """Parse Markdown slides split on H2 (## ) with optional directives, arrows (ELK), & notes."""
     lines = md_text.splitlines()
@@ -853,7 +858,8 @@ def _parse_deck_markdown(md_text: str) -> tuple[str, list[dict[str, Any]]]:
     slides: list[dict[str, Any]] = []
     cur: dict[str, Any] | None = None
 
-    for raw_line in lines:
+    line_iter = iter(lines)
+    for raw_line in line_iter:
         line = raw_line.rstrip()
         if line.startswith("# ") and not slides and cur is None:
             deck_title = line[2:].strip()
@@ -869,6 +875,7 @@ def _parse_deck_markdown(md_text: str) -> tuple[str, list[dict[str, Any]]]:
                 "edges": [],
                 "notes": [],
                 "metric": None,
+                "table": [],
                 "plate": None,
                 "bg_plate": None,
                 "counterfactual": None,
@@ -896,6 +903,19 @@ def _parse_deck_markdown(md_text: str) -> tuple[str, list[dict[str, Any]]]:
                 cur["metric"] = v
             elif k == "counterfactual":
                 cur["counterfactual"] = v
+            continue
+
+        # Pipe-delimited Markdown tables are the observations shown to the reader.
+        if line.strip().startswith("|") and line.strip().endswith("|"):
+            row = _table_cells(line)
+            if not cur["table"]:
+                delimiter = next(line_iter, "")
+                separator = _table_cells(delimiter)
+                if len(separator) != len(row) or not all(re.fullmatch(r":?-{3,}:?", c) for c in separator):
+                    raise ValueError(f"Slide '{cur['title']}' needs a Markdown table separator below the headers.")
+            elif len(row) != len(cur["table"][0]):
+                raise ValueError(f"Slide '{cur['title']}' has a table row with the wrong number of cells.")
+            cur["table"].append(row)
             continue
 
         # Parse arrows for ELK architecture slides: `A -> B` or `- A -> B: label`
@@ -928,19 +948,26 @@ def _parse_deck_markdown(md_text: str) -> tuple[str, list[dict[str, Any]]]:
     if cur is not None:
         slides.append(cur)
 
-    # Auto-assign orthogonal slide archetypes where not explicitly declared
-    for idx, sl in enumerate(slides):
-        if sl["archetype"] is None:
-            if idx == 0 or sl["plate"] or sl["bg_plate"]:
-                sl["archetype"] = "hero-optical"
-            elif len(sl["edges"]) >= 2:
-                sl["archetype"] = "system-elk"
-            elif sl["counterfactual"]:
-                sl["archetype"] = "counterfactual"
-            elif idx % 3 == 2:
-                sl["archetype"] = "data-contour"
+    for idx, slide in enumerate(slides):
+        archetype = slide["archetype"]
+        if archetype is None:
+            if slide["counterfactual"]:
+                archetype = "counterfactual"
+            elif slide["table"] or slide["metric"]:
+                archetype = "evidence"
+            elif slide["edges"]:
+                archetype = "system-elk"
+            elif slide["plate"] or slide["bg_plate"] or (idx == 0 and not slide["bullets"]):
+                archetype = "hero-optical"
             else:
-                sl["archetype"] = "split-editorial"
+                archetype = "split-editorial"
+        # Older outlines used these directives without supplying observations.
+        # Retain their text but draw only what the author actually provided.
+        if archetype == "data-contour":
+            archetype = "evidence"
+        if archetype == "system-elk" and not slide["edges"]:
+            archetype = "split-editorial"
+        slide["archetype"] = archetype
 
     return deck_title, slides
 
@@ -1047,36 +1074,35 @@ def _render_elk_svg(graph: dict[str, Any], ink: str, accent: str, surface: str) 
     )
 
 
-def _render_contour_svg(seed: int, ink: str, accent: str) -> str:
-    """Render a deterministic phase-space isoline contour field via offline d3-contour (with math fallback)."""
-    try:
-        res = dstack_tooling._run_lib_bridge("contour-terrain", {"seed": seed, "width": 520, "height": 340, "levels": 9})
-        if res.get("ok") and res.get("contours"):
-            paths = []
-            for idx, ct in enumerate(res["contours"]):
-                d = ct.get("path_d") or ""
-                if d:
-                    col = accent if idx == len(res["contours"]) - 2 else ink
-                    op = "0.78" if col == accent else f"{0.16 + idx * 0.05:.2f}"
-                    sw = "2.2" if col == accent else "1.1"
-                    paths.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-opacity="{op}" stroke-width="{sw}" />')
-            if paths:
-                return f'<svg class="contour-svg" viewBox="0 0 520 340" preserveAspectRatio="xMidYMid slice">{"".join(paths)}</svg>'
-    except Exception:
-        pass
+def _evidence_table(rows: list[list[str]]) -> str:
+    if not rows:
+        return ""
+    headings = "".join(f'<th scope="col">{html.escape(cell)}</th>' for cell in rows[0])
+    body = "".join(
+        "<tr>" + "".join(f"<td>{html.escape(value)}</td>" for value in row) + "</tr>"
+        for row in rows[1:]
+    )
+    return f'<table class="deck-evidence"><thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table>'
 
-    # Pure deterministic parametric isolines fallback
-    rings = []
-    for k in range(1, 9):
-        rx = 34 + k * 26
-        ry = 22 + k * 17
-        col = accent if k == 6 else ink
-        op = "0.75" if col == accent else f"{0.14 + k * 0.05:.2f}"
-        rings.append(
-            f'<ellipse cx="260" cy="170" rx="{rx}" ry="{ry}" transform="rotate({-14 + k * 2} 260 170)" '
-            f'fill="none" stroke="{col}" stroke-opacity="{op}" stroke-width="{"2.0" if col == accent else "1.1"}" />'
+
+def _case_comparison(rows: list[list[str]], idx: int, prompt: str) -> str:
+    if len(rows) < 3:
+        return _evidence_table(rows)
+    options = "".join(
+        f'<option value="{i}">{html.escape(row[0])}</option>' for i, row in enumerate(rows[1:])
+    )
+    cases = []
+    for i, row in enumerate(rows[1:]):
+        result = "".join(
+            f"<dt>{html.escape(header)}</dt><dd>{html.escape(value)}</dd>"
+            for header, value in zip(rows[0][1:], row[1:])
         )
-    return f'<svg class="contour-svg" viewBox="0 0 520 340" preserveAspectRatio="xMidYMid meet">{"".join(rings)}</svg>'
+        cases.append(f'<dl data-case="{i}"{"" if i == 0 else " hidden"}>{result}</dl>')
+    return (
+        f'<div class="case-comparison"><label for="case-{idx}">{html.escape(prompt or rows[0][0])}</label>'
+        f'<select id="case-{idx}">{options}</select>'
+        f'<div aria-live="polite">{"".join(cases)}</div></div>'
+    )
 
 
 def build_cinema_deck(
@@ -1183,23 +1209,19 @@ def build_cinema_deck(
                 </div>
                 {fg_tag}
                 <div class="hero-z4">
-                  <span class="mono-tag">{s_num} · HERO OPTICAL PLATE</span>
+                  <span class="mono-tag">{s_num}</span>
                   <p class="hero-sub">{s_sub}</p>
                 </div>
               </div>
             """
         elif arch == "system-elk":
-            edges = sl["edges"] or [
-                {"source": "Brief & Epistemology", "target": "Visual Genome (B=3.0)", "label": ""},
-                {"source": "Visual Genome (B=3.0)", "target": "Parallel Authors", "label": ""},
-                {"source": "Parallel Authors", "target": "Pixel Court & Jury", "label": ""},
-            ]
+            edges = sl["edges"]
             elk_svg = _render_elk_svg(_compute_elk_for_slide(edges), ink_hex, accent_hex, surface_hex)
             bullets_html = "".join(f"<li>{html.escape(b)}</li>" for b in sl["bullets"][:3])
             body_html = f"""
               <div class="slide-grid-pad">
                 <div class="slide-head">
-                  <span class="mono-tag">{s_num} · SYSTEM ARCHITECTURE (ELK ORTHOGONAL)</span>
+                  <span class="mono-tag">{s_num}</span>
                   <h2 class="slide-h2">{s_title}</h2>
                   {f'<p class="slide-lead">{s_sub}</p>' if s_sub else ''}
                 </div>
@@ -1207,41 +1229,27 @@ def build_cinema_deck(
                 {f'<ul class="compact-foot">{bullets_html}</ul>' if bullets_html else ''}
               </div>
             """
-        elif arch == "data-contour":
-            contour_svg = _render_contour_svg(42 + idx * 17, ink_hex, accent_hex)
-            metric_txt = html.escape(sl["metric"] or "ΔE >= 24 · M50 <= 0.60")
-            bullets_html = "".join(f"<li>{html.escape(b)}</li>" for b in sl["bullets"][:3])
+        elif arch in ("evidence", "counterfactual"):
+            if arch == "counterfactual":
+                evidence = _case_comparison(sl["table"], idx, sl["counterfactual"] or "")
+                # Legacy label-only directives keep the author's stated question.
+                if not evidence and sl["counterfactual"]:
+                    evidence = f'<p class="slide-lead">{html.escape(sl["counterfactual"])}</p>'
+            else:
+                evidence = _evidence_table(sl["table"])
+            metric = html.escape(sl["metric"] or "")
+            bullets_html = "".join(f"<li>{html.escape(item)}</li>" for item in sl["bullets"])
             body_html = f"""
-              <div class="slide-split">
-                <div class="split-left">
-                  <span class="mono-tag">{s_num} · PHASE-SPACE FIELD</span>
+              <div class="slide-grid-pad">
+                <div class="slide-head">
+                  <span class="mono-tag">{s_num}</span>
                   <h2 class="slide-h2">{s_title}</h2>
                   {f'<p class="slide-lead">{s_sub}</p>' if s_sub else ''}
-                  <div class="metric-callout">{metric_txt}</div>
-                  {f'<ul class="clean-list">{bullets_html}</ul>' if bullets_html else ''}
                 </div>
-                <div class="split-right contour-box">{contour_svg}</div>
-              </div>
-            """
-        elif arch == "counterfactual":
-            cf_label = html.escape(sl["counterfactual"] or "Optical Coupling Intensity")
-            bullets_html = "".join(f"<li>{html.escape(b)}</li>" for b in sl["bullets"][:3])
-            body_html = f"""
-              <div class="slide-split">
-                <div class="split-left">
-                  <span class="mono-tag">{s_num} · K52 INTERACTIVE COUNTERFACTUAL</span>
-                  <h2 class="slide-h2">{s_title}</h2>
-                  {f'<p class="slide-lead">{s_sub}</p>' if s_sub else ''}
+                <div class="slide-evidence">
+                  {f'<p class="metric-callout">{metric}</p>' if metric else ''}
+                  {evidence}
                   {f'<ul class="clean-list">{bullets_html}</ul>' if bullets_html else ''}
-                </div>
-                <div class="split-right cf-card">
-                  <div class="cf-head"><span>{cf_label}</span><strong class="cf-readout" data-cf-out="{idx}">72%</strong></div>
-                  <input class="cf-slider" data-cf-idx="{idx}" type="range" min="0" max="100" value="72" />
-                  <div class="cf-bars">
-                    <div class="cf-bar-row"><span>Optical Cohesion</span><div class="cf-track"><div class="cf-fill" data-cf-bar-a="{idx}" style="width:72%;"></div></div></div>
-                    <div class="cf-bar-row"><span>Geometry Lock</span><div class="cf-track"><div class="cf-fill cf-fill-b" data-cf-bar-b="{idx}" style="width:88%;"></div></div></div>
-                    <div class="cf-bar-row"><span>Slop Risk</span><div class="cf-track"><div class="cf-fill cf-fill-c" data-cf-bar-c="{idx}" style="width:14%;"></div></div></div>
-                  </div>
                 </div>
               </div>
             """
@@ -1253,7 +1261,7 @@ def build_cinema_deck(
             body_html = f"""
               <div class="slide-grid-pad">
                 <div class="slide-head">
-                  <span class="mono-tag">{s_num} · EDITORIAL THESIS</span>
+                  <span class="mono-tag">{s_num}</span>
                   <h2 class="slide-h2">{s_title}</h2>
                   {f'<p class="slide-lead">{s_sub}</p>' if s_sub else ''}
                 </div>
@@ -1262,7 +1270,7 @@ def build_cinema_deck(
             """
 
         slide_html_blocks.append(
-            f'<section class="slide{" active" if idx == 0 else ""}" data-idx="{idx}" data-arch="{arch}" data-notes="{s_notes}">'
+            f'<section class="slide{" active" if idx == 0 else ""}" data-idx="{idx}" data-arch="{html.escape(arch, quote=True)}" data-notes="{s_notes}">'
             f'{body_html}</section>'
         )
 
@@ -1558,53 +1566,14 @@ def build_cinema_deck(
       line-height: 1.48;
       color: var(--ink);
     }}
-    .contour-box {{
-      height: 78%;
-      background: var(--surface);
-      border: 1px solid rgba(22, 21, 19, 0.14);
-      border-radius: 6px;
-      padding: 1.0cqw;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }}
-    .contour-svg {{ width: 100%; height: 100%; display: block; }}
-
-    .cf-card {{
-      background: var(--surface);
-      border: 1px solid rgba(22, 21, 19, 0.16);
-      border-radius: 8px;
-      padding: 2.0cqw;
-      display: flex;
-      flex-direction: column;
-      gap: 1.3cqw;
-    }}
-    .cf-head {{
-      display: flex;
-      justify-content: space-between;
-      gap: 0.8cqw;
-      font-family: var(--mono);
-      font-size: clamp(5px, 1.12cqw, 14px);
-      text-transform: uppercase;
-    }}
-    .cf-slider {{ width: 100%; accent-color: var(--accent); cursor: pointer; }}
-    .cf-bars {{ display: flex; flex-direction: column; gap: 0.9cqw; }}
-    .cf-bar-row {{
-      display: flex;
-      flex-direction: column;
-      gap: 0.35cqw;
-      font-family: var(--mono);
-      font-size: clamp(4.5px, 0.95cqw, 12px);
-    }}
-    .cf-track {{
-      height: clamp(4px, 0.85cqw, 10px);
-      background: rgba(22, 21, 19, 0.1);
-      border-radius: 999px;
-      overflow: hidden;
-    }}
-    .cf-fill {{ height: 100%; background: var(--accent); transition: width 120ms ease; }}
-    .cf-fill-b {{ background: #1D4ED8; }}
-    .cf-fill-c {{ background: #64748B; }}
+    .slide-evidence {{ overflow:auto; min-height:0; }}
+    .deck-evidence {{ border-collapse:collapse; width:100%; font-size:clamp(9px,1.5cqw,22px); }}
+    .deck-evidence th, .deck-evidence td {{ text-align:left; padding:.6em; border-bottom:1px solid var(--muted); }}
+    .deck-evidence th {{ color:var(--muted); }}
+    .case-comparison {{ max-width:60ch; }}
+    .case-comparison label, .case-comparison dt {{ display:block; font-weight:600; }}
+    .case-comparison select {{ margin:.5em 0; padding:.4em; font:inherit; max-width:100%; }}
+    .case-comparison dd {{ margin:.3em 0 .8em; }}
 
     /* Editorial Cards */
     .ed-grid {{
@@ -1744,22 +1713,16 @@ def build_cinema_deck(
         }});
       }});
 
-      document.querySelectorAll(".cf-slider").forEach((inp) => {{
-        inp.addEventListener("input", (e) => {{
-          const v = Number(e.target.value) || 0;
-          const idx = e.target.dataset.cfIdx;
-          const out = document.querySelector(`[data-cf-out="${{idx}}"]`);
-          const ba = document.querySelector(`[data-cf-bar-a="${{idx}}"]`);
-          const bb = document.querySelector(`[data-cf-bar-b="${{idx}}"]`);
-          const bc = document.querySelector(`[data-cf-bar-c="${{idx}}"]`);
-          if (out) out.textContent = v + "%";
-          if (ba) ba.style.width = Math.min(98, Math.round(25 + v * 0.70)) + "%";
-          if (bb) bb.style.width = Math.max(40, Math.round(96 - v * 0.12)) + "%";
-          if (bc) bc.style.width = Math.max(4, Math.round(68 - v * 0.62)) + "%";
+      document.querySelectorAll(".case-comparison select").forEach((select) => {{
+        select.addEventListener("change", () => {{
+          select.closest(".case-comparison").querySelectorAll("[data-case]").forEach((result) => {{
+            result.hidden = result.dataset.case !== select.value;
+          }});
         }});
       }});
 
       document.addEventListener("keydown", (e) => {{
+        if (e.target.closest("select, input, button, textarea")) return;
         if (e.key === "ArrowRight" || e.key === " ") {{ e.preventDefault(); goToSlide(curIdx + 1); }}
         else if (e.key === "ArrowLeft") {{ e.preventDefault(); goToSlide(curIdx - 1); }}
         else if (e.key.toLowerCase() === "w") btnWall.click();

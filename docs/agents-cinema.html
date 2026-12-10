@@ -14,6 +14,11 @@
   #stage { position:fixed; inset:0; width:100%; height:100%; height:100dvh; display:block; outline:none; touch-action:none; background:var(--bg); }
   #ui { position:fixed; inset:0; pointer-events:none; z-index:40; }
   #ui > * { pointer-events:auto; }
+  .scene-intervention { position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); max-width:min(320px,85vw); padding:2px 12px 8px; border-radius:5px; background:#fcfbf8; color:#191a19; box-shadow:0 0 0 1px #777; }
+  .scene-intervention label { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-weight:600; }
+  .scene-intervention input { width:18px; height:18px; }
+  .scene-intervention output { display:block; font-size:13px; }
+
   body.idle { cursor:none; }
   .notes { position:absolute; left:0; right:0; bottom:0; padding:18px max(28px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); background:var(--panel); border-top:1px solid rgba(243,242,238,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }
   .notes p { margin:0; max-width:72ch; font-size:17px; white-space:pre-line; text-wrap:pretty; overflow-wrap:break-word; }
@@ -1142,6 +1147,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
       const beats = def.beats && def.beats.length ? def.beats : [{ dur: 3.5, note: '' }];
       const state = {
         index: idx,
+        intervention: Boolean(def.intervention?.initial),
         beat: 0,
         beatT: 0,
         sceneT: 0,
@@ -1307,7 +1313,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
       try {
         history.replaceState(null, '', `#${e.def.id}-${e.state.beat}`);
       } catch (_) {}
-      if (overlay === 'notes') renderUI();
+      renderUI();
     }
 
     function captureThumbIfNeeded(entry) {
@@ -1357,6 +1363,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
         trans.progress = 1;
         trans = null;
         parkFarScenes(curIdx);
+        renderUI();
         return;
       }
       const cur = entries[curIdx];
@@ -1388,11 +1395,32 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
       }
     }
 
-    /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / L / ?) */
+    /* Presenter overlays and the current scene’s optional intervention. */
     function renderUI() {
       uiRoot.innerHTML = '';
-      if (!overlay) return;
       const cur = entries[curIdx];
+      const control = cur.def.intervention;
+      if (!overlay && control && !trans && !blackout) {
+        const panel = document.createElement('div');
+        panel.className = 'scene-intervention';
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = cur.state.intervention;
+        label.append(input, document.createTextNode(control.label));
+        const status = document.createElement('output');
+        status.textContent = control.describe(input.checked, cur.state);
+        input.addEventListener('change', () => {
+          cur.state.intervention = input.checked;
+          cur.ensureInit();
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+          status.textContent = control.describe(input.checked, cur.state);
+        });
+        panel.append(label, status);
+        uiRoot.append(panel);
+      }
+      if (!overlay) return;
       if (overlay === 'notes') {
         const bDef = cur.state.beats[cur.state.beat] || {};
         const elapsedS = Math.floor((performance.now() - startWall) / 1000);
@@ -1498,6 +1526,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
 
     window.addEventListener('keydown', (e) => {
       resetIdle();
+      if (e.target.closest?.('.scene-intervention') && [' ', 'Enter'].includes(e.key)) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
         e.preventDefault();
         advance();
@@ -1531,6 +1560,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
         foley.setMuted(!foley.isMuted());
       } else if (e.key === 'b' || e.key === 'B') {
         blackout = !blackout;
+        renderUI();
       } else if (e.key === 'Escape') {
         overlay = null;
         blackout = false;
@@ -1631,6 +1661,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
 
         if (trans.progress >= 1) {
           trans = null;
+          renderUI();
           entries.forEach((e, i) => { if (Math.abs(i - curIdx) > 1) e.park(); });
         }
         return;
@@ -1657,7 +1688,6 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
       paused = true;
       overlay = null;
       blackout = false;
-      renderUI();
       globalT = helpers.clamp(Number(tSec) || 0, 0, totalDurationSec);
       let seg = timelineSegments[timelineSegments.length - 1];
       for (let i = 0; i < timelineSegments.length; i++) {
@@ -1674,7 +1704,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
         const local = Math.max(0, globalT - seg.start);
         const beatT = helpers.clamp(local / Math.max(0.001, seg.bDur), 0, 1);
         const sceneT = seg.sceneBaseT + local;
-        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT);
+        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT, false);
         qaHold = true;
       }
       return { t: globalT, p: globalT / totalDurationSec };
@@ -1711,10 +1741,9 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
           paused,
         };
       },
-      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4) {
+      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4, showControls = true) {
         overlay = null;
         blackout = false;
-        renderUI();
         trans = null;
         curIdx = Math.max(0, Math.min(entries.length - 1, Number(sceneIdx) || 0));
         const cur = entries[curIdx];
@@ -1727,6 +1756,8 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0.016);
         parkFarScenes(curIdx);
+        if (showControls) renderUI();
+        else uiRoot.replaceChildren();
         qaHold = true;
         return api.info();
       },
@@ -1734,7 +1765,6 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
         qaHold = true;
         overlay = null;
         blackout = false;
-        renderUI();
         const fi = Math.max(0, Math.min(entries.length - 1, Number(fromIdx) || 0));
         const ti = Math.max(0, Math.min(entries.length - 1, Number(toIdx) || 0));
         const fromE = entries[fi];
@@ -1758,6 +1788,7 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
         renderer.render(postScene, postCam);
         trans = null;
         curIdx = ti;
+        uiRoot.replaceChildren();
         entries.forEach((e, i) => {
           if (i !== fi && i !== ti && Math.abs(i - ti) > 2) e.park();
         });
@@ -1817,7 +1848,9 @@ return {ACESFilmicToneMapping:et,AddEquation:y,AddOperation:J,AdditiveAnimationB
     } else if (params.has('p')) {
       seekNorm(parseFloat(params.get('p')));
     } else if (paused) {
-      api.seek(0, 0, 1.0, 2.4);
+      api.seek(curIdx, entries[curIdx].state.beat, 1.0, 2.4);
+    } else {
+      renderUI();
     }
 
     let last = performance.now();
@@ -7685,9 +7718,29 @@ window.__CINEMA_SCENES__.push({
 // beechwood & brass launcher on the left, and a curved grooved beechwood & brass token-feedback
 // return rail along the oak floor carrying errors ("ERR: 14 cm off") back into the launcher's
 // token input tray so autoregression over tokens becomes closed-loop control over actions.
+// First attempt misses by 14 cm. The agent subtracts the error it actually receives.
+function loopAttempt(returnError) {
+  const observedError = returnError ? 14 : 0;
+  const remainingError = 14 - observedError;
+  return {
+    correction: observedError / 14,
+    remainingError,
+    status: remainingError === 0 ? "PASS · 0.0 mm" : `MISS · ${remainingError} cm`
+  };
+}
+
 window.__CINEMA_SCENES__.push({
   id: "agentic-loop",
   title: "05 · The Agentic Loop",
+  intervention: {
+    label: "Return the error to the agent",
+    initial: true,
+    describe(enabled, state) {
+      if (state.beat < 2) return "Predict where the second attempt will land.";
+      const attempt = loopAttempt(enabled);
+      return `Second attempt: ${attempt.remainingError} cm from target.`;
+    }
+  },
   enterWith: "wash",
   transitionDur: 1.0,
   solves: "Single-shot failure on multi-step work",
@@ -7703,13 +7756,13 @@ window.__CINEMA_SCENES__.push({
       dur: 3.8,
       hold: 0.9,
       sfx: "click",
-      note: "A terracotta error/observation token (ERR: 14 cm off) slides rapidly along the curved floor return rail from beneath the easel into the launcher's token input slot while the red plumb-line turns the spoked brass leadscrew to re-angle the ramp."
+      note: "The first attempt produces an error observation. Connect feedback to deliver it, or disconnect feedback to leave it at the target."
     },
     {
       dur: 3.8,
       hold: 1.1,
       sfx: "chime",
-      note: "Shot 2 fires along the corrected angle and lands dead-center in the bullseye (PASS · 0.0 mm)."
+      note: "Compare the second attempt with error feedback connected and disconnected. Which part of the loop changes the outcome?"
     }
   ],
   create({
@@ -8096,11 +8149,11 @@ window.__CINEMA_SCENES__.push({
     targetTex.anisotropy = 8;
 
     let lastTargetKey = "";
-    function updateTargetTexture(missAlpha, feedbackAlpha, hit2Alpha) {
+    function updateTargetTexture(missAlpha, feedbackAlpha, hit2Alpha, attempt) {
       const mQ = Math.round(clamp(missAlpha, 0, 1) * 50);
       const fQ = Math.round(clamp(feedbackAlpha, 0, 1) * 40);
       const hQ = Math.round(clamp(hit2Alpha, 0, 1) * 50);
-      const key = `${mQ}|${fQ}|${hQ}`;
+      const key = `${mQ}|${fQ}|${hQ}|${attempt.remainingError}`;
       if (key === lastTargetKey) return;
       lastTargetKey = key;
 
@@ -8247,45 +8300,49 @@ window.__CINEMA_SCENES__.push({
       // Shot 2 Bullseye Verification Hit: crisp deep-emerald ring + "PASS · 0.0 mm"
       if (hQ > 0) {
         const ha = hQ / 50;
+        const residual = attempt.remainingError / 14;
+        const markX = cx + residual * MISS_LOCAL_X * pxPerUnitX;
+        const markY = cy - residual * MISS_LOCAL_Y * pxPerUnitY;
+        const ink = residual ? "#B83124" : "#1E6B4B";
         tCtx.save();
         tCtx.globalAlpha = ha;
 
         tCtx.beginPath();
-        tCtx.arc(cx, cy, 34, 0, Math.PI * 2);
+        tCtx.arc(markX, markY, 34, 0, Math.PI * 2);
         tCtx.strokeStyle = "#16181D";
         tCtx.lineWidth = 4.5;
         tCtx.stroke();
 
         tCtx.beginPath();
-        tCtx.arc(cx, cy, 22, 0, Math.PI * 2);
-        tCtx.strokeStyle = "#1E6B4B";
+        tCtx.arc(markX, markY, 22, 0, Math.PI * 2);
+        tCtx.strokeStyle = ink;
         tCtx.lineWidth = 4.2;
         tCtx.stroke();
 
         tCtx.beginPath();
-        tCtx.arc(cx, cy, 12, 0, Math.PI * 2);
-        tCtx.fillStyle = "#1E6B4B";
+        tCtx.arc(markX, markY, 12, 0, Math.PI * 2);
+        tCtx.fillStyle = ink;
         tCtx.fill();
 
         // Crisp verification stamp beside bullseye
         tCtx.fillStyle = "rgba(250, 247, 240, 0.92)";
-        tCtx.fillRect(cx + 42, cy - 52, 242, 42);
-        tCtx.strokeStyle = "#1E6B4B";
+        tCtx.fillRect(markX + 42, markY - 86, 242, 42);
+        tCtx.strokeStyle = ink;
         tCtx.lineWidth = 2.2;
-        tCtx.strokeRect(cx + 42, cy - 52, 242, 42);
+        tCtx.strokeRect(markX + 42, markY - 86, 242, 42);
 
         tCtx.font = `700 27px ${MONO_STACK}`;
-        tCtx.fillStyle = "#15543A";
+        tCtx.fillStyle = ink;
         tCtx.textAlign = "left";
         tCtx.textBaseline = "middle";
-        tCtx.fillText("PASS · 0.0 mm", cx + 54, cy - 30);
+        tCtx.fillText(attempt.status, markX + 54, markY - 65);
 
         tCtx.restore();
       }
 
       targetTex.needsUpdate = true;
     }
-    updateTargetTexture(0, 0, 0);
+    updateTargetTexture(0, 0, 0, loopAttempt(true));
 
     const paperFrontMat = new THREE.MeshStandardMaterial({
       map: targetTex,
@@ -8761,6 +8818,7 @@ window.__CINEMA_SCENES__.push({
 
     const vMissWorld = new THREE.Vector3();
     const vBullWorld = new THREE.Vector3();
+    const vSecondWorld = new THREE.Vector3();
     const vAim1 = new THREE.Vector3();
     const vAim2 = new THREE.Vector3();
     const vCurAim = new THREE.Vector3();
@@ -8809,6 +8867,7 @@ window.__CINEMA_SCENES__.push({
         const raw1 = state.rawAt ? state.rawAt(1) : state.at(1);
         const raw2 = state.rawAt ? state.rawAt(2) : state.at(2);
         const beat = state.beat;
+        const attempt = loopAttempt(state.intervention);
 
         // 1. Overlay Copy per Beat
         if (beat === 0) {
@@ -8819,6 +8878,14 @@ window.__CINEMA_SCENES__.push({
             bridge: "BOTTLENECK: halting on the first error leaves multi-step problems unsolved",
             page: "05 / 14",
             color: "#14161C"
+          });
+        } else if (!state.intervention) {
+          overlay.set({
+            kicker: "LAYER 05 · FEEDBACK DISCONNECTED",
+            text: beat === 1 ? "The error stays at the target." : "A retry repeats the first mistake.",
+            sub: "The second call receives the same input as the first. Reconnect the observation to change the next action.",
+            bridge: "COMPARE: what changes when the agent sees its error?",
+            page: "05 / 14", color: "#14161C"
           });
         } else if (beat === 1) {
           overlay.set({
@@ -8863,6 +8930,7 @@ window.__CINEMA_SCENES__.push({
 
         vBullWorld.set(0, 0, 0.018);
         paperFront.localToWorld(vBullWorld);
+        vSecondWorld.lerpVectors(vMissWorld, vBullWorld, attempt.correction);
 
         // 3. Terracotta Error Token (`ERR: 14 cm off`) Return Rail Choreography!
         // Appears beneath easel right after Shot 1 miss, then in Beat 1 races along
@@ -8882,6 +8950,7 @@ window.__CINEMA_SCENES__.push({
             uTok = 0.992;
           }
 
+          if (!state.intervention && beat > 0) uTok = 0.035;
           returnCurve.getPointAt(uTok, vTokPos);
           const tan = returnCurve.getTangentAt(uTok);
           errTokenGroup.position.copy(vTokPos);
@@ -8891,7 +8960,7 @@ window.__CINEMA_SCENES__.push({
         }
 
         // 4. Brass Leadscrew Spin & Beechwood Launch Rail Elevation Correction (Beat 1)
-        const corrT = beat === 0 ? 0 : beat > 1 ? 1 : easeInOutCubic(clamp((raw1 - 0.34) / 0.54, 0, 1));
+        const corrT = attempt.correction * (beat === 0 ? 0 : beat > 1 ? 1 : easeInOutCubic(clamp((raw1 - 0.34) / 0.54, 0, 1)));
 
         vAim1.copy(vMissWorld).addScaledVector(THREE.Object3D.DEFAULT_UP, ARC_LIFT_1 * 1.45 - 0.24);
         vAim2.copy(vBullWorld).addScaledVector(THREE.Object3D.DEFAULT_UP, ARC_LIFT_2 * 2.15 + 0.16);
@@ -8929,8 +8998,8 @@ window.__CINEMA_SCENES__.push({
         } else if (beat === 2 && raw2 >= 0.14 && raw2 < hit2Time) {
           const s = clamp((raw2 - 0.14) / (hit2Time - 0.14), 0, 1);
           projectileMesh.visible = true;
-          projectileMesh.position.lerpVectors(vMuzzle, vBullWorld, s);
-          projectileMesh.position.y += 4 * ARC_LIFT_2 * s * (1 - s);
+          projectileMesh.position.lerpVectors(vMuzzle, vSecondWorld, s);
+          projectileMesh.position.y += 4 * lerp(ARC_LIFT_1, ARC_LIFT_2, attempt.correction) * s * (1 - s);
         } else {
           const showLoaded =
             (beat === 0 && raw0 < 0.13) ||
@@ -8949,7 +9018,7 @@ window.__CINEMA_SCENES__.push({
         if (hasHit1) pin1Mesh.position.copy(vMissWorld);
 
         pin2Mesh.visible = hasHit2;
-        if (hasHit2) pin2Mesh.position.copy(vBullWorld);
+        if (hasHit2) pin2Mesh.position.copy(vSecondWorld);
 
         // 6. Beat 1 Red Architectural Measurement Plumb-Line
         let plumbExtend = 0;
@@ -8959,6 +9028,7 @@ window.__CINEMA_SCENES__.push({
           plumbExtend = 1 - easeInOutCubic(clamp(raw2 / 0.16, 0, 1));
         }
 
+        plumbExtend *= attempt.correction;
         if (plumbExtend <= 0.002) {
           plumbLineMesh.visible = false;
           plumbClipA.visible = false;
@@ -8983,7 +9053,7 @@ window.__CINEMA_SCENES__.push({
           plumbClipB.position.copy(curEnd);
         }
 
-        updateTargetTexture(missInkAlpha, plumbExtend, hit2InkAlpha);
+        updateTargetTexture(missInkAlpha, plumbExtend, hit2InkAlpha, attempt);
 
         // 7. Camera Choreography: frames full oak floor feedback rail + launcher + easel,
         //    then glides gently toward the verified PASS · 0.0 mm bullseye in Beat 2

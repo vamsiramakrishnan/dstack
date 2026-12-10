@@ -1,19 +1,19 @@
 ---
 name: essay-tactic-composer
-description: Query visual-essay-studio's real bundled assets (12 verified interactive HTML tactics and exemplar kits including archival-match-cut.html, 11 cost-tagged visual-essay JS recipes including match-cut, 10 public-domain archives, 9 Aesthetic World Packs, and the 6-Pillar engine catalog) as composable lenses across the 4-Axis Operator Grammar, inspect live open-URL references via Playwright QA and image measurement, and graft 1-3 orthogonal tactics onto one unified single-clock runtime. Use when selecting composable craft lenses, querying public-domain archives/match-cuts, grafting bundled tactics onto bus-runtime.js, or auditing an open reference URL before building. Do not use for end-to-end essay orchestration (use visual-essay-studio), 4-spec validation alone (use visual-essay), or 1P image/PBR/audio generation (use essay-gemini-art-director).
+description: 'Use when a visual essay needs a particular interaction, reference technique, archive or reusable rendering recipe. Do not use for end-to-end essay production, specification validation or media generation.'
 metadata:
     author: visual-essay-studio
     version: 6.1.0
 license: MIT
 compatibility: "Requires visual-essay-studio (bin/vstudio + sdk/python/visual_essay_sdk) and visual-essay recipes."
 ---
-# Essay Tactic Composer (`v6.1.0` — 4-Axis Composable Lenses, 12 Tactics & 11 Recipes)
+# Adapt a visual technique
 
-Compose **verified** interactive tactics, exemplar kits, archival match-cuts, and cost-tagged JS recipes from `/home/antigravity/.gemini/skills/visual-essay-studio/` as **orthogonal SDK craft lenses** across the **4-Axis Composable Operator Grammar** (**Source Matter** × **Transform/Craft Operator** × **Subject-Derived Substrate & Light** × **Temporal Grammar**, with `custom(...)` & cross-operator hybrids first-class) onto one unified clock (`sdk/js/bus-runtime.js` `window.renderAt(t)` + `createElementBus`).
+Start with the one piece of behavior the reader should observe. Select one reference tactic, port the smallest working beat onto the project's clock, and inspect it before adding another. For a supplied reference, identify the crop, ordering or interaction to borrow and the parts the project must retain.
 
 ## Real Bundled Inventory & CLI Commands
 
-Set `VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio`:
+Project and custom installs can set `DSTACK_SKILLS_DIR` to the directory containing the installed skills. Set `VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"`:
 
 ```bash
 # 12 verified interactive HTML tactics (8 atomic incl. archival-match-cut.html + 4 exemplars) & 4 kits

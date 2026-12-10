@@ -14,7 +14,7 @@ Pure procedural `BoxGeometry` / `ExtrudeGeometry` with flat colors looks like bl
    Prompt **flat, shadow-free, straight-down orthographic macro photography** of the subject's authentic materials (e.g., etched patina brass, basalt lava crust, frosted glass, archival cotton rag, ceramic stoneware, brushed anodized aluminum, carved cedar, wool felt).
 2. **Synthesize Seamless Albedo + Sobel Normal + Roughness Maps (`bin/vstudio materials`)**:
    ```bash
-   VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+   VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
    python3 -B "$VSTUDIO" materials assets/swatches/*.png --out assets/pbr/ --size 512 --strength 2.6 --format webp
    ```
    Or batch-build from Python using `visual_essay_sdk`:
@@ -48,7 +48,7 @@ Pure procedural `BoxGeometry` / `ExtrudeGeometry` with flat colors looks like bl
 Source authentic primary-source artifacts across **10 public-domain archives** via `bin/vstudio archives` (**6 keyless**: `wikimedia`, `met`, `loc`, `nasa`, `internet-archive`, `nga`; **4 optional env-key**: `smithsonian` [`SMITHSONIAN_API_KEY`], `rijksmuseum` [`RIJKSMUSEUM_API_KEY`], `europeana` [`EUROPEANA_API_KEY`], `nypl` [`NYPL_API_TOKEN`]) and register sequences for the 7th Mode C archetype **`archival-match-cut`** via `bin/vstudio match-cut` (`circle`, `horizon`, `axis`, or `bbox` anchor):
 
 ```bash
-VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
 
 # 1. Discover & fetch verified public-domain plates (auto-logs provenance in assets/manifest.json)
 python3 -B "$VSTUDIO" archives sources

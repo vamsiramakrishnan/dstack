@@ -9,50 +9,33 @@ on:
 jobs:
   test-suite:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python 3.12
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: skills/dstack/runtime/package-lock.json
 
-      - name: Install Python dependencies (Pillow + Playwright Chromium)
+      - name: Install Python and browser dependencies
         run: |
-          python3 -m pip install --upgrade pip
-          pip install pillow playwright
-          python3 -m playwright install chromium --with-deps
+          python -m pip install pillow playwright
+          python -m playwright install chromium --with-deps
 
-      - name: Install offline dstack JS runtime into ~/.cache/dstack-runtime
-        run: |
-          mkdir -p ~/.cache/dstack-runtime
-          cp skills/dstack/runtime/package.json skills/dstack/runtime/package-lock.json ~/.cache/dstack-runtime/
-          npm --prefix ~/.cache/dstack-runtime ci
+      - name: Install skills and locked JS dependencies
+        run: ./install.sh --target "$RUNNER_TEMP/dstack-skills" --with-runtime
 
-      - name: Syntax check all Python scripts
-        run: |
-          python3 -B -m py_compile skills/dstack/scripts/*.py
+      - name: Check Python syntax
+        run: python -m compileall -q skills/dstack/scripts scripts benchmarks/design-outcomes
 
-      - name: Run dstack unit test suite (51 tests)
+      - name: Run installer, CLI, studio and offline benchmark tests
         run: |
-          python3 -B -m unittest discover -s skills/dstack/tests -v
-
-      - name: Run visual-essay-studio + 5-skill hygiene test suite (11 tests)
-        run: |
-          python3 -B -m unittest discover -s skills/visual-essay-studio/tests -v
-
-      - name: Verify install.sh dry-run target
-        run: |
-          bash ./install.sh --target /tmp/ci-skills-install
-          test -f /tmp/ci-skills-install/dstack/SKILL.md
-          test -f /tmp/ci-skills-install/visual-essay-studio/SKILL.md
-          test -f /tmp/ci-skills-install/visual-essay/SKILL.md
-          test -f /tmp/ci-skills-install/essay-gemini-art-director/SKILL.md
-          test -f /tmp/ci-skills-install/essay-tactic-composer/SKILL.md
+          python -B -m unittest discover -s tests -v
+          python -B -m unittest discover -s skills/dstack/tests -v
+          python -B -m unittest discover -s skills/visual-essay-studio/tests -v
+          python -B -m unittest discover -s benchmarks/design-outcomes/tests -v
+          node skills/visual-essay/test/run.mjs

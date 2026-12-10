@@ -16,7 +16,7 @@ Actively invite **cross-operator hybrids** (e.g., `archival-pd` + `geometric-anc
 ## 2. Programmatic Discovery (CLI & Python SDK)
 
 ```bash
-VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
 python3 -B "$VSTUDIO" tactics            # 12 verified HTML entries (8 atomic tactics + 4 exemplars)
 python3 -B "$VSTUDIO" kits               # 4 scaffoldable exemplar kits (--kit <id>)
 python3 -B "$VSTUDIO" archives sources   # 10 public-domain archives (6 keyless + 4 optional env-key)
@@ -26,7 +26,7 @@ python3 -B "$VSTUDIO" engines            # 6-Pillar engines & clock/guardrail co
 python3 -B "$VSTUDIO" essay recipe list  # 11 cost-tagged JS recipes (show/add <name>)
 ```
 
-Python SDK equivalents (from `/home/antigravity/.gemini/skills/visual-essay-studio/sdk/python`):
+Python SDK equivalents (from `${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/sdk/python`):
 
 ```python
 from visual_essay_sdk import contracts, overlays

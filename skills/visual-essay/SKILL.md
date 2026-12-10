@@ -1,6 +1,6 @@
 ---
 name: visual-essay
-description: Plans, builds, and verifies a scroll-driven three.js/p5.js visual essay from four non-overlapping spec files (aesthetics.md, design.md, motion.md, taste.md) across four stages (sketch, block, refine, polish) with resources/FORMAT.md, INTERFACES.md, variants, 11 cost-tagged recipes (including match-cut), CIE Lab pixel measures, Tier 1 taste overrides, ledger stats, and lifecycle hooks. Use when authoring, validating, compiling, linting, capturing, or reviewing a spec-driven scroll essay. Do not use for Mode A 3D dioramas, Mode C open-web photo overlays, or multi-agent MP4 studio production (use visual-essay-studio), or plain web apps/landing pages (use web-app-development).
+description: 'Use when building a scroll essay from project specifications, compiling tokens, checking scene interfaces or reviewing a rendered variant. Do not use for end-to-end 3D studio production or standalone product UI.'
 metadata:
     author: visual-essay-studio
     version: 6.1.0
@@ -9,7 +9,7 @@ compatibility: "Requires Node.js >=22. Optional: playwright, pngjs, @babel/parse
 ---
 # Visual Essay (`v6.1.0` — 4-File DAG · 4-Stage Gates · Variants · 11 Recipes · Hooks)
 
-Specify in strict read order (`aesthetics.md → design.md → motion.md → taste.md`), work inside the active stage (`essay.mjs stage`), and let machine checks guard every interface (`resources/FORMAT.md`, `resources/INTERFACES.md`).
+Start with the reader's question and one visible change that answers it. If the user supplied a direction, carry it into the first scene. Show a sketch before asking about material or easing. As decisions are made, store them in the four source files in dependency order. The active stage (`essay.mjs stage`) determines which checks block progression.
 
 ## Non-Overlapping Ownership DAG (`resources/FORMAT.md`)
 

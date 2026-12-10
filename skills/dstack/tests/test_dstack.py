@@ -1782,13 +1782,13 @@ class TestLibBridgeAndTooling(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             ir_path = root / "doc_ir.json"
-            proc_ast = _run_cli(["md-ast", str(SKILL_MD), "--ir-out", str(ir_path)])
+            proc_ast = _run_cli(["md-ast", str(RUBRICS_MD), "--ir-out", str(ir_path)])
             self.assertEqual(proc_ast.returncode, 0, proc_ast.stderr)
             d_ast = json.loads(proc_ast.stdout)
             self.assertTrue(d_ast["ok"])
             self.assertEqual(len(d_ast["documents"]), 1)
             self.assertGreater(len(d_ast["documents"][0]["headings"]), 0)
-            self.assertTrue(len(d_ast["documents"][0]["rule_ids"]) > 0)
+            self.assertIn("T0-wcag-body", d_ast["documents"][0]["rule_ids"])
             self.assertTrue(ir_path.is_file())
 
             forks_path = root / "forks.json"
@@ -2011,8 +2011,10 @@ Three.js spatial truth paired with Nano Banana 3 material optics.
             dk_txt = deck_html.read_text(encoding="utf-8")
             self.assertIn("<feDisplacementMap", dk_txt)
             self.assertIn("elk-svg", dk_txt)
-            self.assertIn("contour-svg", dk_txt)
-            self.assertIn("cf-slider", dk_txt)
+            self.assertIn("ΔE >= 28 · M50 <= 0.12".replace(">", "&gt;").replace("<", "&lt;"), dk_txt)
+            self.assertIn("Normal-Map Refraction Intensity", dk_txt)
+            self.assertNotIn("Slop Risk", dk_txt)
+            self.assertNotIn("PHASE-SPACE FIELD", dk_txt)
             self.assertNotIn("https://", dk_txt)
 
             # 3. clay-bake (offline local backend)
@@ -2245,15 +2247,10 @@ class TestConceptFirstAndAntiCliche(unittest.TestCase):
         self.assertTrue(r_pw["ok"])
         self.assertEqual(r_pw["world_count"], 4)
         ids = {w["id"] for w in r_pw["worlds"]}
-        self.assertEqual(
-            ids,
-            {
-                "editorial_conceptual_wit",
-                "cutaway_mechanical_world",
-                "brutalist_print_manifesto",
-                "surreal_human_documentary",
-            },
-        )
+        self.assertEqual(len(ids), r_pw["world_count"])
+        for world in r_pw["worlds"]:
+            self.assertIn(world["evidence"], r_pw["subject"])
+            self.assertTrue(world["proof"])
 
         # Verify expressive-narrative preset allows vibrant multi-hue full-bleed art
         with tempfile.TemporaryDirectory() as tmp:

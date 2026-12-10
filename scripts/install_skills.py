@@ -1,0 +1,157 @@
+"""Install the bundled skills and their local runtime dependencies."""
+
+import argparse
+import fcntl
+import os
+import shutil
+import sys
+import subprocess
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+# Required local entry points. Optional agent roles don't pull in the entire suite.
+DEPENDENCIES = {
+    "dstack": (),
+    "visual-essay": (),
+    "visual-essay-studio": ("dstack", "visual-essay"),
+    "essay-gemini-art-director": ("dstack", "visual-essay-studio"),
+    "essay-tactic-composer": ("visual-essay-studio", "visual-essay"),
+}
+
+
+def select_skills(only):
+    names = list(DEPENDENCIES) if only is None else [name.strip() for name in only.split(",")]
+    selected = []
+
+    def include(name):
+        if name not in DEPENDENCIES:
+            raise ValueError(f"Unknown skill {name!r}. Available: {', '.join(DEPENDENCIES)}")
+        if name in selected:
+            return
+        for dependency in DEPENDENCIES[name]:
+            include(dependency)
+        selected.append(name)
+
+    for name in names:
+        include(name)
+    return selected
+
+
+@contextmanager
+def locked_directory(path):
+    """Serialize updates across installers without writing lockfiles into skill discovery."""
+    path.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def install_runtime():
+    runtime = SKILLS / "dstack" / "runtime"
+    cache = Path.home() / ".cache" / "dstack-runtime"
+    with locked_directory(cache):
+        with tempfile.TemporaryDirectory(dir=cache) as staging:
+            stage = Path(staging)
+            for name in ("package.json", "package-lock.json"):
+                shutil.copy2(runtime / name, stage / name)
+            subprocess.run(["npm", "ci", "--prefix", str(stage)], check=True)
+            replace_entries(stage, cache, ("node_modules", "package.json", "package-lock.json"))
+    print(f"Installed JavaScript dependencies in {cache}")
+
+
+def replace_entries(stage, target, names):
+    backup = stage / ".previous"
+    backup.mkdir()
+    replaced = []
+    try:
+        for name in names:
+            old = target / name
+            if old.exists() or old.is_symlink():
+                old.rename(backup / name)
+            replaced.append(name)
+            (stage / name).rename(old)
+    except BaseException:
+        for name in reversed(replaced):
+            installed = target / name
+            if installed.exists() or installed.is_symlink():
+                installed.rename(stage / name)
+            previous = backup / name
+            if previous.exists() or previous.is_symlink():
+                previous.rename(installed)
+        raise
+
+
+
+def update_legacy_discovery(target, selected):
+    """Keep previous installs visible to the CLI at the same revision as the App."""
+    legacy = Path.home() / ".gemini/skills"
+    if not legacy.is_dir() or legacy.resolve() == target:
+        return
+    with locked_directory(legacy):
+        with tempfile.TemporaryDirectory(dir=legacy, prefix=".dstack-link-") as staging:
+            stage = Path(staging)
+            names = []
+            for name in selected:
+                old = legacy / name
+                if not old.exists() and not old.is_symlink():
+                    continue
+                if old.resolve() == target / name:
+                    continue
+                entry = old / "SKILL.md"
+                lines = entry.read_text(encoding="utf-8").splitlines() if entry.is_file() else []
+                if old.is_symlink() or f"name: {name}" not in lines or "    author: visual-essay-studio" not in lines:
+                    print(f"Antigravity CLI may prefer {old}. Inspect its source using /skills.", file=sys.stderr)
+                    continue
+                (stage / name).symlink_to(target / name, target_is_directory=True)
+                names.append(name)
+            if names:
+                replace_entries(stage, legacy, names)
+                print(f"Linked earlier CLI install to shared skills: {', '.join(names)}")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", "-t", default="antigravity",
+                        help="antigravity (App + CLI), workspace (.agents/skills), claude, cursor, codex or a path")
+    parser.add_argument("--only", help="comma-separated skills, including required sibling dependencies")
+    parser.add_argument("--with-runtime", action="store_true", help="install locked npm dependencies in ~/.cache/dstack-runtime")
+    args = parser.parse_args()
+    targets = {
+        "antigravity": Path.home() / ".gemini/config/skills",
+        "workspace": Path.cwd() / ".agents/skills",
+        **{name: Path.home() / f".{name}/skills" for name in ("claude", "cursor", "codex")},
+    }
+    target = targets.get(args.target, Path(args.target).expanduser()).resolve()
+    try:
+        selected = select_skills(args.only)
+        if SKILLS == target or SKILLS in target.parents or any(
+            target / name in SKILLS.parents for name in selected
+        ):
+            raise ValueError("Choose a skill destination that does not overwrite or recursively copy the source checkout.")
+        for name in selected:
+            if not (SKILLS / name / "SKILL.md").is_file():
+                raise ValueError(f"Missing skill source: {name}/SKILL.md")
+        if args.with_runtime:
+            install_runtime()
+        with locked_directory(target):
+            with tempfile.TemporaryDirectory(dir=target, prefix=".dstack-install-") as staging:
+                stage = Path(staging)
+                for name in selected:
+                    shutil.copytree(SKILLS / name, stage / name, symlinks=True,
+                                    ignore=shutil.ignore_patterns("node_modules", "__pycache__", "*.pyc"))
+                replace_entries(stage, target, selected)
+        if args.target == "antigravity":
+            update_legacy_discovery(target, selected)
+        for name in selected:
+            print(f"Installed {name} -> {target / name}")
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"Installation failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

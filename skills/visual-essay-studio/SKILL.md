@@ -1,6 +1,6 @@
 ---
 name: visual-essay-studio
-description: Design, build, measure, and export interactive 3D/2D visual essays via an open 4-Axis Composable Operator Grammar (Source Matter, Transform/Craft Lenses, Subject-Derived Substrate & Light, Temporal Grammar) with fast-path Mode A/B/C shortcuts, 10 public-domain archives, geometric match-cuts, and deterministic Director's Cut MP4s via 1P Google generative media. Use when creating scroll-driven or orbit-explorable visual essays, 3D diorama worlds, mechanical explainers, or archival/photo-to-distillation essays. Do not use for pure 4-spec Three.js scaffolding (defer to visual-essay), standalone brand/marketing web apps (defer to web-app-development), or single static images without essay framing (defer to essay-gemini-art-director).
+description: 'Use when producing an interactive 2D or 3D visual essay, authoring a causal sequence, checking playback or exporting a film. Do not use for a single image, a product workflow or a standalone specification review.'
 metadata:
     author: visual-essay-studio
     version: 8.3.0
@@ -9,23 +9,26 @@ compatibility: "Requires Node.js >=22, Python >=3.12 with Pillow and Playwright/
 ---
 # Visual Essay Studio (`v8.3.0`)
 
-Curiosity-driven, open visual essay studio using **1P Google generative media ONLY** (`Nano Banana 3` [`gemini-nano-banana-3`] primary + `Pro / 2 Lite`, `Gemini Omni Flash`, `Veo 3.1`, `Lyria`) paired with sibling `dstack` Optical Darkroom (`decompose`, `svg-layer`, `sandwich --optical-pass`, final-stage `rebake`). Treat **Mode A / B / C** as fast-path shortcuts—never walls—atop a **4-Axis Composable Operator Grammar** where `custom(...)` and cross-operator hybrids are first-class:
-1. **Source Matter**: `sculpted-3d` · `simulation` · `archival-pd` (`bin/vstudio archives`) · `open-photo` · `typographic-silence` · `custom(...)`
-2. **Transform / Craft Operator (SDK Lenses)**: `tactile-pbr-relief` · `in-situ-cutaway` (`4A`) · `two-register-duality` (`@maercihh`) · `scalar-field-quantize` (`field-grid`) · `geometric-anchor-match-cut` (`bin/vstudio match-cut`) · `ordered-dither-print` (`Bayer`) · `custom(...)`
-3. **Substrate & Light Physics**: Derived from the subject's own material culture (cyanotype, sumi ink, darkroom contact sheet, oscilloscope phosphor, etched brass, rag paper, nocturnal obsidian) — never forced from 6 fixed hex palettes.
-4. **Temporal Grammar**: `scroll-choreography` · `orbit-explore` · `rhythmic-match-cut` · `playable-counterfactual` · `ambient-loop`.
-- **Fast-Path Shortcuts & Hybrids**: **Mode A** (`sculpted-3d` + `tactile-pbr-relief` + `+32°/+16°` orbit proof), **Mode B** (4-spec DAG + `mechanisms.md` + `in-situ-cutaway` `p5.js` + `K52`), **Mode C** (10 PD archives / open photos + `Gemini Omni` + NB 3 `decompose` / native `RGBA` + 7 archetypes incl. `archival-match-cut` + `O1–O6`). Actively compose hybrids (e.g., `archival-pd` + `geometric-anchor-match-cut` + `scalar-field-quantize`).
+Begin with one playable beat. Write what the reader expects, which input they can change and what visible result would challenge that expectation. Carry the same object, measurements and approved design details through the change. Show it at delivery size before committing to a full sequence.
 
-## Tier 0 Physics vs. Tier 1 Craft Defaults (Zero Slop, Zero Preset Prison)
-- **Tier 0 · Unbreakable Physics (Never Override)**: `0` console/page errors, `0` broken assets, `0px` horizontal overflow (`1440×900` & `390×844`), `>= 4.5:1` readable text contrast (`dstack_cli.py contrast`), `0` accidental text overlaps, `100%` deterministic clock (`window.renderAt(t)`, `M50 <= 0.6`), verified licenses/provenance.
-- **Tier 1 · Editorial Craft Defaults (Overridable With Declared Contract)**: `calm_ground_ratio >= 0.55`, `accent <= 2%`, `50/50` split, matte roughness, quiet `2–4` word serif caps. Break any Tier 1 default (e.g., high-chroma Riso zine, Constructivist poster, dense cockpit telemetry) **only** by declaring a falsifiable replacement invariant in `taste.md` (`override: accent_cap -> duotone_balance [35%..45%]`) verified via `dstack_cli.py pixel-audit --override ...` & `pixel-court`.
-- **Optional Preset Skins (`e.g.`)**: *wool-felt diorama*, *Braun/Ulm Bayer 8×8*, *@maercihh Cotton Diptych*, *Field-Grid* — composable lenses, never mandatory skins.
+## Choose an implementation
 
-## Golden Path (Wave 0 -> Wave 3) & Sibling `dstack`
-1. **Wave 0 · Doctor & Mandatory Subject Epistemology Probe**: Run `bin/vstudio doctor`, then answer before picking any aesthetic: *(1) How did practitioners historically see, record, or measure this subject? (2) What is its native surface, light source, and failure mode? (3) What real public-domain artifacts exist for it (`bin/vstudio archives`)? (4) Which 1–2 SDK craft lenses amplify that native visual culture rather than overwriting it?* Lock 4-axis operators, PBR maps, 4-spec DAG (`essay validate/compile`), or `photo_reading.json`.
-2. **Wave 0.5 · Divergence Quota Fork (`W0.5_VISUAL_FORK`)**: Every 3-candidate `visual_option_lab.html` (`<agent-embed>`) / `dstack_cli.py comp-sheet` MUST span **A · Native Proven**, **B · Cross-Operator Hybrid**, and **C · Uncharted Wildcard** (banned from named presets), competing on objective pixels via `blind-pack` + `pixel-court` (`lint-critique`, `pixel-audit`, `contrast`, `diversity-check`) + `ask_question`.
-3. **Wave 1 · Contract & Parallel Fan-Out (`0` Browsers)**: Compile `agents/*.md` (`bin/vstudio agents compile`) -> `define_subagent`, wire `sdk/js/bus-runtime.js` (`window.renderAt(t)` + `window.__essay`), and launch disjoint workers in one `invoke_subagent` batch.
-4. **Wave 2 & 3 · QA, Director's Cut MP4 & Watch**: Pass `verify-contract`, `qa` (`--orbit 32,16` for 3D), `seek-gate`, `essay gate/measure` / `overlay audit` / `match-cut` + `blind_eye_reviewer`, then `beat-grid` + `soundtrack` + `render-mp4` + `motion-gate` + `audio-gate` and watch the `.mp4` via `view_file`.
+| Material or behavior the story needs | First proof | Next resource |
+|---|---|---|
+| A mechanism the reader must inspect from several angles | A simple mesh with a working input and an orbit capture | Cinema framing and multi-plane rendering |
+| A quantified change or counterfactual | A control that updates the underlying facts and the scene together | Explainer syllogism and narration |
+| A primary source or photograph | The source plate and an annotated crop at the same scale | Open-web photo overlays |
+| A visual grammar already established in a project | One scene compiled from its four source specifications | The sibling visual-essay skill |
+
+Use local scene code and existing assets first. For generated media, use an available first-party Google endpoint within the budget for that beat. Document provenance and register the image to its editable geometry and text.
+
+## Produce and review
+
+1. Determine what the subject, source material or existing design establishes. Inspect the current route with `bin/vstudio doctor`. Read the treatment-specific subskill below when the beat demands it.
+2. For an open art-direction choice, show small studies of the same content. For a locked direction, show its first playable proof. In Antigravity, collect a region comment against a saved render. The sibling dstack skill handles blind comparisons and scoped revisions.
+3. Freeze the facts, frame, named objects and master clock for the chosen treatment. A single author can implement the proof. For independent scene modules use the compiled roles and the shared `window.renderAt(t)` / `window.__essay` contract.
+4. Test at the intended sizes, seek in both directions, inspect the result with explanatory copy hidden, and check keyboard and reduced-motion behavior for interactive work. For film exports run the applicable motion and audio gates on the encoded output.
+5. Keep Tier 0 factual, accessibility and functional requirements explicit. Declare Tier 1 aesthetic thresholds in the project's taste specification when a measurable constraint serves an approved design.
 
 ## Native Code Execution SDK & Unified CLI
 - **Unified CLI**: `bin/vstudio {doctor|archives|match-cut|aesthetics|engines|kits|tactics|scaffold|materials|overlay|essay|verify-contract|qa|seek-gate|beat-grid|soundtrack|render-mp4|motion-gate|audio-gate|agents}`
@@ -35,14 +38,14 @@ Curiosity-driven, open visual essay studio using **1P Google generative media ON
 ## Gotchas
 1. **Single Master Clock**: Wire every 3D, `p5.js`, archival match-cut, GSAP, and DOM layer to `sdk/js/bus-runtime.js` (`window.renderAt(t)` + `window.__essay`) so `?p=` seeks and MP4 renders are `100%` deterministic.
 2. **Probe Before Presets**: Never slap wool-felt, Ulm Bayer, or warm-ivory cotton onto a subject before running the Subject Epistemology Probe; always keep Tier 0 unbreakable and verify Tier 1 overrides with `dstack_cli.py pixel-audit --override`.
-3. **Compiled Subagents & Remote-Safe Previews**: Run `bin/vstudio agents compile` before `define_subagent`; deliver labs/essays via `generative_ui` `<agent-embed src="file://...">` or `.html` artifacts (never remote `localhost`).
+3. **Compiled Subagents & Remote-Safe Previews**: Run `bin/vstudio agents compile` before `define_subagent`; deliver the self-contained HTML as an artifact available to the reviewer. Use the host's supported embed when available.
 4. **Check `ffmpeg` & `THREE.NoColorSpace`**: Run `bin/vstudio doctor` in Wave 0; set `THREE.NoColorSpace` on Sobel normal/roughness maps and `(1,0,1)` offscreen FBOs (`SRGBColorSpace` on albedos/renderers only).
 
 ## Progressive Disclosure Sub-Skills (`get_skill_resources`)
 | Sub-Skill (`subskills/...`) | When to Load | Real `bin/vstudio` Command |
 |---|---|---|
-| `subskills/metaphor-and-worlds.md` | Wave 0 Subject Epistemology Probe, 4-Axis operators, substrates & overrides | `bin/vstudio aesthetics` · `bin/vstudio archives` |
-| `subskills/visual-option-interrogation.md` | `W0.5_VISUAL_FORK` Divergence Quota (A/B/Wildcard C) & `dstack comp-sheet` | `dstack_cli.py comp-sheet` · `diversity-check` |
+| `subskills/metaphor-and-worlds.md` | When the subject or its visual treatment is still open | `bin/vstudio aesthetics` · `bin/vstudio archives` |
+| `subskills/visual-option-interrogation.md` | When distinct visual directions need a human selection | `dstack_cli.py comp-sheet` · `diversity-check` |
 | `subskills/open-web-photo-overlays.md` | 10 PD archives, 7 Mode C archetypes (`archival-match-cut`), `Gemini Omni` & `O1–O6` | `bin/vstudio archives` · `match-cut` · `overlay` |
 | `subskills/cinema-framing-and-multiplane.md` | Mode A 3D dioramas, `medium` axis, PBR swatches & orbit-proof framing | `bin/vstudio materials` · `bin/vstudio qa --orbit 32,16` |
 | `subskills/explainer-syllogism-and-narration.md` | Mode B `mechanisms.md`, `surface_finish` & `K52` Break-It counterfactuals | `bin/vstudio essay [validate\|compile\|gate]` |

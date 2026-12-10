@@ -246,6 +246,11 @@ def cinema_bundle(
   #stage {{ position:fixed; inset:0; width:100%; height:100%; height:100dvh; display:block; outline:none; touch-action:none; background:var(--bg); }}
   #ui {{ position:fixed; inset:0; pointer-events:none; z-index:40; }}
   #ui > * {{ pointer-events:auto; }}
+  .scene-intervention {{ position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); max-width:min(320px,85vw); padding:2px 12px 8px; border-radius:5px; background:#fcfbf8; color:#191a19; box-shadow:0 0 0 1px #777; }}
+  .scene-intervention label {{ display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-weight:600; }}
+  .scene-intervention input {{ width:18px; height:18px; }}
+  .scene-intervention output {{ display:block; font-size:13px; }}
+
   body.idle {{ cursor:none; }}
   .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px max(28px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); background:var(--panel); border-top:1px solid rgba(243,242,238,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
   .notes p {{ margin:0; max-width:72ch; font-size:17px; white-space:pre-line; text-wrap:pretty; overflow-wrap:break-word; }}

@@ -13,7 +13,7 @@
 - Generate deterministic beat grids and fallback 48 kHz 16-bit stereo PCM WAV soundtracks, then gate both motion and post-AAC audio on the mastered MP4:
 
 ```bash
-VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
 
 # 1. Emit deterministic beat/bar/frame +1f foley grid
 python3 -B "$VSTUDIO" beat-grid --bpm 120 --fps 24 --sec 18 --out timing.json

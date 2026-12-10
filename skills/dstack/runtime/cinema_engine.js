@@ -892,6 +892,7 @@
       const beats = def.beats && def.beats.length ? def.beats : [{ dur: 3.5, note: '' }];
       const state = {
         index: idx,
+        intervention: Boolean(def.intervention?.initial),
         beat: 0,
         beatT: 0,
         sceneT: 0,
@@ -1057,7 +1058,7 @@
       try {
         history.replaceState(null, '', `#${e.def.id}-${e.state.beat}`);
       } catch (_) {}
-      if (overlay === 'notes') renderUI();
+      renderUI();
     }
 
     function captureThumbIfNeeded(entry) {
@@ -1107,6 +1108,7 @@
         trans.progress = 1;
         trans = null;
         parkFarScenes(curIdx);
+        renderUI();
         return;
       }
       const cur = entries[curIdx];
@@ -1138,11 +1140,32 @@
       }
     }
 
-    /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / L / ?) */
+    /* Presenter overlays and the current scene’s optional intervention. */
     function renderUI() {
       uiRoot.innerHTML = '';
-      if (!overlay) return;
       const cur = entries[curIdx];
+      const control = cur.def.intervention;
+      if (!overlay && control && !trans && !blackout) {
+        const panel = document.createElement('div');
+        panel.className = 'scene-intervention';
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = cur.state.intervention;
+        label.append(input, document.createTextNode(control.label));
+        const status = document.createElement('output');
+        status.textContent = control.describe(input.checked, cur.state);
+        input.addEventListener('change', () => {
+          cur.state.intervention = input.checked;
+          cur.ensureInit();
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+          status.textContent = control.describe(input.checked, cur.state);
+        });
+        panel.append(label, status);
+        uiRoot.append(panel);
+      }
+      if (!overlay) return;
       if (overlay === 'notes') {
         const bDef = cur.state.beats[cur.state.beat] || {};
         const elapsedS = Math.floor((performance.now() - startWall) / 1000);
@@ -1248,6 +1271,7 @@
 
     window.addEventListener('keydown', (e) => {
       resetIdle();
+      if (e.target.closest?.('.scene-intervention') && [' ', 'Enter'].includes(e.key)) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
         e.preventDefault();
         advance();
@@ -1281,6 +1305,7 @@
         foley.setMuted(!foley.isMuted());
       } else if (e.key === 'b' || e.key === 'B') {
         blackout = !blackout;
+        renderUI();
       } else if (e.key === 'Escape') {
         overlay = null;
         blackout = false;
@@ -1381,6 +1406,7 @@
 
         if (trans.progress >= 1) {
           trans = null;
+          renderUI();
           entries.forEach((e, i) => { if (Math.abs(i - curIdx) > 1) e.park(); });
         }
         return;
@@ -1407,7 +1433,6 @@
       paused = true;
       overlay = null;
       blackout = false;
-      renderUI();
       globalT = helpers.clamp(Number(tSec) || 0, 0, totalDurationSec);
       let seg = timelineSegments[timelineSegments.length - 1];
       for (let i = 0; i < timelineSegments.length; i++) {
@@ -1424,7 +1449,7 @@
         const local = Math.max(0, globalT - seg.start);
         const beatT = helpers.clamp(local / Math.max(0.001, seg.bDur), 0, 1);
         const sceneT = seg.sceneBaseT + local;
-        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT);
+        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT, false);
         qaHold = true;
       }
       return { t: globalT, p: globalT / totalDurationSec };
@@ -1461,10 +1486,9 @@
           paused,
         };
       },
-      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4) {
+      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4, showControls = true) {
         overlay = null;
         blackout = false;
-        renderUI();
         trans = null;
         curIdx = Math.max(0, Math.min(entries.length - 1, Number(sceneIdx) || 0));
         const cur = entries[curIdx];
@@ -1477,6 +1501,8 @@
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0.016);
         parkFarScenes(curIdx);
+        if (showControls) renderUI();
+        else uiRoot.replaceChildren();
         qaHold = true;
         return api.info();
       },
@@ -1484,7 +1510,6 @@
         qaHold = true;
         overlay = null;
         blackout = false;
-        renderUI();
         const fi = Math.max(0, Math.min(entries.length - 1, Number(fromIdx) || 0));
         const ti = Math.max(0, Math.min(entries.length - 1, Number(toIdx) || 0));
         const fromE = entries[fi];
@@ -1508,6 +1533,7 @@
         renderer.render(postScene, postCam);
         trans = null;
         curIdx = ti;
+        uiRoot.replaceChildren();
         entries.forEach((e, i) => {
           if (i !== fi && i !== ti && Math.abs(i - ti) > 2) e.park();
         });
@@ -1567,7 +1593,9 @@
     } else if (params.has('p')) {
       seekNorm(parseFloat(params.get('p')));
     } else if (paused) {
-      api.seek(0, 0, 1.0, 2.4);
+      api.seek(curIdx, entries[curIdx].state.beat, 1.0, 2.4);
+    } else {
+      renderUI();
     }
 
     let last = performance.now();

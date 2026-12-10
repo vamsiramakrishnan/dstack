@@ -1,0 +1,10 @@
+{
+  "host_build": "REPLACE_WITH_EXACT_ANTIGRAVITY_BUILD",
+  "browser_build": "REPLACE_WITH_EXACT_BROWSER_BUILD",
+  "models": {"reasoning": "REPLACE_WITH_FIRST_PARTY_MODEL_ID", "image": "REPLACE_WITH_FIRST_PARTY_MODEL_ID"},
+  "baseline_commit": "f01c91a5ab3e6fcc490568eefd2f2e0437e08db2",
+  "candidate_commit": "REPLACE_WITH_40_CHARACTER_COMMIT",
+  "width": 1440, "height": 900, "dpr": 1,
+  "max_usd": 2, "max_minutes": 30, "max_turns": 20,
+  "viewers_per_arm": 1
+}
