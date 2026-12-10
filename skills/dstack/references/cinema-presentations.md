@@ -1,26 +1,30 @@
-# Zero-Chrome 3D Cinema Engine (`cinema-scaffold` · `cinema-bundle` · `cinema-qa`)
+# Playable 3D Worlds & 1P Generative Media Engine (`world-media` · `cinema-scaffold` · `cinema-bundle` · `cinema-qa`)
 
-Style-agnostic, full-window Three.js + Dual-FBO GLSL + procedural Web Audio runtime for interactive talks, explainers, and spatial narratives. **The engine owns rendering physics, timing, transitions, and cross-skill clocks — never a hardcoded house aesthetic.** Every visual world, lighting key, metaphor register, and typographic voice must be derived from the **user's query, subject domain, and references**.
+Style-agnostic, full-window Three.js + 1P Google Generative Media + Dual-FBO GLSL + Looping Lyria Web Audio runtime for **gesture-explorable, playable 3D presentations, concept explainers, and spatial narratives**. **The engine owns 3D exploration physics, 1P material/video/audio binding, spatial pop-up typography, transitions, and cross-skill clocks — never a hardcoded house aesthetic.** Every visual world, lighting key, metaphor register, and typographic voice must be derived from the **user's query, subject domain, and references**.
 
-## Mandatory Creation Sequence: Writing → Imagery → Design
+## Why Playable 3D Worlds (and Active Sibling-Skill Composition) Beat Slide Clickers
 
-1. **First — Deductive Causal Script (Zero Visuals Yet):** Write the step-by-step causal chain from first principles (`Base mechanism -> Boundary -> Next primitive -> Combined capability -> Bottleneck forcing next stage`). Use concrete domain nouns and verbs; never starve technical explanations into vague 4-word bumper-sticker metaphors.
-2. **Second — Mechanistic 3D Imagery:** Invent physical/spatial mechanisms whose moving parts faithfully enact each beat's exact causal operation (never pick pretty props first and bend the writing to fit them).
-3. **Third — Typographic, Spatial & Audio Design:** Compose `createOverlay({ text, sub, page })` (causal headline + crisp 1-line technical mechanism sub-copy in a 50–65ch widescreen column) with diegetic labels, lighting physics, and Dual-FBO transitions.
-
-## Core Engine Capabilities (Neutral Primitives, Query-Driven Aesthetic)
-
-1. **Zero Permanent Chrome + On-Demand Causal Ladder (`L`):** One full-window `<canvas id="stage">`, auto-hiding cursor (`body.idle`), and an empty `#ui` container. Causal Evolution Ladder (`L`, showing each chapter's `Solves → Unblocks` chain), overview grid (`O`/`G`), presenter notes (`N`), chapter jump (`[`/`]`), pause (`P`), help (`?`), mute (`M`), and blackout (`B`) appear only on demand.
-2. **Query-Derived World, Lighting & Automatic GPU Eviction (`setupPhysicalWorld` · `createSunLight` · `park()`):**
-   - Derive palette, lighting mood, and material language directly from the user's prompt and subject epistemology.
-   - Cached `THREE.PMREMGenerator` IBL + `2048×2048` `PCFSoftShadowMap` ground physical surfaces, while engine-level `park()` automatically disposes GPU geometries, textures, and shadow maps outside a $\pm 2$-scene sliding window so 15–30 scene decks keep a flat VRAM footprint on desktop and mobile.
-3. **Causal-Link Editorial Typography (`createOverlay` & `createTextPlane`):**
-   - `createOverlay({ kicker, text, sub, bridge, page })` renders an aspect-adaptive, orphan-free orthographic Canvas2D pass *inside* `rtA`/`rtB` — pairing top-left `kicker` (`LAYER NN · SOLVES: ...`), main claim (`text`), concrete mechanism (`sub`), and bottom-left causal handoff (`bridge`: `UNBLOCKS: ... → NEXT: ...`) with zero HUD boxes or perspective blur.
-   - `createTextPlane(opts)` places diegetic tokens, schemas, and instrument markings directly onto 3D surfaces inside the mechanism.
-4. **Multi-Beat Choreography, Dual-FBO Transitions & Unified Studio Bus:**
-   - 8 Dual-FBO GLSL shaders (`tear`, `fold`, `slam`, `portal-in`, `portal-out`, `wash`, `line`, `fade`) + `cinema_foley.js` + automatic `window.renderAt(t)` / `window.__essay` clock bus (`bin/vstudio verify-contract`, `seek-gate`, `render-mp4`).
-5. **Deterministic WebGL QA (`cinema-qa`):**
-   - Captures every `(scene, beat)` and mid-transition frame in Playwright WebGL, verifies `0` console/page errors, non-flat frames, and `cross_skill_bus_ok` (plus optional `--manifold <ref.json>`).
+1. **Active Sibling-Skill Bridges (Not Passive Prose):**
+   - `dstack_media.py` (`dstack_cli.py world-media`) directly imports `visual_essay_sdk.materials.batch_build_pbr` from `visual-essay-studio` and invokes `essay-gemini-art-director`'s 1P Google media stack (`gemini-nano-banana-3`, `gemini-omni-1.2-flash`, `lyria-3-clip-preview` / `lyria-3.5`).
+   - Always call `lookup_skills(["visual-essay-studio", "essay-gemini-art-director", "modern-web-guidance"])` on turn 1 when building any 3D presentation or explainer.
+2. **Conflict-Free 3D Gesture Multiplexer (Explore Inside vs Fly Between Worlds):**
+   - **Inside Any 3D World:**
+     - **1-finger drag / Left-mouse drag (central `9%..91%` zone):** Smooth spring-damped 360° spherical orbit (`±168°` yaw, `-24°..+52°` pitch, floor-clamped).
+     - **Mouse wheel / Trackpad pinch / 2-finger pinch:** Macro-to-wide 3D dolly zoom (`0.40×` close-up on Nano Banana 3 Sobel PBR grain up to `2.35×` full diorama view).
+     - **Right-drag / `Shift+drag` / 2-finger midpoint drag:** 3D target pan across the bench or horizon.
+     - **Tap / Click (`< 8px`):** `THREE.Raycaster` actuates 3D mechanism hotspots, counterfactual stress-tests (`state.play.counterfactual`), or the in-world **3D Causal Exit Portal (`NEXT →`)** — never hijacked for accidental PowerPoint slide-advance!
+     - **Double-click / Double-tap / `[R]`:** Smooth spring reset to hero camera framing.
+   - **Moving Between 3D Worlds Without Gesture Collision:**
+     - **Left/Right `9%` Bezel Edge-Swipe** (mobile/touch), **Desktop 2-Finger Horizontal Trackpad Flick** (`|deltaX| > max(44, |deltaY| * 2.2)`), **Clicking the In-World 3D `NEXT →` Causal Bridge Portal**, **Bottom Tactile `#world-dock`**, or **`←` / `→` / `[` / `]`**.
+3. **1P Generative Media Integration (`window.__DSTACK_MEDIA__`):**
+   - **Nano Banana 3 PBR Relief + 360° Cycloramas:** Generates a cohesive `style_bible.jpg`, 4–8 orthographic macro material swatches compiled into seamless `albedo` (`THREE.SRGBColorSpace`) + Sobel tangent-space `normal` & `roughness` (`THREE.NoColorSpace`) WebP maps via `visual_essay_sdk`, and smoothstep-wrapped 360° panoramic cyclorama domes (`SphereGeometry`, `BackSide`) so 360° orbiting never hits empty void edges.
+   - **Gemini Omni 1.2 Flash Live `THREE.VideoTexture` Portals:** Generates crossfade-looped muted WebM fluid/caustic/condenser textures (`createOmniPortal` / `createOmniVideoTexture`) mounted inside 3D optical lenses, glass sandboxes, and dream condensers.
+   - **Looping Lyria Soundscapes (`cinema_foley.js` v7.0):** Generates instrumental stems via `lyria-3-clip-preview` / `lyria-3.5`, crossfade-mastered to `-20 LUFS`, played through a dual-deck Web Audio `AudioBufferSourceNode` (`loop = true`) with a zoom-coupled `BiquadFilterNode` + spatial micro-foley.
+4. **Dynamic 3D-Projected Spatial Pop-Up Typography (`#spatial-pins`):**
+   - Instead of static top-left slide paragraphs, `def.hotspots = [{ id, pos: [x,y,z], beat, badge, label, title, body, bridge, playKey, actionLabel }]` projects live 3D beacons onto the active mechanism.
+   - Clicking a 3D part or beacon focus-dollies the camera toward `(x, y, z)`, actuates the beat or counterfactual, and springs open an architectural callout card tethered by a `1px` `45°` SVG `<polyline>` directly to `(x, y, z)` (auto-flipped away from center so it never occludes the 3D action).
+5. **Volumetric `+32°/+16°` 3D Orbit-Proof & Cross-Skill QA (`cinema-qa`):**
+   - Verifies `0` console/page errors, `cross_skill_bus_ok` (`window.renderAt(t)` + `window.__essay`), `orbit_proof_ok` (comparing `(0°,0°)` vs `setOrbit(32, 16)` to prove real 3D parallax rather than flat billboards), `world_capabilities`, and optional `--manifold <ref.json>` taste alignment.
 
 ---
 
@@ -29,13 +33,16 @@ Style-agnostic, full-window Three.js + Dual-FBO GLSL + procedural Web Audio runt
 ```bash
 CLI=scripts/dstack_cli.py
 
-# 1. Verify unbroken multi-layer causal ladder (Solves -> Mechanism -> Unblocks -> Next Problem)
+# 1. Lock & verify the causal writing spine first (Solves -> Mechanism -> Unblocks -> Next Problem)
 python3 -B "$CLI" ladder-check causal_ladder.md --query "<user query>"
 
-# 2. Scaffold & bundle modular 3D cinema scenes (01_*.js .. NN_*.js) -> one zero-CDN HTML
-python3 -B "$CLI" cinema-scaffold ./my_talk --title "<Query Title>"
-python3 -B "$CLI" cinema-bundle ./my_talk --out ./my_talk.html
+# 2. Generate cohesive 1P World Media Kit (Nano Banana 3 PBR + 360° Domes + Omni Video + Lyria Loops)
+python3 -B "$CLI" world-media ./my_world --spec ./media_spec.json
 
-# 3. Run beat-by-beat WebGL + Cross-Skill Studio Bus QA (optionally pass --manifold <ref.json>)
-python3 -B "$CLI" cinema-qa ./my_talk.html --out-dir ./qa_frames
+# 3. Scaffold & bundle modular Playable 3D World scenes (01_*.js .. NN_*.js + media_bundle.js) -> zero-CDN HTML
+python3 -B "$CLI" cinema-scaffold ./my_world --title "<Query Title>"
+python3 -B "$CLI" cinema-bundle ./my_world --out ./my_world.html
+
+# 4. Run WebGL + +32°/+16° 3D Orbit-Proof + Cross-Skill Bus QA (plus view_file Art-Director pin-up!)
+python3 -B "$CLI" cinema-qa ./my_world.html --out-dir ./qa_frames
 ```

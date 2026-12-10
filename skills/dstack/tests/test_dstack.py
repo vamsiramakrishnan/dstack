@@ -88,7 +88,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("name: dstack", fm)
         self.assertIn("license: MIT", fm)
         self.assertIn("compatibility:", fm)
-        self.assertRegex(fm, r'version:\s*["\']?5\.0\.0["\']?')
+        self.assertRegex(fm, r'version:\s*["\']?7\.0\.0["\']?')
         self.assertRegex(fm, r'author:\s*["\']?visual-essay-studio["\']?')
 
         desc_match = re.search(
@@ -101,10 +101,12 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("Do not use for", desc)
 
         for required_token in (
+            "## Active Sibling-Skill Delegation",
             "## Native Medium Split",
             "## 4 Native Studio Loops",
             "reframe + sharpen",
             "subject-epistemology",
+            "world-media",
             "collide",
             "matte",
             "relief",
@@ -150,7 +152,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertTrue(EVALS_JSON.is_file())
         data = json.loads(EVALS_JSON.read_text(encoding="utf-8"))
         self.assertEqual(data["skill_name"], "dstack")
-        self.assertEqual(data["version"], "5.0.0")
+        self.assertEqual(data["version"], "7.0.0")
         queries = data["trigger_queries"]
         self.assertEqual(len(queries), 30)
         pos = [q for q in queries if q["should_trigger"] is True]
@@ -164,6 +166,7 @@ class TestHelpZeroSideEffects(unittest.TestCase):
     def test_help_flags_exit_zero_with_zero_cwd_writes(self) -> None:
         help_invocations = [
             ["--help"],
+            ["world-media", "--help"],
             ["lint-critique", "--help"],
             ["contrast", "--help"],
             ["pixel-audit", "--help"],
@@ -2457,7 +2460,52 @@ class TestQueryConditionedConceptAndInterop(unittest.TestCase):
             bad_rules = {v["rule"] for v in json.loads(p_bad.stdout)["violations"]}
             self.assertIn("L2-broken-causal-handoff", bad_rules)
 
+    def test_playable_3d_world_orbit_hotspots_and_media_bundle(self) -> None:
+        import dstack_cinema
+        import dstack_media
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Verify smoothstep equirectangular horizontal wrap leaves zero boundary jump
+            dome_img = Image.new("RGB", (240, 120))
+            for x in range(240):
+                for y in range(120):
+                    dome_img.putpixel((x, y), (40 + int(x * 0.6), 90, 180))
+            dome_path = root / "test_dome.webp"
+            dome_img.save(dome_path, format="WEBP", quality=95)
+            dstack_media.make_equirect_seamless(dome_path)
+            with Image.open(dome_path) as wrapped:
+                l_px = wrapped.getpixel((0, 60))
+                r_px = wrapped.getpixel((239, 60))
+                self.assertLessEqual(max(abs(l_px[c] - r_px[c]) for c in range(3)), 8)
+
+            # 2. Verify Playable 3D World scaffold + media_bundle.js embedding + +32/+16 Orbit-Proof QA
+            proj_dir = root / "playable_world"
+            scaf = dstack_cinema.cinema_scaffold(proj_dir, title="Playable 3D World Test")
+            self.assertTrue(scaf["ok"])
+            # Write minimal valid media_bundle.js stub to test zero-CDN media embedding
+            (proj_dir / "media_bundle.js").write_text(
+                'window.__DSTACK_MEDIA__ = {"pbr":{},"domes":{},"videos":{},"audio":{}};\n',
+                encoding="utf-8",
+            )
+            out_html = root / "playable_world.html"
+            bun = dstack_cinema.cinema_bundle(proj_dir, out_html)
+            self.assertTrue(bun["ok"])
+            self.assertTrue(bun["has_media_bundle"])
+            self.assertTrue(bun["zero_cdn"])
+
+            qa_dir = root / "qa"
+            qa = dstack_cinema.cinema_qa(out_html, qa_dir, capture_transitions=False, strict_taste=False)
+            self.assertTrue(qa["ok"], json.dumps(qa, indent=2))
+            self.assertTrue(qa["cross_skill_bus_ok"])
+            self.assertTrue(qa["orbit_proof_ok"])
+            caps = qa["world_capabilities"]
+            self.assertEqual(caps.get("engine"), "dstack-playable-world-v7.0")
+            self.assertGreaterEqual(int(caps.get("totalHotspotsAcrossWorlds", 0)), 6)
+            self.assertTrue(Path(caps["spatial_pins_ui_proof"]).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

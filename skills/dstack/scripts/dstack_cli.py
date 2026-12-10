@@ -6143,6 +6143,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_lc.add_argument("file", help="Path to Markdown or JSON causal ladder specification.")
     p_lc.add_argument("--query", default=None, help="The user's query to condition earned domain concepts.")
 
+    # 33c. world-media
+    p_wm = sub.add_parser(
+        "world-media",
+        help="Generate 1P Google generative media kit for playable 3D worlds (Nano Banana 3 PBR maps via visual_essay_sdk + cycloramas + Gemini Omni 1.2 Flash video loops + Lyria 3.5 looping audio).",
+    )
+    p_wm.add_argument("project_dir", help="Target 3D world project directory.")
+    p_wm.add_argument("--spec", required=True, help="JSON spec file listing swatches, domes, videos, and audio prompts.")
+
     # 34. cinema-scaffold
     p_cs = sub.add_parser(
         "cinema-scaffold",
@@ -6702,6 +6710,14 @@ def main(argv: list[str] | None = None) -> int:
                 fp.read_text(encoding="utf-8"),
                 query=args.query,
             )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "world-media":
+            import dstack_media
+
+            spec_data = _load_json_file(args.spec)
+            result = dstack_media.build_world_media_kit(args.project_dir, spec_data)
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1
 

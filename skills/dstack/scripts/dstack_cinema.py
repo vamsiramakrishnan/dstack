@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""dstack v6.1 Zero-Chrome Physical Daylight & Cross-Skill 3D Cinema Engine CLI.
+"""dstack v7.0 Playable 3D World, 1P Generative Media & Cross-Skill Cinema Engine CLI.
 
-Powers modular multi-scene 3D cinema decks with architectural daylight physicality
-(PMREMGenerator HDR IBL + 2048x2048 PCFSoftShadowMap + pixel-locked FBO grotesk overlay),
-unified Cross-Skill Studio Bus compatibility (window.renderAt / window.__essay), and
-Taste Manifold ($T^+$ canon vs $T^-$ kitsch/slop) gating:
-  1. `cinema_scaffold`: scaffolds modular `scenes/01_*.js .. NN_*.js` with daylight physicality defaults.
-  2. `cinema_bundle`: packs cached Three.js + `cinema_foley.js` + `cinema_engine.js` + `scenes/*.js`
-     into ONE zero-CDN, CSP-proof, mobile-accessible HTML artifact.
+Powers gesture-explorable, playable multi-world 3D presentations and visual essays:
+  1. `cinema_scaffold`: scaffolds modular `scenes/01_*.js .. NN_*.js` with playable 3D `hotspots`,
+     Nano Banana 3 PBR relief hooks (`applyPBR`), and daylight physicality defaults.
+  2. `cinema_bundle`: packs cached Three.js + optional `media_bundle.js` (`window.__DSTACK_MEDIA__`
+     from `dstack_media.py`) + `cinema_foley.js` + `cinema_engine.js` + `scenes/*.js` into ONE
+     zero-CDN, CSP-proof, mobile-accessible HTML artifact with SVG-tethered spatial pop-up typography.
   3. `cinema_qa`: launches Playwright Chromium (SwiftShader WebGL), captures every `(scene, beat)`
      and mid-transition frame, verifies Cross-Skill Studio Bus (`window.renderAt` / `window.__essay`),
-     scores every beat against `data/default_taste_manifold.json` ($T^+$/$T^-$) to reject dark-neon
-     sci-fi kitsch, and stitches `cinema_qa_sheet.jpg` for mandatory Art-Director `view_file` pin-up.
+     verifies the `+32°/+16°` 3D Orbit-Proof parallax gate (`setOrbit(32, 16)`), inspects Playable
+     World capabilities (hotspots, PBR maps, Omni videos, Lyria loops), scores Taste ($T^+$/$T^-$),
+     and stitches `cinema_qa_sheet.jpg` for mandatory Art-Director `view_file` pin-up.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 import dstack_darkroom
 
@@ -64,18 +64,41 @@ def _wrap_three_as_iife(three_esm_source: str) -> str:
     return f"const THREE = (function(){{\n{prefix}\nreturn {{{','.join(pairs)}}};\n}})();"
 
 
-_DEFAULT_SCENE_TEMPLATE = """// Scene {num:02d}: {title}
+_DEFAULT_SCENE_TEMPLATE = """// World {num:02d}: {title}
 window.__CINEMA_SCENES__.push({{
   id: "{sid}",
   title: "{title}",
   enterWith: "{enter_with}",
   beats: [
-    {{ dur: 3.4, hold: 0.8, sfx: "click", note: "{title} — Beat 1: establish tactile daylight world." }},
-    {{ dur: 3.8, hold: 1.0, sfx: "swell", note: "{title} — Beat 2: physical scale shift." }}
+    {{ dur: 3.4, hold: 0.8, sfx: "click", note: "{title} — Beat 1: establish tactile daylight 3D world." }},
+    {{ dur: 3.8, hold: 1.0, sfx: "snap", note: "{title} — Beat 2: physical mechanism actuation." }}
   ],
-  create({{ THREE, setupPhysicalWorld, createSunLight, createOverlay, lerp }}) {{
+  hotspots: [
+    {{
+      id: "origin",
+      pos: [0.15, 0.42, 1.15],
+      beat: 0,
+      badge: "PROBLEM",
+      label: "Origin",
+      title: "{title}",
+      body: "Drag to orbit 360°, scroll/pinch to zoom into PBR surface grain, or tap any pin to actuate.",
+      actionLabel: "▶ Actuate Mechanism"
+    }},
+    {{
+      id: "mechanism",
+      pos: [1.35, 1.35, 0.0],
+      beat: 1,
+      badge: "3D MECHANISM",
+      label: "Actuate",
+      title: "Physical State Shift",
+      body: "Dynamic spatial typography pops up directly over the active 3D sub-assembly.",
+      playKey: "counterfactual",
+      actionLabel: "⚡ Toggle Counterfactual"
+    }}
+  ],
+  create({{ THREE, setupPhysicalWorld, createSunLight, createOverlay, applyPBR, lerp }}) {{
     const scene = new THREE.Scene();
-    setupPhysicalWorld(scene, {{ preset: "daylight", bg: 0xf3f0ea, fogDensity: 0.012 }});
+    setupPhysicalWorld(scene, {{ preset: "daylight", bg: 0xf3f0ea, fogDensity: 0.010 }});
 
     const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 120);
     camera.position.set(0, 2.6, 9.2);
@@ -84,10 +107,9 @@ window.__CINEMA_SCENES__.push({{
     const sun = createSunLight({{ position: [6, 11, 7], intensity: 2.2, bounds: 10 }});
     scene.add(hemi, sun, sun.target);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 60),
-      new THREE.MeshStandardMaterial({{ color: 0xebe6dc, roughness: 0.92, metalness: 0.0 }})
-    );
+    const floorMat = new THREE.MeshStandardMaterial({{ color: 0xebe6dc, roughness: 0.92, metalness: 0.0 }});
+    if (applyPBR) applyPBR(floorMat, "limestone", {{ repeat: 4, normalScale: 0.36 }});
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
@@ -98,6 +120,7 @@ window.__CINEMA_SCENES__.push({{
       metalness: 0.02,
       clearcoat: 0.08,
     }});
+    if (applyPBR) applyPBR(blockMat, "cotton_paper", {{ repeat: 2, normalScale: 0.3 }});
     const accentMat = new THREE.MeshPhysicalMaterial({{
       color: 0xc94a38,
       roughness: 0.48,
@@ -117,8 +140,9 @@ window.__CINEMA_SCENES__.push({{
     scene.add(marker);
 
     const overlay = createOverlay({{
+      kicker: "{num:02d} · {title}",
       text: "{title}.",
-      page: "{num}",
+      page: "{num:02d}",
       color: "#16181d",
       align: "left",
       valign: "top",
@@ -131,13 +155,13 @@ window.__CINEMA_SCENES__.push({{
       }},
       render(renderer, state) {{
         const b1 = state.at(1);
-        hero.rotation.y = -0.28 + b1 * 0.52;
+        const cf = state.play && state.play.counterfactual ? 0.35 : 0.0;
+        hero.rotation.y = -0.28 + b1 * 0.52 + cf;
         hero.position.y = lerp(1.2, 1.55, b1);
         marker.position.x = lerp(0.15, 1.05, b1);
-        const oy = (state.orbit && state.orbit.active) ? (state.orbit.yaw * Math.PI) / 180 : 0;
-        camera.position.x = Math.sin(oy) * 9.2 + state.pointer.x * 0.35;
-        camera.position.z = Math.cos(oy) * 9.2;
-        camera.position.y = 2.6 - state.pointer.y * 0.2;
+        camera.position.x = state.pointer.x * 0.25;
+        camera.position.z = 9.2;
+        camera.position.y = 2.6 - state.pointer.y * 0.16;
         camera.lookAt(0.6, 1.0, 0);
         renderer.render(scene, camera);
         overlay.render(renderer);
@@ -151,10 +175,10 @@ window.__CINEMA_SCENES__.push({{
 def cinema_scaffold(
     out_dir: str | Path,
     *,
-    title: str = "Untitled 3D Cinema Keynote",
+    title: str = "Untitled Playable 3D World Atlas",
     scenes: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Scaffold a modular Zero-Chrome 3D Cinema project directory ready for parallel per-scene authoring."""
+    """Scaffold a modular Playable 3D World project directory ready for parallel per-world authoring."""
     root = Path(out_dir).resolve()
     scenes_dir = root / "scenes"
     scenes_dir.mkdir(parents=True, exist_ok=True)
@@ -180,7 +204,7 @@ def cinema_scaffold(
         created_files.append(str(fpath))
         manifest_entries.append({"file": f"scenes/{fname}", "id": sid, "title": stitle, "enterWith": enter})
 
-    manifest = {"title": title, "engine": "dstack-cinema-v6.1", "scenes": manifest_entries}
+    manifest = {"title": title, "engine": "dstack-playable-world-v7.0", "scenes": manifest_entries}
     mpath = root / "manifest.json"
     mpath.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
@@ -200,7 +224,7 @@ def cinema_bundle(
     *,
     title: str | None = None,
 ) -> dict[str, Any]:
-    """Bundle Three.js + cinema_foley.js + cinema_engine.js + scenes/*.js into one zero-CDN self-contained HTML."""
+    """Bundle Three.js + optional media_bundle.js + cinema_foley.js + cinema_engine.js + scenes/*.js into one zero-CDN HTML."""
     proj = Path(project_dir).resolve()
     scenes_dir = proj / "scenes"
     if not scenes_dir.is_dir():
@@ -224,6 +248,13 @@ def cinema_bundle(
     foley_src = (RUNTIME_DIR / "cinema_foley.js").read_text(encoding="utf-8")
     engine_src = (RUNTIME_DIR / "cinema_engine.js").read_text(encoding="utf-8")
 
+    media_js_path = proj / "media_bundle.js"
+    has_media_bundle = media_js_path.is_file()
+    media_script_block = ""
+    if has_media_bundle:
+        raw_media = media_js_path.read_text(encoding="utf-8").replace("</script>", "<\\/script>")
+        media_script_block = f"<script>\n{raw_media}\n</script>\n"
+
     scene_chunks: list[str] = []
     for sf in scene_files:
         raw = sf.read_text(encoding="utf-8")
@@ -239,14 +270,193 @@ def cinema_bundle(
 <meta name="mobile-web-app-capable" content="yes">
 <title>{doc_title}</title>
 <style>
-  /* One full-window picture. The only chrome is what the presenter asks for. */
-  :root {{ --bg:#f4f2ed; --panel:rgba(16,18,24,0.93); --text:#f3f2ee; --dim:#a3aab7; --sel:#2b5cff; --target-size:24px; }}
+  :root {{
+    --bg:#f4f2ed;
+    --panel:rgba(16,18,24,0.93);
+    --paper-card:rgba(252,250,245,0.92);
+    --paper-ink:#15181f;
+    --paper-sub:#464c58;
+    --paper-line:rgba(21,24,31,0.22);
+    --text:#f3f2ee;
+    --dim:#a3aab7;
+    --sel:#2b5cff;
+    --brass:#a67c2e;
+    --target-size:32px;
+  }}
   @media (pointer: coarse) {{ :root {{ --target-size:44px; }} }}
-  html, body {{ height:100%; height:100dvh; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }}
-  #stage {{ position:fixed; inset:0; width:100%; height:100%; height:100dvh; display:block; outline:none; touch-action:none; background:var(--bg); }}
+  html, body {{
+    height:100%; height:100dvh; margin:0; padding:0; overflow:hidden;
+    overscroll-behavior:none; background:var(--bg); color:var(--text);
+    font:15px/1.48 -apple-system,BlinkMacSystemFont,"Inter","Geist","Segoe UI",sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+  }}
+  #stage {{
+    position:fixed; inset:0; width:100%; height:100%; height:100dvh;
+    display:block; outline:none; touch-action:none; background:var(--bg); cursor:grab;
+  }}
+  :where(button):focus-visible {{
+    outline:2px solid var(--sel);
+    outline-offset:3px;
+  }}
+
+  /* 3D-Projected Spatial Pop-Up Typography & 45-degree SVG Leader Pins */
+  #spatial-pins {{
+    position:fixed; inset:0; pointer-events:none; z-index:24;
+    transition:opacity 180ms ease-out;
+  }}
+  .pin-svg {{
+    position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;
+  }}
+  .pin-leader {{
+    fill:none; stroke:rgba(22,25,32,0.56); stroke-width:1.35;
+    stroke-dasharray:3 2; transition:opacity 160ms ease-out;
+  }}
+  .pin-anchor-dot {{
+    fill:var(--sel); stroke:#ffffff; stroke-width:1.6;
+  }}
+  .pin-beacon {{
+    position:absolute; left:0; top:0; pointer-events:auto;
+    display:inline-flex; align-items:center; gap:6px;
+    min-block-size:var(--target-size); padding:4px 10px 4px 6px;
+    border-radius:999px; border:1px solid rgba(20,23,30,0.22);
+    background:rgba(252,250,245,0.95); color:var(--paper-ink);
+    box-shadow:0 4px 14px rgba(15,18,26,0.14);
+    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    cursor:pointer; will-change:transform,opacity;
+    transition:box-shadow 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+  }}
+  .pin-beacon:hover {{
+    box-shadow:0 6px 18px rgba(15,18,26,0.20);
+    border-color:var(--sel);
+  }}
+  .pin-beacon:active {{ transform:scale(0.96); }}
+  .pin-beacon.is-active {{
+    background:#171a22; color:#f8f7f3; border-color:var(--sel);
+    box-shadow:0 6px 20px rgba(43,92,255,0.26);
+  }}
+  .pin-num {{
+    display:inline-grid; place-items:center; width:20px; height:20px;
+    border-radius:50%; background:rgba(21,24,31,0.10); font-size:11px;
+  }}
+  .pin-beacon.is-active .pin-num {{ background:var(--sel); color:#fff; }}
+  .pin-chip {{ letter-spacing:0.01em; white-space:nowrap; }}
+  @media (max-width: 600px) {{
+    .pin-chip {{ display:none; }}
+    .pin-beacon {{ padding:4px; }}
+  }}
+
+  .pin-portal {{
+    position:absolute; left:0; top:0; pointer-events:auto;
+    display:inline-flex; align-items:center; gap:7px;
+    min-block-size:var(--target-size); padding:5px 12px;
+    border-radius:999px; border:1px solid rgba(166,124,46,0.55);
+    background:rgba(26,23,18,0.94); color:#f7efe0;
+    box-shadow:0 6px 18px rgba(0,0,0,0.22);
+    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    cursor:pointer; transition:box-shadow 150ms ease-out, scale 150ms ease-out;
+  }}
+  .pin-portal:hover {{ border-color:#e2b969; box-shadow:0 8px 22px rgba(0,0,0,0.28); }}
+  .pin-portal:active {{ scale:0.96; }}
+  @media (max-height: 450px) {{ .pin-portal {{ display:none; }} }}
+
+  .pin-card {{
+    position:absolute; left:0; top:0; pointer-events:auto; z-index:6;
+    box-sizing:border-box; padding:14px 16px 13px;
+    border-radius:10px; border:1px solid rgba(21,24,31,0.18);
+    background:rgba(252,250,245,0.98); color:var(--paper-ink);
+    box-shadow:0 14px 34px rgba(14,17,24,0.16), 0 1px 0 rgba(255,255,255,0.8) inset;
+    transform-origin:center bottom;
+    animation:pin-fade 160ms ease-out both;
+  }}
+  .pin-card.is-sky {{
+    background:rgba(15,25,42,0.95); color:#f4f7fc;
+    border-color:rgba(216,228,248,0.26);
+    box-shadow:0 16px 38px rgba(5,10,20,0.42);
+  }}
+  @media (prefers-reduced-motion: no-preference) {{
+    .pin-card {{
+      animation:pin-grow 280ms linear(0, 0.45 15%, 1.05 38%, 0.99 64%, 1) both, pin-fade 150ms ease-out both;
+    }}
+  }}
+  @keyframes pin-grow {{ from {{ scale:0.92; }} }}
+  @keyframes pin-fade {{ from {{ opacity:0; }} }}
+  .pin-card-head {{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;
+  }}
+  .pin-badge {{
+    font:600 10.5px/1.2 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    letter-spacing:0.05em; text-transform:uppercase; color:var(--sel);
+  }}
+  .pin-card.is-sky .pin-badge {{ color:#8fb4ff; }}
+  .pin-close {{
+    all:unset; cursor:pointer; display:grid; place-items:center;
+    width:24px; height:24px; border-radius:50%;
+    color:rgba(21,24,31,0.55); font-size:16px; line-height:1;
+  }}
+  .pin-card.is-sky .pin-close {{ color:rgba(240,245,255,0.68); }}
+  .pin-close:hover {{ background:rgba(21,24,31,0.08); }}
+  .pin-title {{
+    margin:0 0 5px; font-size:16.5px; line-height:1.22; font-weight:600; letter-spacing:-0.018em;
+  }}
+  .pin-body {{
+    margin:0; font-size:13.2px; line-height:1.45; color:var(--paper-sub); text-wrap:pretty;
+  }}
+  .pin-card.is-sky .pin-body {{ color:rgba(232,239,250,0.84); }}
+  .pin-bridge {{
+    margin-top:8px; padding-top:7px; border-top:1px solid rgba(21,24,31,0.10);
+    font:500 11px/1.35 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    color:rgba(21,24,31,0.72);
+  }}
+  .pin-card.is-sky .pin-bridge {{ border-top-color:rgba(220,232,250,0.16); color:rgba(218,230,248,0.80); }}
+  .pin-actions {{ display:flex; align-items:center; justify-content:flex-end; margin-top:9px; }}
+  .pin-act-btn {{
+    border:1px solid rgba(43,92,255,0.28); border-radius:6px;
+    background:rgba(43,92,255,0.09); color:#1941cc;
+    padding:5px 10px; min-block-size:28px;
+    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    cursor:pointer; transition:background-color 140ms ease-out, scale 140ms ease-out;
+  }}
+  .pin-card.is-sky .pin-act-btn {{
+    background:rgba(143,180,255,0.16); color:#d8e5ff; border-color:rgba(143,180,255,0.38);
+  }}
+  .pin-act-btn:hover {{ background:rgba(43,92,255,0.17); }}
+  .pin-act-btn:active {{ scale:0.97; }}
+
+  /* Tactile Bottom World Exploration Dock */
+  #world-dock {{
+    position:fixed; left:50%; bottom:max(12px, env(safe-area-inset-bottom, 0px));
+    transform:translateX(-50%); z-index:30;
+    display:flex; align-items:center; gap:5px;
+    padding:5px 8px; border-radius:999px;
+    background:rgba(22,24,31,0.93); border:1px solid rgba(245,243,238,0.18);
+    box-shadow:0 8px 26px rgba(10,12,18,0.26);
+    max-width:calc(100vw - 20px);
+  }}
+  .dock-btn, .dock-spot {{
+    border:none; background:transparent; color:#f2f0ea;
+    min-inline-size:var(--target-size); min-block-size:var(--target-size);
+    padding:0 8px; border-radius:999px; cursor:pointer;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:background-color 140ms ease-out, scale 140ms ease-out, opacity 140ms ease-out;
+  }}
+  .dock-btn:hover:not(:disabled), .dock-spot:hover {{ background:rgba(255,255,255,0.13); }}
+  .dock-btn:active:not(:disabled), .dock-spot:active {{ scale:0.95; }}
+  .dock-btn:disabled {{ opacity:0.34; cursor:default; }}
+  .dock-btn.is-on {{ color:#8fb4ff; background:rgba(43,92,255,0.22); }}
+  .dock-layer {{ padding:0 10px; color:#d7dce6; border:1px solid rgba(255,255,255,0.12); }}
+  .dock-spots {{
+    display:inline-flex; align-items:center; gap:3px;
+    padding:0 4px; border-left:1px solid rgba(255,255,255,0.12); border-right:1px solid rgba(255,255,255,0.12);
+  }}
+  .dock-spot {{ min-inline-size:28px; min-block-size:28px; padding:0 6px; font-size:11px; color:#b9c0ce; }}
+  @media (pointer: coarse) {{ .dock-spot {{ min-inline-size:36px; min-block-size:36px; }} }}
+  .dock-spot.is-active {{ background:var(--sel); color:#ffffff; }}
+
+  /* Presenter & Overview Drawers */
   #ui {{ position:fixed; inset:0; pointer-events:none; z-index:40; }}
   #ui > * {{ pointer-events:auto; }}
-  body.idle {{ cursor:none; }}
+  body.idle #world-dock {{ opacity:0.35; }}
   .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px max(28px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); background:var(--panel); border-top:1px solid rgba(243,242,238,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
   .notes p {{ margin:0; max-width:72ch; font-size:17px; white-space:pre-line; text-wrap:pretty; overflow-wrap:break-word; }}
   .notes .meta {{ color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }}
@@ -262,7 +472,7 @@ def cinema_bundle(
   .ladder .lbody {{ display:grid; gap:3px; }}
   .ladder .ltitle {{ font-weight:600; font-size:15px; color:var(--text); }}
   .ladder .lchain {{ font-size:12.5px; color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
-  .help {{ position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(24px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
+  .help {{ position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(68px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:8px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
   .help b {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }}
   .help span {{ color:var(--dim); }}
 </style>
@@ -271,11 +481,13 @@ def cinema_bundle(
 <main>
   <canvas id="stage" tabindex="0" aria-label="{doc_title}"></canvas>
 </main>
+<div id="spatial-pins"></div>
+<nav id="world-dock" aria-label="3D World Controls"></nav>
 <div id="ui"></div>
 <script>
 {three_iife}
 </script>
-<script>
+{media_script_block}<script>
 {foley_src}
 </script>
 <script>
@@ -307,6 +519,7 @@ window.bootCinemaDeck(THREE, window.__CINEMA_SCENES__);
         "out_html": str(out_p),
         "scene_count": len(scene_files),
         "scenes": [f.name for f in scene_files],
+        "has_media_bundle": has_media_bundle,
         "bytes": out_p.stat().st_size,
         "zero_cdn": not has_external_cdn,
     }
@@ -320,8 +533,9 @@ def cinema_qa(
     capture_transitions: bool = True,
     strict_taste: bool = True,
     manifold_path: str | Path | None = None,
+    verify_orbit: bool = True,
 ) -> dict[str, Any]:
-    """Capture every (scene, beat) + mid-transition frame, verify Cross-Skill Studio Bus, and score Taste ($T^+$/$T^-$)."""
+    """Capture every (scene, beat) + mid-transition frame, verify Cross-Skill Bus & +32°/+16° 3D Orbit Proof, and score Taste."""
     from playwright.sync_api import sync_playwright
 
     hp = Path(html_path).resolve()
@@ -341,6 +555,8 @@ def cinema_qa(
     page_errors: list[str] = []
     frames: list[dict[str, Any]] = []
     cross_skill_bus: dict[str, Any] = {}
+    world_capabilities: dict[str, Any] = {}
+    orbit_proofs: list[dict[str, Any]] = []
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -356,13 +572,15 @@ def cinema_qa(
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
 
-        page.goto(f"file://{hp}?freeze=1", wait_until="load", timeout=45000)
+        # Use ?freeze=1&hud=0 for clean Taste Manifold scoring on pure WebGL frames first
+        page.goto(f"file://{hp}?freeze=1&hud=0", wait_until="load", timeout=45000)
         page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
 
         cross_skill_bus = page.evaluate(
             """() => ({
               has_renderAt: typeof window.renderAt === 'function',
               has_essay_bus: !!window.__essay && typeof window.__essay.seek === 'function',
+              has_setOrbit: !!window.__essay && typeof window.__essay.setOrbit === 'function',
               essay_ready_attr: document.documentElement.dataset.essayReady === '1',
               duration_sec: window.__essay ? window.__essay.durationSec : 0
             })"""
@@ -373,7 +591,7 @@ def cinema_qa(
             s_idx = int(s["index"])
             n_beats = int(s["beats"])
             for b_idx in range(n_beats):
-                page.evaluate("([si, bi]) => window.deck.seek(si, bi, 1.0, 2.5)", [s_idx, b_idx])
+                page.evaluate("([si, bi]) => { window.__essay.setOrbit(0, 0); window.deck.seek(si, bi, 1.0, 2.5); }", [s_idx, b_idx])
                 page.wait_for_timeout(60)
                 shot = out_p / f"s{s_idx:02d}_b{b_idx:02d}_{s['id']}.png"
                 page.screenshot(path=str(shot))
@@ -420,6 +638,50 @@ def cinema_qa(
                     "luma_std": luma_std,
                     "non_flat": luma_std >= 2.0,
                 })
+
+        # +32° / +16° Volumetric 3D Orbit-Proof Gate on sample scenes
+        if verify_orbit and manifest:
+            sample_indices = sorted({min(1, len(manifest) - 1), len(manifest) // 2, len(manifest) - 1})
+            for si in sample_indices:
+                s = manifest[si]
+                target_beat = 1 if (si == 0 and int(s["beats"]) > 1) else 0
+                base_shot = out_p / f"s{si:02d}_b{target_beat:02d}_{s['id']}.png"
+                page.evaluate(
+                    "([idx, bi]) => { window.deck.seek(idx, bi, 1.0, 2.5); window.__essay.setOrbit(32, 16); }",
+                    [si, target_beat],
+                )
+                page.wait_for_timeout(70)
+                orb_shot = out_p / f"orbit32_s{si:02d}_b{target_beat:02d}_{s['id']}.png"
+                page.screenshot(path=str(orb_shot))
+                with Image.open(base_shot) as im0, Image.open(orb_shot) as im1:
+                    diff = ImageChops.difference(im0.convert("RGB"), im1.convert("RGB"))
+                    mae = round(sum(ImageStat.Stat(diff).mean) / 3.0, 2)
+                    orb_std = round(ImageStat.Stat(im1.convert("L")).stddev[0], 2)
+                orbit_proofs.append({
+                    "scene_index": si,
+                    "scene_id": s["id"],
+                    "beat": target_beat,
+                    "orbit_path": str(orb_shot),
+                    "parallax_mae": mae,
+                    "orbit_luma_std": orb_std,
+                    "volumetric_3d_ok": mae >= 2.0 and orb_std >= 2.0,
+                })
+            page.evaluate("() => window.__essay.setOrbit(0, 0)")
+
+        world_capabilities = page.evaluate(
+            "() => (window.deck && window.deck.worldCapabilities) ? window.deck.worldCapabilities() : {}"
+        )
+
+        # Also capture interactive Spatial Pop-Up UI proof frame (without ?hud=0)
+        mid_idx = min(len(manifest) - 1, max(1, len(manifest) // 2))
+        page.goto(f"file://{hp}?freeze=1", wait_until="load", timeout=45000)
+        page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
+        page.evaluate("(idx) => { window.deck.seek(idx, 0, 1.0, 2.5); if (window.deck.triggerHotspot) window.deck.triggerHotspot(0); }", mid_idx)
+        page.wait_for_timeout(120)
+        ui_proof_path = out_p / "spatial_pins_ui_proof.png"
+        page.screenshot(path=str(ui_proof_path), animations="allow")
+        world_capabilities["spatial_pins_ui_proof"] = str(ui_proof_path)
+
         browser.close()
 
     # Stitch labeled contact sheet (3 columns) for mandatory Art-Director view_file inspection
@@ -458,6 +720,7 @@ def cinema_qa(
         and cross_skill_bus.get("has_essay_bus")
         and cross_skill_bus.get("essay_ready_attr")
     )
+    orbit_proof_ok = (not verify_orbit) or all(op["volumetric_3d_ok"] for op in orbit_proofs)
 
     ok = (
         len(console_errors) == 0
@@ -465,6 +728,7 @@ def cinema_qa(
         and len(flat_frames) == 0
         and len(frames) > 0
         and cross_skill_bus_ok
+        and orbit_proof_ok
         and (taste_gate_ok if (use_manifold and strict_taste) else True)
     )
 
@@ -476,6 +740,9 @@ def cinema_qa(
         "frame_count": len(frames),
         "cross_skill_bus_ok": cross_skill_bus_ok,
         "cross_skill_bus": cross_skill_bus,
+        "orbit_proof_ok": orbit_proof_ok,
+        "orbit_proofs": orbit_proofs,
+        "world_capabilities": world_capabilities,
         "manifold_used": str(resolved_manifold) if resolved_manifold else None,
         "taste_gate_ok": taste_gate_ok,
         "strict_taste": strict_taste,

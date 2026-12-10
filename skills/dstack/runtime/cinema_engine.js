@@ -1,16 +1,24 @@
-/* dstack v6.1 Zero-Chrome Physical Daylight & Cross-Skill 3D Cinema Engine
- * One full-window WebGL picture. The only chrome is what the presenter asks for.
- * Features:
- *   - Procedural Daylight / Gallery / Studio HDR IBL via THREE.PMREMGenerator (scene.environment)
- *   - Default 2048x2048 PCFSoftShadowMap + physical sun & contact-floor helpers
- *   - Pixel-locked aspect-adaptive FBO Typography Overlay (createOverlay) inside rtA/rtB
- *     (tears & folds physically during transitions, zero perspective blur, zero mobile portrait clipping)
- *   - Printed-on-surface in-world ink helper (createTextPlane — single-color grotesk defaults)
- *   - Dual-FBO WebGLRenderTarget transitions: tear, fold, slam, portal-in, portal-out, wash, line, fade
- *   - Multi-beat state machine: beats: [{dur, hold, page, note, sfx}], state.at(b), state.sceneT
- *   - Unified Cross-Skill Studio Clock: window.deck + window.renderAt(t) + window.__essay
- *     (?p=0..1, ?t=sec, ?freeze=1, ?orbit=yaw,pitch) compatible with visual-essay-studio & visual-essay
- *   - Hidden presenter HUD: [N] Notes, [O]/[G] Overview, [P] Pause, [M] Mute, [B] Blackout, [?] Help
+/* dstack v7.0 Playable 3D World & 1P Generative Media Engine
+ * Upgrades Zero-Chrome 3D Cinema into gesture-explorable, playable 3D diorama worlds:
+ *   - 1P Google Generative Media (`window.__DSTACK_MEDIA__`):
+ *       * Nano Banana 3 seamless PBR maps (`SRGBColorSpace` albedo + `NoColorSpace` Sobel normal & roughness)
+ *         via `visual_essay_sdk.materials`, plus automatic scene material PBR relief enrichment
+ *       * Nano Banana 3 360° panoramic cyclorama world enclosures (`atelier` & `stratosphere`)
+ *       * Gemini Omni 1.2 Flash seamless `THREE.VideoTexture` optical/dream portals
+ *       * Lyria 3.5 / Lyria 3 Clip dual-deck seamless ambient soundscapes (via `cinema_foley.js` v7.0)
+ *   - Conflict-Free 3D Gesture Multiplexer:
+ *       * Inside World: 1-finger / left-drag (interior 9%..91%) = 360° spherical orbit;
+ *         wheel / pinch = 0.40x..2.35x macro-to-wide dolly zoom; right-drag / Shift+drag / 2-finger pan = 3D pan;
+ *         tap / click = 3D Raycaster play on mechanism hotspots, counterfactuals & 3D Causal Exit Portal;
+ *         double-click / double-tap / [R] = smooth spring reset to hero framing.
+ *       * Between Worlds: Left/right 9% bezel edge-swipe, 2-finger horizontal trackpad flick,
+ *         clicking the in-world 3D `NEXT ->` Causal Bridge Portal, bottom World Dock, or keyboard arrows / [ / ].
+ *   - Dynamic Spatial Pop-Up Typography (`#spatial-pins`):
+ *       * Replaces static top-left slide walls in playable worlds with live 3D-projected hotspot beacons
+ *         and spring-animated callout cards tethered by 1px 45° SVG `<polyline>` leader lines directly
+ *         to the active 3D mechanism coordinates `(x, y, z)`.
+ *   - Unified Cross-Skill Studio Clock: `window.deck` + `window.renderAt(t)` + `window.__essay`
+ *     (`?p=0..1`, `?t=sec`, `?freeze=1`, `?orbit=yaw,pitch`).
  */
 (function (global) {
   'use strict';
@@ -66,7 +74,7 @@
           col = mix(fromCol * (1.0 - dropShadow * 0.12), vec4(0.97, 0.96, 0.94, 1.0), paperFiber * 0.65);
         }
       } else if (uKind == 2) {
-        // PORTAL-IN: clean optical zoom aperture
+        // PORTAL-IN: optical dolly-flight zoom aperture into next 3D world
         vec2 d = uv - 0.5;
         float r = length(d * vec2(uRes.x / max(1.0, uRes.y), 1.0));
         float rad = smoothstep(0.0, 1.0, p) * 1.45;
@@ -116,7 +124,6 @@
         if (uv.y > e) col = texture2D(uFrom, vec2(uv.x, yFrom));
         else col = texture2D(uTo, vec2(uv.x, yTo));
       } else {
-        // FADE
         col = mix(texture2D(uFrom, uv), texture2D(uTo, uv), smoothstep(0.0, 1.0, p));
       }
 
@@ -137,8 +144,6 @@
 
   /* -------------------------------------------------------------------------
    * Procedural Studio / Daylight HDR Environment Map (THREE.PMREMGenerator)
-   * Gives matte paper, wood, ceramic, concrete, glass, and brushed aluminum
-   * authentic soft daylight bounce and reflections (zero plastic CGI look).
    * ------------------------------------------------------------------------- */
   function buildProceduralEnvMap(THREE, renderer, preset = 'daylight') {
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -150,7 +155,7 @@
         zenith: [0.82, 0.88, 0.96],
         horizon: [0.98, 0.96, 0.92],
         ground: [0.68, 0.64, 0.58],
-        sunCol: [1.85, 1.76, 1.62],
+        sunCol: [1.85, 1.76, 0.62 + 1.0],
         sunDir: [0.48, 0.72, 0.50],
       },
       gallery: {
@@ -207,7 +212,6 @@
           vec3 col = d.y >= 0.0 ? sky : mix(uHorizon, uGround, smoothstep(0.0, -0.65, d.y));
           float sun = max(0.0, dot(d, uSunDir));
           col += uSunCol * (pow(sun, 18.0) * 0.65 + pow(sun, 4.0) * 0.18);
-          // Architectural north-window softbox bounce opposite the key sun
           float fillWin = max(0.0, dot(d, normalize(vec3(-uSunDir.x, 0.45, -uSunDir.z))));
           col += uZenith * pow(fillWin, 6.0) * 0.35;
           gl_FragColor = vec4(col, 1.0);
@@ -224,12 +228,12 @@
 
   /* -------------------------------------------------------------------------
    * Pixel-Locked Aspect-Adaptive FBO Screen Overlay (createOverlay)
-   * Renders deadpan single-color grotesk sentences, bottom-right tabular page
-   * numbers, and optional #2B5CFF PowerPoint selection handles directly into
-   * the active FBO (rtA / rtB / screen) — razor-sharp on desktop & portrait
-   * mobile, yet physically torn and folded by Dual-FBO transitions!
+   * In Playable 3D World mode (`whisperMode()`), renders only the whisper-quiet
+   * top-left layer kicker & bottom-right page counter unless rendering a
+   * full-bleed deadpan white presentation slide (`state.bg` or `selectionBox`)!
+   * Full headline/sub/bridge live dynamically on 3D-projected Spatial Pop-Up Pins!
    * ------------------------------------------------------------------------- */
-  function createOverlay(THREE, getViewport, initialOpts = {}) {
+  function createOverlay(THREE, getViewport, initialOpts = {}, isWhisperModeFn = null) {
     const cvs = document.createElement('canvas');
     const ctx = cvs.getContext('2d');
     const tex = new THREE.CanvasTexture(cvs);
@@ -238,6 +242,7 @@
     tex.magFilter = THREE.LinearFilter;
 
     const ovScene = new THREE.Scene();
+    ovScene.__isOverlayScene = true;
     const ovCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const ovMat = new THREE.MeshBasicMaterial({
       map: tex,
@@ -261,8 +266,8 @@
       subColor: '',
       bridgeColor: '',
       pageColor: '',
-      align: 'left',       // 'left' | 'center'
-      valign: 'top',       // 'top' | 'middle' | 'bottom'
+      align: 'left',
+      valign: 'top',
       sizeScale: 1.0,
       fontWeight: 500,
       opacity: 1.0,
@@ -296,7 +301,6 @@
         }
         if (cur) out.push(cur);
       }
-      // Prevent 1-word trailing orphans on wrapped paragraphs
       if (out.length >= 2) {
         const lastWords = out[out.length - 1].split(' ').filter(Boolean);
         const prevWords = out[out.length - 2].split(' ').filter(Boolean);
@@ -323,6 +327,10 @@
       return c.includes('255') || c.includes('245') || c.includes('248');
     }
 
+    function isFullSlide() {
+      return Boolean((state.bg && state.opacity > 0.05) || state.selectionBox);
+    }
+
     function syncAndDraw(force = false) {
       const vp = getViewport();
       const vw = Math.max(320, vp.w || 1280);
@@ -331,8 +339,11 @@
       const targetW = Math.min(2560, Math.round(vw * scale));
       const targetH = Math.min(2560, Math.round(vh * scale));
 
+      const whisper = Boolean(isWhisperModeFn && isWhisperModeFn() && !isFullSlide());
+
       const key = [
-        targetW, targetH, state.kicker, state.text, state.sub, state.bridge, state.page,
+        targetW, targetH, whisper ? 'W1' : 'W0',
+        state.kicker, state.text, state.sub, state.bridge, state.page,
         state.color, state.kickerColor, state.subColor, state.bridgeColor, state.pageColor,
         state.align, state.valign,
         Math.round((state.sizeScale || 1) * 100), state.fontWeight,
@@ -347,6 +358,7 @@
       if (cvs.width !== targetW || cvs.height !== targetH) {
         cvs.width = targetW;
         cvs.height = targetH;
+        tex.dispose();
       }
 
       ctx.clearRect(0, 0, targetW, targetH);
@@ -356,10 +368,46 @@
         ctx.fillRect(0, 0, targetW, targetH);
       }
 
-      const s = targetW / vw; // CSS-px -> Canvas-px factor
-      const padX = Math.round(Math.max(24, Math.min(84, vw * 0.056)) * s);
-      const padY = Math.round(Math.max(22, Math.min(62, vh * 0.058)) * s);
+      const s = targetW / vw;
+      const padX = Math.round(Math.max(20, Math.min(64, vw * 0.042)) * s);
+      const padY = Math.round(Math.max(18, Math.min(44, vh * 0.042)) * s);
       const fullSafeW = Math.max(160 * s, targetW - padX * 2);
+      const isLightText = isLightHexOrRgb(state.color);
+
+      if (whisper) {
+        // Playable 3D World Whisper Header: compact top-left layer tag, keeping 94% of the 3D viewport open!
+        if ((state.kicker || state.text) && state.opacity > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, state.opacity));
+          const kPx = Math.round(Math.max(10.5, Math.min(13, vw * 0.0105)) * s);
+          ctx.font = `600 ${kPx}px ${MONO_STACK}`;
+          if ('letterSpacing' in ctx) ctx.letterSpacing = `${(0.035 * kPx).toFixed(2)}px`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          const rawLabel = String(state.kicker || state.text).toUpperCase();
+          let labelStr = rawLabel.slice(0, 88);
+          if (vw < 580) {
+            const head = rawLabel.split(/\s+[-—]\s+/)[0];
+            labelStr = head.length <= 36 ? head : head.split(/\s+·\s+/).slice(0, 2).join(' · ').slice(0, 36);
+          }
+          ctx.fillStyle = state.kickerColor || (isLightText ? 'rgba(235, 242, 252, 0.84)' : 'rgba(20, 22, 28, 0.70)');
+          ctx.fillText(labelStr, padX, padY);
+          ctx.restore();
+        }
+        if (state.page !== undefined && state.page !== null && String(state.page) !== '') {
+          ctx.save();
+          const pagePx = Math.round(Math.max(11.5, Math.min(14, vw * 0.0105)) * s);
+          ctx.font = `500 ${pagePx}px ${MONO_STACK}`;
+          ctx.fillStyle = state.pageColor || (isLightText ? 'rgba(228, 236, 248, 0.56)' : 'rgba(20, 22, 28, 0.46)');
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'top';
+          ctx.fillText(String(state.page), targetW - padX, padY);
+          ctx.restore();
+        }
+        tex.needsUpdate = true;
+        return;
+      }
+
       const isWideLandscape = vw > vh * 1.18;
       const defaultColRatio = state.align === 'center' ? 0.88 : (isWideLandscape ? 0.75 : 1.0);
       const colRatio = typeof state.maxWidthRatio === 'number' ? state.maxWidthRatio : defaultColRatio;
@@ -368,9 +416,7 @@
         ? state.maxWidthRatio
         : (state.align === 'center' ? 0.88 : (isWideLandscape ? 0.84 : 1.0));
       const maxSubW = Math.max(160 * s, Math.round(fullSafeW * subRatio));
-      const isLightText = isLightHexOrRgb(state.color);
 
-      // Responsive clean grotesk display size (never clips narrow mobile screens)
       const baseCssPx = Math.max(22, Math.min(46, Math.min(vw * 0.036, vh * 0.059)));
       const fontSize = Math.round(baseCssPx * (state.sizeScale || 1.0) * s);
       const lineHeight = Math.round(fontSize * 1.15);
@@ -468,7 +514,6 @@
           ctx.lineWidth = Math.max(1.5, 2 * s);
           ctx.strokeRect(bx, by, bw, bh);
 
-          // Classic top PowerPoint rotation stem + circle handle
           const stemLen = Math.round(24 * s);
           ctx.beginPath();
           ctx.moveTo(bx + bw * 0.5, by);
@@ -480,7 +525,6 @@
           ctx.fill();
           ctx.stroke();
 
-          // 8 crisp white resize handles
           const hs = Math.round(8.5 * s);
           const pts = [
             [bx, by], [bx + bw * 0.5, by], [bx + bw, by],
@@ -498,9 +542,7 @@
           y += subGap;
           if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
           ctx.font = `400 ${subFontPx}px ${GROTESK_STACK}`;
-          const autoSub = isLightText
-            ? 'rgba(244, 247, 252, 0.84)'
-            : 'rgba(20, 22, 28, 0.74)';
+          const autoSub = isLightText ? 'rgba(244, 247, 252, 0.84)' : 'rgba(20, 22, 28, 0.74)';
           ctx.fillStyle = state.subColor || autoSub;
           for (const sLn of subWrapped) {
             ctx.fillText(sLn, anchorX, y);
@@ -510,7 +552,6 @@
         ctx.restore();
       }
 
-      // Bottom-left Causal Bridge Line (UNBLOCKS -> NEXT PROBLEM)
       if (state.bridge && state.opacity > 0.005) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, state.opacity));
@@ -531,7 +572,6 @@
         ctx.restore();
       }
 
-      // Subtle bottom-right tabular page / layer counter
       if (state.page !== undefined && state.page !== null && String(state.page) !== '') {
         ctx.save();
         if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -551,6 +591,10 @@
       set(patch) {
         Object.assign(state, patch || {});
       },
+      getState() {
+        return Object.assign({}, state);
+      },
+      isFullSlide,
       resize() {
         syncAndDraw(true);
       },
@@ -574,8 +618,6 @@
 
   /* -------------------------------------------------------------------------
    * In-World Printed-on-Surface Ink Plane Helper (createTextPlane)
-   * Defaults to clean single-color grotesk for ink printed directly on physical
-   * paper, concrete, wood, or ceramic surfaces (never floating dark HUD pills!).
    * ------------------------------------------------------------------------- */
   function createTextPlane(THREE, opts) {
     const {
@@ -715,23 +757,42 @@
   }
 
   /* -------------------------------------------------------------------------
-   * Main Zero-Chrome Cinema Deck Runtime
+   * Main Playable 3D World Runtime (v7.0)
    * ------------------------------------------------------------------------- */
   function bootCinemaDeck(THREE, sceneDefs, options) {
     const canvas = document.getElementById('stage');
     const uiRoot = document.getElementById('ui');
+    let pinsRoot = document.getElementById('spatial-pins');
+    if (!pinsRoot) {
+      pinsRoot = document.createElement('div');
+      pinsRoot.id = 'spatial-pins';
+      document.body.insertBefore(pinsRoot, uiRoot);
+    }
+    let dockRoot = document.getElementById('world-dock');
+    if (!dockRoot) {
+      dockRoot = document.createElement('nav');
+      dockRoot.id = 'world-dock';
+      dockRoot.setAttribute('aria-label', '3D World Controls');
+      document.body.insertBefore(dockRoot, uiRoot);
+    }
+
     const foley = global.createCinemaFoley ? global.createCinemaFoley() : {
-      unlock() {}, beat() {}, transition() {}, setMuted() {}, isMuted() { return false; }
+      unlock() {}, beat() {}, transition() {}, setMuted() {}, isMuted() { return false; },
+      setAmbientStem() {}, setExplorationMix() {}, audioStatus() { return { hasLyriaStems: false, stemNames: [] }; }
     };
 
     const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
     const reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const staticOverlayOnly = params.get('static_overlay') === '1';
+    const hideChromeForCapture = params.get('hud') === '0';
     const oParts = (params.get('orbit') || '').split(',').map(Number);
-    const orbitState = {
+    const qaOrbitState = {
       yaw: Number.isFinite(oParts[0]) ? oParts[0] : 0,
       pitch: Number.isFinite(oParts[1]) ? oParts[1] : 0,
       active: params.has('orbit') && oParts.length >= 2 && oParts.every(Number.isFinite),
     };
+    // Expose zeroed legacy `state.orbit` to scene scripts so scenes never double-rotate when our universal 3D orbit rig runs!
+    const sceneLegacyOrbitView = { yaw: 0, pitch: 0, active: false };
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -760,26 +821,326 @@
     let rtA = makeRT();
     let rtB = makeRT();
 
+    /* -----------------------------------------------------------------------
+     * 1P Google Generative Media Registry (`window.__DSTACK_MEDIA__`)
+     * Nano Banana 3 PBR Triplets + 360° Cyclorama Domes + Gemini Omni 1.2 Flash Videos
+     * ----------------------------------------------------------------------- */
+    const mediaBundle = global.__DSTACK_MEDIA__ || { pbr: {}, domes: {}, videos: {}, audio: {} };
+    const sharedTexSet = new Set();
+    const pbrBaseCache = {};
+    const pbrClonePool = [];
+    const domeTexCache = {};
+    const omniVideoCache = {};
+    let pbrBoundCount = 0;
+    let omniActiveCount = 0;
+
+    function loadDataUriTexture(uri, isSrgb = true, repeatX = 1, repeatY = 1) {
+      if (!uri) return null;
+      const img = new Image();
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = isSrgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.anisotropy = 8;
+      img.onload = () => {
+        tex.needsUpdate = true;
+      };
+      img.src = uri;
+      sharedTexSet.add(tex);
+      return tex;
+    }
+
+    function getBasePBR(name) {
+      if (!name || !mediaBundle.pbr || !mediaBundle.pbr[name]) return null;
+      if (!pbrBaseCache[name]) {
+        const entry = mediaBundle.pbr[name];
+        pbrBaseCache[name] = {
+          albedo: loadDataUriTexture(entry.albedo, true, 2, 2),
+          normal: loadDataUriTexture(entry.normal, false, 2, 2),
+          roughness: loadDataUriTexture(entry.roughness, false, 2, 2),
+        };
+      }
+      return pbrBaseCache[name];
+    }
+
+    function getPBR(name, repeatX = 2.0, repeatY = 2.0) {
+      const base = getBasePBR(name);
+      if (!base) return null;
+      if (Math.abs(repeatX - 2.0) < 0.01 && Math.abs(repeatY - 2.0) < 0.01) {
+        return base;
+      }
+      const cloneTex = (src, srgb) => {
+        const t = src.clone();
+        t.image = src.image;
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeatX, repeatY);
+        if (src.image && src.image.complete && src.image.naturalWidth > 0) t.needsUpdate = true;
+        else {
+          src.image.addEventListener('load', () => { t.needsUpdate = true; }, { once: true });
+        }
+        sharedTexSet.add(t);
+        pbrClonePool.push(t);
+        return t;
+      };
+      return {
+        albedo: cloneTex(base.albedo, true),
+        normal: cloneTex(base.normal, false),
+        roughness: cloneTex(base.roughness, false),
+      };
+    }
+
+    function applyPBR(material, name, opts = {}) {
+      if (!material) return material;
+      const rx = Number(opts.repeatX || opts.repeat || 2.5);
+      const ry = Number(opts.repeatY || opts.repeat || 2.5);
+      const maps = getPBR(name, rx, ry);
+      if (!maps) return material;
+      const nScale = opts.normalScale !== undefined ? Number(opts.normalScale) : 0.48;
+      if (opts.useAlbedo && !material.map) {
+        material.map = maps.albedo;
+      }
+      material.normalMap = maps.normal;
+      material.normalScale = new THREE.Vector2(nScale, nScale);
+      if (!material.roughnessMap && opts.useRoughness !== false) {
+        material.roughnessMap = maps.roughness;
+      }
+      material.userData = Object.assign({}, material.userData, { pbrMaterial: name });
+      material.needsUpdate = true;
+      pbrBoundCount += 1;
+      return material;
+    }
+
+    function ensurePlanarOrBoxUVs(geo) {
+      if (!geo || !geo.attributes || !geo.attributes.position || geo.attributes.uv) return;
+      const pos = geo.attributes.position;
+      const norm = geo.attributes.normal;
+      const uvs = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const nx = norm ? Math.abs(norm.getX(i)) : 0;
+        const ny = norm ? Math.abs(norm.getY(i)) : 1;
+        const nz = norm ? Math.abs(norm.getZ(i)) : 0;
+        if (ny >= nx && ny >= nz) {
+          uvs[i * 2] = x * 0.5;
+          uvs[i * 2 + 1] = z * 0.5;
+        } else if (nx >= nz) {
+          uvs[i * 2] = z * 0.5;
+          uvs[i * 2 + 1] = y * 0.5;
+        } else {
+          uvs[i * 2] = x * 0.5;
+          uvs[i * 2 + 1] = y * 0.5;
+        }
+      }
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    }
+
+    // Automatically clothe untextured physical meshes in matching Nano Banana 3 Sobel PBR micro-relief
+    function enrichSceneWithPBR(scene) {
+      if (!scene || !mediaBundle.pbr || !Object.keys(mediaBundle.pbr).length) return;
+      const seenMats = new Set();
+      scene.traverse((obj) => {
+        if (!obj.isMesh || obj.userData.__isCyclorama || obj.userData.__isHotspotCollider) return;
+        ensurePlanarOrBoxUVs(obj.geometry);
+        const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+        for (const m of mats) {
+          if (!m || seenMats.has(m)) continue;
+          seenMats.add(m);
+          if (!m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial) continue;
+          if (m.normalMap || (m.transmission && m.transmission > 0.25) || (m.transparent && m.opacity < 0.7)) continue;
+
+          const c = m.color || { r: 0.8, g: 0.8, b: 0.8 };
+          const luma = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+          const warmth = (c.r - c.b);
+          const metal = Number(m.metalness || 0);
+
+          let chosen = 'limestone';
+          let nScale = 0.34;
+          let rep = 3.0;
+          if (metal >= 0.45) {
+            if (warmth > 0.08 && luma > 0.25) {
+              chosen = 'brass';
+              nScale = 0.38;
+              rep = 4.0;
+            } else {
+              chosen = 'graphite';
+              nScale = 0.32;
+              rep = 4.0;
+            }
+          } else if (luma > 0.87 && Math.abs(warmth) < 0.12) {
+            chosen = 'cotton_paper';
+            nScale = 0.28;
+            rep = 3.5;
+          } else if (warmth > 0.11 && luma > 0.20 && luma < 0.76) {
+            chosen = 'beechwood';
+            nScale = 0.42;
+            rep = 2.6;
+          } else if (luma < 0.26) {
+            chosen = 'graphite';
+            nScale = 0.30;
+            rep = 3.5;
+          } else {
+            chosen = warmth > 0.055 ? 'travertine' : 'limestone';
+            nScale = 0.34;
+            rep = 2.8;
+          }
+          if (mediaBundle.pbr[chosen]) {
+            applyPBR(m, chosen, { repeat: rep, normalScale: nScale, useAlbedo: false, useRoughness: false });
+          }
+        }
+      });
+    }
+
+    function getDomeTexture(name) {
+      if (!name || !mediaBundle.domes || !mediaBundle.domes[name]) return null;
+      if (!domeTexCache[name]) {
+        const img = new Image();
+        const tex = new THREE.Texture(img);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        img.onload = () => { tex.needsUpdate = true; };
+        img.src = mediaBundle.domes[name];
+        sharedTexSet.add(tex);
+        domeTexCache[name] = tex;
+      }
+      return domeTexCache[name];
+    }
+
+    function createOmniVideoTexture(name = 'optical_caustics') {
+      const uri = mediaBundle.videos && (mediaBundle.videos[name] || Object.values(mediaBundle.videos)[0]);
+      if (!uri) return null;
+      if (!omniVideoCache[name]) {
+        const vid = document.createElement('video');
+        vid.src = uri;
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.autoplay = true;
+        vid.crossOrigin = 'anonymous';
+        vid.setAttribute('muted', '');
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('loop', '');
+        vid.play().catch(() => {});
+        const vtex = new THREE.VideoTexture(vid);
+        vtex.colorSpace = THREE.SRGBColorSpace;
+        vtex.minFilter = THREE.LinearFilter;
+        vtex.magFilter = THREE.LinearFilter;
+        sharedTexSet.add(vtex);
+        omniVideoCache[name] = { video: vid, texture: vtex };
+        omniActiveCount += 1;
+      } else {
+        omniVideoCache[name].video.play().catch(() => {});
+      }
+      return omniVideoCache[name].texture;
+    }
+
+    // Mounts a physical brushed-brass & optical-glass Gemini Omni 1.2 Flash portal / lens plate inside any 3D world
+    function createOmniPortal(opts = {}) {
+      const {
+        video = 'optical_caustics',
+        width = 1.65,
+        height = 0.96,
+        position = [0, 0.72, 0],
+        rotation = [0, 0, 0],
+        opacity = 0.88,
+        frame = true,
+      } = opts;
+      const group = new THREE.Group();
+      group.position.set(position[0], position[1], position[2]);
+      group.rotation.set(rotation[0], rotation[1], rotation[2]);
+
+      let radialMaskTex = null;
+      if (!frame) {
+        if (!omniVideoCache.__radialMask) {
+          const mc = document.createElement('canvas');
+          mc.width = 128;
+          mc.height = 128;
+          const mctx = mc.getContext('2d');
+          const g = mctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+          g.addColorStop(0.0, '#ffffff');
+          g.addColorStop(0.58, '#d8d8d8');
+          g.addColorStop(0.86, '#484848');
+          g.addColorStop(1.0, '#000000');
+          mctx.fillStyle = '#000000';
+          mctx.fillRect(0, 0, 128, 128);
+          mctx.fillStyle = g;
+          mctx.fillRect(0, 0, 128, 128);
+          const mt = new THREE.CanvasTexture(mc);
+          sharedTexSet.add(mt);
+          omniVideoCache.__radialMask = mt;
+        }
+        radialMaskTex = omniVideoCache.__radialMask;
+      }
+
+      const vtex = createOmniVideoTexture(video);
+      const screenMat = new THREE.MeshBasicMaterial({
+        map: vtex || null,
+        alphaMap: radialMaskTex,
+        color: vtex ? 0xffffff : 0xdbe7f6,
+        transparent: opacity < 0.999 || Boolean(radialMaskTex),
+        opacity,
+        depthWrite: Boolean(frame && opacity >= 0.999),
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
+      const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), screenMat);
+      screenMesh.userData.isOmniPortal = true;
+      group.add(screenMesh);
+
+      if (frame) {
+        const bezelMat = new THREE.MeshPhysicalMaterial({
+          color: 0xc29b4d,
+          metalness: 0.84,
+          roughness: 0.28,
+        });
+        applyPBR(bezelMat, 'brass', { repeat: 3, normalScale: 0.36 });
+        const t = 0.036;
+        const d = 0.042;
+        const topB = new THREE.Mesh(new THREE.BoxGeometry(width + t * 2, t, d), bezelMat);
+        topB.position.y = height * 0.5 + t * 0.5;
+        const botB = topB.clone();
+        botB.position.y = -height * 0.5 - t * 0.5;
+        const leftB = new THREE.Mesh(new THREE.BoxGeometry(t, height, d), bezelMat);
+        leftB.position.x = -width * 0.5 - t * 0.5;
+        const rightB = leftB.clone();
+        rightB.position.x = width * 0.5 + t * 0.5;
+        for (const b of [topB, botB, leftB, rightB]) {
+          b.castShadow = true;
+          b.receiveShadow = true;
+          group.add(b);
+        }
+      }
+      return group;
+    }
+
     // Cached Procedural Studio/Daylight HDR Environment Maps
     const envCache = {};
-    const envTexSet = new Set();
     let creatingEntry = null;
     function getEnvMap(preset = 'daylight') {
       if (!envCache[preset]) {
         envCache[preset] = buildProceduralEnvMap(THREE, renderer, preset);
-        envTexSet.add(envCache[preset]);
+        sharedTexSet.add(envCache[preset]);
       }
       return envCache[preset];
     }
 
     function setupPhysicalWorld(scene, opts = {}) {
-      if (creatingEntry && scene) creatingEntry._scenes.add(scene);
+      if (creatingEntry && scene) {
+        creatingEntry._scenes.add(scene);
+        creatingEntry._preset = opts.preset || 'daylight';
+      }
       const {
         preset = 'daylight',
         bg = 0xf2efe9,
         fogColor = null,
         fogDensity = 0.0,
         envIntensity = 0.92,
+        cyclorama = true,
       } = opts;
       if (bg !== null && bg !== undefined) {
         scene.background = new THREE.Color(bg);
@@ -790,6 +1151,30 @@
       }
       if (fogDensity > 0) {
         scene.fog = new THREE.FogExp2(fogColor !== null ? fogColor : bg, fogDensity);
+      }
+
+      // Attach Nano Banana 3 360° panoramic cyclorama world enclosure so 360° orbit & wide zoom are deeply spatial
+      const domeKey = preset === 'sky' ? 'stratosphere' : 'atelier';
+      const domeTex = cyclorama !== false ? getDomeTexture(domeKey) : null;
+      if (domeTex && preset !== 'sky') {
+        const domeGeo = new THREE.SphereGeometry(42, 48, 32);
+        const domeMat = new THREE.MeshBasicMaterial({
+          map: domeTex,
+          side: THREE.BackSide,
+          transparent: true,
+          opacity: 0.24,
+          depthWrite: false,
+          fog: false,
+          toneMapped: false,
+        });
+        const domeMesh = new THREE.Mesh(domeGeo, domeMat);
+        domeMesh.position.y = 3.2;
+        domeMesh.rotation.y = -Math.PI * 0.5;
+        domeMesh.renderOrder = -10;
+        domeMesh.frustumCulled = false;
+        domeMesh.userData.__isCyclorama = true;
+        scene.add(domeMesh);
+        if (creatingEntry) creatingEntry._cycloramas.add(domeMesh);
       }
       return scene.environment;
     }
@@ -827,6 +1212,7 @@
 
     // Full-screen transition quad scene
     const postScene = new THREE.Scene();
+    postScene.__isPostScene = true;
     const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const postMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -843,17 +1229,132 @@
     });
     postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
+    /* -----------------------------------------------------------------------
+     * Universal 3D Exploration Rig (Orbit + Dolly Zoom + Pan + Focus-Dolly)
+     * ----------------------------------------------------------------------- */
+    const exploreTarget = {
+      yaw: 0,         // degrees (-170 .. +170)
+      pitch: 0,       // degrees (-24 .. +52)
+      zoom: 1.0,      // radius multiplier (0.40 .. 2.35)
+      panX: 0,
+      panY: 0,
+      panZ: 0,
+      focusPos: null, // [x, y, z] when inspecting an active 3D hotspot
+      focusBlend: 0,
+    };
+    const exploreSmooth = {
+      yaw: 0,
+      pitch: 0,
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+      panZ: 0,
+      focusX: 0,
+      focusY: 0,
+      focusZ: 0,
+      focusBlend: 0,
+    };
+
+    function resetExploration(immediate = false) {
+      exploreTarget.yaw = 0;
+      exploreTarget.pitch = 0;
+      exploreTarget.zoom = 1.0;
+      exploreTarget.panX = 0;
+      exploreTarget.panY = 0;
+      exploreTarget.panZ = 0;
+      exploreTarget.focusPos = null;
+      exploreTarget.focusBlend = 0;
+      if (immediate) {
+        exploreSmooth.yaw = 0;
+        exploreSmooth.pitch = 0;
+        exploreSmooth.zoom = 1.0;
+        exploreSmooth.panX = 0;
+        exploreSmooth.panY = 0;
+        exploreSmooth.panZ = 0;
+        exploreSmooth.focusBlend = 0;
+      }
+    }
+
+    function isUserExploring() {
+      return (
+        qaOrbitState.active ||
+        Math.abs(exploreSmooth.yaw) > 1.2 ||
+        Math.abs(exploreSmooth.pitch) > 1.2 ||
+        Math.abs(exploreSmooth.zoom - 1.0) > 0.035 ||
+        Math.hypot(exploreSmooth.panX, exploreSmooth.panY, exploreSmooth.panZ) > 0.05
+      );
+    }
+
+    // Track `camera.lookAt(x,y,z)` across all PerspectiveCameras so our universal 3D exploration rig knows the exact hero pivot!
+    if (!THREE.PerspectiveCamera.prototype.__dstackLookHooked) {
+      const origLookAt = THREE.PerspectiveCamera.prototype.lookAt;
+      THREE.PerspectiveCamera.prototype.lookAt = function (x, y, z) {
+        if (!this.__dstackHeroTarget) this.__dstackHeroTarget = new THREE.Vector3(0, 0.5, 0);
+        if (x && x.isVector3) {
+          this.__dstackHeroTarget.copy(x);
+        } else {
+          this.__dstackHeroTarget.set(Number(x) || 0, Number(y) || 0, Number(z) || 0);
+        }
+        return origLookAt.call(this, x, y, z);
+      };
+      THREE.PerspectiveCamera.prototype.__dstackLookHooked = true;
+    }
+
+    // Portrait-safe responsive FOV
+    if (!THREE.PerspectiveCamera.prototype.__dstackPortraitFov) {
+      const origUpdateProj = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
+      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
+        if (this.__baseFov === undefined) this.__baseFov = this.fov;
+        const refAspect = 1.45;
+        if (this.aspect > 0 && this.aspect < refAspect) {
+          const baseRad = (this.__baseFov * Math.PI) / 180;
+          const targetFov = (2 * Math.atan(Math.tan(baseRad * 0.5) * (refAspect / this.aspect)) * 180) / Math.PI;
+          this.fov = Math.min(82, Math.max(this.__baseFov, targetFov));
+        } else {
+          this.fov = this.__baseFov;
+        }
+        return origUpdateProj.call(this);
+      };
+      THREE.PerspectiveCamera.prototype.__dstackPortraitFov = true;
+    }
+
+    let curIdx = 0;
+    let trans = null;
+    let blackout = false;
+    let overlay = null;
+    let paused = params.get('freeze') === '1' || params.get('freeze') === 'true';
+    let qaHold = false;
+    let globalT = 0;
+    let frameCount = 0;
+    let idleTimer = null;
+    let activeWorldCamera = null;
+    let activeWorldScene = null;
+    let activePinId = null;
+    let pinDismissedManually = false;
+
     const activeOverlays = [];
+
+    function isWhisperOverlayActive() {
+      if (staticOverlayOnly) return false;
+      const e = entries && entries[curIdx];
+      if (!e) return false;
+      return e.getHotspots().length > 0;
+    }
+
     const helpers = {
       THREE,
       foley,
       GROTESK_STACK,
       MONO_STACK,
       getEnvMap,
+      getPBR,
+      applyPBR,
+      createOmniVideoTexture,
+      createOmniPortal,
       setupPhysicalWorld,
       createSunLight,
       createOverlay: (o) => {
-        const ov = createOverlay(THREE, () => ({ w: W, h: H, dpr: DPR }), o);
+        const ov = createOverlay(THREE, () => ({ w: W, h: H, dpr: DPR }), o, isWhisperOverlayActive);
         activeOverlays.push(ov);
         if (creatingEntry) creatingEntry._overlays.add(ov);
         return ov;
@@ -868,6 +1369,101 @@
       lerp: (a, b, t) => a + (b - a) * t,
     };
 
+    // Intercept `renderer.render(scene, camera)` for active 3D world cameras so user orbit/zoom/pan/focus works uniformly
+    const origRendererRender = renderer.render.bind(renderer);
+    const tmpHeroPos = new THREE.Vector3();
+    const tmpTarget = new THREE.Vector3();
+    renderer.render = function (scene, camera) {
+      if (
+        scene &&
+        camera &&
+        camera.isPerspectiveCamera &&
+        !scene.__isOverlayScene &&
+        !scene.__isPostScene
+      ) {
+        const ownerEntry = entries.find((e) => e._scenes.has(scene));
+        const isCurrentPrimary = ownerEntry && ownerEntry.idx === curIdx && !trans;
+        if (isCurrentPrimary) {
+          activeWorldCamera = camera;
+          activeWorldScene = scene;
+        }
+
+        // Modulate cyclorama visibility smoothly when orbiting or zooming wide
+        if (ownerEntry && ownerEntry._cycloramas.size) {
+          const exploreAmt = Math.min(
+            1,
+            Math.abs(exploreSmooth.yaw) / 42 +
+            Math.max(0, exploreSmooth.zoom - 1.0) * 0.85 +
+            (qaOrbitState.active ? 0.85 : 0)
+          );
+          for (const cyc of ownerEntry._cycloramas) {
+            cyc.material.opacity = 0.20 + exploreAmt * 0.44;
+          }
+        }
+
+        // Only apply user interactive exploration to the active scene (or QA orbit to any rendered scene)
+        const applyUser = Boolean(ownerEntry && ownerEntry.idx === curIdx);
+        const effYawDeg = (applyUser ? exploreSmooth.yaw : 0) + (qaOrbitState.active ? qaOrbitState.yaw : 0);
+        const effPitchDeg = (applyUser ? exploreSmooth.pitch : 0) + (qaOrbitState.active ? qaOrbitState.pitch : 0);
+        const effZoom = applyUser ? exploreSmooth.zoom : 1.0;
+        const effFocus = applyUser ? exploreSmooth.focusBlend : 0;
+        const hasDelta =
+          Math.abs(effYawDeg) > 0.001 ||
+          Math.abs(effPitchDeg) > 0.001 ||
+          Math.abs(effZoom - 1.0) > 0.001 ||
+          effFocus > 0.001 ||
+          (applyUser && (Math.abs(exploreSmooth.panX) + Math.abs(exploreSmooth.panY) + Math.abs(exploreSmooth.panZ) > 0.001));
+
+        if (hasDelta) {
+          tmpHeroPos.copy(camera.position);
+          const heroT = camera.__dstackHeroTarget || new THREE.Vector3(0, 0.4, 0);
+          tmpTarget.copy(heroT);
+          if (applyUser) {
+            tmpTarget.x += exploreSmooth.panX;
+            tmpTarget.y += exploreSmooth.panY;
+            tmpTarget.z += exploreSmooth.panZ;
+            if (effFocus > 0.001) {
+              tmpTarget.x = helpers.lerp(tmpTarget.x, exploreSmooth.focusX, effFocus * 0.58);
+              tmpTarget.y = helpers.lerp(tmpTarget.y, exploreSmooth.focusY, effFocus * 0.58);
+              tmpTarget.z = helpers.lerp(tmpTarget.z, exploreSmooth.focusZ, effFocus * 0.58);
+            }
+          }
+
+          const dx = tmpHeroPos.x - heroT.x;
+          const dy = tmpHeroPos.y - heroT.y;
+          const dz = tmpHeroPos.z - heroT.z;
+          const baseRadius = Math.max(0.45, Math.hypot(dx, dy, dz));
+          const baseYaw = Math.atan2(dx, dz);
+          const basePitch = Math.asin(helpers.clamp(dy / baseRadius, -0.99, 0.99));
+
+          const yaw = baseYaw + (effYawDeg * Math.PI) / 180;
+          const minPitch = ownerEntry && ownerEntry._preset === 'sky' ? -0.34 : 0.05;
+          const pitch = helpers.clamp(basePitch + (effPitchDeg * Math.PI) / 180, minPitch, 1.44);
+          const focusZoomMul = 1.0 - effFocus * 0.16;
+          const radius = helpers.clamp(baseRadius * effZoom * focusZoomMul, 0.85, 42.0);
+
+          const cx = tmpTarget.x + radius * Math.cos(pitch) * Math.sin(yaw);
+          const minY = ownerEntry && ownerEntry._preset === 'sky' ? -12.0 : 0.14;
+          const cy = Math.max(minY, tmpTarget.y + radius * Math.sin(pitch));
+          const cz = tmpTarget.z + radius * Math.cos(pitch) * Math.cos(yaw);
+
+          camera.position.set(cx, cy, cz);
+          const origLook = THREE.PerspectiveCamera.prototype.lookAt;
+          // Call Object3D.lookAt directly without overwriting __dstackHeroTarget
+          THREE.Object3D.prototype.lookAt.call(camera, tmpTarget.x, tmpTarget.y, tmpTarget.z);
+          camera.updateMatrixWorld();
+
+          origRendererRender(scene, camera);
+
+          // Restore scene's own camera coordinates after render so incremental cameras never drift
+          camera.position.copy(tmpHeroPos);
+          THREE.Object3D.prototype.lookAt.call(camera, heroT.x, heroT.y, heroT.z);
+          return;
+        }
+      }
+      return origRendererRender(scene, camera);
+    };
+
     function disposeSceneGraph(sc) {
       if (!sc || !sc.traverse) return;
       sc.traverse((obj) => {
@@ -876,7 +1472,7 @@
         for (const m of mats) {
           for (const k of Object.keys(m)) {
             const v = m[k];
-            if (v && v.isTexture && !envTexSet.has(v) && v.dispose) v.dispose();
+            if (v && v.isTexture && !sharedTexSet.has(v) && v.dispose) v.dispose();
           }
           if (m.dispose) m.dispose();
         }
@@ -887,16 +1483,130 @@
       });
     }
 
-    // Wrap each scene definition with lifecycle, beat state, and automatic GPU parking
+    // Synthesize rich default 3D Spatial Action Hotspots if a scene hasn't provided explicit `def.hotspots`,
+    // or enrich explicit `def.hotspots` with beat/causal metadata!
+    function resolveEntryHotspots(entry) {
+      const def = entry.def;
+      if (Array.isArray(def.hotspots) && def.hotspots.length > 0) {
+        return def.hotspots.map((h, i) => ({
+          id: h.id || `hs-${i}`,
+          pos: Array.isArray(h.pos) ? h.pos : [0, 0.8, 0],
+          beat: h.beat !== undefined ? Number(h.beat) : Math.min(i, entry.state.beats.length - 1),
+          badge: h.badge || (i === 0 ? 'PROBLEM' : (i === def.hotspots.length - 1 ? 'UNBLOCKS → NEXT' : '3D MECHANISM')),
+          label: h.label || `Step ${i + 1}`,
+          title: h.title || def.title,
+          body: h.body || (entry.state.beats[Math.min(i, entry.state.beats.length - 1)] || {}).note || '',
+          bridge: h.bridge || (def.unblocks ? `UNBLOCKS: ${def.unblocks}` : ''),
+          actionLabel: h.actionLabel || (h.playKey ? `⚡ Toggle ${h.label || 'Test'}` : '▶ Actuate Mechanism'),
+          playKey: h.playKey || null,
+          radius: Number(h.radius || 0.65),
+        }));
+      }
+
+      // Automatic fallback from beats + solves/unblocks so every scene has playable spatial pop-up callouts
+      const spots = [];
+      const nB = entry.state.beats.length;
+      const anchorPresets = [
+        [-1.45, 0.92, 0.35],
+        [0.15, 1.08, 0.15],
+        [1.55, 0.95, -0.15],
+        [0.45, 1.35, 0.55],
+      ];
+      for (let bi = 0; bi < nB; bi++) {
+        const b = entry.state.beats[bi] || {};
+        spots.push({
+          id: `beat-${bi}`,
+          pos: anchorPresets[bi % anchorPresets.length],
+          beat: bi,
+          badge: bi === 0 ? (def.solves ? `SOLVES · ${def.solves}` : 'ESTABLISH WORLD') : (bi === nB - 1 ? 'CAUSAL UNLOCK' : `MECHANISM · BEAT ${bi + 1}`),
+          label: `Beat ${bi + 1}`,
+          title: def.title,
+          body: b.note || def.solves || def.title,
+          bridge: bi === nB - 1 && def.unblocks ? `UNBLOCKS: ${def.unblocks}` : '',
+          actionLabel: bi < nB - 1 ? `▶ Actuate Beat ${bi + 2}` : '⚡ Replay Mechanism',
+          playKey: null,
+          radius: 0.72,
+        });
+      }
+      return spots;
+    }
+
+    // Build clickable 3D Hotspot Colliders + Physical 3D Brushed-Brass Causal Exit Portal (`NEXT ->`) inside the 3D scene
+    function attachWorldInteractables(entry) {
+      const firstScene = entry._scenes.values().next().value;
+      if (!firstScene) return;
+      const hotspots = entry.getHotspots();
+      const colliderMat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+
+      for (const h of hotspots) {
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(h.radius || 0.65, 12, 10), colliderMat);
+        hit.position.set(h.pos[0], h.pos[1], h.pos[2]);
+        hit.userData.__isHotspotCollider = true;
+        hit.userData.hotspotId = h.id;
+        firstScene.add(hit);
+        entry._pickables.push(hit);
+      }
+
+      // Add a subtle, tactile physical 3D Causal Exit Portal plinth on scenes 0..N-2 so users can click in 3D to fly to the next world!
+      if (entry.idx < sceneDefs.length - 1 && entry.def.portal !== false) {
+        const pPos = Array.isArray(entry.def.portalPos)
+          ? entry.def.portalPos
+          : (entry._preset === 'sky' ? [3.2, 0.15, -1.6] : [3.45, 0.08, 1.85]);
+        const portalGroup = new THREE.Group();
+        portalGroup.position.set(pPos[0], pPos[1], pPos[2]);
+
+        const baseMat = new THREE.MeshPhysicalMaterial({
+          color: 0xc8a252,
+          metalness: 0.86,
+          roughness: 0.26,
+        });
+        applyPBR(baseMat, 'brass', { repeat: 2, normalScale: 0.36 });
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.045, 28), baseMat);
+        ring.castShadow = true;
+        ring.receiveShadow = true;
+        ring.userData.isNextWorldPortal = true;
+        portalGroup.add(ring);
+
+        const coreMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf7f4ec,
+          roughness: 0.32,
+          metalness: 0.05,
+          clearcoat: 0.3,
+        });
+        const arrowBlock = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 4), coreMat);
+        arrowBlock.rotation.z = -Math.PI * 0.5;
+        arrowBlock.position.y = 0.09;
+        arrowBlock.castShadow = true;
+        arrowBlock.userData.isNextWorldPortal = true;
+        portalGroup.add(arrowBlock);
+
+        const portalHit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), colliderMat);
+        portalHit.userData.__isHotspotCollider = true;
+        portalHit.userData.isNextWorldPortal = true;
+        portalGroup.add(portalHit);
+
+        firstScene.add(portalGroup);
+        entry._portalMesh = portalGroup;
+        entry._pickables.push(ring, arrowBlock, portalHit);
+      }
+    }
+
     const entries = sceneDefs.map((def, idx) => {
       const beats = def.beats && def.beats.length ? def.beats : [{ dur: 3.5, note: '' }];
+      const playState = Object.assign({ counterfactual: false, pulse: 0 }, def.initialPlay || {});
       const state = {
         index: idx,
         beat: 0,
         beatT: 0,
         sceneT: 0,
         pointer: { x: 0, y: 0 },
-        orbit: orbitState,
+        orbit: sceneLegacyOrbitView,
+        get isExploring() { return isUserExploring(); },
+        play: playState,
         reducedMotion,
         beats,
         at(b) {
@@ -910,15 +1620,24 @@
           return state.beatT;
         },
       };
+      let cachedHotspots = null;
       return {
         def,
         idx,
         state,
         inst: null,
         thumbUrl: def.thumb || '',
+        _preset: 'daylight',
         _scenes: new Set(),
         _lights: new Set(),
         _overlays: new Set(),
+        _cycloramas: new Set(),
+        _pickables: [],
+        _portalMesh: null,
+        getHotspots() {
+          if (!cachedHotspots) cachedHotspots = resolveEntryHotspots(this);
+          return cachedHotspots;
+        },
         ensureInit() {
           if (!this.inst) {
             const prevCreating = creatingEntry;
@@ -928,6 +1647,8 @@
             } finally {
               creatingEntry = prevCreating;
             }
+            for (const sc of this._scenes) enrichSceneWithPBR(sc);
+            attachWorldInteractables(this);
             if (this.inst && this.inst.resize) this.inst.resize(W, H);
           }
           return this.inst;
@@ -950,6 +1671,9 @@
           this._lights.clear();
           this._scenes.clear();
           this._overlays.clear();
+          this._cycloramas.clear();
+          this._pickables = [];
+          this._portalMesh = null;
           this.inst = null;
         },
       };
@@ -959,6 +1683,12 @@
       entries.forEach((e, i) => {
         if (Math.abs(i - anchorIdx) > 2) e.park();
       });
+    }
+
+    function syncAmbientStemForEntry(entry) {
+      if (!entry) return;
+      const stem = entry.def.audioStem || (entry._preset === 'sky' ? 'stratosphere_loop' : 'atelier_loop');
+      foley.setAmbientStem(stem);
     }
 
     // Build deterministic global timeline segments for window.renderAt(t) & window.__essay
@@ -1001,35 +1731,384 @@
     }
     totalDurationSec = Math.max(1.0, totalDurationSec);
 
-    let curIdx = 0;
-    let trans = null;
-    let blackout = false;
-    let overlay = null;
-    let paused = params.get('freeze') === '1' || params.get('freeze') === 'true';
-    let qaHold = false;
-    let globalT = 0;
-    let frameCount = 0;
-    let idleTimer = null;
     const pointerTarget = { x: 0, y: 0 };
     const pointerSmooth = { x: 0, y: 0 };
     const startWall = performance.now();
 
-    // Portrait-safe responsive FOV: preserve horizontal framing on narrow mobile screens
-    if (!THREE.PerspectiveCamera.prototype.__dstackPortraitFov) {
-      const origUpdateProj = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
-      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
-        if (this.__baseFov === undefined) this.__baseFov = this.fov;
-        const refAspect = 1.45;
-        if (this.aspect > 0 && this.aspect < refAspect) {
-          const baseRad = (this.__baseFov * Math.PI) / 180;
-          const targetFov = (2 * Math.atan(Math.tan(baseRad * 0.5) * (refAspect / this.aspect)) * 180) / Math.PI;
-          this.fov = Math.min(82, Math.max(this.__baseFov, targetFov));
-        } else {
-          this.fov = this.__baseFov;
+    /* -----------------------------------------------------------------------
+     * Dynamic Spatial Pop-Up Typography (`#spatial-pins`) + Tactile World Dock
+     * Projects 3D mechanism coordinates `(x, y, z)` to 2D viewport with 1px
+     * 45° elbow SVG `<polyline>` leader lines and interactive action triggers!
+     * ----------------------------------------------------------------------- */
+    const projVec = new THREE.Vector3();
+    let pinDomSignature = '';
+    let pinRefs = null; // { svg, line, ring, beacons: Map, card, cardTitle, cardBadge, cardBody, cardBridge, actBtn, portalTag }
+
+    function selectHotspot(entry, hotspot, userTriggered = false) {
+      if (!entry || !hotspot) return;
+      activePinId = hotspot.id;
+      pinDismissedManually = false;
+
+      if (userTriggered) {
+        foley.unlock();
+        const pan = hotspot.pos ? helpers.clamp(hotspot.pos[0] / 3.5, -0.8, 0.8) : 0;
+        foley.beat('hotspot', pan);
+
+        // Focus-dolly camera gently toward the clicked 3D mechanism!
+        exploreTarget.focusPos = hotspot.pos.slice();
+        exploreTarget.focusBlend = 1.0;
+
+        if (hotspot.playKey) {
+          entry.state.play[hotspot.playKey] = !entry.state.play[hotspot.playKey];
+          entry.state.play.pulse = 1.0;
         }
-        return origUpdateProj.call(this);
-      };
-      THREE.PerspectiveCamera.prototype.__dstackPortraitFov = true;
+        if (typeof hotspot.beat === 'number' && hotspot.beat >= 0 && hotspot.beat < entry.state.beats.length) {
+          if (entry.state.beat !== hotspot.beat || entry.state.beatT >= 0.98) {
+            entry.state.beat = hotspot.beat;
+            entry.state.beatT = 0.0;
+            paused = false;
+            qaHold = false;
+          }
+        }
+        if (typeof entry.def.onHotspot === 'function') {
+          entry.def.onHotspot(hotspot, entry.state, helpers);
+        }
+      }
+      renderDock();
+      rebuildSpatialPinsDOM();
+    }
+
+    function syncDefaultPinForBeat(entry) {
+      if (!entry || pinDismissedManually) return;
+      const spots = entry.getHotspots();
+      if (!spots.length) { activePinId = null; return; }
+      const match = spots.find((s) => s.beat === entry.state.beat) || spots[Math.min(entry.state.beat, spots.length - 1)];
+      if (match && activePinId !== match.id) {
+        activePinId = match.id;
+        rebuildSpatialPinsDOM();
+      }
+    }
+
+    function isAnyOverlayFullSlide(entry) {
+      if (!entry) return false;
+      for (const ov of entry._overlays) {
+        if (ov.isFullSlide && ov.isFullSlide()) return true;
+      }
+      return false;
+    }
+
+    function rebuildSpatialPinsDOM() {
+      const cur = entries[curIdx];
+      const spots = cur ? cur.getHotspots() : [];
+      const sig = `${curIdx}|${activePinId || 'none'}|${pinDismissedManually ? 1 : 0}|${spots.map((s) => s.id).join(',')}`;
+      if (sig === pinDomSignature && pinRefs) return;
+      pinDomSignature = sig;
+
+      pinsRoot.innerHTML = '';
+      if (!cur || !spots.length || staticOverlayOnly || hideChromeForCapture) {
+        pinRefs = null;
+        return;
+      }
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('class', 'pin-svg');
+      const poly = document.createElementNS(ns, 'polyline');
+      poly.setAttribute('class', 'pin-leader');
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('class', 'pin-anchor-dot');
+      dot.setAttribute('r', '4');
+      svg.appendChild(poly);
+      svg.appendChild(dot);
+      pinsRoot.appendChild(svg);
+
+      const beacons = new Map();
+      spots.forEach((sp, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pin-beacon' + (sp.id === activePinId && !pinDismissedManually ? ' is-active' : '');
+        btn.setAttribute('aria-label', `${sp.label}: ${sp.title}`);
+        const glyph = sp.playKey ? '⚡' : String(idx + 1);
+        btn.innerHTML = `<span class="pin-num">${glyph}</span><span class="pin-chip">${sp.label}</span>`;
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (activePinId === sp.id && !pinDismissedManually) {
+            // Re-clicking active pin actuates its mechanism or toggles counterfactual!
+            selectHotspot(cur, sp, true);
+          } else {
+            selectHotspot(cur, sp, true);
+          }
+        });
+        pinsRoot.appendChild(btn);
+        beacons.set(sp.id, btn);
+      });
+
+      // Floating 3D-projected Portal Pill (`Next Layer ->`)
+      let portalBtn = null;
+      if (cur._portalMesh && cur.idx < entries.length - 1) {
+        portalBtn = document.createElement('button');
+        portalBtn.type = 'button';
+        portalBtn.className = 'pin-portal';
+        const nextTitle = entries[cur.idx + 1].def.title.replace(/^\d+\s*·\s*/, '');
+        portalBtn.innerHTML = `<span>Next: ${nextTitle}</span><b>&rarr;</b>`;
+        portalBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          foley.unlock();
+          foley.beat('portal', 0.4);
+          resetExploration(false);
+          startTransition(cur.idx + 1, 0);
+        });
+        pinsRoot.appendChild(portalBtn);
+      }
+
+      let card = null;
+      const activeSpot = !pinDismissedManually ? spots.find((s) => s.id === activePinId) : null;
+      if (activeSpot) {
+        card = document.createElement('aside');
+        card.className = 'pin-card' + (cur._preset === 'sky' ? ' is-sky' : '');
+        card.setAttribute('role', 'region');
+        card.setAttribute('aria-label', activeSpot.title);
+
+        const liveOv = cur._overlays.size ? cur._overlays.values().next().value.getState() : {};
+        const bridgeText = activeSpot.bridge || liveOv.bridge || (cur.def.unblocks ? `UNBLOCKS: ${cur.def.unblocks}` : '');
+
+        card.innerHTML = `
+          <div class="pin-card-head">
+            <span class="pin-badge">${activeSpot.badge}</span>
+            <button type="button" class="pin-close" aria-label="Minimize callout">&times;</button>
+          </div>
+          <h2 class="pin-title">${activeSpot.title}</h2>
+          <p class="pin-body">${activeSpot.body}</p>
+          ${bridgeText ? `<div class="pin-bridge">${bridgeText}</div>` : ''}
+          <div class="pin-actions">
+            <button type="button" class="pin-act-btn">${activeSpot.actionLabel}</button>
+          </div>
+        `;
+        card.querySelector('.pin-close').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          pinDismissedManually = true;
+          exploreTarget.focusBlend = 0;
+          rebuildSpatialPinsDOM();
+        });
+        card.querySelector('.pin-act-btn').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (activeSpot.playKey) {
+            selectHotspot(cur, activeSpot, true);
+          } else {
+            // Advance to next hotspot/beat in this 3D world so user plays through the causal sequence!
+            const curSpotIdx = spots.findIndex((s) => s.id === activeSpot.id);
+            const nextSpot = spots[(curSpotIdx + 1) % spots.length];
+            selectHotspot(cur, nextSpot, true);
+          }
+        });
+        pinsRoot.appendChild(card);
+      }
+
+      pinRefs = { svg, poly, dot, beacons, card, activeSpot, portalBtn };
+    }
+
+    function updateSpatialPinsProjection() {
+      const cur = entries[curIdx];
+      if (!cur || !activeWorldCamera || trans || overlay || blackout || hideChromeForCapture || isAnyOverlayFullSlide(cur)) {
+        pinsRoot.style.opacity = '0';
+        pinsRoot.style.pointerEvents = 'none';
+        return;
+      }
+      if (!pinRefs) rebuildSpatialPinsDOM();
+      if (!pinRefs) return;
+
+      pinsRoot.style.opacity = '1';
+      pinsRoot.style.pointerEvents = 'none';
+      pinRefs.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+      const spots = cur.getHotspots();
+      let activeScreen = null;
+
+      for (const sp of spots) {
+        const btn = pinRefs.beacons.get(sp.id);
+        if (!btn) continue;
+        projVec.set(sp.pos[0], sp.pos[1], sp.pos[2]);
+        projVec.project(activeWorldCamera);
+        const behind = projVec.z > 1.0;
+        const sx = (projVec.x * 0.5 + 0.5) * W;
+        const sy = (-projVec.y * 0.5 + 0.5) * H;
+        const inBounds = !behind && sx >= 18 && sx <= W - 18 && sy >= 24 && sy <= H - 56;
+        btn.style.opacity = inBounds ? '1' : '0';
+        btn.style.pointerEvents = inBounds ? 'auto' : 'none';
+        btn.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -50%)`;
+        if (pinRefs.activeSpot && sp.id === pinRefs.activeSpot.id && !behind) {
+          activeScreen = { x: helpers.clamp(sx, 28, W - 28), y: helpers.clamp(sy, 38, H - 72) };
+        }
+      }
+
+      if (pinRefs.portalBtn && cur._portalMesh) {
+        projVec.copy(cur._portalMesh.position);
+        projVec.y += 0.34;
+        projVec.project(activeWorldCamera);
+        const behind = projVec.z > 1.0;
+        const halfPW = Math.min(W * 0.48, Math.max(74, ((pinRefs.portalBtn.offsetWidth || 180) * 0.5) + 14));
+        const px = helpers.clamp((projVec.x * 0.5 + 0.5) * W, halfPW, Math.max(halfPW, W - halfPW));
+        const py = helpers.clamp((-projVec.y * 0.5 + 0.5) * H, 48, H - 82);
+        pinRefs.portalBtn.style.opacity = behind ? '0' : '1';
+        pinRefs.portalBtn.style.pointerEvents = behind ? 'none' : 'auto';
+        pinRefs.portalBtn.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0) translate(-50%, -100%)`;
+      }
+
+      if (pinRefs.card && activeScreen) {
+        const isMobileNarrow = W < 640;
+        const cardW = Math.min(isMobileNarrow ? W - 28 : 352, W - 28);
+        const cardH = pinRefs.card.offsetHeight || 176;
+
+        let cardX, cardY, placedAbove;
+        if (isMobileNarrow) {
+          cardX = Math.round((W - cardW) * 0.5);
+          placedAbove = activeScreen.y >= H * 0.48;
+          cardY = placedAbove
+            ? Math.max(44, Math.round(activeScreen.y - cardH - 44))
+            : Math.min(H - cardH - 76, Math.round(activeScreen.y + 44));
+        } else if (activeScreen.y > cardH + 66) {
+          // Prefer open upper daylight/sky architectural band above the 3D workbench so zero 3D parts are occluded!
+          placedAbove = true;
+          const shiftX = activeScreen.x < W * 0.5 ? 28 : -(cardW + 28);
+          const candidateX = activeScreen.x < W * 0.35
+            ? activeScreen.x - 24
+            : (activeScreen.x > W * 0.65 ? activeScreen.x - cardW + 24 : activeScreen.x + shiftX * 0.35 - cardW * 0.32);
+          cardX = Math.round(helpers.clamp(candidateX, 24, W - cardW - 24));
+          cardY = Math.round(helpers.clamp(activeScreen.y - cardH - 56, 46, H - cardH - 82));
+        } else {
+          // Mechanism sits near top of frame: place card cleanly below or beside it
+          placedAbove = false;
+          const placeRight = activeScreen.x < W * 0.52;
+          const rawX = placeRight ? activeScreen.x + 64 : activeScreen.x - cardW - 64;
+          cardX = Math.round(helpers.clamp(rawX, 24, W - cardW - 24));
+          cardY = Math.round(helpers.clamp(activeScreen.y + 44, 46, H - cardH - 82));
+        }
+
+        pinRefs.card.style.width = `${cardW}px`;
+        pinRefs.card.style.transform = `translate3d(${cardX}px, ${cardY}px, 0)`;
+        pinRefs.card.style.opacity = '1';
+        pinRefs.card.style.pointerEvents = 'auto';
+
+        // Crisp 45-degree architectural elbow SVG leader polyline from 3D mechanism (ax, ay) to card edge (tx, ty)
+        const ax = Math.round(activeScreen.x);
+        const ay = Math.round(activeScreen.y);
+        let tx, ty, ex, ey;
+        if (placedAbove && ay >= cardY + cardH + 10) {
+          tx = Math.round(helpers.clamp(ax + (cardX + cardW * 0.5 - ax) * 0.35, cardX + 24, cardX + cardW - 24));
+          ty = cardY + cardH;
+          const dx = tx - ax;
+          const dy = ty - ay; // negative
+          const diag = Math.min(Math.abs(dx), Math.abs(dy) * 0.58);
+          ex = Math.round(ax + Math.sign(dx || 1) * diag);
+          ey = Math.round(ay - diag);
+        } else if (!placedAbove && cardY >= ay + 10) {
+          tx = Math.round(helpers.clamp(ax + (cardX + cardW * 0.5 - ax) * 0.35, cardX + 24, cardX + cardW - 24));
+          ty = cardY;
+          const dx = tx - ax;
+          const dy = ty - ay;
+          const diag = Math.min(Math.abs(dx), Math.abs(dy) * 0.58);
+          ex = Math.round(ax + Math.sign(dx || 1) * diag);
+          ey = Math.round(ay + diag);
+        } else {
+          const cardCenterX = cardX + cardW * 0.5;
+          tx = cardCenterX >= ax ? cardX : (cardX + cardW);
+          ty = Math.round(helpers.clamp(ay, cardY + 22, cardY + cardH - 22));
+          const dx = tx - ax;
+          const dy = ty - ay;
+          const diag = Math.min(Math.abs(dx) * 0.55, Math.abs(dy));
+          ex = Math.round(ax + Math.sign(dx || 1) * diag);
+          ey = Math.round(ay + Math.sign(dy || 1) * diag);
+        }
+
+        pinRefs.poly.setAttribute('points', `${ax},${ay} ${ex},${ey} ${tx},${ty}`);
+        pinRefs.poly.style.opacity = '1';
+        pinRefs.dot.setAttribute('cx', String(ax));
+        pinRefs.dot.setAttribute('cy', String(ay));
+        pinRefs.dot.style.opacity = '1';
+      } else {
+        pinRefs.poly.style.opacity = '0';
+        pinRefs.dot.style.opacity = '0';
+        if (pinRefs.card) {
+          pinRefs.card.style.opacity = '0';
+          pinRefs.card.style.pointerEvents = 'none';
+        }
+      }
+    }
+
+    /* -----------------------------------------------------------------------
+     * Tactile Bottom World Dock (`#world-dock`)
+     * Supports 1-tap Prev/Next World, Hotspot Play Chips, View Reset, Lyria Sound, & 14-Layer Ladder
+     * ----------------------------------------------------------------------- */
+    function renderDock() {
+      if (hideChromeForCapture) {
+        dockRoot.innerHTML = '';
+        dockRoot.style.display = 'none';
+        return;
+      }
+      const cur = entries[curIdx];
+      if (!cur) return;
+      dockRoot.style.display = 'flex';
+      const spots = cur.getHotspots();
+      const aud = foley.audioStatus();
+      const soundOn = aud.unlocked && !aud.muted;
+
+      const spotButtons = spots.map((sp, i) => {
+        const active = !pinDismissedManually && sp.id === activePinId;
+        const glyph = sp.playKey ? '⚡' : String(i + 1);
+        return `<button type="button" class="dock-spot${active ? ' is-active' : ''}" data-spot="${sp.id}" title="${sp.label}: ${sp.title}">${glyph}</button>`;
+      }).join('');
+
+      dockRoot.innerHTML = `
+        <button type="button" class="dock-btn" data-act="prev" ${curIdx === 0 ? 'disabled' : ''} aria-label="Previous 3D world">&larr;</button>
+        <button type="button" class="dock-btn dock-layer" data-act="ladder" title="Open 14-Layer Causal Ladder [L]">
+          <span>${String(curIdx).padStart(2, '0')}/${String(entries.length - 1).padStart(2, '0')}</span>
+        </button>
+        <div class="dock-spots" role="group" aria-label="Scene Mechanisms">${spotButtons}</div>
+        <button type="button" class="dock-btn" data-act="reset" title="Reset 3D camera orbit & zoom [R]" aria-label="Reset camera">&#8634;</button>
+        <button type="button" class="dock-btn${soundOn ? ' is-on' : ''}" data-act="sound" title="Toggle Lyria ambient loop & foley [M]" aria-label="Toggle sound">${soundOn ? '&#9835;' : '&#9834;'}</button>
+        <button type="button" class="dock-btn" data-act="next" ${curIdx >= entries.length - 1 ? 'disabled' : ''} aria-label="Next 3D world">&rarr;</button>
+      `;
+
+      dockRoot.querySelectorAll('[data-spot]').forEach((b) => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const sp = spots.find((s) => s.id === b.dataset.spot);
+          if (sp) selectHotspot(cur, sp, true);
+        });
+      });
+
+      dockRoot.querySelectorAll('[data-act]').forEach((b) => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const act = b.dataset.act;
+          if (act === 'prev' && curIdx > 0) {
+            foley.unlock();
+            resetExploration(false);
+            startTransition(curIdx - 1, 0);
+          } else if (act === 'next' && curIdx < entries.length - 1) {
+            foley.unlock();
+            resetExploration(false);
+            startTransition(curIdx + 1, 0);
+          } else if (act === 'reset') {
+            foley.unlock();
+            foley.beat('click');
+            resetExploration(false);
+          } else if (act === 'sound') {
+            if (!aud.unlocked) {
+              foley.setMuted(false);
+              foley.unlock();
+              syncAmbientStemForEntry(cur);
+              foley.beat('chime');
+            } else {
+              foley.setMuted(!foley.isMuted());
+            }
+            setTimeout(renderDock, 60);
+          } else if (act === 'ladder') {
+            overlay = overlay === 'ladder' ? null : 'ladder';
+            renderUI();
+          }
+        });
+      });
     }
 
     function handleResize() {
@@ -1058,6 +2137,7 @@
         history.replaceState(null, '', `#${e.def.id}-${e.state.beat}`);
       } catch (_) {}
       if (overlay === 'notes') renderUI();
+      renderDock();
     }
 
     function captureThumbIfNeeded(entry) {
@@ -1084,9 +2164,14 @@
       toEntry.state.beatT = 0;
       toEntry.state.sceneT = 0;
 
+      resetExploration(false);
+      pinDismissedManually = false;
+      activePinId = null;
+
       const kindName = reducedMotion ? 'fade' : (toEntry.def.enterWith || 'fade');
       const dur = reducedMotion ? 0.28 : (toEntry.def.transitionDur || 0.92);
       foley.transition(kindName);
+      syncAmbientStemForEntry(toEntry);
 
       trans = {
         fromIdx: curIdx,
@@ -1096,12 +2181,15 @@
         kind: KIND_MAP[kindName] !== undefined ? KIND_MAP[kindName] : 0,
       };
       curIdx = clamped;
+      syncDefaultPinForBeat(toEntry);
       syncHash();
     }
 
     function advance() {
       qaHold = false;
+      paused = false;
       foley.unlock();
+      syncAmbientStemForEntry(entries[curIdx]);
       if (overlay) { overlay = null; renderUI(); return; }
       if (trans) {
         trans.progress = 1;
@@ -1113,6 +2201,8 @@
       if (cur.state.beat < cur.state.beats.length - 1) {
         cur.state.beat += 1;
         cur.state.beatT = 0;
+        pinDismissedManually = false;
+        syncDefaultPinForBeat(cur);
         const bDef = cur.state.beats[cur.state.beat];
         foley.beat((bDef && bDef.sfx) || 'click');
         syncHash();
@@ -1123,13 +2213,17 @@
 
     function retreat() {
       qaHold = false;
+      paused = false;
       foley.unlock();
+      syncAmbientStemForEntry(entries[curIdx]);
       if (overlay) { overlay = null; renderUI(); return; }
       if (trans) { trans = null; }
       const cur = entries[curIdx];
       if (cur.state.beat > 0) {
         cur.state.beat -= 1;
         cur.state.beatT = 1;
+        pinDismissedManually = false;
+        syncDefaultPinForBeat(cur);
         foley.beat('click');
         syncHash();
       } else if (curIdx > 0) {
@@ -1141,6 +2235,7 @@
     /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / L / ?) */
     function renderUI() {
       uiRoot.innerHTML = '';
+      foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
       if (!overlay) return;
       const cur = entries[curIdx];
       if (overlay === 'notes') {
@@ -1152,7 +2247,7 @@
         el.className = 'notes';
         const chainHint = cur.def.solves ? `\nSolves: ${cur.def.solves}${cur.def.unblocks ? '  →  Unblocks: ' + cur.def.unblocks : ''}` : '';
         el.innerHTML = `<p>${(bDef.note || cur.def.title) + chainHint}</p>
-          <div class="meta">${cur.def.title} &middot; Beat ${cur.state.beat + 1}/${cur.state.beats.length}<br>Scene ${curIdx + 1}/${entries.length} &middot; ${mm}:${ss}</div>`;
+          <div class="meta">${cur.def.title} &middot; Beat ${cur.state.beat + 1}/${cur.state.beats.length}<br>World ${curIdx + 1}/${entries.length} &middot; ${mm}:${ss}</div>`;
         uiRoot.appendChild(el);
       } else if (overlay === 'overview') {
         const grid = document.createElement('div');
@@ -1162,9 +2257,9 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.setAttribute('aria-current', String(i === curIdx));
-          btn.setAttribute('aria-label', `Scene ${i + 1}: ${e.def.title}`);
+          btn.setAttribute('aria-label', `World ${i + 1}: ${e.def.title}`);
           btn.innerHTML = `<div class="th" style="background-image:url('${e.thumbUrl}')"></div>
-            <span>${String(i + 1).padStart(2, '0')} &middot; ${e.def.title} (${e.state.beats.length} beats)</span>`;
+            <span>${String(i + 1).padStart(2, '0')} &middot; ${e.def.title} (${e.getHotspots().length} pins)</span>`;
           btn.addEventListener('click', () => {
             overlay = null;
             renderUI();
@@ -1172,7 +2267,6 @@
           });
           grid.appendChild(btn);
         });
-        // Restore current scene after thumbnail sweep
         entries[curIdx].ensureInit();
         uiRoot.appendChild(grid);
       } else if (overlay === 'ladder') {
@@ -1185,7 +2279,7 @@
           const solves = e.def.solves ? `Solves: ${e.def.solves}` : '';
           const unblocks = e.def.unblocks ? `Unblocks: ${e.def.unblocks}` : '';
           const chain = [solves, unblocks].filter(Boolean).join('  →  ') || `${e.state.beats.length} beats`;
-          btn.innerHTML = `<div class="lnum">${String(i + 1).padStart(2, '0')}/${String(entries.length).padStart(2, '0')}</div>
+          btn.innerHTML = `<div class="lnum">${String(i).padStart(2, '0')}/${String(entries.length - 1).padStart(2, '0')}</div>
             <div class="lbody"><div class="ltitle">${e.def.title}</div><div class="lchain">${chain}</div></div>`;
           btn.addEventListener('click', () => {
             overlay = null;
@@ -1199,15 +2293,15 @@
         const box = document.createElement('div');
         box.className = 'help';
         box.innerHTML = `
-          <b>&rarr; / Space / Click</b><span>Next beat or scene</span>
-          <b>&larr;</b><span>Previous beat or scene</span>
-          <b>[ / ]</b><span>Previous / next chapter</span>
-          <b>L</b><span>Toggle causal evolution ladder</span>
-          <b>O / G</b><span>Toggle visual overview grid</span>
-          <b>N</b><span>Toggle presenter notes</span>
-          <b>P</b><span>Pause / resume motion</span>
-          <b>M</b><span>Mute / unmute procedural audio</span>
-          <b>B</b><span>Toggle blackout</span>
+          <b>Drag / 1-Finger</b><span>360&deg; orbit inside 3D world</span>
+          <b>Wheel / Pinch</b><span>Macro-to-wide 3D dolly zoom (0.4&times;..2.3&times;)</span>
+          <b>Right-Drag / 2-Finger</b><span>Pan across 3D world</span>
+          <b>Tap 3D Pin / Part</b><span>Actuate mechanism &amp; pop up spatial callout</span>
+          <b>Edge-Swipe / 2F Flick</b><span>Fly to previous / next 3D world</span>
+          <b>Double-Tap / R</b><span>Reset camera to hero framing</span>
+          <b>&larr; / &rarr; / Space</b><span>Step beats &amp; causal worlds</span>
+          <b>L / O</b><span>14-Layer causal ladder / visual grid</span>
+          <b>M</b><span>Toggle looping Lyria soundscape &amp; foley</span>
           <b>Esc / ?</b><span>Close / toggle help</span>
         `;
         uiRoot.appendChild(box);
@@ -1218,37 +2312,242 @@
       document.body.classList.remove('idle');
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => {
-        if (!overlay) document.body.classList.add('idle');
-      }, 2400);
+        if (!overlay && pinDismissedManually) document.body.classList.add('idle');
+      }, 3600);
     }
 
-    let lastTouchNav = 0;
+    /* -----------------------------------------------------------------------
+     * Conflict-Free 3D Gesture Multiplexer (PointerEvents + Wheel + Pinch + Raycaster)
+     * ----------------------------------------------------------------------- */
+    const raycaster = new THREE.Raycaster();
+    const rayNdc = new THREE.Vector2();
+    const activePointers = new Map(); // pointerId -> { x, y, startX, startY, edgeZone }
+    let gestureMode = 'none';         // 'orbit' | 'pan' | 'pinch' | 'edge-swipe'
+    let dragDistPx = 0;
+    let pinchPrevDist = 0;
+    let pinchPrevMid = null;
+    let lastTapTime = 0;
+
+    function raycastPlayAt(clientX, clientY, checkOnly = false) {
+      const cur = entries[curIdx];
+      if (!cur || !activeWorldCamera || !cur._pickables.length || trans || overlay) return null;
+      rayNdc.x = (clientX / Math.max(1, W)) * 2 - 1;
+      rayNdc.y = -(clientY / Math.max(1, H)) * 2 + 1;
+      raycaster.setFromCamera(rayNdc, activeWorldCamera);
+      const hits = raycaster.intersectObjects(cur._pickables, true);
+      if (!hits.length) return null;
+      const hitObj = hits[0].object;
+      if (checkOnly) return hitObj;
+
+      if (hitObj.userData.isNextWorldPortal && curIdx < entries.length - 1) {
+        foley.unlock();
+        foley.beat('portal', 0.4);
+        resetExploration(false);
+        startTransition(curIdx + 1, 0);
+        return hitObj;
+      }
+      if (hitObj.userData.hotspotId) {
+        const sp = cur.getHotspots().find((s) => s.id === hitObj.userData.hotspotId);
+        if (sp) {
+          selectHotspot(cur, sp, true);
+          return hitObj;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (overlay) return;
+      foley.unlock();
+      syncAmbientStemForEntry(entries[curIdx]);
+      resetIdle();
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      const edgeMargin = Math.max(28, W * 0.085);
+      const edgeZone = e.clientX < edgeMargin ? 'left' : (e.clientX > W - edgeMargin ? 'right' : null);
+      activePointers.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY,
+        edgeZone,
+        button: e.button,
+      });
+
+      if (activePointers.size === 1) {
+        dragDistPx = 0;
+        if (e.pointerType === 'touch' && edgeZone) {
+          gestureMode = 'edge-swipe';
+        } else if (e.button === 2 || e.button === 1 || e.shiftKey) {
+          gestureMode = 'pan';
+        } else {
+          gestureMode = 'orbit';
+        }
+      } else if (activePointers.size === 2) {
+        gestureMode = 'pinch';
+        const pts = Array.from(activePointers.values());
+        pinchPrevDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        pinchPrevMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+      }
+    });
+
     canvas.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
       pointerTarget.x = (e.clientX / Math.max(1, W) - 0.5) * 2;
       pointerTarget.y = (e.clientY / Math.max(1, H) - 0.5) * 2;
       resetIdle();
-    });
-    canvas.addEventListener('click', (e) => {
-      if (performance.now() - lastTouchNav < 450) return;
-      resetIdle();
-      if (e.clientX < W * 0.22) retreat();
-      else advance();
+
+      if (!activePointers.has(e.pointerId)) {
+        if (e.pointerType === 'mouse' && !overlay && !trans) {
+          const hovered = raycastPlayAt(e.clientX, e.clientY, true);
+          canvas.style.cursor = hovered ? 'pointer' : 'grab';
+        }
+        return;
+      }
+
+      const rec = activePointers.get(e.pointerId);
+      const dx = e.clientX - rec.x;
+      const dy = e.clientY - rec.y;
+      rec.x = e.clientX;
+      rec.y = e.clientY;
+      dragDistPx += Math.hypot(dx, dy);
+
+      // If user drags on Scene 01 Beat 0 (the flat white PowerPoint slide), peel it immediately into 3D space!
+      const cur = entries[curIdx];
+      if (dragDistPx > 10 && cur && curIdx === 0 && cur.state.beat === 0) {
+        cur.state.beat = 1;
+        cur.state.beatT = Math.max(0.22, cur.state.beatT);
+        paused = false;
+        qaHold = false;
+      }
+
+      if (gestureMode === 'orbit' && activePointers.size === 1) {
+        canvas.style.cursor = 'grabbing';
+        const yawSpeed = 195 / Math.max(320, W);
+        const pitchSpeed = 135 / Math.max(260, H);
+        exploreTarget.yaw = helpers.clamp(exploreTarget.yaw - dx * yawSpeed, -168, 168);
+        exploreTarget.pitch = helpers.clamp(exploreTarget.pitch + dy * pitchSpeed, -24, 52);
+        qaHold = false;
+      } else if (gestureMode === 'pan' && activePointers.size === 1) {
+        canvas.style.cursor = 'move';
+        const panScale = (0.0068 * exploreSmooth.zoom);
+        const yawRad = (exploreSmooth.yaw * Math.PI) / 180;
+        const rightX = Math.cos(yawRad);
+        const rightZ = -Math.sin(yawRad);
+        exploreTarget.panX = helpers.clamp(exploreTarget.panX - dx * panScale * rightX, -4.5, 4.5);
+        exploreTarget.panZ = helpers.clamp(exploreTarget.panZ - dx * panScale * rightZ, -4.5, 4.5);
+        exploreTarget.panY = helpers.clamp(exploreTarget.panY + dy * panScale, -2.2, 2.8);
+        qaHold = false;
+      } else if (gestureMode === 'pinch' && activePointers.size >= 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        if (pinchPrevDist > 0) {
+          const ratio = pinchPrevDist / dist;
+          exploreTarget.zoom = helpers.clamp(exploreTarget.zoom * ratio, 0.40, 2.35);
+        }
+        if (pinchPrevMid) {
+          const mdx = mid.x - pinchPrevMid.x;
+          const mdy = mid.y - pinchPrevMid.y;
+          const panScale = 0.006 * exploreSmooth.zoom;
+          exploreTarget.panX = helpers.clamp(exploreTarget.panX - mdx * panScale, -4.5, 4.5);
+          exploreTarget.panY = helpers.clamp(exploreTarget.panY + mdy * panScale, -2.2, 2.8);
+        }
+        pinchPrevDist = dist;
+        pinchPrevMid = mid;
+        qaHold = false;
+      }
     });
 
-    let wheelLock = 0;
-    window.addEventListener('wheel', (e) => {
+    function handlePointerEnd(e) {
+      const rec = activePointers.get(e.pointerId);
+      activePointers.delete(e.pointerId);
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      canvas.style.cursor = 'grab';
+
+      if (rec && activePointers.size === 0) {
+        const totalDx = e.clientX - rec.startX;
+        const totalDy = e.clientY - rec.startY;
+
+        if (gestureMode === 'edge-swipe' && Math.abs(totalDx) > 46 && Math.abs(totalDx) > Math.abs(totalDy) * 1.25) {
+          if (rec.edgeZone === 'right' && totalDx < -46 && curIdx < entries.length - 1) {
+            startTransition(curIdx + 1, 0);
+          } else if (rec.edgeZone === 'left' && totalDx > 46 && curIdx > 0) {
+            startTransition(curIdx - 1, 0);
+          }
+        } else if (dragDistPx < 8) {
+          const now = performance.now();
+          if (now - lastTapTime < 290) {
+            // Double-click / double-tap smoothly resets 3D exploration framing!
+            foley.beat('click');
+            resetExploration(false);
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+            const hit = raycastPlayAt(e.clientX, e.clientY, false);
+            if (!hit) {
+              const cur = entries[curIdx];
+              // On deadpan full-slide beats (Scene 01 Beat 0), tapping peels into Beat 1!
+              if (cur && isAnyOverlayFullSlide(cur) && cur.state.beat < cur.state.beats.length - 1) {
+                advance();
+              } else if (!pinDismissedManually && activePinId) {
+                // Tapping empty 3D space unfocuses the callout so user can admire pure 3D world
+                exploreTarget.focusBlend = 0;
+              }
+            }
+          }
+        }
+        gestureMode = 'none';
+      } else if (activePointers.size === 1) {
+        gestureMode = 'orbit';
+      }
+    }
+
+    canvas.addEventListener('pointerup', handlePointerEnd);
+    canvas.addEventListener('pointercancel', handlePointerEnd);
+
+    // Wheel & Trackpad Multiplexer:
+    //   - Vertical wheel / trackpad pinch (`ctrlKey` or `|deltaY| >= |deltaX|`) -> Smooth 3D Dolly Zoom (0.40x..2.35x)
+    //   - Horizontal 2-finger trackpad flick (`!ctrlKey && |deltaX| > max(44, |deltaY| * 2.2)`) -> Previous / Next 3D World!
+    let horizFlickLock = 0;
+    canvas.addEventListener('wheel', (e) => {
       if (overlay) return;
+      e.preventDefault();
+      foley.unlock();
+      syncAmbientStemForEntry(entries[curIdx]);
+      resetIdle();
+
       const now = performance.now();
-      if (now < wheelLock || Math.abs(e.deltaY) < 32) return;
-      wheelLock = now + 520;
-      if (e.deltaY > 0) advance();
-      else retreat();
-    }, { passive: true });
+      if (!e.ctrlKey && Math.abs(e.deltaX) > 44 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 2.2) {
+        if (now > horizFlickLock) {
+          horizFlickLock = now + 640;
+          if (e.deltaX > 0 && curIdx < entries.length - 1) startTransition(curIdx + 1, 0);
+          else if (e.deltaX < 0 && curIdx > 0) startTransition(curIdx - 1, 0);
+        }
+        return;
+      }
+
+      // Peel Scene 01 Beat 0 slide into 3D space if user zooms on the opening frame
+      const cur = entries[curIdx];
+      if (cur && curIdx === 0 && cur.state.beat === 0) {
+        cur.state.beat = 1;
+        cur.state.beatT = Math.max(0.25, cur.state.beatT);
+        paused = false;
+      }
+
+      const speed = e.ctrlKey ? 0.0085 : 0.0014;
+      const factor = Math.exp(helpers.clamp(e.deltaY * speed, -0.32, 0.32));
+      exploreTarget.zoom = helpers.clamp(exploreTarget.zoom * factor, 0.40, 2.35);
+      qaHold = false;
+    }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
       resetIdle();
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
+        if (document.activeElement && document.activeElement !== document.body && document.activeElement !== canvas && (e.key === 'Enter' || e.key === ' ')) {
+          return;
+        }
         e.preventDefault();
         advance();
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
@@ -1258,6 +2557,15 @@
         if (curIdx < entries.length - 1) startTransition(curIdx + 1, 0);
       } else if (e.key === '[') {
         if (curIdx > 0) startTransition(curIdx - 1, 0);
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetExploration(false);
+        foley.beat('click');
+      } else if (e.key === '+' || e.key === '=') {
+        exploreTarget.zoom = helpers.clamp(exploreTarget.zoom * 0.84, 0.40, 2.35);
+        qaHold = false;
+      } else if (e.key === '-' || e.key === '_') {
+        exploreTarget.zoom = helpers.clamp(exploreTarget.zoom * 1.18, 0.40, 2.35);
+        qaHold = false;
       } else if (e.key === 'Home') {
         startTransition(0, 0);
       } else if (e.key === 'End') {
@@ -1278,60 +2586,30 @@
         paused = !paused;
         qaHold = false;
       } else if (e.key === 'm' || e.key === 'M') {
+        foley.unlock();
         foley.setMuted(!foley.isMuted());
+        renderDock();
       } else if (e.key === 'b' || e.key === 'B') {
         blackout = !blackout;
       } else if (e.key === 'Escape') {
-        overlay = null;
-        blackout = false;
-        renderUI();
-      } else if (/^[1-9]$/.test(e.key)) {
-        const idx = Number(e.key) - 1;
-        if (idx < entries.length) {
+        if (overlay) {
           overlay = null;
           renderUI();
-          startTransition(idx, 0);
+        } else {
+          pinDismissedManually = true;
+          exploreTarget.focusBlend = 0;
+          rebuildSpatialPinsDOM();
+        }
+        blackout = false;
+      } else if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        const cur = entries[curIdx];
+        const spots = cur ? cur.getHotspots() : [];
+        if (idx < spots.length) {
+          selectHotspot(cur, spots[idx], true);
         }
       }
     });
-
-    // Mobile touch navigation: swipe L/R, tap right 75% (next) / left 25% (back), 2-finger tap (overview)
-    let touchX = null;
-    let touchY = null;
-    let touchCount = 0;
-    canvas.addEventListener('touchstart', (e) => {
-      foley.unlock();
-      touchCount = e.touches.length;
-      if (touchCount === 1) {
-        touchX = e.touches[0].clientX;
-        touchY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-    canvas.addEventListener('touchend', (e) => {
-      if (touchCount >= 2 && e.touches.length === 0) {
-        lastTouchNav = performance.now();
-        overlay = overlay === 'overview' ? null : 'overview';
-        renderUI();
-        touchCount = 0;
-        touchX = null;
-        return;
-      }
-      if (touchX === null || e.changedTouches.length === 0) return;
-      const ex = e.changedTouches[0].clientX;
-      const ey = e.changedTouches[0].clientY;
-      const dx = ex - touchX;
-      const dy = ey - touchY;
-      lastTouchNav = performance.now();
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-        if (dx < 0) advance();
-        else retreat();
-      } else if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
-        if (ex < W * 0.25) retreat();
-        else advance();
-      }
-      touchX = null;
-      touchY = null;
-    }, { passive: true });
 
     // Initialize first scene (or URL hash scene)
     const hashMatch = (location.hash || '').match(/^#([a-z0-9_-]+)-(\d+)$/i);
@@ -1344,13 +2622,38 @@
       }
     }
     entries[curIdx].ensureInit();
+    syncAmbientStemForEntry(entries[curIdx]);
+    syncDefaultPinForBeat(entries[curIdx]);
+    renderDock();
+
+    function stepExplorationSprings(dt) {
+      const k = Math.min(1, dt * 10.5);
+      exploreSmooth.yaw += (exploreTarget.yaw - exploreSmooth.yaw) * k;
+      exploreSmooth.pitch += (exploreTarget.pitch - exploreSmooth.pitch) * k;
+      exploreSmooth.zoom += (exploreTarget.zoom - exploreSmooth.zoom) * k;
+      exploreSmooth.panX += (exploreTarget.panX - exploreSmooth.panX) * k;
+      exploreSmooth.panY += (exploreTarget.panY - exploreSmooth.panY) * k;
+      exploreSmooth.panZ += (exploreTarget.panZ - exploreSmooth.panZ) * k;
+      if (exploreTarget.focusPos) {
+        exploreSmooth.focusX += (exploreTarget.focusPos[0] - exploreSmooth.focusX) * k;
+        exploreSmooth.focusY += (exploreTarget.focusPos[1] - exploreSmooth.focusY) * k;
+        exploreSmooth.focusZ += (exploreTarget.focusPos[2] - exploreSmooth.focusZ) * k;
+      }
+      exploreSmooth.focusBlend += (exploreTarget.focusBlend - exploreSmooth.focusBlend) * k;
+      foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
+    }
 
     function renderFrame(dt) {
-      if (qaHold) return;
+      stepExplorationSprings(dt);
+      if (qaHold) {
+        updateSpatialPinsProjection();
+        return;
+      }
       if (blackout) {
         renderer.setRenderTarget(null);
         renderer.setClearColor(0x000000, 1);
         renderer.clear();
+        pinsRoot.style.opacity = '0';
         return;
       }
 
@@ -1360,6 +2663,7 @@
       pointerSmooth.y += (pointerTarget.y - pointerSmooth.y) * Math.min(1, dt * 6);
 
       if (trans) {
+        pinsRoot.style.opacity = '0';
         const tAdvance = paused ? 0 : dt / Math.max(0.1, trans.dur);
         trans.progress = Math.min(1, trans.progress + tAdvance);
         const fromE = entries[trans.fromIdx];
@@ -1382,15 +2686,23 @@
         if (trans.progress >= 1) {
           trans = null;
           entries.forEach((e, i) => { if (Math.abs(i - curIdx) > 1) e.park(); });
+          rebuildSpatialPinsDOM();
+          renderDock();
         }
         return;
       }
 
       const cur = entries[curIdx];
       cur.ensureInit();
+      if (cur.state.play && cur.state.play.pulse > 0) {
+        cur.state.play.pulse = Math.max(0, cur.state.play.pulse - dt * 1.4);
+      }
+      if (cur._portalMesh) {
+        cur._portalMesh.position.y = (Array.isArray(cur.def.portalPos) ? cur.def.portalPos[1] : (cur._preset === 'sky' ? 0.15 : 0.08)) + Math.sin(cur.state.sceneT * 2.2) * 0.018;
+      }
+
       const bDef = cur.state.beats[cur.state.beat] || { dur: 3.2 };
       const dur = Math.max(0.15, bDef.dur || 3.2);
-      // Beat choreography still completes cleanly when user clicks Next, while idle drift respects paused/reducedMotion
       const beatDt = paused ? 0 : (reducedMotion ? dur : dt);
       cur.state.beatT = Math.min(1, cur.state.beatT + beatDt / dur);
       cur.state.sceneT += stepDt;
@@ -1399,9 +2711,9 @@
 
       renderer.setRenderTarget(null);
       cur.inst.render(renderer, cur.state, stepDt);
+      updateSpatialPinsProjection();
     }
 
-    // Deterministic global timeline seek for visual-essay-studio / visual-essay / MP4 export
     function renderAt(tSec) {
       qaHold = true;
       paused = true;
@@ -1430,12 +2742,65 @@
       return { t: globalT, p: globalT / totalDurationSec };
     }
 
-    // Public deterministic QA & presenter control API
     const api = {
       advance,
       retreat,
       renderAt,
       durationSec: totalDurationSec,
+      resetExploration: () => { resetExploration(true); const cur = entries[curIdx]; cur.ensureInit(); cur.inst.render(renderer, cur.state, 0); updateSpatialPinsProjection(); },
+      setExploration(patch = {}) {
+        if (patch.yaw !== undefined) exploreTarget.yaw = exploreSmooth.yaw = Number(patch.yaw) || 0;
+        if (patch.pitch !== undefined) exploreTarget.pitch = exploreSmooth.pitch = Number(patch.pitch) || 0;
+        if (patch.zoom !== undefined) exploreTarget.zoom = exploreSmooth.zoom = helpers.clamp(Number(patch.zoom) || 1, 0.40, 2.35);
+        if (patch.panX !== undefined) exploreTarget.panX = exploreSmooth.panX = Number(patch.panX) || 0;
+        if (patch.panY !== undefined) exploreTarget.panY = exploreSmooth.panY = Number(patch.panY) || 0;
+        const cur = entries[curIdx];
+        cur.ensureInit();
+        renderer.setRenderTarget(null);
+        cur.inst.render(renderer, cur.state, 0);
+        updateSpatialPinsProjection();
+        return Object.assign({}, exploreSmooth);
+      },
+      triggerHotspot(idOrIdx) {
+        const wasQaHold = qaHold;
+        const wasPaused = paused;
+        const cur = entries[curIdx];
+        cur.ensureInit();
+        const spots = cur.getHotspots();
+        const sp = typeof idOrIdx === 'number' ? spots[idOrIdx] : spots.find((s) => s.id === idOrIdx);
+        if (!sp) return null;
+        selectHotspot(cur, sp, true);
+        if (wasQaHold) {
+          cur.state.beatT = 1.0;
+          paused = wasPaused;
+          qaHold = true;
+        }
+        exploreSmooth.focusX = sp.pos[0];
+        exploreSmooth.focusY = sp.pos[1];
+        exploreSmooth.focusZ = sp.pos[2];
+        exploreSmooth.focusBlend = 1.0;
+        renderer.setRenderTarget(null);
+        cur.inst.render(renderer, cur.state, 0.016);
+        updateSpatialPinsProjection();
+        return { id: sp.id, title: sp.title, activePinId };
+      },
+      worldCapabilities() {
+        const cur = entries[curIdx];
+        cur.ensureInit();
+        return {
+          engine: 'dstack-playable-world-v7.0',
+          pbrMaterialsLoaded: Object.keys(mediaBundle.pbr || {}),
+          pbrBoundMaterialCount: pbrBoundCount,
+          cycloramaDomesLoaded: Object.keys(mediaBundle.domes || {}),
+          omniVideosLoaded: Object.keys(mediaBundle.videos || {}),
+          omniActivePortals: omniActiveCount,
+          lyriaAudio: foley.audioStatus(),
+          currentWorldHotspots: cur.getHotspots().length,
+          totalHotspotsAcrossWorlds: entries.reduce((acc, e) => acc + e.getHotspots().length, 0),
+          exploration: Object.assign({}, exploreSmooth),
+          activePinId,
+        };
+      },
       setPaused(on) { paused = Boolean(on); if (!paused) qaHold = false; },
       manifest() {
         return entries.map((e) => ({
@@ -1446,6 +2811,7 @@
           unblocks: e.def.unblocks || '',
           enterWith: e.def.enterWith || 'fade',
           beats: e.state.beats.length,
+          hotspots: e.getHotspots().length,
         }));
       },
       info() {
@@ -1458,6 +2824,9 @@
           title: cur.def.title,
           solves: cur.def.solves || '',
           unblocks: cur.def.unblocks || '',
+          hotspots: cur.getHotspots().length,
+          activePinId,
+          exploration: Object.assign({}, exploreSmooth),
           paused,
         };
       },
@@ -1474,8 +2843,12 @@
         cur.state.sceneT = Number(sceneT);
         cur.state.pointer.x = 0;
         cur.state.pointer.y = 0;
+        pinDismissedManually = false;
+        syncDefaultPinForBeat(cur);
+        renderDock();
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0.016);
+        updateSpatialPinsProjection();
         parkFarScenes(curIdx);
         qaHold = true;
         return api.info();
@@ -1485,6 +2858,7 @@
         overlay = null;
         blackout = false;
         renderUI();
+        pinsRoot.style.opacity = '0';
         const fi = Math.max(0, Math.min(entries.length - 1, Number(fromIdx) || 0));
         const ti = Math.max(0, Math.min(entries.length - 1, Number(toIdx) || 0));
         const fromE = entries[fi];
@@ -1515,21 +2889,59 @@
       },
     };
 
-    // Unified Cross-Skill Studio Bus Contract (visual-essay-studio & visual-essay)
+    // Unified Cross-Skill Studio Bus Contract (`visual-essay-studio` & `visual-essay`)
     const seekNorm = (p) => renderAt(helpers.clamp(Number(p) || 0, 0, 1) * totalDurationSec);
     const setOrbit = (yawDeg = 0, pitchDeg = 0) => {
-      orbitState.yaw = Number(yawDeg) || 0;
-      orbitState.pitch = Number(pitchDeg) || 0;
-      orbitState.active = true;
+      qaOrbitState.yaw = Number(yawDeg) || 0;
+      qaOrbitState.pitch = Number(pitchDeg) || 0;
+      qaOrbitState.active = (Math.abs(qaOrbitState.yaw) > 0.001 || Math.abs(qaOrbitState.pitch) > 0.001);
       const cur = entries[curIdx];
       cur.ensureInit();
+      // If Scene 01 Beat 0 is being orbited in QA, preview Beat 1 so 3D drafting table parallax is proved!
+      if (qaOrbitState.active && curIdx === 0 && cur.state.beat === 0) {
+        cur.state.beat = 1;
+        cur.state.beatT = 1.0;
+      }
       renderer.setRenderTarget(null);
       cur.inst.render(renderer, cur.state, 0);
-      return Object.assign({}, orbitState);
+      updateSpatialPinsProjection();
+      return Object.assign({}, qaOrbitState);
     };
     const setManualMode = (on) => {
-      paused = Boolean(on);
-      qaHold = Boolean(on);
+      const flag = Boolean(on);
+      for (const k of Object.keys(omniVideoCache)) {
+        const rec = omniVideoCache[k];
+        if (rec && rec.video) {
+          if (flag) { try { rec.video.pause(); } catch (_) {} }
+          else { rec.video.play().catch(() => {}); }
+        }
+      }
+      if (flag) {
+        if (trans) {
+          trans = null;
+        }
+        exploreSmooth.yaw = exploreTarget.yaw;
+        exploreSmooth.pitch = exploreTarget.pitch;
+        exploreSmooth.zoom = exploreTarget.zoom;
+        exploreSmooth.panX = exploreTarget.panX;
+        exploreSmooth.panY = exploreTarget.panY;
+        exploreSmooth.panZ = exploreTarget.panZ;
+        if (exploreTarget.focusPos) {
+          exploreSmooth.focusX = exploreTarget.focusPos[0];
+          exploreSmooth.focusY = exploreTarget.focusPos[1];
+          exploreSmooth.focusZ = exploreTarget.focusPos[2];
+        }
+        exploreSmooth.focusBlend = exploreTarget.focusBlend;
+        const cur = entries[curIdx];
+        if (cur) {
+          cur.ensureInit();
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0.016);
+          updateSpatialPinsProjection();
+        }
+      }
+      paused = flag;
+      qaHold = flag;
     };
     const stepClock = (dtSec = 1 / 24) => renderAt(globalT + (Number(dtSec) || 1 / 24));
 
@@ -1548,7 +2960,8 @@
         durationSec: totalDurationSec,
         frozen: paused || qaHold,
         reducedMotion,
-        orbit: Object.assign({}, orbitState),
+        orbit: Object.assign({}, qaOrbitState),
+        exploration: Object.assign({}, exploreSmooth),
         frameCount,
       }),
     };
@@ -1561,13 +2974,12 @@
       refreshShadows: () => renderAt(globalT),
     };
 
-    // Honor ?t=, ?p=, or ?freeze=1 query parameters deterministically on boot
     if (params.has('t')) {
       renderAt(parseFloat(params.get('t')));
     } else if (params.has('p')) {
       seekNorm(parseFloat(params.get('p')));
     } else if (paused) {
-      api.seek(0, 0, 1.0, 2.4);
+      api.seek(0, qaOrbitState.active ? 1 : 0, 1.0, 2.4);
     }
 
     let last = performance.now();
