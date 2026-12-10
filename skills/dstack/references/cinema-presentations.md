@@ -46,3 +46,22 @@ python3 -B "$CLI" cinema-bundle ./my_world --out ./my_world.html
 # 4. Run WebGL + +32°/+16° 3D Orbit-Proof + Cross-Skill Bus QA (plus view_file Art-Director pin-up!)
 python3 -B "$CLI" cinema-qa ./my_world.html --out-dir ./qa_frames
 ```
+
+## Author evidence and interventions
+
+The Markdown `deck` command selects the slide from its contents. Arrows describe a graph. A pipe-delimited Markdown table displays the author's values. A plain section displays its text. The legacy `data-contour` directive accepts the same table or a `metric` annotation.
+
+For a comparison, write the question and each case. The selector presents the first column as the choices. Each choice reveals the values from its own row. State whether the values are measurements, model estimates or predictions in the lead or presenter notes.
+
+```markdown
+## What changes when the sample grows?
+<!-- counterfactual: Which quantity doubles? -->
+At fixed liquid water content:
+
+| Input | Change in water mass |
+| --- | --- |
+| Sample volume | Twice as much |
+| Cube edge | Eight times as much |
+```
+
+For a simulated intervention in a 3D scene, declare `intervention: {label, initial, describe(enabled, state)}` on the scene definition. Its keyboard-accessible checkbox updates `state.intervention`. Compute the scene state from that value and the beat clock on every render, including seeks. Bind the geometry, annotation and accessible description to that calculation. The agentic-loop scene in `docs/agents-cinema.html#agentic-loop-2` retains a 14 cm error when feedback is disconnected, then corrects it when reconnected. `renderAt(t)` exports the selected scenario without controls.

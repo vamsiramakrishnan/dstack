@@ -5,18 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>The Evolution of Agentic Systems — 14 Playable 3D Worlds</title>
+<title>The Evolution of Agentic Systems — 15-World Playable 3D Atlas</title>
+<style id="dstack-tokens">:root {
+  --world-fov-scale: 1;
+  --world-zoom-default: 1;
+  --world-exposure: 1.02;
+  --world-sun-intensity: 1;
+  --world-env-intensity: 1;
+  --world-cyclorama-opacity: 0.24;
+  --world-pbr-normal-scale: 1;
+  --pin-card-bg: #fcfaf5;
+  --pin-card-ink: #15181f;
+  --pin-accent: #2b5cff;
+  --pin-title-size: 16.5px;
+}</style>
 <style>
   :root {
     --bg:#f4f2ed;
     --panel:rgba(16,18,24,0.93);
-    --paper-card:rgba(252,250,245,0.92);
-    --paper-ink:#15181f;
+    --paper-card:var(--pin-card-bg, #fcfaf5);
+    --paper-ink:var(--pin-card-ink, #15181f);
     --paper-sub:#464c58;
     --paper-line:rgba(21,24,31,0.22);
     --text:#f3f2ee;
     --dim:#a3aab7;
-    --sel:#2b5cff;
+    --sel:var(--pin-accent, #2b5cff);
     --brass:#a67c2e;
     --target-size:32px;
   }
@@ -30,8 +43,15 @@
   #stage {
     position:fixed; inset:0; width:100%; height:100%; height:100dvh;
     display:block; outline:none; touch-action:none; background:var(--bg); cursor:grab;
+    --active-fov-scale:var(--world-fov-scale, 1);
+    --active-zoom-default:var(--world-zoom-default, 1);
+    --active-exposure:var(--world-exposure, 1.02);
+    --active-sun-intensity:var(--world-sun-intensity, 1);
+    --active-env-intensity:var(--world-env-intensity, 1);
+    --active-cyclorama-opacity:var(--world-cyclorama-opacity, 0.24);
+    --active-pbr-normal-scale:var(--world-pbr-normal-scale, 1);
   }
-  :where(button):focus-visible {
+  :where(button, input):focus-visible {
     outline:2px solid var(--sel);
     outline-offset:3px;
   }
@@ -56,7 +76,7 @@
     display:inline-flex; align-items:center; gap:6px;
     min-block-size:var(--target-size); padding:4px 10px 4px 6px;
     border-radius:999px; border:1px solid rgba(20,23,30,0.22);
-    background:rgba(252,250,245,0.95); color:var(--paper-ink);
+    background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 4px 14px rgba(15,18,26,0.14);
     font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; will-change:transform,opacity;
@@ -100,7 +120,7 @@
     position:absolute; left:0; top:0; pointer-events:auto; z-index:6;
     box-sizing:border-box; padding:14px 16px 13px;
     border-radius:10px; border:1px solid rgba(21,24,31,0.18);
-    background:rgba(252,250,245,0.98); color:var(--paper-ink);
+    background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 14px 34px rgba(14,17,24,0.16), 0 1px 0 rgba(255,255,255,0.8) inset;
     transform-origin:center bottom;
     animation:pin-fade 160ms ease-out both;
@@ -133,7 +153,7 @@
   .pin-card.is-sky .pin-close { color:rgba(240,245,255,0.68); }
   .pin-close:hover { background:rgba(21,24,31,0.08); }
   .pin-title {
-    margin:0 0 5px; font-size:16.5px; line-height:1.22; font-weight:600; letter-spacing:-0.018em;
+    margin:0 0 5px; font-size:var(--pin-title-size, 16.5px); line-height:1.22; font-weight:600; letter-spacing:-0.018em;
   }
   .pin-body {
     margin:0; font-size:13.2px; line-height:1.45; color:var(--paper-sub); text-wrap:pretty;
@@ -148,7 +168,7 @@
   .pin-actions { display:flex; align-items:center; justify-content:flex-end; margin-top:9px; }
   .pin-act-btn {
     border:1px solid rgba(43,92,255,0.28); border-radius:6px;
-    background:rgba(43,92,255,0.09); color:#1941cc;
+    background:rgba(43,92,255,0.09); color:var(--sel);
     padding:5px 10px; min-block-size:28px;
     font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:background-color 140ms ease-out, scale 140ms ease-out;
@@ -193,6 +213,17 @@
   /* Presenter & Overview Drawers */
   #ui { position:fixed; inset:0; pointer-events:none; z-index:40; }
   #ui > * { pointer-events:auto; }
+  .scene-intervention {
+    position:absolute; right:max(12px, env(safe-area-inset-right, 0px));
+    bottom:max(58px, calc(50px + env(safe-area-inset-bottom, 0px)));
+    max-width:min(320px, 85vw); padding:2px 12px 8px; border-radius:6px;
+    background:#fcfbf8; color:#191a19; box-shadow:0 4px 16px rgba(10,12,18,0.14), 0 0 0 1px #777;
+  }
+  .scene-intervention label { display:flex; align-items:center; gap:8px; min-block-size:44px; cursor:pointer; font-weight:600; }
+  .scene-intervention input { inline-size:1.2em; aspect-ratio:1; margin:0; accent-color:var(--sel); cursor:pointer; }
+  .scene-intervention output { display:block; font-size:13px; }
+
+  body.idle { cursor:none; }
   body.idle #world-dock { opacity:0.35; }
   .notes { position:absolute; left:0; right:0; bottom:0; padding:18px max(28px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); background:var(--panel); border-top:1px solid rgba(243,242,238,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }
   .notes p { margin:0; max-width:72ch; font-size:17px; white-space:pre-line; text-wrap:pretty; overflow-wrap:break-word; }
@@ -216,7 +247,7 @@
 </head>
 <body>
 <main>
-  <canvas id="stage" tabindex="0" aria-label="The Evolution of Agentic Systems — 14 Playable 3D Worlds"></canvas>
+  <canvas id="stage" tabindex="0" aria-label="The Evolution of Agentic Systems — 15-World Playable 3D Atlas"></canvas>
 </main>
 <div id="spatial-pins"></div>
 <nav id="world-dock" aria-label="3D World Controls"></nav>
@@ -1406,6 +1437,25 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     // Expose zeroed legacy `state.orbit` to scene scripts so scenes never double-rotate when our universal 3D orbit rig runs!
     const sceneLegacyOrbitView = { yaw: 0, pitch: 0, active: false };
 
+    function readWorldTokens() {
+      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+      const num = (prop, fallback, lo, hi) => {
+        if (!cs) return fallback;
+        const v = parseFloat(cs.getPropertyValue(prop));
+        return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+      };
+      return {
+        fovScale: num('--world-fov-scale', 1.0, 0.5, 1.8),
+        zoomDefault: num('--world-zoom-default', 1.0, 0.40, 2.35),
+        exposure: num('--world-exposure', 1.02, 0.35, 2.5),
+        sunIntensity: num('--world-sun-intensity', 1.0, 0.15, 3.0),
+        envIntensity: num('--world-env-intensity', 1.0, 0.1, 3.0),
+        cycloramaOpacity: num('--world-cyclorama-opacity', 0.24, 0.0, 1.0),
+        pbrNormalScale: num('--world-pbr-normal-scale', 1.0, 0.0, 3.0),
+      };
+    }
+    let worldTokens = readWorldTokens();
+
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -1414,7 +1464,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       preserveDrawingBuffer: true,
     });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = worldTokens.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1443,8 +1493,25 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     const pbrClonePool = [];
     const domeTexCache = {};
     const omniVideoCache = {};
+    const pendingImageLoads = [];
     let pbrBoundCount = 0;
     let omniActiveCount = 0;
+
+    function trackImageLoad(img, tex) {
+      const p = new Promise((resolve) => {
+        const done = () => {
+          tex.needsUpdate = true;
+          resolve();
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          done();
+        } else {
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        }
+      });
+      pendingImageLoads.push(p);
+    }
 
     function loadDataUriTexture(uri, isSrgb = true, repeatX = 1, repeatY = 1) {
       if (!uri) return null;
@@ -1455,10 +1522,8 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(repeatX, repeatY);
       tex.anisotropy = 8;
-      img.onload = () => {
-        tex.needsUpdate = true;
-      };
       img.src = uri;
+      trackImageLoad(img, tex);
       sharedTexSet.add(tex);
       return tex;
     }
@@ -1510,7 +1575,8 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       const ry = Number(opts.repeatY || opts.repeat || 2.5);
       const maps = getPBR(name, rx, ry);
       if (!maps) return material;
-      const nScale = opts.normalScale !== undefined ? Number(opts.normalScale) : 0.48;
+      const rawScale = opts.normalScale !== undefined ? Number(opts.normalScale) : 0.48;
+      const nScale = rawScale * worldTokens.pbrNormalScale;
       if (opts.useAlbedo && !material.map) {
         material.map = maps.albedo;
       }
@@ -1519,7 +1585,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       if (!material.roughnessMap && opts.useRoughness !== false) {
         material.roughnessMap = maps.roughness;
       }
-      material.userData = Object.assign({}, material.userData, { pbrMaterial: name });
+      material.userData = Object.assign({}, material.userData, { pbrMaterial: name, baseNormalScale: rawScale });
       material.needsUpdate = true;
       pbrBoundCount += 1;
       return material;
@@ -1615,8 +1681,8 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
-        img.onload = () => { tex.needsUpdate = true; };
         img.src = mediaBundle.domes[name];
+        trackImageLoad(img, tex);
         sharedTexSet.add(tex);
         domeTexCache[name] = tex;
       }
@@ -1632,12 +1698,14 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         vid.muted = true;
         vid.loop = true;
         vid.playsInline = true;
-        vid.autoplay = true;
+        vid.autoplay = !(paused || reducedMotion);
         vid.crossOrigin = 'anonymous';
         vid.setAttribute('muted', '');
         vid.setAttribute('playsinline', '');
         vid.setAttribute('loop', '');
-        vid.play().catch(() => {});
+        if (!(paused || reducedMotion)) {
+          vid.play().catch(() => {});
+        }
         const vtex = new THREE.VideoTexture(vid);
         vtex.colorSpace = THREE.SRGBColorSpace;
         vtex.minFilter = THREE.LinearFilter;
@@ -1645,7 +1713,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         sharedTexSet.add(vtex);
         omniVideoCache[name] = { video: vid, texture: vtex };
         omniActiveCount += 1;
-      } else {
+      } else if (!(paused || reducedMotion)) {
         omniVideoCache[name].video.play().catch(() => {});
       }
       return omniVideoCache[name].texture;
@@ -1759,7 +1827,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       }
       scene.environment = getEnvMap(preset);
       if ('environmentIntensity' in scene) {
-        scene.environmentIntensity = envIntensity;
+        scene.environmentIntensity = envIntensity * worldTokens.envIntensity;
       }
       if (fogDensity > 0) {
         scene.fog = new THREE.FogExp2(fogColor !== null ? fogColor : bg, fogDensity);
@@ -1774,7 +1842,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           map: domeTex,
           side: THREE.BackSide,
           transparent: true,
-          opacity: 0.24,
+          opacity: worldTokens.cycloramaOpacity,
           depthWrite: false,
           fog: false,
           toneMapped: false,
@@ -1804,7 +1872,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         bias = -0.00035,
         normalBias = 0.018,
       } = opts;
-      const sun = new THREE.DirectionalLight(color, intensity);
+      const sun = new THREE.DirectionalLight(color, intensity * worldTokens.sunIntensity);
       sun.position.set(position[0], position[1], position[2]);
       sun.target.position.set(target[0], target[1], target[2]);
       sun.castShadow = true;
@@ -1847,7 +1915,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     const exploreTarget = {
       yaw: 0,         // degrees (-170 .. +170)
       pitch: 0,       // degrees (-24 .. +52)
-      zoom: 1.0,      // radius multiplier (0.40 .. 2.35)
+      zoom: worldTokens.zoomDefault, // radius multiplier (0.40 .. 2.35)
       panX: 0,
       panY: 0,
       panZ: 0,
@@ -1857,7 +1925,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     const exploreSmooth = {
       yaw: 0,
       pitch: 0,
-      zoom: 1.0,
+      zoom: worldTokens.zoomDefault,
       panX: 0,
       panY: 0,
       panZ: 0,
@@ -1870,7 +1938,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     function resetExploration(immediate = false) {
       exploreTarget.yaw = 0;
       exploreTarget.pitch = 0;
-      exploreTarget.zoom = 1.0;
+      exploreTarget.zoom = worldTokens.zoomDefault;
       exploreTarget.panX = 0;
       exploreTarget.panY = 0;
       exploreTarget.panZ = 0;
@@ -1879,7 +1947,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       if (immediate) {
         exploreSmooth.yaw = 0;
         exploreSmooth.pitch = 0;
-        exploreSmooth.zoom = 1.0;
+        exploreSmooth.zoom = worldTokens.zoomDefault;
         exploreSmooth.panX = 0;
         exploreSmooth.panY = 0;
         exploreSmooth.panZ = 0;
@@ -1892,7 +1960,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         qaOrbitState.active ||
         Math.abs(exploreSmooth.yaw) > 1.2 ||
         Math.abs(exploreSmooth.pitch) > 1.2 ||
-        Math.abs(exploreSmooth.zoom - 1.0) > 0.035 ||
+        Math.abs(exploreSmooth.zoom - worldTokens.zoomDefault) > 0.035 ||
         Math.hypot(exploreSmooth.panX, exploreSmooth.panY, exploreSmooth.panZ) > 0.05
       );
     }
@@ -1912,18 +1980,21 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       THREE.PerspectiveCamera.prototype.__dstackLookHooked = true;
     }
 
-    // Portrait-safe responsive FOV
+    // Portrait-safe responsive FOV + live `--world-fov-scale` CSS token binding
+    global.__DSTACK_WORLD_FOV_SCALE__ = worldTokens.fovScale;
     if (!THREE.PerspectiveCamera.prototype.__dstackPortraitFov) {
       const origUpdateProj = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
       THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
         if (this.__baseFov === undefined) this.__baseFov = this.fov;
+        const fovMul = Number(global.__DSTACK_WORLD_FOV_SCALE__) || 1.0;
+        const scaledBase = Math.max(12, Math.min(95, this.__baseFov * fovMul));
         const refAspect = 1.45;
         if (this.aspect > 0 && this.aspect < refAspect) {
-          const baseRad = (this.__baseFov * Math.PI) / 180;
+          const baseRad = (scaledBase * Math.PI) / 180;
           const targetFov = (2 * Math.atan(Math.tan(baseRad * 0.5) * (refAspect / this.aspect)) * 180) / Math.PI;
-          this.fov = Math.min(82, Math.max(this.__baseFov, targetFov));
+          this.fov = Math.min(86, Math.max(scaledBase, targetFov));
         } else {
-          this.fov = this.__baseFov;
+          this.fov = scaledBase;
         }
         return origUpdateProj.call(this);
       };
@@ -2005,11 +2076,11 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           const exploreAmt = Math.min(
             1,
             Math.abs(exploreSmooth.yaw) / 42 +
-            Math.max(0, exploreSmooth.zoom - 1.0) * 0.85 +
+            Math.max(0, exploreSmooth.zoom - worldTokens.zoomDefault) * 0.85 +
             (qaOrbitState.active ? 0.85 : 0)
           );
           for (const cyc of ownerEntry._cycloramas) {
-            cyc.material.opacity = 0.20 + exploreAmt * 0.44;
+            cyc.material.opacity = Math.min(0.95, worldTokens.cycloramaOpacity + exploreAmt * 0.44);
           }
         }
 
@@ -2212,6 +2283,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       const playState = Object.assign({ counterfactual: false, pulse: 0 }, def.initialPlay || {});
       const state = {
         index: idx,
+        intervention: Boolean(def.intervention?.initial),
         beat: 0,
         beatT: 0,
         sceneT: 0,
@@ -2392,6 +2464,11 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
 
     function syncDefaultPinForBeat(entry) {
       if (!entry || pinDismissedManually) return;
+      if (W <= 480 && H <= 360 && entry.def.intervention) {
+        activePinId = null;
+        rebuildSpatialPinsDOM();
+        return;
+      }
       const spots = entry.getHotspots();
       if (!spots.length) { activePinId = null; return; }
       const match = spots.find((s) => s.beat === entry.state.beat) || spots[Math.min(entry.state.beat, spots.length - 1)];
@@ -2560,7 +2637,8 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         const behind = projVec.z > 1.0;
         const halfPW = Math.min(W * 0.48, Math.max(74, ((pinRefs.portalBtn.offsetWidth || 180) * 0.5) + 14));
         const px = helpers.clamp((projVec.x * 0.5 + 0.5) * W, halfPW, Math.max(halfPW, W - halfPW));
-        const py = helpers.clamp((-projVec.y * 0.5 + 0.5) * H, 48, H - 82);
+        const maxPy = (cur.def.intervention && px > W - 360) ? (H - 144) : (H - 82);
+        const py = helpers.clamp((-projVec.y * 0.5 + 0.5) * H, 48, Math.max(52, maxPy));
         pinRefs.portalBtn.style.opacity = behind ? '0' : '1';
         pinRefs.portalBtn.style.pointerEvents = behind ? 'none' : 'auto';
         pinRefs.portalBtn.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0) translate(-50%, -100%)`;
@@ -2588,12 +2666,12 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           cardX = Math.round(helpers.clamp(candidateX, 24, W - cardW - 24));
           cardY = Math.round(helpers.clamp(activeScreen.y - cardH - 56, 46, H - cardH - 82));
         } else {
-          // Mechanism sits near top of frame: place card cleanly below or beside it
+          // Mechanism sits higher in frame: place card horizontally beside it in the open upper plaster/sky band
           placedAbove = false;
           const placeRight = activeScreen.x < W * 0.52;
           const rawX = placeRight ? activeScreen.x + 64 : activeScreen.x - cardW - 64;
           cardX = Math.round(helpers.clamp(rawX, 24, W - cardW - 24));
-          cardY = Math.round(helpers.clamp(activeScreen.y + 44, 46, H - cardH - 82));
+          cardY = Math.round(helpers.clamp(activeScreen.y - cardH * 0.65, 52, H - cardH - 86));
         }
 
         pinRefs.card.style.width = `${cardW}px`;
@@ -2748,7 +2826,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       try {
         history.replaceState(null, '', `#${e.def.id}-${e.state.beat}`);
       } catch (_) {}
-      if (overlay === 'notes') renderUI();
+      renderUI();
       renderDock();
     }
 
@@ -2807,6 +2885,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         trans.progress = 1;
         trans = null;
         parkFarScenes(curIdx);
+        renderUI();
         return;
       }
       const cur = entries[curIdx];
@@ -2844,12 +2923,33 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       }
     }
 
-    /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / L / ?) */
+    /* Presenter overlays and the current scene’s optional intervention. */
     function renderUI() {
       uiRoot.innerHTML = '';
       foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
-      if (!overlay) return;
       const cur = entries[curIdx];
+      const control = cur && cur.def.intervention;
+      if (!overlay && control && !trans && !blackout && !hideChromeForCapture) {
+        const panel = document.createElement('div');
+        panel.className = 'scene-intervention';
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = cur.state.intervention;
+        label.append(input, document.createTextNode(control.label));
+        const status = document.createElement('output');
+        status.textContent = control.describe(input.checked, cur.state);
+        input.addEventListener('change', () => {
+          cur.state.intervention = input.checked;
+          cur.ensureInit();
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+          status.textContent = control.describe(input.checked, cur.state);
+        });
+        panel.append(label, status);
+        uiRoot.append(panel);
+      }
+      if (!overlay) return;
       if (overlay === 'notes') {
         const bDef = cur.state.beats[cur.state.beat] || {};
         const elapsedS = Math.floor((performance.now() - startWall) / 1000);
@@ -3156,6 +3256,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
 
     window.addEventListener('keydown', (e) => {
       resetIdle();
+      if (e.target.closest?.('.scene-intervention') && [' ', 'Enter'].includes(e.key)) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
         if (document.activeElement && document.activeElement !== document.body && document.activeElement !== canvas && (e.key === 'Enter' || e.key === ' ')) {
           return;
@@ -3203,6 +3304,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         renderDock();
       } else if (e.key === 'b' || e.key === 'B') {
         blackout = !blackout;
+        renderUI();
       } else if (e.key === 'Escape') {
         if (overlay) {
           overlay = null;
@@ -3297,6 +3399,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
 
         if (trans.progress >= 1) {
           trans = null;
+          renderUI();
           entries.forEach((e, i) => { if (Math.abs(i - curIdx) > 1) e.park(); });
           rebuildSpatialPinsDOM();
           renderDock();
@@ -3331,7 +3434,6 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
       paused = true;
       overlay = null;
       blackout = false;
-      renderUI();
       globalT = helpers.clamp(Number(tSec) || 0, 0, totalDurationSec);
       let seg = timelineSegments[timelineSegments.length - 1];
       for (let i = 0; i < timelineSegments.length; i++) {
@@ -3348,7 +3450,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         const local = Math.max(0, globalT - seg.start);
         const beatT = helpers.clamp(local / Math.max(0.001, seg.bDur), 0, 1);
         const sceneT = seg.sceneBaseT + local;
-        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT);
+        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT, false);
         qaHold = true;
       }
       return { t: globalT, p: globalT / totalDurationSec };
@@ -3396,11 +3498,27 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         updateSpatialPinsProjection();
         return { id: sp.id, title: sp.title, activePinId };
       },
+      refreshTokens() {
+        worldTokens = readWorldTokens();
+        global.__DSTACK_WORLD_FOV_SCALE__ = worldTokens.fovScale;
+        renderer.toneMappingExposure = worldTokens.exposure;
+        if (activeWorldCamera && activeWorldCamera.updateProjectionMatrix) {
+          activeWorldCamera.updateProjectionMatrix();
+        }
+        const cur = entries[curIdx];
+        if (cur && cur.inst) {
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+          updateSpatialPinsProjection();
+        }
+        return Object.assign({}, worldTokens);
+      },
       worldCapabilities() {
         const cur = entries[curIdx];
         cur.ensureInit();
         return {
           engine: 'dstack-playable-world-v7.0',
+          tokens: Object.assign({}, worldTokens),
           pbrMaterialsLoaded: Object.keys(mediaBundle.pbr || {}),
           pbrBoundMaterialCount: pbrBoundCount,
           cycloramaDomesLoaded: Object.keys(mediaBundle.domes || {}),
@@ -3442,10 +3560,9 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           paused,
         };
       },
-      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4) {
+      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4, showControls = true) {
         overlay = null;
         blackout = false;
-        renderUI();
         trans = null;
         curIdx = Math.max(0, Math.min(entries.length - 1, Number(sceneIdx) || 0));
         const cur = entries[curIdx];
@@ -3457,11 +3574,19 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         cur.state.pointer.y = 0;
         pinDismissedManually = false;
         syncDefaultPinForBeat(cur);
-        renderDock();
         renderer.setRenderTarget(null);
-        cur.inst.render(renderer, cur.state, 0.016);
-        updateSpatialPinsProjection();
+        cur.inst.render(renderer, cur.state, 0);
         parkFarScenes(curIdx);
+        if (showControls) {
+          renderDock();
+          updateSpatialPinsProjection();
+          renderUI();
+        } else {
+          uiRoot.replaceChildren();
+          pinsRoot.style.opacity = '0';
+          pinsRoot.style.pointerEvents = 'none';
+          dockRoot.style.display = 'none';
+        }
         qaHold = true;
         return api.info();
       },
@@ -3469,7 +3594,6 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         qaHold = true;
         overlay = null;
         blackout = false;
-        renderUI();
         pinsRoot.style.opacity = '0';
         const fi = Math.max(0, Math.min(entries.length - 1, Number(fromIdx) || 0));
         const ti = Math.max(0, Math.min(entries.length - 1, Number(toIdx) || 0));
@@ -3485,15 +3609,16 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         toE.state.sceneT = 0.8;
         const kindName = toE.def.enterWith || 'fade';
         renderer.setRenderTarget(rtA);
-        fromE.inst.render(renderer, fromE.state, 0.016);
+        fromE.inst.render(renderer, fromE.state, 0);
         renderer.setRenderTarget(rtB);
-        toE.inst.render(renderer, toE.state, 0.016);
+        toE.inst.render(renderer, toE.state, 0);
         renderer.setRenderTarget(null);
         postMat.uniforms.uProgress.value = Number(progress);
         postMat.uniforms.uKind.value = KIND_MAP[kindName] !== undefined ? KIND_MAP[kindName] : 0;
         renderer.render(postScene, postCam);
         trans = null;
         curIdx = ti;
+        uiRoot.replaceChildren();
         entries.forEach((e, i) => {
           if (i !== fi && i !== ti && Math.abs(i - ti) > 2) e.park();
         });
@@ -3548,7 +3673,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
         if (cur) {
           cur.ensureInit();
           renderer.setRenderTarget(null);
-          cur.inst.render(renderer, cur.state, 0.016);
+          cur.inst.render(renderer, cur.state, 0);
           updateSpatialPinsProjection();
         }
       }
@@ -3591,7 +3716,12 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     } else if (params.has('p')) {
       seekNorm(parseFloat(params.get('p')));
     } else if (paused) {
-      api.seek(0, qaOrbitState.active ? 1 : 0, 1.0, 2.4);
+      const targetBeat = (curIdx === 0 && qaOrbitState.active && entries[0].state.beat === 0)
+        ? 1
+        : entries[curIdx].state.beat;
+      api.seek(curIdx, targetBeat, 1.0, 2.4);
+    } else {
+      renderUI();
     }
 
     let last = performance.now();
@@ -3603,10 +3733,24 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
     }
     requestAnimationFrame(loop);
 
-    document.documentElement.dataset.essayReady = '1';
-    global.__ready = true;
     global.deck = api;
-    global.__DSTACK_READY__ = true;
+    const markReady = () => {
+      if (paused || qaHold) {
+        const cur = entries[curIdx];
+        if (cur && cur.inst) {
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+        }
+      }
+      document.documentElement.dataset.essayReady = '1';
+      global.__ready = true;
+      global.__DSTACK_READY__ = true;
+    };
+    if (pendingImageLoads.length > 0) {
+      Promise.all(pendingImageLoads).then(markReady, markReady);
+    } else {
+      markReady();
+    }
     return api;
   }
 
@@ -10332,9 +10476,29 @@ window.__CINEMA_SCENES__.push({
 // beechwood & brass launcher on the left, and a curved grooved beechwood & brass token-feedback
 // return rail along the oak floor carrying errors ("ERR: 14 cm off") back into the launcher's
 // token input tray so autoregression over tokens becomes closed-loop control over actions.
+// First attempt misses by 14 cm. The agent subtracts the error it actually receives.
+function loopAttempt(returnError) {
+  const observedError = returnError ? 14 : 0;
+  const remainingError = 14 - observedError;
+  return {
+    correction: observedError / 14,
+    remainingError,
+    status: remainingError === 0 ? "PASS · 0.0 mm" : `MISS · ${remainingError} cm`
+  };
+}
+
 window.__CINEMA_SCENES__.push({
   id: "agentic-loop",
   title: "05 · The Agentic Loop",
+  intervention: {
+    label: "Return the error to the agent",
+    initial: true,
+    describe(enabled, state) {
+      if (state.beat < 2) return "Predict where the second attempt will land.";
+      const attempt = loopAttempt(enabled);
+      return `Second attempt: ${attempt.remainingError} cm from target.`;
+    }
+  },
   enterWith: "wash",
   transitionDur: 1.0,
   solves: "Single-shot failure on multi-step work",
@@ -10808,12 +10972,12 @@ window.__CINEMA_SCENES__.push({
     targetTex.anisotropy = 8;
 
     let lastTargetKey = "";
-    function updateTargetTexture(missAlpha, feedbackAlpha, hit2Alpha, cfAmt = 0) {
+    function updateTargetTexture(missAlpha, feedbackAlpha, hit2Alpha, cfAmt = 0, attempt = loopAttempt(true)) {
       const mQ = Math.round(clamp(missAlpha, 0, 1) * 50);
       const fQ = Math.round(clamp(feedbackAlpha, 0, 1) * 40);
       const hQ = Math.round(clamp(hit2Alpha, 0, 1) * 50);
       const cQ = Math.round(clamp(cfAmt, 0, 1) * 25);
-      const key = `${mQ}|${fQ}|${hQ}|${cQ}`;
+      const key = `${mQ}|${fQ}|${hQ}|${cQ}|${attempt.remainingError}`;
       if (key === lastTargetKey) return;
       lastTargetKey = key;
 
@@ -10963,48 +11127,56 @@ window.__CINEMA_SCENES__.push({
         tCtx.restore();
       }
 
-      // Shot 2 Bullseye Verification Hit: crisp deep-emerald ring + "PASS · 0.0 mm"
+      // Shot 2 Verification Hit: lands on bullseye ("PASS · 0.0 mm") when feedback is returned,
+      // or repeats the 14 cm miss ("MISS · 14 cm") when feedback is disconnected!
       if (hQ > 0) {
         const ha = hQ / 50;
+        const cfFrac = cQ / 25;
+        const curLocX = lerp(MISS_LOCAL_X, 0.84, cfFrac);
+        const curLocY = lerp(MISS_LOCAL_Y, -0.72, cfFrac);
+        const residual = 1 - attempt.correction;
+        const markX = cx + residual * curLocX * pxPerUnitX;
+        const markY = cy - residual * curLocY * pxPerUnitY;
+        const ink = residual ? "#B83124" : "#1E6B4B";
         tCtx.save();
         tCtx.globalAlpha = ha;
 
         tCtx.beginPath();
-        tCtx.arc(cx, cy, 34, 0, Math.PI * 2);
+        tCtx.arc(markX, markY, 34, 0, Math.PI * 2);
         tCtx.strokeStyle = "#16181D";
         tCtx.lineWidth = 4.5;
         tCtx.stroke();
 
         tCtx.beginPath();
-        tCtx.arc(cx, cy, 22, 0, Math.PI * 2);
-        tCtx.strokeStyle = "#1E6B4B";
+        tCtx.arc(markX, markY, 22, 0, Math.PI * 2);
+        tCtx.strokeStyle = ink;
         tCtx.lineWidth = 4.2;
         tCtx.stroke();
 
         tCtx.beginPath();
-        tCtx.arc(cx, cy, 12, 0, Math.PI * 2);
-        tCtx.fillStyle = "#1E6B4B";
+        tCtx.arc(markX, markY, 12, 0, Math.PI * 2);
+        tCtx.fillStyle = ink;
         tCtx.fill();
 
-        // Crisp verification stamp beside bullseye
+        const stampY = residual ? markY - 86 : markY - 52;
         tCtx.fillStyle = "rgba(250, 247, 240, 0.92)";
-        tCtx.fillRect(cx + 42, cy - 52, 242, 42);
-        tCtx.strokeStyle = "#1E6B4B";
+        tCtx.fillRect(markX + 42, stampY, 242, 42);
+        tCtx.strokeStyle = ink;
         tCtx.lineWidth = 2.2;
-        tCtx.strokeRect(cx + 42, cy - 52, 242, 42);
+        tCtx.strokeRect(markX + 42, stampY, 242, 42);
 
         tCtx.font = `700 27px ${MONO_STACK}`;
-        tCtx.fillStyle = "#15543A";
+        tCtx.fillStyle = residual ? ink : "#15543A";
         tCtx.textAlign = "left";
         tCtx.textBaseline = "middle";
-        tCtx.fillText("PASS · 0.0 mm", cx + 54, cy - 30);
+        tCtx.fillText(attempt.status, markX + 54, stampY + 21);
 
         tCtx.restore();
       }
 
       targetTex.needsUpdate = true;
     }
-    updateTargetTexture(0, 0, 0, 0);
+    updateTargetTexture(0, 0, 0, 0, loopAttempt(true));
 
     const paperFrontMat = new THREE.MeshStandardMaterial({
       map: targetTex,
@@ -11515,6 +11687,7 @@ window.__CINEMA_SCENES__.push({
 
     const vMissWorld = new THREE.Vector3();
     const vBullWorld = new THREE.Vector3();
+    const vSecondWorld = new THREE.Vector3();
     const vAim1 = new THREE.Vector3();
     const vAim2 = new THREE.Vector3();
     const vCurAim = new THREE.Vector3();
@@ -11558,21 +11731,32 @@ window.__CINEMA_SCENES__.push({
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       },
-      render(renderer, state) {
+      render(renderer, state, dt = 0) {
         const raw0 = state.rawAt ? state.rawAt(0) : state.at(0);
         const raw1 = state.rawAt ? state.rawAt(1) : state.at(1);
         const raw2 = state.rawAt ? state.rawAt(2) : state.at(2);
         const beat = state.beat;
+        const returnErr = state.intervention !== false;
+        const attempt = loopAttempt(returnErr);
         const cf = (state.play && state.play.counterfactual) ? 1 : 0;
-        cfSmooth += (cf - cfSmooth) * 0.14;
+        cfSmooth = dt === 0 ? cf : (cfSmooth + (cf - cfSmooth) * 0.14);
 
-        // 1. Overlay Copy per Beat
+        // 1. Overlay Copy per Beat & Intervention State
         if (beat === 0) {
           overlay.set({
             kicker: "LAYER 05 · THE AGENTIC LOOP  —  PROBLEM: first attempts miss",
             text: "One tool call is still one-shot.",
             sub: "Real tasks hit missing files, unexpected schemas, and failing tests on the first attempt.",
             bridge: "BOTTLENECK: halting on the first error leaves multi-step problems unsolved",
+            page: "05 / 14",
+            color: "#14161C"
+          });
+        } else if (!returnErr) {
+          overlay.set({
+            kicker: "LAYER 05 · FEEDBACK DISCONNECTED",
+            text: beat === 1 ? "The error stays at the target." : "A retry repeats the first mistake.",
+            sub: "The second call receives the same input as the first. Reconnect the observation to change the next action.",
+            bridge: "COMPARE: what changes when the agent sees its error?",
             page: "05 / 14",
             color: "#14161C"
           });
@@ -11621,6 +11805,7 @@ window.__CINEMA_SCENES__.push({
 
         vBullWorld.set(0, 0, 0.018);
         paperFront.localToWorld(vBullWorld);
+        vSecondWorld.lerpVectors(vMissWorld, vBullWorld, attempt.correction);
 
         // 3. Terracotta Error Token (`ERR: 14 cm off`) Return Rail Choreography!
         if (!hasHit1) {
@@ -11638,6 +11823,7 @@ window.__CINEMA_SCENES__.push({
           } else {
             uTok = 0.992;
           }
+          if (!returnErr && beat > 0) uTok = 0.035;
 
           returnCurve.getPointAt(uTok, vTokPos);
           const tan = returnCurve.getTangentAt(uTok);
@@ -11647,9 +11833,9 @@ window.__CINEMA_SCENES__.push({
           errTokenGroup.lookAt(vTokLook);
         }
 
-        // 4. Brass Leadscrew Spin & Beechwood Launch Rail Elevation Correction (Exaggerated under Counterfactual!)
+        // 4. Brass Leadscrew Spin & Beechwood Launch Rail Elevation Correction
         const baseCorrT = beat === 0 ? 0 : beat > 1 ? 1 : easeInOutCubic(clamp((raw1 - 0.34) / 0.54, 0, 1));
-        const corrT = beat === 0 ? cfSmooth : Math.max(baseCorrT, cfSmooth * 0.85);
+        const corrT = attempt.correction * (beat === 0 ? cfSmooth : Math.max(baseCorrT, cfSmooth * 0.85));
         const effArc2 = ARC_LIFT_2 + cfSmooth * 0.32;
 
         vAim1.copy(vMissWorld).addScaledVector(THREE.Object3D.DEFAULT_UP, ARC_LIFT_1 * 1.45 - 0.24 - cfSmooth * 0.26);
@@ -11688,8 +11874,8 @@ window.__CINEMA_SCENES__.push({
         } else if (beat === 2 && raw2 >= 0.14 && raw2 < hit2Time) {
           const s = clamp((raw2 - 0.14) / (hit2Time - 0.14), 0, 1);
           projectileMesh.visible = true;
-          projectileMesh.position.lerpVectors(vMuzzle, vBullWorld, s);
-          projectileMesh.position.y += 4 * effArc2 * s * (1 - s);
+          projectileMesh.position.lerpVectors(vMuzzle, vSecondWorld, s);
+          projectileMesh.position.y += 4 * lerp(ARC_LIFT_1, effArc2, attempt.correction) * s * (1 - s);
         } else {
           const showLoaded =
             (beat === 0 && raw0 < 0.13) ||
@@ -11701,15 +11887,15 @@ window.__CINEMA_SCENES__.push({
           }
         }
 
-        // Counterfactual 3D Self-Corrected Trajectory Sighting Arc (from tilted muzzle to dead-center bullseye)
+        // Counterfactual 3D Self-Corrected Trajectory Sighting Arc
         const showSightArc = cfSmooth > 0.03;
         for (let bi = 0; bi < CF_BEAD_COUNT; bi++) {
           const bm = cfSightBeads[bi];
           bm.visible = showSightArc;
           if (showSightArc) {
             const u = (bi + 1) / (CF_BEAD_COUNT + 1);
-            bm.position.lerpVectors(vMuzzle, vBullWorld, u);
-            bm.position.y += 4 * effArc2 * u * (1 - u);
+            bm.position.lerpVectors(vMuzzle, vSecondWorld, u);
+            bm.position.y += 4 * lerp(ARC_LIFT_1, effArc2, attempt.correction) * u * (1 - u);
             const sBead = cfSmooth * (0.78 + 0.22 * Math.sin(state.sceneT * 5.0 - bi * 0.45));
             bm.scale.setScalar(Math.max(0.01, sBead));
           }
@@ -11722,16 +11908,16 @@ window.__CINEMA_SCENES__.push({
         if (hasHit1) pin1Mesh.position.copy(vMissWorld);
 
         pin2Mesh.visible = hasHit2;
-        if (hasHit2) pin2Mesh.position.copy(vBullWorld);
+        if (hasHit2) pin2Mesh.position.copy(vSecondWorld);
 
-        // 6. Beat 1 Red Architectural Measurement Plumb-Line (stays active under Counterfactual to show closed-loop error coupling!)
+        // 6. Beat 1 Red Architectural Measurement Plumb-Line
         let basePlumb = 0;
         if (beat === 1) {
           basePlumb = easeOutCubic(clamp((raw1 - 0.18) / 0.30, 0, 1));
         } else if (beat === 2 && raw2 < 0.16) {
           basePlumb = 1 - easeInOutCubic(clamp(raw2 / 0.16, 0, 1));
         }
-        const plumbExtend = Math.max(basePlumb, cfSmooth * 0.96);
+        const plumbExtend = Math.max(basePlumb, cfSmooth * 0.96) * attempt.correction;
 
         if (plumbExtend <= 0.002) {
           plumbLineMesh.visible = false;
@@ -11757,7 +11943,7 @@ window.__CINEMA_SCENES__.push({
           plumbClipB.position.copy(curEnd);
         }
 
-        updateTargetTexture(missInkAlpha, plumbExtend, hit2InkAlpha, cfSmooth);
+        updateTargetTexture(missInkAlpha, plumbExtend, hit2InkAlpha, cfSmooth, attempt);
 
         // 7. Camera Choreography: frames full oak floor feedback rail + launcher + easel,
         //    then glides gently toward the verified PASS · 0.0 mm bullseye in Beat 2

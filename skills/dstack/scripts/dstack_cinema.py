@@ -261,6 +261,31 @@ def cinema_bundle(
         safe = raw.replace("</script>", "<\\/script>")
         scene_chunks.append(f"// === {sf.name} ===\n{safe}\n")
 
+    default_tokens: dict[str, str] = {
+        "--world-fov-scale": "1",
+        "--world-zoom-default": "1",
+        "--world-exposure": "1.02",
+        "--world-sun-intensity": "1",
+        "--world-env-intensity": "1",
+        "--world-cyclorama-opacity": "0.24",
+        "--world-pbr-normal-scale": "1",
+        "--pin-card-bg": "#fcfaf5",
+        "--pin-card-ink": "#15181f",
+        "--pin-accent": "#2b5cff",
+        "--pin-title-size": "16.5px",
+    }
+    tokens_json_path = proj / "tokens.json"
+    if tokens_json_path.is_file():
+        try:
+            loaded_tokens = json.loads(tokens_json_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_tokens, dict):
+                for tk, tv in loaded_tokens.items():
+                    if isinstance(tk, str) and tk.startswith("--") and isinstance(tv, (str, int, float)):
+                        default_tokens[tk] = str(tv)
+        except Exception:
+            pass
+    tokens_css = "\n".join(f"  {tk}: {tv};" for tk, tv in default_tokens.items())
+
     html_doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -269,17 +294,20 @@ def cinema_bundle(
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>{doc_title}</title>
+<style id="dstack-tokens">:root {{
+{tokens_css}
+}}</style>
 <style>
   :root {{
     --bg:#f4f2ed;
     --panel:rgba(16,18,24,0.93);
-    --paper-card:rgba(252,250,245,0.92);
-    --paper-ink:#15181f;
+    --paper-card:var(--pin-card-bg, #fcfaf5);
+    --paper-ink:var(--pin-card-ink, #15181f);
     --paper-sub:#464c58;
     --paper-line:rgba(21,24,31,0.22);
     --text:#f3f2ee;
     --dim:#a3aab7;
-    --sel:#2b5cff;
+    --sel:var(--pin-accent, #2b5cff);
     --brass:#a67c2e;
     --target-size:32px;
   }}
@@ -293,8 +321,15 @@ def cinema_bundle(
   #stage {{
     position:fixed; inset:0; width:100%; height:100%; height:100dvh;
     display:block; outline:none; touch-action:none; background:var(--bg); cursor:grab;
+    --active-fov-scale:var(--world-fov-scale, 1);
+    --active-zoom-default:var(--world-zoom-default, 1);
+    --active-exposure:var(--world-exposure, 1.02);
+    --active-sun-intensity:var(--world-sun-intensity, 1);
+    --active-env-intensity:var(--world-env-intensity, 1);
+    --active-cyclorama-opacity:var(--world-cyclorama-opacity, 0.24);
+    --active-pbr-normal-scale:var(--world-pbr-normal-scale, 1);
   }}
-  :where(button):focus-visible {{
+  :where(button, input):focus-visible {{
     outline:2px solid var(--sel);
     outline-offset:3px;
   }}
@@ -319,7 +354,7 @@ def cinema_bundle(
     display:inline-flex; align-items:center; gap:6px;
     min-block-size:var(--target-size); padding:4px 10px 4px 6px;
     border-radius:999px; border:1px solid rgba(20,23,30,0.22);
-    background:rgba(252,250,245,0.95); color:var(--paper-ink);
+    background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 4px 14px rgba(15,18,26,0.14);
     font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; will-change:transform,opacity;
@@ -363,7 +398,7 @@ def cinema_bundle(
     position:absolute; left:0; top:0; pointer-events:auto; z-index:6;
     box-sizing:border-box; padding:14px 16px 13px;
     border-radius:10px; border:1px solid rgba(21,24,31,0.18);
-    background:rgba(252,250,245,0.98); color:var(--paper-ink);
+    background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 14px 34px rgba(14,17,24,0.16), 0 1px 0 rgba(255,255,255,0.8) inset;
     transform-origin:center bottom;
     animation:pin-fade 160ms ease-out both;
@@ -396,7 +431,7 @@ def cinema_bundle(
   .pin-card.is-sky .pin-close {{ color:rgba(240,245,255,0.68); }}
   .pin-close:hover {{ background:rgba(21,24,31,0.08); }}
   .pin-title {{
-    margin:0 0 5px; font-size:16.5px; line-height:1.22; font-weight:600; letter-spacing:-0.018em;
+    margin:0 0 5px; font-size:var(--pin-title-size, 16.5px); line-height:1.22; font-weight:600; letter-spacing:-0.018em;
   }}
   .pin-body {{
     margin:0; font-size:13.2px; line-height:1.45; color:var(--paper-sub); text-wrap:pretty;
@@ -411,7 +446,7 @@ def cinema_bundle(
   .pin-actions {{ display:flex; align-items:center; justify-content:flex-end; margin-top:9px; }}
   .pin-act-btn {{
     border:1px solid rgba(43,92,255,0.28); border-radius:6px;
-    background:rgba(43,92,255,0.09); color:#1941cc;
+    background:rgba(43,92,255,0.09); color:var(--sel);
     padding:5px 10px; min-block-size:28px;
     font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:background-color 140ms ease-out, scale 140ms ease-out;
@@ -456,6 +491,17 @@ def cinema_bundle(
   /* Presenter & Overview Drawers */
   #ui {{ position:fixed; inset:0; pointer-events:none; z-index:40; }}
   #ui > * {{ pointer-events:auto; }}
+  .scene-intervention {{
+    position:absolute; right:max(12px, env(safe-area-inset-right, 0px));
+    bottom:max(58px, calc(50px + env(safe-area-inset-bottom, 0px)));
+    max-width:min(320px, 85vw); padding:2px 12px 8px; border-radius:6px;
+    background:#fcfbf8; color:#191a19; box-shadow:0 4px 16px rgba(10,12,18,0.14), 0 0 0 1px #777;
+  }}
+  .scene-intervention label {{ display:flex; align-items:center; gap:8px; min-block-size:44px; cursor:pointer; font-weight:600; }}
+  .scene-intervention input {{ inline-size:1.2em; aspect-ratio:1; margin:0; accent-color:var(--sel); cursor:pointer; }}
+  .scene-intervention output {{ display:block; font-size:13px; }}
+
+  body.idle {{ cursor:none; }}
   body.idle #world-dock {{ opacity:0.35; }}
   .notes {{ position:absolute; left:0; right:0; bottom:0; padding:18px max(28px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); background:var(--panel); border-top:1px solid rgba(243,242,238,0.14); display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 32px; align-items:start; }}
   .notes p {{ margin:0; max-width:72ch; font-size:17px; white-space:pre-line; text-wrap:pretty; overflow-wrap:break-word; }}

@@ -51,7 +51,7 @@ Query real historical plates, scientific photography, blueprints, astronomical s
 | **Optional Env-Key (4)** | **`nypl`** | New York Public Library Digital Collections (stereographs, city atlases, botanical & type specimens) | `NYPL_API_TOKEN` |
 
 ```bash
-VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
 python3 -B "$VSTUDIO" archives sources                                       # inspect all 10 providers & key status
 python3 -B "$VSTUDIO" archives search "solar eclipse" --sources nasa,loc,wikimedia --limit 12 > /tmp/items.json
 python3 -B "$VSTUDIO" archives fetch /tmp/items.json assets/archives/        # downloads plates + writes manifest.json provenance
@@ -147,7 +147,7 @@ For **`archival-match-cut`** (and cross-operator hybrids like `archival-pd` + `g
 - **`bbox`** — Normalized specimen envelope `(x0, y0, x1, y1)` for comparative plates, typographic punches, tools, and manuscript folios.
 
 ```bash
-VSTUDIO=/home/antigravity/.gemini/skills/visual-essay-studio/bin/vstudio
+VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
 python3 -B "$VSTUDIO" match-cut detect assets/archives/plate_00.jpg --mode circle
 python3 -B "$VSTUDIO" match-cut register assets/archives/*.jpg --mode circle --curve accelerate --duration 5.0 --out assets/match_cut/
 ```

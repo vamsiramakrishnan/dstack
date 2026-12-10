@@ -32,6 +32,7 @@ import re
 import statistics
 import sys
 import tempfile
+import uuid
 from collections import Counter, deque
 from collections.abc import Sequence
 from datetime import datetime, timezone
@@ -1458,6 +1459,7 @@ def comp_sheet(
     key_out: str | Path | None = None,
     title: str = "Comp-Sheet Arena",
     max_edge: int = 960,
+    project_snapshot: str | None = None,
 ) -> dict[str, Any]:
     """Generate a self-contained, zero-CDN <agent-embed>-ready interactive Comp-Sheet Arena."""
     img_paths = [Path(p) for p in images]
@@ -1494,6 +1496,7 @@ def comp_sheet(
             }
         )
 
+    review_id = uuid.uuid4().hex
     key_path_str: str | None = None
     if blind:
         rng = random.Random(seed)
@@ -1504,8 +1507,13 @@ def comp_sheet(
             label_a=titles[0].strip() if (n == 2 and titles is not None) else (img_paths[0].stem if n == 2 else None),
             label_b=titles[1].strip() if (n == 2 and titles is not None) else (img_paths[1].stem if n == 2 else None),
         )
+        key_data["review_id"] = review_id
+        if project_snapshot:
+            key_data["project_snapshot"] = project_snapshot
         key_data["blind_html"] = str(out_path)
         actual_key_path = Path(key_out) if key_out is not None else (out_path.parent / "answer_key.json")
+        if actual_key_path.resolve() == out_path.resolve():
+            raise ValueError("Write the private answer key and the review sheet to different paths.")
         actual_key_path.parent.mkdir(parents=True, exist_ok=True)
         actual_key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
         key_path_str = str(actual_key_path)
@@ -1563,6 +1571,7 @@ def comp_sheet(
             f"  </header>"
             f'  <div class="plate-stage" data-plate-idx="{idx}">'
             f'    <img class="plate-img" src="{data_uri}" alt="{html.escape(card_title)}" draggable="false" />'
+            f'    <div class="reference-box" aria-hidden="true" hidden></div>'
             f'    <div class="loupe" aria-hidden="true"></div>'
             f"  </div>"
             f"  {meta_html}"
@@ -1596,6 +1605,7 @@ def comp_sheet(
         """
     )
 
+    region_script = (Path(__file__).resolve().parents[1] / "runtime" / "pinup_regions.js").read_text(encoding="utf-8")
     html_doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1862,6 +1872,13 @@ def comp_sheet(
       display: none;
     }}
     .json-out.visible {{ display: block; }}
+    .reference-box {{ position: absolute; pointer-events: none; border: 2px solid white;
+      box-shadow: 0 0 0 1px #222, inset 0 0 0 1px #222; }}
+    .mark-reference .plate-stage {{ touch-action: none; cursor: crosshair; }}
+    .reference-fields {{ margin: 12px 0; }}
+    .reference-fields input[type=number] {{ width: 6em; }}
+    .reference-fields label {{ display: inline-block; margin: 4px; }}
+    summary {{ cursor: pointer; }}
   </style>
 </head>
 <body>
@@ -1912,7 +1929,34 @@ def comp_sheet(
         </div>
       </div>
       <div class="field">
-        <label for="txt-notes">ANCHORED PIXEL-COURT NOTES (HEX / % / PX / &Delta;E / RULE ID)</label>
+        <label for="sel-scope">Apply the decision to</label>
+        <select id="sel-scope"><option value="asset">This asset</option><option value="series">The series</option></select>
+      </div>
+      <details id="reference-detail" class="reference-fields">
+        <summary>Direct a detail</summary>
+        <label>Attribute <select id="detail-property"><option value="geometry">Layout</option>
+          <option value="light">Light</option><option value="typography">Typography</option></select></label>
+        <p>Drag a rectangle on the source image, or choose its graft source above and enter the crop in percentages.</p>
+        <div>
+          <label>Left % <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+          <label>Top % <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+          <label>Width % <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+          <label>Height % <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+          <button type="button" id="show-source" class="btn">Go to image</button>
+          <button type="button" id="set-region" class="btn">Apply crop</button>
+          <button type="button" id="clear-region" class="btn">Use whole attribute</button>
+        </div>
+        <span id="detail-status" role="status"></span>
+        <div class="field"><label for="detail-note">What should carry forward from this detail?</label>
+          <textarea id="detail-note" rows="2"></textarea></div>
+        <fieldset><legend>Preserve the current design's attributes</legend>
+          <label><input type="checkbox" name="lock-attribute" value="geometry"> Layout</label>
+          <label><input type="checkbox" name="lock-attribute" value="light"> Light</label>
+          <label><input type="checkbox" name="lock-attribute" value="typography"> Typography</label>
+        </fieldset>
+      </details>
+      <div class="field">
+        <label for="txt-notes">Decision notes</label>
         <textarea id="txt-notes" rows="2" placeholder="e.g. CANDIDATE X holds 78% calm ground and ΔE=42 figure separation (T0, O3)."></textarea>
       </div>
       <pre class="json-out" id="json-out"></pre>
@@ -1920,7 +1964,9 @@ def comp_sheet(
   </section>
 
   <script>
+    {region_script}
     (function () {{
+      const readReference = setupPinupRegions();
       const IS_BLIND = {"true" if blind else "false"};
       const btnLoupe = document.getElementById("btn-loupe");
       const btnGray = document.getElementById("btn-gray");
@@ -2015,6 +2061,9 @@ def comp_sheet(
         if (type) graft.typography = type;
         return {{
           mode: IS_BLIND ? "blind" : "audit",
+          review_id: "{review_id}",
+          {f'project_snapshot: "{project_snapshot}",' if project_snapshot else ""}
+          ...readReference(),
           prefer: document.getElementById("sel-prefer").value,
           graft: graft,
           notes: document.getElementById("txt-notes").value.trim(),
@@ -5369,7 +5418,7 @@ def _load_json_file(path: str | Path) -> Any:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dstack_cli.py",
-        description="dstack v4.0.0 perceptual engineering, combinatorial art-direction, alpha matting & 5-plane hybrid Z-sandwich CLI toolkit.",
+        description="Art-direct a brief, compare proofs, apply scoped revisions and verify the rendered result.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -5474,7 +5523,8 @@ def build_parser() -> argparse.ArgumentParser:
         "comp-sheet",
         help="Generate a self-contained, zero-CDN <agent-embed> interactive Comp-Sheet Arena HTML.",
     )
-    p_comp.add_argument("images", nargs="+", help="Two or more candidate image paths.")
+    p_comp.add_argument("images", nargs="*", help="Two or more candidate image paths.")
+    p_comp.add_argument("--manifest", help="Capture the actual editable HTML directions from a project manifest instead of supplying images.")
     p_comp.add_argument("--out", required=True, help="Output HTML file path.")
     p_comp.add_argument("--titles", help='Comma-separated titles (e.g. "Proven,Cross-Hybrid,Wildcard").')
     p_comp.add_argument("--notes", help='Pipe-separated per-candidate notes (e.g. "n1|n2|n3").')
@@ -5916,6 +5966,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gevol = gen_sub.add_parser("evolve", help="Spawn 3 orthogonal Balanced-Tension forks (Exploit x Crossbreed x Transgression).")
     p_gevol.add_argument("--subject", required=True, help="Brief or subject theme.")
     p_gevol.add_argument("--mode", choices=["md-visual", "poster"], default="md-visual", help="Fork topology mode.")
+    p_gevol.add_argument("--directions", help="Authored directions or a saved pitch-worlds JSON result.")
     p_gevol.add_argument("--parent-genome", default=None, help="Optional reference parent genome ID for poster mode.")
     p_gevol.add_argument("--budget", type=float, default=3.0, help="Attention/Entropy budget ceiling (default: 3.0).")
     p_gevol.add_argument("--seed", type=int, default=2026, help="Deterministic PRNG seed.")
@@ -6014,6 +6065,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_reb.add_argument("composite", help="Path to assembled composite image needing final optical light/shadow marriage.")
     p_reb.add_argument("--out", required=True, help="Output path for the physics-rebaked image (.jpg or .png).")
+    p_reb.add_argument("--regions", help="JSON file defining protected, editable and shadow pixel rectangles.")
     p_reb.add_argument("--instruction", default=None, help="Optional specific light/shadow/reflection notes appended to strict geometry-lock prompt.")
     p_reb.add_argument("--aspect-ratio", default=None, help="Optional aspect ratio override (auto-inferred from composite if omitted).")
     p_reb.add_argument("--image-size", default="1K", help="Output image size (default: 1K).")
@@ -6130,10 +6182,37 @@ def build_parser() -> argparse.ArgumentParser:
     # 33. pitch-worlds
     p_pw = sub.add_parser(
         "pitch-worlds",
-        help="Stage 0 4-World Pitch Engine: generate 4 radically different Narrative Visual Worlds (Editorial Wit, Cutaway, Print Manifesto, Human Cinema) for pre-build human pin-up.",
+        help="Compare brief-grounded directions before rendering a production design.",
     )
-    p_pw.add_argument("subject", help="Topic or brief to translate into 4 orthogonal narrative visual worlds.")
-    p_pw.add_argument("--count", type=int, default=4, help="Number of visual worlds (2..4, default: 4).")
+    p_pw.add_argument("subject", help="The brief, including the audience and desired outcome.")
+    p_pw.add_argument("--count", type=int, choices=range(1, 5), default=4, help="Maximum number of directions (1..4).")
+    p_pw.add_argument("--mode", choices=("operate", "read", "persuade", "experience"))
+    p_pw.add_argument("--reference", help="Reference description, including aspects to preserve.")
+    pitch_source = p_pw.add_mutually_exclusive_group()
+    pitch_source.add_argument("--directions", help="JSON of authored directions from your agent or design team.")
+    pitch_source.add_argument("--gemini-model", help="Ask this Gemini Developer API model to author directions (one live request).")
+
+    p_read = sub.add_parser("read-proof", help="Ask a finite-choice question about a rendered proof.")
+    p_read.add_argument("image")
+    p_read.add_argument("--question", required=True, help="Public question to show the reader.")
+    p_read.add_argument("--choice", action="append", required=True, help="Possible answer (repeat).")
+    p_read.add_argument("--backend", choices=("local", "gemini"), default="local")
+    p_read.add_argument("--ballot", help="Output path for a standalone human ballot (required in local mode).")
+
+    p_revision = sub.add_parser("revise", help="Render a scoped candidate from a pin-up ballot.")
+    p_revision.add_argument("--manifest", required=True, help="Editable design project JSON.")
+    p_revision.add_argument("--asset", required=True, help="Asset ID to revise.")
+    p_revision.add_argument("--verdict", required=True, help="Exported pin-up ballot JSON.")
+    p_revision.add_argument("--key", help="Private answer key for a blind ballot.")
+    p_revision.add_argument("--out-dir", required=True, help="Project review history and candidate previews.")
+    for name, help_text in (
+        ("accept-revision", "Promote the specified candidate in its review project."),
+        ("undo-revision", "Undo the most recent accepted candidate in its review project."),
+    ):
+        p_review = sub.add_parser(name, help=help_text)
+        p_review.add_argument("--out-dir", required=True)
+        p_review.add_argument("--candidate", required=True, help="Candidate ID returned by revise.")
+
 
     # 33b. ladder-check
     p_lc = sub.add_parser(
@@ -6146,10 +6225,17 @@ def build_parser() -> argparse.ArgumentParser:
     # 33c. world-media
     p_wm = sub.add_parser(
         "world-media",
-        help="Generate 1P Google generative media kit for playable 3D worlds (Nano Banana 3 PBR maps via visual_essay_sdk + cycloramas + Gemini Omni 1.2 Flash video loops + Lyria 3.5 looping audio).",
+        help="Generate world media kit for playable 3D worlds (offline deterministic local default, or 1P Gemini Nano Banana 3 PBR/domes + Omni 1.2 Flash video loops + Lyria looping audio).",
     )
     p_wm.add_argument("project_dir", help="Target 3D world project directory.")
     p_wm.add_argument("--spec", required=True, help="JSON spec file listing swatches, domes, videos, and audio prompts.")
+    p_wm.add_argument(
+        "--backend",
+        choices=("local", "gemini"),
+        default="local",
+        help="Media synthesis backend: 'local' (offline deterministic default) or 'gemini' (explicit 1P Developer API).",
+    )
+    p_wm.add_argument("--force", action="store_true", help="Regenerate assets instead of reusing cached backend receipts.")
 
     # 34. cinema-scaffold
     p_cs = sub.add_parser(
@@ -6255,16 +6341,15 @@ def main(argv: list[str] | None = None) -> int:
             parsed_notes = (
                 [n.strip() for n in args.notes.split("|")] if args.notes is not None else None
             )
-            result = comp_sheet(
-                args.images,
-                args.out,
-                titles=parsed_titles,
-                notes=parsed_notes,
-                blind=args.blind,
-                seed=args.seed,
-                key_out=args.key_out,
-                title=args.title,
-            )
+            options = dict(notes=parsed_notes, blind=args.blind, seed=args.seed, key_out=args.key_out, title=args.title)
+            if args.manifest:
+                from dstack_pinup import capture_sheet
+
+                if args.images or args.titles:
+                    raise ValueError("Project pin-ups use the sources and labels declared in the manifest.")
+                result = capture_sheet(args.manifest, args.out, **options)
+            else:
+                result = comp_sheet(args.images, args.out, titles=parsed_titles, **options)
             print(json.dumps(result, indent=2))
             return 0
 
@@ -6503,6 +6588,7 @@ def main(argv: list[str] | None = None) -> int:
                     args.subject,
                     mode=args.mode,
                     parent_genome=args.parent_genome,
+                    directions=_load_json_file(args.directions) if args.directions else None,
                     budget=args.budget,
                     seed=args.seed,
                 )
@@ -6602,6 +6688,7 @@ def main(argv: list[str] | None = None) -> int:
                 model=args.model,
                 manifold_path=args.manifold,
                 preset=args.preset,
+                regions_path=args.regions,
                 diff_heatmap_out=args.heatmap,
                 jury_backend=args.jury_backend,
             )
@@ -6695,10 +6782,40 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if result.get("ok") else 1
 
         if args.command == "pitch-worlds":
+            directions = _load_json_file(args.directions) if args.directions else None
+            inference = None
+            if args.gemini_model:
+                from dstack_gemini import author_directions
+
+                directions, inference = author_directions(
+                    args.subject, args.reference, args.mode, args.count, model=args.gemini_model
+                )
             result = dstack_product.pitch_visual_worlds(
-                args.subject,
-                count=args.count,
+                args.subject, count=args.count, mode=args.mode, reference=args.reference, directions=directions
             )
+            if inference is not None:
+                result["inference"] = inference
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "read-proof":
+            from dstack_reader import read_proof
+
+            result = read_proof(args.image, args.question, args.choice, backend=args.backend, ballot_path=args.ballot)
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command in ("revise", "accept-revision", "undo-revision"):
+            import dstack_revision
+
+            if args.command == "revise":
+                result = dstack_revision.propose_revision(
+                    args.manifest, args.asset, args.verdict, args.out_dir, key=args.key
+                )
+            elif args.command == "accept-revision":
+                result = dstack_revision.accept_revision(args.out_dir, args.candidate)
+            else:
+                result = dstack_revision.undo_revision(args.out_dir, args.candidate)
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1
 
@@ -6717,7 +6834,12 @@ def main(argv: list[str] | None = None) -> int:
             import dstack_media
 
             spec_data = _load_json_file(args.spec)
-            result = dstack_media.build_world_media_kit(args.project_dir, spec_data)
+            result = dstack_media.build_world_media_kit(
+                args.project_dir,
+                spec_data,
+                backend=args.backend,
+                force=args.force,
+            )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1
 

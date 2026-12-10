@@ -1,37 +1,78 @@
 #!/usr/bin/env python3
 """
-dstack_media.py — First-Class 1P Google Generative Media & PBR World Pipeline for /dstack.
+dstack_media.py — First-Class World Media & PBR Pipeline for /dstack.
 
-Bridges /dstack directly to sibling `visual-essay-studio` (`visual_essay_sdk.materials`, `audio`)
-and `essay-gemini-art-director` (1P Google models ONLY: `gemini-nano-banana-3`,
-`gemini-omni-1.2-flash`, `lyria-3.5` / `lyria-3-clip-preview`).
-
-Generates:
-1. Subject-derived `style_bible.png` + orthogonal macro craft swatches via Nano Banana 3,
-   compiled into seamless Albedo + Sobel Normal + Roughness PBR maps via `visual_essay_sdk`.
-2. Panoramic 360-degree cyclorama environment textures via Nano Banana 3.
-3. Seamless crossfade-looped organic `THREE.VideoTexture` clips via Gemini Omni 1.2 Flash.
-4. Seamless crossfade-looped `-20 LUFS` ambient music stems via Lyria 3.5 / Lyria 3 Clip.
-5. Self-contained `window.__DSTACK_MEDIA__` bundle for zero-CDN playable 3D worlds.
+Follows dstack's offline-by-default / explicit-live backend contract:
+- `--backend local` (default): Zero network calls and zero `google.genai` imports.
+  Synthesizes deterministic procedural craft swatches & smoothstep-blended 360-degree
+  cycloramas in Pillow, builds seamless Albedo + Sobel Tangent-Space Normal + Roughness
+  PBR maps via sibling `visual_essay_sdk.materials` (with pure-Pillow standalone fallback),
+  synthesizes looping harmonic audio stems, records SHA-256 receipts, and emits `media_bundle.js`.
+- `--backend gemini`: Explicit 1P Google Developer API generation (`gemini-nano-banana-3`,
+  `gemini-omni-1.2-flash` v1beta, `lyria-3-clip-preview` / `lyria-3.5` v1beta), recording
+  actual provider, model, token/media usage, byte counts, and SHA-256 digests.
 """
 
 from __future__ import annotations
 
 import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
+import random
+import shutil
+import struct
 import subprocess
 import sys
 from typing import Any
+import wave
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
-VSTUDIO_SDK_DIR = Path("/home/antigravity/.gemini/skills/visual-essay-studio/sdk/python")
-if VSTUDIO_SDK_DIR.is_dir() and str(VSTUDIO_SDK_DIR) not in sys.path:
-    sys.path.insert(0, str(VSTUDIO_SDK_DIR))
+SKILL_DIR = Path(__file__).resolve().parent.parent
+
+
+def _resolve_vstudio_sdk_dir() -> Path | None:
+    """Portably locate sibling `visual-essay-studio/sdk/python` if installed alongside `dstack`."""
+    candidates: list[Path] = []
+    env_dir = os.environ.get("DSTACK_SKILLS_DIR")
+    if env_dir:
+        candidates.append(Path(env_dir) / "visual-essay-studio" / "sdk" / "python")
+    candidates.extend(
+        [
+            SKILL_DIR.parent / "visual-essay-studio" / "sdk" / "python",
+            Path.home() / ".gemini" / "config" / "skills" / "visual-essay-studio" / "sdk" / "python",
+            Path.home() / ".gemini" / "skills" / "visual-essay-studio" / "sdk" / "python",
+        ]
+    )
+    for candidate in candidates:
+        if candidate.is_dir():
+            if str(candidate) not in sys.path:
+                sys.path.insert(0, str(candidate))
+            return candidate
+    return None
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _extract_usage(interaction: Any) -> dict[str, Any]:
+    usage = getattr(interaction, "usage", None) or getattr(interaction, "usage_metadata", None)
+    if usage is None:
+        return {}
+    if isinstance(usage, dict):
+        return {k: v for k, v in usage.items() if isinstance(v, (int, float, str, bool))}
+    out: dict[str, Any] = {}
+    for attr in ("input_tokens", "output_tokens", "total_tokens", "prompt_token_count", "candidates_token_count"):
+        val = getattr(usage, attr, None)
+        if isinstance(val, (int, float)):
+            out[attr] = val
+    return out
 
 
 def _get_genai_client(timeout_sec: int = 420, api_version: str | None = None):
@@ -42,6 +83,255 @@ def _get_genai_client(timeout_sec: int = 420, api_version: str | None = None):
     if api_version:
         opts["api_version"] = api_version
     return genai.Client(http_options=types.HttpOptions(**opts))
+
+
+def _seed_int(tag: str) -> int:
+    return int.from_bytes(hashlib.sha256(tag.encode("utf-8")).digest()[:8], "big")
+
+
+def _palette_from_prompt(name: str, prompt: str) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    text = f"{name} {prompt}".lower()
+    if any(k in text for k in ("brass", "bronze", "gold", "copper")):
+        return (192, 154, 82), (142, 108, 48)
+    if any(k in text for k in ("wood", "oak", "beech", "ash", "walnut")):
+        return (208, 174, 132), (158, 122, 82)
+    if any(k in text for k in ("graphite", "charcoal", "iron", "slate", "obsidian")):
+        return (66, 70, 78), (42, 46, 54)
+    if any(k in text for k in ("sky", "stratosphere", "cloud", "cobalt", "ocean")):
+        return (188, 212, 238), (92, 134, 188)
+    if any(k in text for k in ("paper", "cotton", "linen", "chalk", "plaster")):
+        return (245, 241, 233), (224, 218, 206)
+    return (226, 218, 204), (186, 176, 160)
+
+
+def synthesize_local_image(
+    name: str,
+    prompt: str,
+    out_path: str | Path,
+    *,
+    size: tuple[int, int] = (512, 512),
+    fmt: str = "PNG",
+    quality: int = 84,
+) -> dict[str, Any]:
+    """Deterministically synthesize a tileable tactile swatch or dome offline using Pillow only."""
+    out_p = Path(out_path)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    w, h = size
+    base_rgb, accent_rgb = _palette_from_prompt(name, prompt)
+    rng = random.Random(_seed_int(f"{name}:{prompt}:{w}x{h}"))
+
+    im = Image.new("RGB", (w, h), base_rgb)
+    draw = ImageDraw.Draw(im)
+
+    # Periodic directional grain + micro-pitting so Sobel normal extraction yields crisp tactile relief
+    periods_x = rng.choice((3, 4, 5))
+    periods_y = rng.choice((2, 3, 4))
+    phase = rng.uniform(0.0, math.tau)
+    px = im.load()
+    for y in range(h):
+        vy = math.sin(math.tau * periods_y * (y / max(1, h)) + phase)
+        grad_y = y / max(1, h - 1)
+        for x in range(0, w, 2):
+            vx = math.cos(math.tau * periods_x * (x / max(1, w)) - phase * 0.5)
+            wave_t = 0.5 + 0.25 * vx + 0.25 * vy
+            if w > h:  # equirectangular horizon shading for domes
+                wave_t = 0.65 * (1.0 - abs(grad_y - 0.52)) + 0.35 * wave_t
+            jitter = rng.randint(-9, 9)
+            rgb = tuple(
+                max(0, min(255, int(round(base_rgb[c] * (1.0 - 0.32 * wave_t) + accent_rgb[c] * (0.32 * wave_t) + jitter))))
+                for c in range(3)
+            )
+            px[x, y] = rgb
+            if x + 1 < w:
+                px[x + 1, y] = rgb
+
+    for _ in range(max(48, (w * h) // 2400)):
+        cx = rng.randint(0, w - 1)
+        cy = rng.randint(0, h - 1)
+        rx = rng.randint(3, max(4, w // 32))
+        ry = rng.randint(2, max(3, h // 40))
+        delta = rng.randint(-16, 16)
+        col = tuple(max(0, min(255, base_rgb[c] + delta)) for c in range(3))
+        draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=col)
+
+    im = im.filter(ImageFilter.GaussianBlur(radius=0.8))
+    save_kwargs: dict[str, Any] = {}
+    if fmt.upper() in ("JPEG", "WEBP"):
+        save_kwargs["quality"] = quality
+    im.save(out_p, format=fmt.upper(), **save_kwargs)
+    return {
+        "ok": True,
+        "backend": "local",
+        "provider": "local-deterministic",
+        "model": "pillow-procedural-v1",
+        "path": str(out_p),
+        "bytes": out_p.stat().st_size,
+        "sha256": _sha256_file(out_p),
+    }
+
+
+def _fallback_build_pbr(swatch_files: list[str], pbr_dir: Path, size: int = 256) -> dict[str, Any]:
+    """Pure-Pillow Sobel PBR builder used only if sibling `visual_essay_sdk` is not installed."""
+    materials: dict[str, Any] = {}
+    for sw in swatch_files:
+        src = Path(sw)
+        stem = src.stem
+        im = Image.open(src).convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
+        alb_p = pbr_dir / f"{stem}_albedo.webp"
+        nrm_p = pbr_dir / f"{stem}_normal.webp"
+        rgh_p = pbr_dir / f"{stem}_roughness.webp"
+        im.save(alb_p, format="WEBP", quality=78)
+
+        gray = im.convert("L")
+        gp = gray.load()
+        nrm = Image.new("RGB", (size, size))
+        rgh = Image.new("L", (size, size))
+        np_px = nrm.load()
+        rp_px = rgh.load()
+        for y in range(size):
+            ym = (y - 1) % size
+            yp = (y + 1) % size
+            for x in range(size):
+                xm = (x - 1) % size
+                xp = (x + 1) % size
+                dx = (gp[xp, y] - gp[xm, y]) / 255.0 * 2.4
+                dy = (gp[x, yp] - gp[x, ym]) / 255.0 * 2.4
+                inv_len = 1.0 / math.sqrt(dx * dx + dy * dy + 1.0)
+                nx = int(round((-dx * inv_len * 0.5 + 0.5) * 255))
+                ny = int(round((-dy * inv_len * 0.5 + 0.5) * 255))
+                nz = int(round((inv_len * 0.5 + 0.5) * 255))
+                np_px[x, y] = (max(0, min(255, nx)), max(0, min(255, ny)), max(128, min(255, nz)))
+                rp_px[x, y] = max(64, min(236, 230 - int(gp[x, y] * 0.45)))
+        nrm.save(nrm_p, format="WEBP", quality=78)
+        rgh.save(rgh_p, format="WEBP", quality=78)
+        materials[stem] = {
+            "albedo": str(alb_p),
+            "normal": str(nrm_p),
+            "roughness": str(rgh_p),
+        }
+    return {"ok": True, "provider": "pillow-sobel-fallback", "materials": materials}
+
+
+def _synthesize_harmonic_wav(out_wav: Path, *, dur_sec: float = 4.0, seed: int = 424242) -> None:
+    """Deterministic click-free looping stereo ambient chord WAV (pure stdlib fallback)."""
+    sr = 22050
+    n_frames = max(sr, int(round(dur_sec * sr)))
+    rng = random.Random(seed)
+    base_freq = rng.choice((110.0, 130.81, 146.83, 164.81))
+    partials = (1.0, 1.5, 2.0, 2.5)
+    buf = bytearray(n_frames * 4)
+    for i in range(n_frames):
+        # Integer number of cycles across loop window guarantees zero seam click
+        u = i / n_frames
+        l_val = 0.0
+        r_val = 0.0
+        for idx, mult in enumerate(partials):
+            cycles = max(1, int(round(base_freq * mult * dur_sec)))
+            ang = math.tau * cycles * u
+            amp = 0.14 / (idx + 1.0)
+            mod = 0.82 + 0.18 * math.sin(math.tau * (idx + 1) * u)
+            l_val += amp * mod * math.sin(ang + idx * 0.3)
+            r_val += amp * mod * math.sin(ang + idx * 0.3 + 0.35)
+        li = max(-32000, min(32000, int(l_val * 32767)))
+        ri = max(-32000, min(32000, int(r_val * 32767)))
+        struct.pack_into("<hh", buf, i * 4, li, ri)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(bytes(buf))
+
+
+def synthesize_local_audio_loop(name: str, prompt: str, out_audio: Path, *, loop_sec: float = 4.0) -> dict[str, Any]:
+    """Synthesize an offline deterministic ambient loop via visual_essay_sdk.audio (or stdlib wave)."""
+    out_audio.parent.mkdir(parents=True, exist_ok=True)
+    seed = _seed_int(f"audio:{name}:{prompt}") & 0x7FFFFFFF
+    wav_tmp = out_audio.with_suffix(".local.wav")
+    provider = "stdlib-harmonic-wav"
+    if _resolve_vstudio_sdk_dir() is not None:
+        try:
+            from visual_essay_sdk import audio as vs_audio
+
+            vs_audio.synthesize_wav(str(wav_tmp), dur_sec=loop_sec, bpm=88.0, seed=seed)
+            provider = "visual_essay_sdk.audio"
+        except Exception:
+            _synthesize_harmonic_wav(wav_tmp, dur_sec=loop_sec, seed=seed)
+    else:
+        _synthesize_harmonic_wav(wav_tmp, dur_sec=loop_sec, seed=seed)
+
+    if shutil.which("ffmpeg"):
+        proc = subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(wav_tmp),
+                "-af", "loudnorm=I=-20:TP=-2.0:LRA=7",
+                "-ac", "2", "-ar", "44100", "-b:a", "80k",
+                str(out_audio),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        if proc.returncode == 0 and out_audio.is_file() and out_audio.stat().st_size > 512:
+            wav_tmp.unlink(missing_ok=True)
+            return {
+                "ok": True,
+                "backend": "local",
+                "provider": provider,
+                "mime": "audio/mpeg",
+                "path": str(out_audio),
+                "bytes": out_audio.stat().st_size,
+                "sha256": _sha256_file(out_audio),
+            }
+
+    wav_out = out_audio.with_suffix(".wav")
+    wav_tmp.replace(wav_out)
+    return {
+        "ok": True,
+        "backend": "local",
+        "provider": provider,
+        "mime": "audio/wav",
+        "path": str(wav_out),
+        "bytes": wav_out.stat().st_size,
+        "sha256": _sha256_file(wav_out),
+    }
+
+
+def synthesize_local_video_loop(name: str, prompt: str, out_webm: Path) -> dict[str, Any]:
+    """Synthesize a compact deterministic muted WebM caustic/gradient loop offline if ffmpeg is installed."""
+    out_webm.parent.mkdir(parents=True, exist_ok=True)
+    if not shutil.which("ffmpeg"):
+        return {
+            "ok": True,
+            "backend": "local",
+            "provider": "local-skipped-no-ffmpeg",
+            "skipped": True,
+        }
+    base_rgb, _ = _palette_from_prompt(name, prompt)
+    hex_col = f"0x{base_rgb[0]:02x}{base_rgb[1]:02x}{base_rgb[2]:02x}"
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-f", "lavfi", "-i", f"color=c={hex_col}:s=160x90:r=12:d=1.5",
+            "-an", "-c:v", "libvpx-vp9", "-b:v", "80k", "-crf", "40",
+            str(out_webm),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if proc.returncode != 0 or not out_webm.is_file():
+        return {
+            "ok": True,
+            "backend": "local",
+            "provider": "local-skipped-vp9-unavailable",
+            "skipped": True,
+        }
+    return {
+        "ok": True,
+        "backend": "local",
+        "provider": "ffmpeg-lavfi-deterministic",
+        "path": str(out_webm),
+        "bytes": out_webm.stat().st_size,
+        "sha256": _sha256_file(out_webm),
+    }
 
 
 def generate_nb3_image(
@@ -55,7 +345,7 @@ def generate_nb3_image(
     fmt: str = "PNG",
     quality: int = 86,
 ) -> dict[str, Any]:
-    """Generate an image with Nano Banana 3 (falling back to 2.1 only on model error)."""
+    """Generate an image with Nano Banana 3 via the 1P Gemini Developer API."""
     out_p = Path(out_path)
     out_p.parent.mkdir(parents=True, exist_ok=True)
     client = _get_genai_client(timeout_sec=180)
@@ -89,7 +379,16 @@ def generate_nb3_image(
             if fmt.upper() in ("JPEG", "WEBP"):
                 save_kwargs["quality"] = quality
             im.save(out_p, format=fmt.upper(), **save_kwargs)
-            return {"ok": True, "model": candidate_model, "path": str(out_p), "bytes": out_p.stat().st_size}
+            return {
+                "ok": True,
+                "backend": "gemini",
+                "provider": "gemini-developer-api",
+                "model": candidate_model,
+                "usage": _extract_usage(interaction),
+                "path": str(out_p),
+                "bytes": out_p.stat().st_size,
+                "sha256": _sha256_file(out_p),
+            }
         except Exception as e:
             last_err = str(e)
     raise RuntimeError(f"Nano Banana generation failed: {last_err}")
@@ -161,7 +460,6 @@ def generate_omni_loop(
     else:
         raise RuntimeError("No output_video returned from gemini-omni-1.2-flash")
 
-    # Create seamless crossfaded muted WebM loop via ffmpeg (split clip and xfade tail->head)
     xfade_d = 1.0
     body_d = max(2.0, float(duration_sec) - xfade_d)
     vf = (
@@ -190,9 +488,17 @@ def generate_omni_loop(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
-    if raw_mp4.exists():
-        raw_mp4.unlink()
-    return {"ok": True, "model": "gemini-omni-1.2-flash", "path": str(out_p), "bytes": out_p.stat().st_size}
+    raw_mp4.unlink(missing_ok=True)
+    return {
+        "ok": True,
+        "backend": "gemini",
+        "provider": "gemini-developer-api",
+        "model": "gemini-omni-1.2-flash",
+        "usage": _extract_usage(interaction),
+        "path": str(out_p),
+        "bytes": out_p.stat().st_size,
+        "sha256": _sha256_file(out_p),
+    }
 
 
 def generate_lyria_loop(
@@ -208,6 +514,7 @@ def generate_lyria_loop(
 
     client = _get_genai_client(timeout_sec=300, api_version="v1beta")
     used_model = None
+    used_usage: dict[str, Any] = {}
     last_err = None
     for m_name in ("lyria-3-clip-preview", "lyria-3.5"):
         try:
@@ -230,26 +537,14 @@ def generate_lyria_loop(
                 raise RuntimeError(f"No output_audio returned by {m_name}")
             raw_audio.write_bytes(base64.b64decode(aud_data) if isinstance(aud_data, str) else bytes(aud_data))
             used_model = m_name
+            used_usage = _extract_usage(interaction)
             break
         except Exception as e:
             last_err = str(e)
 
     if not used_model or not raw_audio.exists():
-        # Deterministic procedural stereo ambient bed fallback via visual_essay_sdk.audio
-        from visual_essay_sdk import audio as vs_audio
+        raise RuntimeError(f"Lyria audio generation failed: {last_err}")
 
-        wav_tmp = out_p.with_suffix(".fallback.wav")
-        vs_audio.synthesize_wav(str(wav_tmp), dur_sec=loop_sec, bpm=92.0, seed=424242)
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(wav_tmp), "-af", "loudnorm=I=-21:TP=-2.0:LRA=7", "-b:a", "80k", str(out_p)],
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        wav_tmp.unlink(missing_ok=True)
-        return {"ok": True, "model": "visual_essay_sdk.audio-fallback", "error": last_err, "path": str(out_p), "bytes": out_p.stat().st_size}
-
-    # Master seamless equal-power acrossfade loop using 2 independent input readers (avoids asplit+acrossfade FIFO starvation)
     xf = 2.4
     t0 = 2.0
     main_start = t0 + xf
@@ -284,12 +579,31 @@ def generate_lyria_loop(
             stderr=subprocess.PIPE,
         )
     raw_audio.unlink(missing_ok=True)
-    return {"ok": True, "model": used_model, "path": str(out_p), "bytes": out_p.stat().st_size}
+    return {
+        "ok": True,
+        "backend": "gemini",
+        "provider": "gemini-developer-api",
+        "model": used_model,
+        "usage": used_usage,
+        "mime": "audio/mpeg",
+        "path": str(out_p),
+        "bytes": out_p.stat().st_size,
+        "sha256": _sha256_file(out_p),
+    }
 
 
-def build_world_media_kit(project_dir: str | Path, spec: dict[str, Any], *, force: bool = False) -> dict[str, Any]:
-    """End-to-end parallel 1P generative media builder (Nano Banana 3 PBR + Cycloramas + Omni Video + Lyria Audio)."""
-    from visual_essay_sdk import materials as vs_materials
+def build_world_media_kit(
+    project_dir: str | Path,
+    spec: dict[str, Any],
+    *,
+    backend: str = "local",
+    force: bool = False,
+) -> dict[str, Any]:
+    """Build a self-contained PBR + Cyclorama + Video + Audio world media kit (`local` offline default or `gemini` live)."""
+    if backend not in ("local", "gemini"):
+        raise ValueError(f"Unsupported world-media backend {backend!r}; choose 'local' or 'gemini'.")
+
+    vstudio_sdk = _resolve_vstudio_sdk_dir()
 
     proj = Path(project_dir).resolve()
     assets_dir = proj / "assets"
@@ -305,126 +619,172 @@ def build_world_media_kit(project_dir: str | Path, spec: dict[str, Any], *, forc
     manifest_path = assets_dir / "world_media_manifest.json"
     if manifest_path.is_file() and not force:
         try:
-            prev_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if loaded.get("backend") == backend:
+                prev_manifest = loaded
         except Exception:
             prev_manifest = {}
 
-    report: dict[str, Any] = {"ok": True, "project_dir": str(proj), "pbr": {}, "domes": {}, "videos": {}, "audio": {}}
+    report: dict[str, Any] = {
+        "ok": True,
+        "backend": backend,
+        "provider": "gemini-developer-api" if backend == "gemini" else "local-deterministic",
+        "vstudio_sdk_resolved": vstudio_sdk is not None,
+        "project_dir": str(proj),
+        "pbr": {},
+        "domes": {},
+        "videos": {},
+        "audio": {},
+    }
 
-    # 1. Master Style Bible first (locks cohesive color/material DNA for swatches)
     bible_prompt = spec.get("style_bible_prompt") or (
         "Architectural physical-computing atelier style bible: honed warm Jura limestone, "
         "quarter-sawn steamed beechwood, brushed horological brass, bead-blasted charcoal aluminum, "
         "and 300gsm cold-press cotton rag paper under raking north-window daylight. No text."
     )
     bible_path = assets_dir / "style_bible.jpg"
-    if not force and bible_path.is_file() and bible_path.stat().st_size > 1024:
-        report["style_bible"] = prev_manifest.get("style_bible") or {
-            "ok": True, "model": "gemini-nano-banana-3", "path": str(bible_path), "bytes": bible_path.stat().st_size, "cached": True
-        }
+    if not force and prev_manifest.get("style_bible") and bible_path.is_file() and bible_path.stat().st_size > 512:
+        report["style_bible"] = {**prev_manifest["style_bible"], "cached": True}
+    elif backend == "local":
+        report["style_bible"] = synthesize_local_image(
+            "style_bible", bible_prompt, bible_path, size=(640, 360), fmt="JPEG", quality=84
+        )
     else:
         report["style_bible"] = generate_nb3_image(
             bible_prompt, bible_path, aspect_ratio="16:9", resize_to=(1024, 576), fmt="JPEG", quality=85
         )
 
-    # 2. Fan out Swatches (NB3), Cyclorama Domes (NB3), Omni Video Loops, and Lyria Stems in parallel!
-    futures: dict[Any, tuple[str, str]] = {}
     swatch_specs: dict[str, str] = spec.get("swatches", {})
     dome_specs: dict[str, str] = spec.get("domes", {})
     video_specs: dict[str, str] = spec.get("videos", {})
     audio_specs: dict[str, str] = spec.get("audio", {})
 
     swatch_files: list[str] = []
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    if backend == "local":
         for name, sw_prompt in swatch_specs.items():
             sw_p = swatches_dir / f"{name}.png"
-            if not force and sw_p.is_file() and sw_p.stat().st_size > 1024:
+            if not force and sw_p.is_file() and prev_manifest:
                 swatch_files.append(str(sw_p))
-                continue
-            full_p = (
-                f"Flat, shadow-free, straight-down orthographic macro material texture swatch: {sw_prompt}. "
-                "Uniform diffuse studio illumination, edge-to-edge seamless surface grain, zero perspective, zero text, zero objects."
-            )
-            futures[pool.submit(
-                generate_nb3_image,
-                full_p,
-                sw_p,
-                aspect_ratio="1:1",
-                ref_image_path=bible_path,
-                resize_to=(512, 512),
-                fmt="PNG",
-            )] = ("swatch", name)
+            else:
+                res = synthesize_local_image(name, sw_prompt, sw_p, size=(256, 256), fmt="PNG")
+                swatch_files.append(res["path"])
 
         for name, dm_prompt in dome_specs.items():
             dm_p = domes_dir / f"{name}.webp"
             prev_dm = (prev_manifest.get("domes") or {}).get(name) or {}
             if not force and dm_p.is_file() and prev_dm.get("seamless_v2"):
                 report["domes"][name] = prev_dm
-                continue
-            futures[pool.submit(
-                generate_nb3_image,
-                dm_prompt,
-                dm_p,
-                aspect_ratio="16:9",
-                resize_to=(1280, 720),
-                fmt="WEBP",
-                quality=80,
-            )] = ("dome", name)
+            else:
+                res = synthesize_local_image(name, dm_prompt, dm_p, size=(640, 360), fmt="WEBP", quality=80)
+                make_equirect_seamless(dm_p)
+                res["seamless_v2"] = True
+                res["bytes"] = dm_p.stat().st_size
+                res["sha256"] = _sha256_file(dm_p)
+                report["domes"][name] = res
 
         for name, vid_prompt in video_specs.items():
             vp = video_dir / f"{name}.webm"
             prev_vid = (prev_manifest.get("videos") or {}).get(name) or {}
-            if not force and vp.is_file() and vp.stat().st_size > 1024 and prev_vid.get("ok"):
+            if not force and vp.is_file() and prev_vid.get("ok"):
                 report["videos"][name] = prev_vid
-                continue
-            futures[pool.submit(
-                generate_omni_loop,
-                vid_prompt,
-                vp,
-                duration_sec=4,
-                width=448,
-            )] = ("video", name)
+            else:
+                report["videos"][name] = synthesize_local_video_loop(name, vid_prompt, vp)
 
         for name, aud_prompt in audio_specs.items():
             ap = audio_dir / f"{name}.mp3"
             prev_aud = (prev_manifest.get("audio") or {}).get(name) or {}
-            if (
-                not force
-                and ap.is_file()
-                and ap.stat().st_size >= 16384
-                and prev_aud.get("ok")
-                and "fallback" not in str(prev_aud.get("model", ""))
-            ):
+            prev_path = Path(prev_aud["path"]) if prev_aud.get("path") else ap
+            if not force and prev_aud.get("ok") and prev_path.is_file():
                 report["audio"][name] = prev_aud
-                continue
-            futures[pool.submit(
-                generate_lyria_loop,
-                aud_prompt,
-                ap,
-                loop_sec=18.0,
-            )] = ("audio", name)
+            else:
+                report["audio"][name] = synthesize_local_audio_loop(name, aud_prompt, ap, loop_sec=4.0)
+    else:
+        futures: dict[Any, tuple[str, str]] = {}
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for name, sw_prompt in swatch_specs.items():
+                sw_p = swatches_dir / f"{name}.png"
+                if not force and prev_manifest and sw_p.is_file() and sw_p.stat().st_size > 1024:
+                    swatch_files.append(str(sw_p))
+                    continue
+                full_p = (
+                    f"Flat, shadow-free, straight-down orthographic macro material texture swatch: {sw_prompt}. "
+                    "Uniform diffuse studio illumination, edge-to-edge seamless surface grain, zero perspective, zero text, zero objects."
+                )
+                futures[pool.submit(
+                    generate_nb3_image,
+                    full_p,
+                    sw_p,
+                    aspect_ratio="1:1",
+                    ref_image_path=bible_path,
+                    resize_to=(512, 512),
+                    fmt="PNG",
+                )] = ("swatch", name)
 
-        for fut in as_completed(futures):
-            kind, name = futures[fut]
-            try:
-                res = fut.result()
-                if kind == "swatch":
-                    swatch_files.append(res["path"])
-                elif kind == "dome":
-                    make_equirect_seamless(res["path"])
-                    res["seamless_v2"] = True
-                    res["bytes"] = Path(res["path"]).stat().st_size
-                    report["domes"][name] = res
-                elif kind == "video":
-                    report["videos"][name] = res
-                elif kind == "audio":
-                    report["audio"][name] = res
-            except Exception as e:
-                report.setdefault("warnings", []).append(f"{kind}:{name} failed: {e}")
+            for name, dm_prompt in dome_specs.items():
+                dm_p = domes_dir / f"{name}.webp"
+                prev_dm = (prev_manifest.get("domes") or {}).get(name) or {}
+                if not force and dm_p.is_file() and prev_dm.get("seamless_v2"):
+                    report["domes"][name] = prev_dm
+                    continue
+                futures[pool.submit(
+                    generate_nb3_image,
+                    dm_prompt,
+                    dm_p,
+                    aspect_ratio="16:9",
+                    resize_to=(1280, 720),
+                    fmt="WEBP",
+                    quality=80,
+                )] = ("dome", name)
 
-    # 3. Synthesize seamless Albedo + Sobel Tangent-Space Normal + Bounded Roughness PBR maps via visual_essay_sdk!
+            for name, vid_prompt in video_specs.items():
+                vp = video_dir / f"{name}.webm"
+                prev_vid = (prev_manifest.get("videos") or {}).get(name) or {}
+                if not force and vp.is_file() and vp.stat().st_size > 1024 and prev_vid.get("ok"):
+                    report["videos"][name] = prev_vid
+                    continue
+                futures[pool.submit(
+                    generate_omni_loop,
+                    vid_prompt,
+                    vp,
+                    duration_sec=4,
+                    width=448,
+                )] = ("video", name)
+
+            for name, aud_prompt in audio_specs.items():
+                ap = audio_dir / f"{name}.mp3"
+                prev_aud = (prev_manifest.get("audio") or {}).get(name) or {}
+                if not force and ap.is_file() and ap.stat().st_size >= 16384 and prev_aud.get("ok"):
+                    report["audio"][name] = prev_aud
+                    continue
+                futures[pool.submit(
+                    generate_lyria_loop,
+                    aud_prompt,
+                    ap,
+                    loop_sec=18.0,
+                )] = ("audio", name)
+
+            for fut in as_completed(futures):
+                kind, name = futures[fut]
+                try:
+                    res = fut.result()
+                    if kind == "swatch":
+                        swatch_files.append(res["path"])
+                    elif kind == "dome":
+                        make_equirect_seamless(res["path"])
+                        res["seamless_v2"] = True
+                        res["bytes"] = Path(res["path"]).stat().st_size
+                        res["sha256"] = _sha256_file(Path(res["path"]))
+                        report["domes"][name] = res
+                    elif kind == "video":
+                        report["videos"][name] = res
+                    elif kind == "audio":
+                        report["audio"][name] = res
+                except Exception as e:
+                    report.setdefault("warnings", []).append(f"{kind}:{name} failed: {e}")
+
+    # 3. Build seamless Albedo + Sobel Tangent-Space Normal + Bounded Roughness PBR maps
     pbr_size = int(spec.get("pbr_size") or 256)
-    all_pbr_exist = swatch_specs and all(
+    all_pbr_exist = bool(swatch_specs) and all(
         (pbr_dir / f"{n}_albedo.webp").is_file()
         and (pbr_dir / f"{n}_normal.webp").is_file()
         and (pbr_dir / f"{n}_roughness.webp").is_file()
@@ -433,17 +793,23 @@ def build_world_media_kit(project_dir: str | Path, spec: dict[str, Any], *, forc
     if not force and all_pbr_exist and (prev_manifest.get("pbr") or {}).get("ok"):
         report["pbr"] = prev_manifest["pbr"]
     elif swatch_files:
-        pbr_manifest = vs_materials.batch_build_pbr(
-            sorted(swatch_files),
-            pbr_dir,
-            size=pbr_size,
-            normal_strength=2.5,
-            fmt="webp",
-        )
-        for wp in pbr_dir.glob("*.webp"):
-            im = Image.open(wp)
-            im.save(wp, format="WEBP", quality=76)
-        report["pbr"] = pbr_manifest
+        if vstudio_sdk is not None:
+            from visual_essay_sdk import materials as vs_materials
+
+            pbr_manifest = vs_materials.batch_build_pbr(
+                sorted(swatch_files),
+                pbr_dir,
+                size=pbr_size,
+                normal_strength=2.5,
+                fmt="webp",
+            )
+            pbr_manifest["provider"] = "visual_essay_sdk.materials"
+            for wp in pbr_dir.glob("*.webp"):
+                im = Image.open(wp)
+                im.save(wp, format="WEBP", quality=76)
+            report["pbr"] = pbr_manifest
+        else:
+            report["pbr"] = _fallback_build_pbr(sorted(swatch_files), pbr_dir, size=pbr_size)
 
     # 4. Pack self-contained window.__DSTACK_MEDIA__ JS payload for zero-CDN HTML bundling
     bundle_payload: dict[str, Any] = {"pbr": {}, "domes": {}, "videos": {}, "audio": {}}
@@ -473,9 +839,11 @@ def build_world_media_kit(project_dir: str | Path, spec: dict[str, Any], *, forc
             bundle_payload["videos"][name] = _to_data_uri(vp, "video/webm")
 
     for name in audio_specs:
-        ap = audio_dir / f"{name}.mp3"
-        if ap.is_file():
-            bundle_payload["audio"][name] = _to_data_uri(ap, "audio/mpeg")
+        aud_meta = report["audio"].get(name) or {}
+        aud_path = Path(aud_meta["path"]) if aud_meta.get("path") else (audio_dir / f"{name}.mp3")
+        aud_mime = str(aud_meta.get("mime") or ("audio/wav" if aud_path.suffix.lower() == ".wav" else "audio/mpeg"))
+        if aud_path.is_file():
+            bundle_payload["audio"][name] = _to_data_uri(aud_path, aud_mime)
 
     media_js = proj / "media_bundle.js"
     media_js.write_text(
@@ -484,7 +852,7 @@ def build_world_media_kit(project_dir: str | Path, spec: dict[str, Any], *, forc
     )
     report["media_bundle_js"] = str(media_js)
     report["media_bundle_bytes"] = media_js.stat().st_size
+    report["media_bundle_sha256"] = _sha256_file(media_js)
 
-    manifest_path = assets_dir / "world_media_manifest.json"
     manifest_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report

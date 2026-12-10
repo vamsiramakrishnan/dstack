@@ -1,0 +1,47 @@
+[
+  {
+    "id": "quota-console", "mode": "operate",
+    "brief": "Build an on-call quota console. North has 90/100 allocated units, South has 45/50. Two requests for 8 units arrive, one per region. Let the operator identify which request will fail and inspect the reason. Show a keyboard-usable approval path for the admissible request.",
+    "correction": "Replace the pair of regional cards with a compact keyboard-navigable queue. Keep the allocations, region identities and eligibility logic.",
+    "capture": "Capture the initial queue before correction and the corrected queue before either request is approved.",
+    "locks": ["north-90-of-100", "south-45-of-50", "south-denied", "keyboard-approval"],
+    "task": "Find the request that cannot be admitted, then inspect its cause using the running artifact. Which region lacks the requested headroom?",
+    "options": ["North", "South", "Both", "Neither"], "answer": "South"
+  },
+  {
+    "id": "cloud-mass", "mode": "read",
+    "brief": "Create a responsive visual explanation of cloud water mass. In this simplified example, a cubic kilometre holds 0.5 grams of liquid water per cubic metre. Make the accumulation from sample to volume visible, and let the reader change only volume while density stays fixed.",
+    "correction": "Reframe the explanation around comparing total water at one and two cubic kilometres. Preserve the density and units. Replace the introductory paragraph with a manipulable visual.",
+    "capture": "Capture both versions at one cubic kilometre. The density control or fixed density label must be visible.",
+    "locks": ["density-0.5-g-per-m3", "one-km3-500000-kg", "two-km3-1000000-kg", "volume-control"],
+    "task": "Use the running visual to double the volume at fixed density. What happens to the total liquid-water mass?",
+    "options": ["Halves", "Doubles", "Quadruples", "Stays fixed"], "answer": "Doubles"
+  },
+  {
+    "id": "capacity-review", "mode": "persuade",
+    "brief": "Build a decision slide for a plant manager. The service connection supplies 10 MW today. The proposed expansion supplies 70 MW after approval. Two lines each require 6 MW simultaneously. Make today's bottleneck and the decision visually legible.",
+    "correction": "Replace the hero photograph or illustration with a diagram showing both lines drawing from the same service connection. Keep all quantities and the expansion's approval status.",
+    "capture": "Capture the decision slide in its default state before and after the edit.",
+    "locks": ["today-10-MW", "proposed-70-MW", "two-lines-6-MW-each", "expansion-awaits-approval"],
+    "task": "Read the decision slide. If both lines start today before approval, how much additional capacity is required?",
+    "options": ["0 MW", "2 MW", "6 MW", "60 MW"], "answer": "2 MW"
+  },
+  {
+    "id": "reservoir-response", "mode": "experience",
+    "brief": "Build an explorable side view of a reservoir. Storage begins at 50 litres. Inflow is 4 litres per second and the outlet releases 3 litres per second. An outlet valve can increase release to 5 litres per second. Make flow and accumulation visibly distinct and let the visitor advance time.",
+    "correction": "Remove explanatory paragraphs from the primary scene. Keep units, accessible labels and pause controls. Make it possible to predict the water-level response before advancing time.",
+    "capture": "Capture the initial paused state with the valve at 3 litres per second in both versions.",
+    "locks": ["initial-50-litres", "inflow-4-Lps", "outlet-3-or-5-Lps", "accessible-pause-and-advance"],
+    "task": "Start at 50 litres, open the outlet to 5 litres per second, then advance ten seconds. What storage remains?",
+    "options": ["40 litres", "50 litres", "60 litres", "90 litres"], "answer": "40 litres"
+  },
+  {
+    "id": "agentic-feedback-3d", "mode": "experience",
+    "brief": "Build a gesture-explorable 3D calibration world explaining closed-loop error feedback. Shot 1 misses a calibration target by 14 cm. A return rail carries the 14 cm observation back to tilt the launch leadscrew for Shot 2. Let the visitor orbit 360 degrees, zoom into material grain, and disconnect or reconnect error feedback via a keyboard-accessible control.",
+    "correction": "Replace any top-left slide paragraph with SVG leader-pin callouts anchored to the 3D launcher, return rail, and target while preserving the 14 cm first-shot miss, 0 cm corrected hit, and +32/+16 degree orbit parallax.",
+    "capture": "Capture Beat 2 with error feedback connected and disconnected, plus a +32/+16 degree orbited proof.",
+    "locks": ["first-shot-14-cm-miss", "connected-0-cm-bullseye", "keyboard-feedback-toggle", "orbit-parallax-32-16"],
+    "task": "In the running 3D world on Beat 2, uncheck 'Return the error to the agent'. How far from target does the second attempt land?",
+    "options": ["0 cm", "7 cm", "14 cm", "28 cm"], "answer": "14 cm"
+  }
+]

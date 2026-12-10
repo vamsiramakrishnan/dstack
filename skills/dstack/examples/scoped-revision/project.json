@@ -1,0 +1,154 @@
+{
+  "proof_viewport": [450, 600],
+  "properties": {
+    "geometry": [
+      "--chart-center"
+    ],
+    "light": [
+      "--paper-color",
+      "--ink-color"
+    ],
+    "typography": [
+      "--heading-font",
+      "--heading-size",
+      "--caption-spacing"
+    ]
+  },
+  "directions": {
+    "Estuary": {
+      "source": "estuary.html",
+      "regions": {
+        "typography": [
+          {
+            "name": "Masthead",
+            "box": [
+              0.04,
+              0.09,
+              0.92,
+              0.24
+            ],
+            "tokens": [
+              "--heading-font",
+              "--heading-size"
+            ]
+          },
+          {
+            "name": "Folio",
+            "box": [
+              0.04,
+              0.88,
+              0.92,
+              0.12
+            ],
+            "tokens": [
+              "--caption-spacing"
+            ]
+          }
+        ],
+        "geometry": [
+          {
+            "name": "Contour field",
+            "box": [
+              0,
+              0.28,
+              1,
+              0.62
+            ],
+            "tokens": [
+              "--chart-center"
+            ]
+          }
+        ],
+        "light": [
+          {
+            "name": "Paper and ink",
+            "box": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "tokens": [
+              "--paper-color",
+              "--ink-color"
+            ]
+          }
+        ]
+      }
+    },
+    "Signal": {
+      "source": "signal.html",
+      "regions": {
+        "typography": [
+          {
+            "name": "Masthead",
+            "box": [
+              0.04,
+              0.09,
+              0.92,
+              0.24
+            ],
+            "tokens": [
+              "--heading-font",
+              "--heading-size"
+            ]
+          },
+          {
+            "name": "Folio",
+            "box": [
+              0.04,
+              0.88,
+              0.92,
+              0.12
+            ],
+            "tokens": [
+              "--caption-spacing"
+            ]
+          }
+        ],
+        "geometry": [
+          {
+            "name": "Contour field",
+            "box": [
+              0,
+              0.28,
+              1,
+              0.62
+            ],
+            "tokens": [
+              "--chart-center"
+            ]
+          }
+        ],
+        "light": [
+          {
+            "name": "Paper and ink",
+            "box": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "tokens": [
+              "--paper-color",
+              "--ink-color"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "assets": {
+    "cover": {
+      "source": "estuary.html",
+      "series": "coastal"
+    },
+    "field-notes": {
+      "source": "channel.html",
+      "series": "coastal",
+      "locks": [
+        "light"
+      ]
+    }
+  }
+}

@@ -794,6 +794,25 @@
     // Expose zeroed legacy `state.orbit` to scene scripts so scenes never double-rotate when our universal 3D orbit rig runs!
     const sceneLegacyOrbitView = { yaw: 0, pitch: 0, active: false };
 
+    function readWorldTokens() {
+      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+      const num = (prop, fallback, lo, hi) => {
+        if (!cs) return fallback;
+        const v = parseFloat(cs.getPropertyValue(prop));
+        return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+      };
+      return {
+        fovScale: num('--world-fov-scale', 1.0, 0.5, 1.8),
+        zoomDefault: num('--world-zoom-default', 1.0, 0.40, 2.35),
+        exposure: num('--world-exposure', 1.02, 0.35, 2.5),
+        sunIntensity: num('--world-sun-intensity', 1.0, 0.15, 3.0),
+        envIntensity: num('--world-env-intensity', 1.0, 0.1, 3.0),
+        cycloramaOpacity: num('--world-cyclorama-opacity', 0.24, 0.0, 1.0),
+        pbrNormalScale: num('--world-pbr-normal-scale', 1.0, 0.0, 3.0),
+      };
+    }
+    let worldTokens = readWorldTokens();
+
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -802,7 +821,7 @@
       preserveDrawingBuffer: true,
     });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = worldTokens.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -831,8 +850,25 @@
     const pbrClonePool = [];
     const domeTexCache = {};
     const omniVideoCache = {};
+    const pendingImageLoads = [];
     let pbrBoundCount = 0;
     let omniActiveCount = 0;
+
+    function trackImageLoad(img, tex) {
+      const p = new Promise((resolve) => {
+        const done = () => {
+          tex.needsUpdate = true;
+          resolve();
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          done();
+        } else {
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        }
+      });
+      pendingImageLoads.push(p);
+    }
 
     function loadDataUriTexture(uri, isSrgb = true, repeatX = 1, repeatY = 1) {
       if (!uri) return null;
@@ -843,10 +879,8 @@
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(repeatX, repeatY);
       tex.anisotropy = 8;
-      img.onload = () => {
-        tex.needsUpdate = true;
-      };
       img.src = uri;
+      trackImageLoad(img, tex);
       sharedTexSet.add(tex);
       return tex;
     }
@@ -898,7 +932,8 @@
       const ry = Number(opts.repeatY || opts.repeat || 2.5);
       const maps = getPBR(name, rx, ry);
       if (!maps) return material;
-      const nScale = opts.normalScale !== undefined ? Number(opts.normalScale) : 0.48;
+      const rawScale = opts.normalScale !== undefined ? Number(opts.normalScale) : 0.48;
+      const nScale = rawScale * worldTokens.pbrNormalScale;
       if (opts.useAlbedo && !material.map) {
         material.map = maps.albedo;
       }
@@ -907,7 +942,7 @@
       if (!material.roughnessMap && opts.useRoughness !== false) {
         material.roughnessMap = maps.roughness;
       }
-      material.userData = Object.assign({}, material.userData, { pbrMaterial: name });
+      material.userData = Object.assign({}, material.userData, { pbrMaterial: name, baseNormalScale: rawScale });
       material.needsUpdate = true;
       pbrBoundCount += 1;
       return material;
@@ -1003,8 +1038,8 @@
         tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
-        img.onload = () => { tex.needsUpdate = true; };
         img.src = mediaBundle.domes[name];
+        trackImageLoad(img, tex);
         sharedTexSet.add(tex);
         domeTexCache[name] = tex;
       }
@@ -1020,12 +1055,14 @@
         vid.muted = true;
         vid.loop = true;
         vid.playsInline = true;
-        vid.autoplay = true;
+        vid.autoplay = !(paused || reducedMotion);
         vid.crossOrigin = 'anonymous';
         vid.setAttribute('muted', '');
         vid.setAttribute('playsinline', '');
         vid.setAttribute('loop', '');
-        vid.play().catch(() => {});
+        if (!(paused || reducedMotion)) {
+          vid.play().catch(() => {});
+        }
         const vtex = new THREE.VideoTexture(vid);
         vtex.colorSpace = THREE.SRGBColorSpace;
         vtex.minFilter = THREE.LinearFilter;
@@ -1033,7 +1070,7 @@
         sharedTexSet.add(vtex);
         omniVideoCache[name] = { video: vid, texture: vtex };
         omniActiveCount += 1;
-      } else {
+      } else if (!(paused || reducedMotion)) {
         omniVideoCache[name].video.play().catch(() => {});
       }
       return omniVideoCache[name].texture;
@@ -1147,7 +1184,7 @@
       }
       scene.environment = getEnvMap(preset);
       if ('environmentIntensity' in scene) {
-        scene.environmentIntensity = envIntensity;
+        scene.environmentIntensity = envIntensity * worldTokens.envIntensity;
       }
       if (fogDensity > 0) {
         scene.fog = new THREE.FogExp2(fogColor !== null ? fogColor : bg, fogDensity);
@@ -1162,7 +1199,7 @@
           map: domeTex,
           side: THREE.BackSide,
           transparent: true,
-          opacity: 0.24,
+          opacity: worldTokens.cycloramaOpacity,
           depthWrite: false,
           fog: false,
           toneMapped: false,
@@ -1192,7 +1229,7 @@
         bias = -0.00035,
         normalBias = 0.018,
       } = opts;
-      const sun = new THREE.DirectionalLight(color, intensity);
+      const sun = new THREE.DirectionalLight(color, intensity * worldTokens.sunIntensity);
       sun.position.set(position[0], position[1], position[2]);
       sun.target.position.set(target[0], target[1], target[2]);
       sun.castShadow = true;
@@ -1235,7 +1272,7 @@
     const exploreTarget = {
       yaw: 0,         // degrees (-170 .. +170)
       pitch: 0,       // degrees (-24 .. +52)
-      zoom: 1.0,      // radius multiplier (0.40 .. 2.35)
+      zoom: worldTokens.zoomDefault, // radius multiplier (0.40 .. 2.35)
       panX: 0,
       panY: 0,
       panZ: 0,
@@ -1245,7 +1282,7 @@
     const exploreSmooth = {
       yaw: 0,
       pitch: 0,
-      zoom: 1.0,
+      zoom: worldTokens.zoomDefault,
       panX: 0,
       panY: 0,
       panZ: 0,
@@ -1258,7 +1295,7 @@
     function resetExploration(immediate = false) {
       exploreTarget.yaw = 0;
       exploreTarget.pitch = 0;
-      exploreTarget.zoom = 1.0;
+      exploreTarget.zoom = worldTokens.zoomDefault;
       exploreTarget.panX = 0;
       exploreTarget.panY = 0;
       exploreTarget.panZ = 0;
@@ -1267,7 +1304,7 @@
       if (immediate) {
         exploreSmooth.yaw = 0;
         exploreSmooth.pitch = 0;
-        exploreSmooth.zoom = 1.0;
+        exploreSmooth.zoom = worldTokens.zoomDefault;
         exploreSmooth.panX = 0;
         exploreSmooth.panY = 0;
         exploreSmooth.panZ = 0;
@@ -1280,7 +1317,7 @@
         qaOrbitState.active ||
         Math.abs(exploreSmooth.yaw) > 1.2 ||
         Math.abs(exploreSmooth.pitch) > 1.2 ||
-        Math.abs(exploreSmooth.zoom - 1.0) > 0.035 ||
+        Math.abs(exploreSmooth.zoom - worldTokens.zoomDefault) > 0.035 ||
         Math.hypot(exploreSmooth.panX, exploreSmooth.panY, exploreSmooth.panZ) > 0.05
       );
     }
@@ -1300,18 +1337,21 @@
       THREE.PerspectiveCamera.prototype.__dstackLookHooked = true;
     }
 
-    // Portrait-safe responsive FOV
+    // Portrait-safe responsive FOV + live `--world-fov-scale` CSS token binding
+    global.__DSTACK_WORLD_FOV_SCALE__ = worldTokens.fovScale;
     if (!THREE.PerspectiveCamera.prototype.__dstackPortraitFov) {
       const origUpdateProj = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
       THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
         if (this.__baseFov === undefined) this.__baseFov = this.fov;
+        const fovMul = Number(global.__DSTACK_WORLD_FOV_SCALE__) || 1.0;
+        const scaledBase = Math.max(12, Math.min(95, this.__baseFov * fovMul));
         const refAspect = 1.45;
         if (this.aspect > 0 && this.aspect < refAspect) {
-          const baseRad = (this.__baseFov * Math.PI) / 180;
+          const baseRad = (scaledBase * Math.PI) / 180;
           const targetFov = (2 * Math.atan(Math.tan(baseRad * 0.5) * (refAspect / this.aspect)) * 180) / Math.PI;
-          this.fov = Math.min(82, Math.max(this.__baseFov, targetFov));
+          this.fov = Math.min(86, Math.max(scaledBase, targetFov));
         } else {
-          this.fov = this.__baseFov;
+          this.fov = scaledBase;
         }
         return origUpdateProj.call(this);
       };
@@ -1393,11 +1433,11 @@
           const exploreAmt = Math.min(
             1,
             Math.abs(exploreSmooth.yaw) / 42 +
-            Math.max(0, exploreSmooth.zoom - 1.0) * 0.85 +
+            Math.max(0, exploreSmooth.zoom - worldTokens.zoomDefault) * 0.85 +
             (qaOrbitState.active ? 0.85 : 0)
           );
           for (const cyc of ownerEntry._cycloramas) {
-            cyc.material.opacity = 0.20 + exploreAmt * 0.44;
+            cyc.material.opacity = Math.min(0.95, worldTokens.cycloramaOpacity + exploreAmt * 0.44);
           }
         }
 
@@ -1600,6 +1640,7 @@
       const playState = Object.assign({ counterfactual: false, pulse: 0 }, def.initialPlay || {});
       const state = {
         index: idx,
+        intervention: Boolean(def.intervention?.initial),
         beat: 0,
         beatT: 0,
         sceneT: 0,
@@ -1780,6 +1821,11 @@
 
     function syncDefaultPinForBeat(entry) {
       if (!entry || pinDismissedManually) return;
+      if (W <= 480 && H <= 360 && entry.def.intervention) {
+        activePinId = null;
+        rebuildSpatialPinsDOM();
+        return;
+      }
       const spots = entry.getHotspots();
       if (!spots.length) { activePinId = null; return; }
       const match = spots.find((s) => s.beat === entry.state.beat) || spots[Math.min(entry.state.beat, spots.length - 1)];
@@ -1948,7 +1994,8 @@
         const behind = projVec.z > 1.0;
         const halfPW = Math.min(W * 0.48, Math.max(74, ((pinRefs.portalBtn.offsetWidth || 180) * 0.5) + 14));
         const px = helpers.clamp((projVec.x * 0.5 + 0.5) * W, halfPW, Math.max(halfPW, W - halfPW));
-        const py = helpers.clamp((-projVec.y * 0.5 + 0.5) * H, 48, H - 82);
+        const maxPy = (cur.def.intervention && px > W - 360) ? (H - 144) : (H - 82);
+        const py = helpers.clamp((-projVec.y * 0.5 + 0.5) * H, 48, Math.max(52, maxPy));
         pinRefs.portalBtn.style.opacity = behind ? '0' : '1';
         pinRefs.portalBtn.style.pointerEvents = behind ? 'none' : 'auto';
         pinRefs.portalBtn.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0) translate(-50%, -100%)`;
@@ -1976,12 +2023,12 @@
           cardX = Math.round(helpers.clamp(candidateX, 24, W - cardW - 24));
           cardY = Math.round(helpers.clamp(activeScreen.y - cardH - 56, 46, H - cardH - 82));
         } else {
-          // Mechanism sits near top of frame: place card cleanly below or beside it
+          // Mechanism sits higher in frame: place card horizontally beside it in the open upper plaster/sky band
           placedAbove = false;
           const placeRight = activeScreen.x < W * 0.52;
           const rawX = placeRight ? activeScreen.x + 64 : activeScreen.x - cardW - 64;
           cardX = Math.round(helpers.clamp(rawX, 24, W - cardW - 24));
-          cardY = Math.round(helpers.clamp(activeScreen.y + 44, 46, H - cardH - 82));
+          cardY = Math.round(helpers.clamp(activeScreen.y - cardH * 0.65, 52, H - cardH - 86));
         }
 
         pinRefs.card.style.width = `${cardW}px`;
@@ -2136,7 +2183,7 @@
       try {
         history.replaceState(null, '', `#${e.def.id}-${e.state.beat}`);
       } catch (_) {}
-      if (overlay === 'notes') renderUI();
+      renderUI();
       renderDock();
     }
 
@@ -2195,6 +2242,7 @@
         trans.progress = 1;
         trans = null;
         parkFarScenes(curIdx);
+        renderUI();
         return;
       }
       const cur = entries[curIdx];
@@ -2232,12 +2280,33 @@
       }
     }
 
-    /* Hidden Presenter Chrome (#ui stays empty unless summoned via N / O / L / ?) */
+    /* Presenter overlays and the current scene’s optional intervention. */
     function renderUI() {
       uiRoot.innerHTML = '';
       foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
-      if (!overlay) return;
       const cur = entries[curIdx];
+      const control = cur && cur.def.intervention;
+      if (!overlay && control && !trans && !blackout && !hideChromeForCapture) {
+        const panel = document.createElement('div');
+        panel.className = 'scene-intervention';
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = cur.state.intervention;
+        label.append(input, document.createTextNode(control.label));
+        const status = document.createElement('output');
+        status.textContent = control.describe(input.checked, cur.state);
+        input.addEventListener('change', () => {
+          cur.state.intervention = input.checked;
+          cur.ensureInit();
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+          status.textContent = control.describe(input.checked, cur.state);
+        });
+        panel.append(label, status);
+        uiRoot.append(panel);
+      }
+      if (!overlay) return;
       if (overlay === 'notes') {
         const bDef = cur.state.beats[cur.state.beat] || {};
         const elapsedS = Math.floor((performance.now() - startWall) / 1000);
@@ -2544,6 +2613,7 @@
 
     window.addEventListener('keydown', (e) => {
       resetIdle();
+      if (e.target.closest?.('.scene-intervention') && [' ', 'Enter'].includes(e.key)) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
         if (document.activeElement && document.activeElement !== document.body && document.activeElement !== canvas && (e.key === 'Enter' || e.key === ' ')) {
           return;
@@ -2591,6 +2661,7 @@
         renderDock();
       } else if (e.key === 'b' || e.key === 'B') {
         blackout = !blackout;
+        renderUI();
       } else if (e.key === 'Escape') {
         if (overlay) {
           overlay = null;
@@ -2685,6 +2756,7 @@
 
         if (trans.progress >= 1) {
           trans = null;
+          renderUI();
           entries.forEach((e, i) => { if (Math.abs(i - curIdx) > 1) e.park(); });
           rebuildSpatialPinsDOM();
           renderDock();
@@ -2719,7 +2791,6 @@
       paused = true;
       overlay = null;
       blackout = false;
-      renderUI();
       globalT = helpers.clamp(Number(tSec) || 0, 0, totalDurationSec);
       let seg = timelineSegments[timelineSegments.length - 1];
       for (let i = 0; i < timelineSegments.length; i++) {
@@ -2736,7 +2807,7 @@
         const local = Math.max(0, globalT - seg.start);
         const beatT = helpers.clamp(local / Math.max(0.001, seg.bDur), 0, 1);
         const sceneT = seg.sceneBaseT + local;
-        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT);
+        api.seek(seg.sceneIdx, seg.beatIdx, beatT, sceneT, false);
         qaHold = true;
       }
       return { t: globalT, p: globalT / totalDurationSec };
@@ -2784,11 +2855,27 @@
         updateSpatialPinsProjection();
         return { id: sp.id, title: sp.title, activePinId };
       },
+      refreshTokens() {
+        worldTokens = readWorldTokens();
+        global.__DSTACK_WORLD_FOV_SCALE__ = worldTokens.fovScale;
+        renderer.toneMappingExposure = worldTokens.exposure;
+        if (activeWorldCamera && activeWorldCamera.updateProjectionMatrix) {
+          activeWorldCamera.updateProjectionMatrix();
+        }
+        const cur = entries[curIdx];
+        if (cur && cur.inst) {
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+          updateSpatialPinsProjection();
+        }
+        return Object.assign({}, worldTokens);
+      },
       worldCapabilities() {
         const cur = entries[curIdx];
         cur.ensureInit();
         return {
           engine: 'dstack-playable-world-v7.0',
+          tokens: Object.assign({}, worldTokens),
           pbrMaterialsLoaded: Object.keys(mediaBundle.pbr || {}),
           pbrBoundMaterialCount: pbrBoundCount,
           cycloramaDomesLoaded: Object.keys(mediaBundle.domes || {}),
@@ -2830,10 +2917,9 @@
           paused,
         };
       },
-      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4) {
+      seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4, showControls = true) {
         overlay = null;
         blackout = false;
-        renderUI();
         trans = null;
         curIdx = Math.max(0, Math.min(entries.length - 1, Number(sceneIdx) || 0));
         const cur = entries[curIdx];
@@ -2845,11 +2931,19 @@
         cur.state.pointer.y = 0;
         pinDismissedManually = false;
         syncDefaultPinForBeat(cur);
-        renderDock();
         renderer.setRenderTarget(null);
-        cur.inst.render(renderer, cur.state, 0.016);
-        updateSpatialPinsProjection();
+        cur.inst.render(renderer, cur.state, 0);
         parkFarScenes(curIdx);
+        if (showControls) {
+          renderDock();
+          updateSpatialPinsProjection();
+          renderUI();
+        } else {
+          uiRoot.replaceChildren();
+          pinsRoot.style.opacity = '0';
+          pinsRoot.style.pointerEvents = 'none';
+          dockRoot.style.display = 'none';
+        }
         qaHold = true;
         return api.info();
       },
@@ -2857,7 +2951,6 @@
         qaHold = true;
         overlay = null;
         blackout = false;
-        renderUI();
         pinsRoot.style.opacity = '0';
         const fi = Math.max(0, Math.min(entries.length - 1, Number(fromIdx) || 0));
         const ti = Math.max(0, Math.min(entries.length - 1, Number(toIdx) || 0));
@@ -2873,15 +2966,16 @@
         toE.state.sceneT = 0.8;
         const kindName = toE.def.enterWith || 'fade';
         renderer.setRenderTarget(rtA);
-        fromE.inst.render(renderer, fromE.state, 0.016);
+        fromE.inst.render(renderer, fromE.state, 0);
         renderer.setRenderTarget(rtB);
-        toE.inst.render(renderer, toE.state, 0.016);
+        toE.inst.render(renderer, toE.state, 0);
         renderer.setRenderTarget(null);
         postMat.uniforms.uProgress.value = Number(progress);
         postMat.uniforms.uKind.value = KIND_MAP[kindName] !== undefined ? KIND_MAP[kindName] : 0;
         renderer.render(postScene, postCam);
         trans = null;
         curIdx = ti;
+        uiRoot.replaceChildren();
         entries.forEach((e, i) => {
           if (i !== fi && i !== ti && Math.abs(i - ti) > 2) e.park();
         });
@@ -2936,7 +3030,7 @@
         if (cur) {
           cur.ensureInit();
           renderer.setRenderTarget(null);
-          cur.inst.render(renderer, cur.state, 0.016);
+          cur.inst.render(renderer, cur.state, 0);
           updateSpatialPinsProjection();
         }
       }
@@ -2979,7 +3073,12 @@
     } else if (params.has('p')) {
       seekNorm(parseFloat(params.get('p')));
     } else if (paused) {
-      api.seek(0, qaOrbitState.active ? 1 : 0, 1.0, 2.4);
+      const targetBeat = (curIdx === 0 && qaOrbitState.active && entries[0].state.beat === 0)
+        ? 1
+        : entries[curIdx].state.beat;
+      api.seek(curIdx, targetBeat, 1.0, 2.4);
+    } else {
+      renderUI();
     }
 
     let last = performance.now();
@@ -2991,10 +3090,24 @@
     }
     requestAnimationFrame(loop);
 
-    document.documentElement.dataset.essayReady = '1';
-    global.__ready = true;
     global.deck = api;
-    global.__DSTACK_READY__ = true;
+    const markReady = () => {
+      if (paused || qaHold) {
+        const cur = entries[curIdx];
+        if (cur && cur.inst) {
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+        }
+      }
+      document.documentElement.dataset.essayReady = '1';
+      global.__ready = true;
+      global.__DSTACK_READY__ = true;
+    };
+    if (pendingImageLoads.length > 0) {
+      Promise.all(pendingImageLoads).then(markReady, markReady);
+    } else {
+      markReady();
+    }
     return api;
   }
 

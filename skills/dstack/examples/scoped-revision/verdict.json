@@ -1,0 +1,23 @@
+{
+  "mode": "audit",
+  "prefer": "Estuary",
+  "graft": {
+    "typography": "Signal"
+  },
+  "scope": "series",
+  "regions": {
+    "typography": [
+      0.19,
+      0.14,
+      0.46,
+      0.09
+    ]
+  },
+  "reference_notes": {
+    "typography": "Use the larger sans-serif masthead while retaining the narrow folio."
+  },
+  "locks": [
+    "light"
+  ],
+  "notes": "Carry the new masthead across both coastal publications."
+}

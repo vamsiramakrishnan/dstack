@@ -32,7 +32,7 @@ Every visual artifact decomposes into six atomic genes (`dstack_cli.py genome li
 1. **Compatibility & Polar Tension Graph:** Blocks muddy clashes (e.g. `hand-brushed-counterpoint` × `exploded-plane-cutaway`) and rewards proven polar collisions (`swiss-3col-margin` × `razor-slit-over-degraded`).
 2. **Balanced Attention Budget (`B = 3.0` default):** Total gene energy must satisfy `total_energy <= budget`. Spending high voltage on chroma (`C`) or kinetic operators (`O`) forces tightening orthogonal axes (`G`, `T`, `S`).
 3. **Compensated Tier 1 Transgression (`<= 1` break):** A genome may break **at most one Tier 1** rule (`T1-*`) by declaring `{rule, override_flag, compensation_note}` (`+0.20` budget surcharge). **Tier 0 (`T0-*`) breaks are strictly illegal and rejected immediately.**
-4. **Guided Micro-Evolution (`genome evolve`):** Spawns **3 orthogonal forks** (`fork_a_exploit`, `fork_b_crossbreed`, `fork_c_transgression`) with distinct hero operators and passes ambiguous close forks to **`comp-sheet --blind`** so human judgment updates $T^+$ / $T^-$.
+4. **Compile the direction into a working genome.** `genome evolve --directions board.json` preserves each direction's claim, exact evidence quote and proof. Explicit genes are validated as supplied. Without explicit genes, the compiler ranks eligible reference genomes using the brief, proof and medium. The seed breaks ties. An open brief receives up to three working proofs by default. A recovery workflow or a locked reference can use fewer. Two operational states can share typography, color and composition. Review the results in a blind pin-up when there is a meaningful choice.
 
 ---
 
@@ -67,10 +67,11 @@ Use Antigravity's native subagents (`define_subagent` + `invoke_subagent`) to sp
 # 1. Extract remark AST + baseline stats from design/spec markdown
 python3 scripts/dstack_cli.py md-ast SKILL.md references/rubrics.md --out ast_bundle.json --ir-out doc_ir.json
 
-# 2. Spawn 3 Balanced-Tension evolutionary forks (B=3.0)
+# 2. Compile the brief into working genomes under B=3.0. Supply --directions to compile an authored board.
 python3 scripts/dstack_cli.py genome evolve --subject "System Architecture" --mode md-visual --budget 3.0 --out forks.json
 
-# 3. Pre-compute deterministic ELK/OKLCH/APCA/OpenType/d3-contour/polylabel bundle per fork
+# 3. Save a chosen genome and precompute its rendering inputs
+python3 -c 'import json; print(json.dumps(json.load(open("forks.json"))["forks"][0]))' > fork_a.json
 python3 scripts/dstack_cli.py precompute --genome fork_a.json --ir doc_ir.json --out-dir fork_a/
 
 # 4. Run unified DOM/rbush + safe-zone + pixel-audit + taste/jury gate after native subagent codegen
@@ -79,3 +80,7 @@ python3 scripts/dstack_cli.py gate-render fork_a/index.html --genome fork_a.json
 # 5. Seal blind pin-up for human taste selection (zero leaks)
 python3 scripts/dstack_cli.py comp-sheet fork_a/render.png fork_b/render.png fork_c/render.png --blind --out blind_pinup.html --key-out answer_key.json
 ```
+
+`gate-render` returns `ok` and `render_ok` for the deterministic checks. The CLI exits with status 1 if a requested browser viewport, the safe-zone check, or the configured pixel audit fails. `mechanical_ok` covers the browser, safe-zone and Tier 0 subset. Tier 1 overrides still apply to the full pixel audit.
+
+Use `disposition` to route the result. `repair_render` takes precedence whenever a render check fails. `review_quality` means the render passed and its primary screenshot received a jury or taste concern. `render_passed` means the checks passed and the jury raised no concern. A jury route only describes the screenshot at `jury.viewport`. The approver evaluates the actual interaction and brief before publication. An explicitly requested manifold must exist.
