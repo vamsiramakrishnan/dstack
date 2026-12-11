@@ -56,7 +56,7 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 
 | Group | Commands |
 |---|---|
-| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `genome`, `collide`, `steer`, `design-md` |
+| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md` |
 | Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique`, `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision` |
 | Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `gate-render`, `md-ast`, `precompute` |
 | Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna`, `shoot`, `perceive` |
@@ -67,6 +67,7 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 - **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
 - **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
 - **Photographic series.** Distill reference boards with `dna extract`, explore compositions with `collide --mode world`, shoot a series with `shoot --dna … --ref material:… --session …`, and get normals, depth or region masks from `perceive`. See [Living Darkroom](skills/dstack/references/living-darkroom.md).
+- **Image-first web pages.** `dream-web` renders full-page studies of a brief before any HTML is written; `transmute-web` turns the chosen study into WCAG AA tokens, organic SVG masks and a live DOM scaffold. See [Image-first web](skills/dstack/references/image-first-web.md) and the [live example](https://vamsiramakrishnan.github.io/dstack/watercolor-run-atlas.html).
 - **Technical narrative.** Author each case as an input change and its observable consequence, with the same data driving the scene and the text. See the [interactive cinema example](docs/agents-cinema.html).
 
 More: [Antigravity and Google model workflows](skills/dstack/references/workflows.md).

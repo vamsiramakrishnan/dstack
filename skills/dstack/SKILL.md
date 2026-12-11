@@ -23,9 +23,9 @@ Start with the audience, their task or question, and what they should see change
 
 ## The loop
 
-1. **Propose.** Name the claim, interaction or brand element that must survive (`concept-check --technical`, `ladder-check`). If the premise is unclear, use `reframe + sharpen` or `subject-epistemology`. For an open brief, show two or three labelled alternatives that treat the same facts differently (`pitch-worlds`, `genome evolve`). To ground a series in reference images, run `dna extract`, then `collide --mode world`.
+1. **Propose.** Name the claim, interaction or brand element that must survive (`concept-check --technical`, `ladder-check`). If the premise is unclear, use `reframe + sharpen` or `subject-epistemology`. For an open brief or a web layout, show two or three labelled alternatives that treat the same facts differently (`pitch-worlds`, `dream-web`, `genome evolve`). To ground a series in reference images, run `dna extract`, then `collide --mode world`.
 2. **Choose.** Compare structure, crop, mechanism or reading order side by side (`comp-sheet`, `blind-pack`, `read-proof`). Record the choice, the reason, the region and the scope (one `asset` or the whole `series`). Ask for more evidence before turning one local rejection into a global preference.
-3. **Build.** Render the chosen proof at delivery size. Bind design tokens (`<style id="dstack-tokens">`) to source components, lighting or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). When an input drives the story, let the reader change it and see the consequence computed from the same data.
+3. **Build.** Render the chosen proof at delivery size. Turn a chosen web study into tokens, masks and a DOM scaffold with `transmute-web`, or bind design tokens (`<style id="dstack-tokens">`) to source components, lighting or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). When an input drives the story, let the reader change it and see the consequence computed from the same data.
 4. **Revise.** Save the render as an Antigravity image artifact or a pin-up (`comp-sheet --manifest`) to collect regional comments. Create a hash-checked candidate with `revise` (`perceive --mode segment` can draw the regions), compare it against protected neighbours (`rebake --regions`, `pixel-diff`), then `accept-revision` or `undo-revision`.
 
 ## Code versus generated media
@@ -49,6 +49,7 @@ For presentations, explainers and visual essays, prefer a playable 3D world the 
 | First-party model access, cost, region comments, Antigravity `/swarm` handoffs | [Antigravity workflows](references/workflows.md) |
 | Lock the causal writing, pitch directions, ask a cold reader about a frame | [Concept-first direction](references/concept-first.md) |
 | Choose surface controls (`operate`, `read`, `persuade`, `experience`) or audit an app | [Product modes and steering](references/product-modes-and-steering.md) |
+| Dream full-page web studies (`dream-web`) and turn one into accessible SVG and DOM (`transmute-web`) | [Image-first web](references/image-first-web.md) |
 | Apply a regional change to editable HTML tokens (`dstack-tokens`) or a series | [Scoped revisions](references/scoped-revisions.md) |
 | Playable 3D worlds, gestures, spatial callouts, `world-media`, interventions | [Cinema presentations](references/cinema-presentations.md) |
 | Compare directions blind, or fan out independent layers (`plane-swarm`) | [Blind proof and compositing playbooks](references/playbooks.md) |
@@ -63,7 +64,7 @@ Run `python3 scripts/dstack_cli.py --help` from the installed skill, and `<comma
 
 | Group | Commands |
 |---|---|
-| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `genome`, `collide`, `steer`, `design-md` |
+| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md` |
 | Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique` (`--unslop`), `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision` |
 | Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit --responsive --a11y`, `gate-render`, `md-ast`, `precompute` |
 | Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna extract`, `shoot`, `perceive` |
@@ -75,6 +76,6 @@ Pass on the causal claim, the candidate renders, the reason and scope of the des
 
 ## Gotchas
 
-- `world-media`, `read-proof`, `rebake`, `dna extract`, `shoot`, `perceive` and `relief` default to `--backend local`. `taste` and `jury` default to `auto`, which calls a live model when credentials exist, so pass `--backend local` for offline runs.
+- `world-media`, `dream-web`, `transmute-web`, `read-proof`, `rebake`, `dna extract`, `shoot`, `perceive` and `relief` default to `--backend local`. `taste` and `jury` default to `auto`, which calls a live model when credentials exist, so pass `--backend local` for offline runs.
 - Whenever a live Gemini endpoint is used, record the provider, model and usage.
 - Before delivery, look at the default view, the `+32°/+16°` orbited view and the mobile render with `view_file`.

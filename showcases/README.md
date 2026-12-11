@@ -10,6 +10,16 @@ A 15-world 3D presentation that walks through 14 causal layers, from autoregress
 
 [Open the live atlas](https://vamsiramakrishnan.github.io/dstack/agents-cinema.html) · [source](../docs/agents-cinema.html)
 
+## Saturday Morning Run: image-first web transmutation
+
+`dream-web` → `transmute-web` → `dom-audit`
+
+A web app laid out without boxes. Three full-page studies were dreamed first in `gemini-nano-banana-3` (Watercolor Lakeside, Botanical Ink Ridge Monograph, Drafting Vellum). From the chosen study, `transmute-web` extracted WCAG 2.1 AA tokens (`15.42:1` ink, `5.59:1` muted, `4.61:1` accent) and organic SVG masks, including a notch that wraps an adjacent card. Text-free Nano Banana 3 backgrounds sit under live HTML and SVG: route scrubbing, elevation, heart-rate and pace ridge plots, and an even-split counterfactual toggle. The layout is checked at `1440×900`, `768×1024` and `390×844`.
+
+[Open the live atlas](https://vamsiramakrishnan.github.io/dstack/watercolor-run-atlas.html) · Interactive: [`image_first_watercolor_run.html`](interactive/image_first_watercolor_run.html)
+
+![Image-first web transmutation](images/17_image_first_web_transmutation.jpg)
+
 ## Three.js and Nano Banana 3 bridge, with a keynote deck
 
 `three-stage` · `clay-bake` · `deck`
