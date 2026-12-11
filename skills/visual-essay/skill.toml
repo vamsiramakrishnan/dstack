@@ -1,0 +1,33 @@
+# What a reader of this skill's documents cannot see. Checked by scripts/skill_audit.py and read
+# by the installer. Globs are relative to this directory.
+
+[skill]
+name = "visual-essay"
+
+[dependencies]
+requires = []
+optional = []
+
+[package]
+exclude = ["test"]
+
+[files.tool_loaded]
+"scripts/**" = "essay.mjs and its modules"
+"resources/recipes/**" = "essay.mjs recipe list|show|add"
+"resources/profiles/**" = "essay.mjs init --profile"
+"resources/runtime/**" = "essay.mjs init --scaffold"
+"resources/agents-block.md" = "essay.mjs init (AGENTS.md block)"
+"resources/hooks.json" = "essay.mjs init (.agents/hooks.json entry)"
+
+[[cli]]
+name = "essay.mjs"
+sources = ["scripts/essay.mjs"]
+define = "cmd === '([\\w-]+)'|case '([\\w-]+)':"
+mention = 'essay\.mjs\s+([a-z][a-z0-9-]*)'
+
+[[provenance]]
+files = "resources/profiles/noir/scaffold/public/assets/scene.gltf"
+source = "generated"
+generator = "test/make-demo-gltf.mjs"
+license = "MIT"
+status = "verified"

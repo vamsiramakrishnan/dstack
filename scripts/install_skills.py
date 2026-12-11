@@ -10,33 +10,54 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from skill_manifest import load_all  # noqa: E402
+
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
-# Required local entry points. Optional agent roles don't pull in the entire suite.
-DEPENDENCIES = {
-    "dstack": (),
-    "visual-essay": (),
-    "visual-essay-studio": ("dstack", "visual-essay"),
-    "essay-gemini-art-director": ("dstack", "visual-essay-studio"),
-    "essay-tactic-composer": ("visual-essay-studio", "visual-essay"),
-}
+# Never copied into an install, whatever a skill's manifest says.
+ALWAYS_SKIP = ("node_modules", "__pycache__", "*.pyc", ".ruff_cache", ".pytest_cache", ".DS_Store")
 
 
-def select_skills(only):
-    names = list(DEPENDENCIES) if only is None else [name.strip() for name in only.split(",")]
+def manifests():
+    """Each skill's skill.toml: required siblings and what to leave out of an install."""
+    return load_all(SKILLS)
+
+
+def select_skills(only, available=None):
+    available = manifests() if available is None else available
+    names = list(available) if only is None else [name.strip() for name in only.split(",")]
     selected = []
 
-    def include(name):
-        if name not in DEPENDENCIES:
-            raise ValueError(f"Unknown skill {name!r}. Available: {', '.join(DEPENDENCIES)}")
+    def include(name, chain=()):
+        if name not in available:
+            raise ValueError(f"Unknown skill {name!r}. Available: {', '.join(available)}")
+        if name in chain:
+            raise ValueError(f"Dependency cycle: {' -> '.join((*chain, name))}")
         if name in selected:
             return
-        for dependency in DEPENDENCIES[name]:
-            include(dependency)
+        for dependency in available[name].requires:
+            include(dependency, (*chain, name))
         selected.append(name)
 
     for name in names:
         include(name)
     return selected
+
+
+def package_ignore(skill_root, manifest):
+    """A copytree ignore callable that drops build caches and the manifest's [package] exclude globs."""
+    skip = shutil.ignore_patterns(*ALWAYS_SKIP)
+
+    def ignore(directory, names):
+        ignored = set(skip(directory, names))
+        rel = Path(directory).relative_to(skill_root)
+        for name in names:
+            if name not in ignored and manifest.excluded((rel / name).as_posix()):
+                ignored.add(name)
+        return ignored
+
+    return ignore
 
 
 @contextmanager
@@ -86,7 +107,6 @@ def replace_entries(stage, target, names):
         raise
 
 
-
 def update_legacy_discovery(target, selected):
     """Keep previous installs visible to the CLI at the same revision as the App."""
     legacy = Path.home() / ".gemini/skills"
@@ -113,12 +133,19 @@ def update_legacy_discovery(target, selected):
                 replace_entries(stage, legacy, names)
                 print(f"Linked earlier CLI install to shared skills: {', '.join(names)}")
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", "-t", default="antigravity",
-                        help="antigravity (App + CLI), workspace (.agents/skills), claude, cursor, codex or a path")
+    parser.add_argument(
+        "--target",
+        "-t",
+        default="antigravity",
+        help="antigravity (App + CLI), workspace (.agents/skills), claude, cursor, codex or a path",
+    )
     parser.add_argument("--only", help="comma-separated skills, including required sibling dependencies")
-    parser.add_argument("--with-runtime", action="store_true", help="install locked npm dependencies in ~/.cache/dstack-runtime")
+    parser.add_argument(
+        "--with-runtime", action="store_true", help="install locked npm dependencies in ~/.cache/dstack-runtime"
+    )
     args = parser.parse_args()
     targets = {
         "antigravity": Path.home() / ".gemini/config/skills",
@@ -127,11 +154,12 @@ def main():
     }
     target = targets.get(args.target, Path(args.target).expanduser()).resolve()
     try:
-        selected = select_skills(args.only)
-        if SKILLS == target or SKILLS in target.parents or any(
-            target / name in SKILLS.parents for name in selected
-        ):
-            raise ValueError("Choose a skill destination that does not overwrite or recursively copy the source checkout.")
+        available = manifests()
+        selected = select_skills(args.only, available)
+        if SKILLS == target or SKILLS in target.parents or any(target / name in SKILLS.parents for name in selected):
+            raise ValueError(
+                "Choose a skill destination that does not overwrite or recursively copy the source checkout."
+            )
         for name in selected:
             if not (SKILLS / name / "SKILL.md").is_file():
                 raise ValueError(f"Missing skill source: {name}/SKILL.md")
@@ -141,8 +169,12 @@ def main():
             with tempfile.TemporaryDirectory(dir=target, prefix=".dstack-install-") as staging:
                 stage = Path(staging)
                 for name in selected:
-                    shutil.copytree(SKILLS / name, stage / name, symlinks=True,
-                                    ignore=shutil.ignore_patterns("node_modules", "__pycache__", "*.pyc"))
+                    shutil.copytree(
+                        SKILLS / name,
+                        stage / name,
+                        symlinks=True,
+                        ignore=package_ignore(SKILLS / name, available[name]),
+                    )
                 replace_entries(stage, target, selected)
         if args.target == "antigravity":
             update_legacy_discovery(target, selected)

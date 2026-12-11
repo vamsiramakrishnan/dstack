@@ -1,0 +1,57 @@
+# What a reader of this skill's documents cannot see. Checked by scripts/skill_audit.py and read
+# by the installer. Globs are relative to this directory.
+
+[skill]
+name = "visual-essay-studio"
+
+[dependencies]
+requires = ["dstack", "visual-essay"]
+optional = []
+
+[package]
+exclude = ["tests"]
+
+[files.tool_loaded]
+"bin/vstudio" = "the vstudio command line"
+"sdk/**" = "vstudio and PYTHONPATH=sdk/python batch calls"
+"scripts/capture.py" = "vstudio qa"
+"scripts/essay_cli.py" = "visual_essay_sdk.contracts"
+"scripts/eval_generalization.py" = "run directly; reads evals/evals.json"
+"evals/evals.json" = "scripts/eval_generalization.py"
+"agents/**" = "vstudio agents list|compile|ctx-route"
+"assets/exemplars/*" = "vstudio kits"
+"assets/tactics/**" = "vstudio tactics"
+
+[files.unlinked]
+"scripts/cinema_exporter_template.py" = "only tests import it; document it, wire it into vstudio, or delete it"
+"scripts/pcm_soundtrack_template.mjs" = "only tests read it; document it, wire it into vstudio, or delete it"
+"scripts/photo_overlay_kit.py" = "only tests and evals.json name it; document it, wire it into vstudio, or delete it"
+"scripts/prep_materials.py" = "only tests import it; document it, wire it into vstudio, or delete it"
+"scripts/render_mp4.py" = "only tests import it; vstudio render-mp4 uses the SDK instead"
+"scripts/shoot_qa.py" = "only tests import it; document it, wire it into vstudio, or delete it"
+
+[[cli]]
+name = "vstudio"
+sources = ["bin/vstudio"]
+define = '\bsub\.add_parser\(\s*"([\w-]+)"'
+mention = '(?:bin/vstudio|\$VSTUDIO"?)\s+\{?([a-z][a-z0-9|-]*)'
+
+[[provenance]]
+files = "assets/tactics/assets/*.jpg"
+source = "unknown"
+status = "unverified"
+note = "no metadata and no record in the commit that added them; record the source or generator and its license"
+
+[[provenance]]
+files = "assets/exemplars/editorial-spread-pudding.html"
+source = "original"
+license = "MIT"
+status = "unverified"
+note = "original kit that names the publication whose style it studies; confirm no code, text or images were copied"
+
+[[provenance]]
+files = "assets/exemplars/explorable-lab-ciechanowski.html"
+source = "original"
+license = "MIT"
+status = "unverified"
+note = "original kit that names the author whose style it studies; confirm no code, text or images were copied"

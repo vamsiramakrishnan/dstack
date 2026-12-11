@@ -1,0 +1,27 @@
+# What a reader of this skill's documents cannot see. Checked by scripts/skill_audit.py and read
+# by the installer. Globs are relative to this directory.
+
+[skill]
+name = "dstack"
+
+[dependencies]
+requires = []   # installed together with this skill
+optional = []   # may be referenced by path, but not installed automatically
+
+[budget]
+skill_md_kb = 10   # SKILL.md is loaded whenever the skill triggers
+doc_kb = 25        # any document SKILL.md links to
+
+[package]
+exclude = ["tests", "evals"]   # development only; left out of installs
+
+[files.tool_loaded]
+"scripts/**" = "dstack_cli.py and the modules it imports"
+"runtime/**" = "cinema-bundle, comp-sheet pin-ups and install.sh --with-runtime"
+"examples/scoped-revision/*" = "the runnable example in references/scoped-revisions.md"
+
+[[cli]]
+name = "dstack_cli.py"
+sources = ["scripts/dstack_commands/cli/*.py"]
+define = 'Command\(\(([^)]*)\)'
+mention = 'dstack_cli\.py\s+([a-z][a-z0-9-]*)'

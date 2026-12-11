@@ -23,9 +23,21 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Check formatting of the CLI package
-        run: ruff format --check skills/dstack/scripts/dstack_commands skills/dstack/scripts/dstack_cli.py
+        run: ruff format --check skills/dstack/scripts/dstack_commands skills/dstack/scripts/dstack_cli.py scripts tests/test_skill_audit.py
       - name: Check Python syntax
         run: python -m compileall -q skills scripts benchmarks tests
+
+  skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Audit skills against their skill.toml manifests and run tagged examples
+        run: python scripts/skill_audit.py --run-examples
 
   test:
     runs-on: ubuntu-latest

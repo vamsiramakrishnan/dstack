@@ -1,0 +1,9 @@
+# What a reader of this skill's documents cannot see. Checked by scripts/skill_audit.py and read
+# by the installer. Globs are relative to this directory.
+
+[skill]
+name = "essay-tactic-composer"
+
+[dependencies]
+requires = ["visual-essay-studio", "visual-essay"]
+optional = []
