@@ -55,11 +55,7 @@ VALID_ARCHETYPES = (
 
 
 def rgb_to_hex(rgb: tuple[float, float, float] | list[float]) -> str:
-    return "#{:02X}{:02X}{:02X}".format(
-        max(0, min(255, int(round(rgb[0])))),
-        max(0, min(255, int(round(rgb[1])))),
-        max(0, min(255, int(round(rgb[2])))),
-    )
+    return "#" + "".join(f"{max(0, min(255, int(round(c)))):02X}" for c in rgb[:3])
 
 
 def rgb_luma(rgb: tuple[float, float, float] | list[float]) -> float:
@@ -325,7 +321,7 @@ def compile_prompt(
                 hint="Pass a valid photo_reading.json path or reading dict.",
             )
         try:
-            with open(rpath, "r", encoding="utf-8") as fh:
+            with open(rpath, encoding="utf-8") as fh:
                 reading_data = json.load(fh)
         except Exception as exc:
             raise StudioError(

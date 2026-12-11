@@ -11,7 +11,7 @@ compatibility: "Requires visual-essay-studio (bin/vstudio + sdk/python/visual_es
 
 Start with the one piece of behavior the reader should observe. Select one reference tactic, port the smallest working beat onto the project's clock, and inspect it before adding another. For a supplied reference, identify the crop, ordering or interaction to borrow and the parts the project must retain.
 
-## Real Bundled Inventory & CLI Commands
+## Bundled tactics and commands
 
 Project and custom installs can set `DSTACK_SKILLS_DIR` to the directory containing the installed skills. Set `VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"`:
 
@@ -40,10 +40,10 @@ python3 -B "$VSTUDIO" essay observe ./ref_audit/desktop_000.png --label R1
 
 ## Gotchas
 - **Compose across axes (max 2–3 orthogonal lenses)**: Combine unexpected operators across planes (`z: 1..5`, e.g., `archival-pd` + `geometric-anchor-match-cut` + `scalar-field-quantize`) without stacking competing tricks on the same plane.
-- **Unify every grafted lens onto `bus-runtime.js`**: Wire every imported HTML tactic or `visual-essay` recipe to `createStudioBus()` / `window.renderAt(t)` and `createElementBus()` so `?p=`, `seek-gate`, and `render-mp4` stay `100%` deterministic.
-- **Never bypass anti-bot or login walls**: External URL inspection via `qa` / `capture_and_audit` is strictly for polite `200 OK` open pages—abort immediately on `401`/`403`/`429`, CAPTCHAs, or Cloudflare Turnstile gates.
+- **Unify every grafted lens onto `bus-runtime.js`**: Wire every imported HTML tactic or `visual-essay` recipe to `createStudioBus()` / `window.renderAt(t)` and `createElementBus()` so `?p=`, `seek-gate` and `render-mp4` stay deterministic.
+- **Never bypass anti-bot or login walls**: Inspect external URLs with `qa` or `capture_and_audit` only on open pages that return `200 OK`. Stop immediately on `401`/`403`/`429`, CAPTCHAs, or Cloudflare Turnstile gates.
 
-## Progressive Disclosure Sub-Skill Router (`get_skill_resources`)
+## Subskills (load with `get_skill_resources`)
 
 | Task | Sub-Skill (`subskills/...`) | When to Load |
 |---|---|---|

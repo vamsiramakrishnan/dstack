@@ -16,6 +16,7 @@ import hashlib
 import json
 import re
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -684,7 +685,7 @@ def extract_design_md(
         "",
         "## 5. Verification Gates (`dstack`)",
         "```bash",
-        f"python3 scripts/dstack_cli.py dom-audit <entry.html> --responsive --a11y",
+        "python3 scripts/dstack_cli.py dom-audit <entry.html> --responsive --a11y",
         f"python3 scripts/dstack_cli.py pixel-audit <render.png> --preset {mode_cfg['default_preset']}",
         f"python3 scripts/dstack_cli.py steer polish --mode {inferred_mode}",
         "```",

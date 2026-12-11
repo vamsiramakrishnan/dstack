@@ -19,20 +19,19 @@ Backend contract:
 from __future__ import annotations
 
 import base64
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import html as html_lib
 import io
 import json
 import math
-from pathlib import Path
 import random
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 from typing import Any
-
-from PIL import Image, ImageDraw, ImageFilter
 
 import dstack_darkroom
 import dstack_product
+from PIL import Image, ImageDraw, ImageFilter
 
 MODES = ("operate", "read", "persuade", "experience")
 
@@ -226,7 +225,7 @@ def _synthesize_local_study_plate(
         ((239, 244, 238), (218, 234, 222), (24, 92, 64), (168, 118, 44), (19, 26, 22)),
     ]
     bg, wash, primary, accent, ink = palettes[idx % len(palettes)]
-    seed = int.from_bytes(hashlib.sha256(f"{study_id}:{brief}:{idx}".encode("utf-8")).digest()[:8], "big")
+    seed = int.from_bytes(hashlib.sha256(f"{study_id}:{brief}:{idx}".encode()).digest()[:8], "big")
     rng = random.Random(seed)
 
     im = Image.new("RGB", (w, h), bg)
@@ -507,11 +506,7 @@ def dream_web_studies(
 
 
 def _rgb_to_hex(rgb: tuple[int, int, int]) -> str:
-    return "#{:02X}{:02X}{:02X}".format(
-        max(0, min(255, int(round(rgb[0])))),
-        max(0, min(255, int(round(rgb[1])))),
-        max(0, min(255, int(round(rgb[2])))),
-    )
+    return "#" + "".join(f"{max(0, min(255, int(round(c)))):02X}" for c in rgb[:3])
 
 
 def _blend_hex(hex_a: str, hex_b: str, t: float) -> str:

@@ -1,0 +1,9 @@
+LICENSE
+README.md
+pyproject.toml
+dstack_skills.egg-info/PKG-INFO
+dstack_skills.egg-info/SOURCES.txt
+dstack_skills.egg-info/dependency_links.txt
+dstack_skills.egg-info/requires.txt
+dstack_skills.egg-info/top_level.txt
+tests/test_install.py

@@ -4,12 +4,11 @@ import argparse
 import fcntl
 import os
 import shutil
-import sys
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
-
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 # Required local entry points. Optional agent roles don't pull in the entire suite.

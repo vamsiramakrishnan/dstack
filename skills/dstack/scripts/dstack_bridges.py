@@ -22,19 +22,14 @@ import base64
 import html
 import io
 import json
-import math
-import os
 import re
-import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
-
 import dstack_darkroom
-import dstack_genome
 import dstack_tooling
+from PIL import Image, ImageFilter
 
 _RUNTIME_CACHE_DIR = Path.home() / ".cache" / "dstack-runtime"
 _THREE_MOD_CANDIDATES = (

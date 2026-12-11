@@ -23,11 +23,7 @@ def _clamp(v: float, lo: float, hi: float) -> float:
 
 
 def _rgb_to_hex(rgb: tuple[float, float, float] | list[float]) -> str:
-    return "#{:02X}{:02X}{:02X}".format(
-        max(0, min(255, int(round(rgb[0])))),
-        max(0, min(255, int(round(rgb[1])))),
-        max(0, min(255, int(round(rgb[2])))),
-    )
+    return "#" + "".join(f"{max(0, min(255, int(round(c)))):02X}" for c in rgb[:3])
 
 
 def _open_rgb(image_path: str) -> tuple[str, Image.Image]:

@@ -7,11 +7,13 @@ metadata:
 license: MIT
 compatibility: "Requires Node.js >=22. Optional: playwright, pngjs, @babel/parser for browser capture & AST lint."
 ---
-# Visual Essay (`v6.1.0` — 4-File DAG · 4-Stage Gates · Variants · 11 Recipes · Hooks)
+# Visual Essay
 
 Start with the reader's question and one visible change that answers it. If the user supplied a direction, carry it into the first scene. Show a sketch before asking about material or easing. As decisions are made, store them in the four source files in dependency order. The active stage (`essay.mjs stage`) determines which checks block progression.
 
-## Non-Overlapping Ownership DAG (`resources/FORMAT.md`)
+## The four source files (`resources/FORMAT.md`)
+
+Each file owns its token namespaces. A file may read only the files before it.
 
 | Step / File | Answers | Owns (Token Namespaces) | May Read | Rule IDs |
 |---|---|---|---|---|
@@ -20,13 +22,13 @@ Start with the reader's question and one visible change that answers it. If the 
 | **3 · `motion.md`** | How does it change with scroll? | `scroll, ease, dur, stagger, overlap, hold, idle, sprite, cam, capture` | `design.md` | `M10–M99` |
 | **4 · `taste.md`** | Which of two renders stays? *(+ Tier 1 `override:` contracts)* | `intent, threshold, rejection` | all three | `T10–T99` |
 
-## 4-Stage Gate Progression (`essay.mjs stage`)
+## Stages (`essay.mjs stage`)
 - **`sketch` (gates inform)**: Author `aesthetics.md` from subject material culture, compare zero-code look overrides in `variants/<name>.md` (`capture --variants`, `measure --variants`, `variant pick <name>`), approve `aesthetics.md`.
 - **`block` (gates inform)**: Author `design.md` + `motion.md`, place plain geometry on `createEssay` / `ctx.timeline` layers, verify `deterministic == 1 && interface == 1`.
 - **`refine` (gates block)**: Author `taste.md` (including any explicit Tier 1 editorial override, e.g. `override: accent_cap -> duotone_balance [35%..45%]`, verified via `dstack_cli.py pixel-audit --override ...`), build one scene at a time (`gate`, `capture`, CIE Lab `measure`, blind `.essay/verdict.json` vs `.essay/baseline/`, `log --kept|--reverted`).
 - **`polish` (gates block)**: Add tested cost-tagged recipes (`recipe list/show/add`: `post`, `mono-grade`, `ascii-pass`, `gltf-scrub`, `instanced-field`, `clip-reveal`, `p5-faceplate`, `craft-pbr`, `diptych-overlay`, `field-grid`, `match-cut`), check `draw_calls`/`triangles`, run `gate --full` + `stats`.
 
-## Rules That Always Hold
+## Rules that always hold
 - **Single source of truth & Tier 0 Physics**: Every colour, easing, and duration lives in the 4 specs and compiles via `essay.mjs compile` into `src/tokens.js`, `src/tokens.css`, `src/variants.js` (never edit generated files `G01`). Tier 0 invariants (`0` errors/broken assets, `0px` overflow, `>= 4.5:1` contrast, `0` accidental overlaps, `window.renderAt(t)` `M50 <= 0.6`, verified provenance) are never overridable.
 - **Layer contract**: Every renderer plugs into `createEssay({ tokens, scenes, variants, layers })` (`src/essay.js` exposes `?p=`, `?v=`, `?freeze=1`, `window.__essay`, and `window.renderAt(t)`). Layers never read `scrollY` (`M46`), start `requestAnimationFrame` (`M47`), or call `Math.random()` (`M48`).
 - **Approval & hooks**: Tag agent proposals `agent` (never `me`); only the user approves (`status: approved`). `essay.mjs init --profile flat|noir --scaffold` installs fail-open `.agents/hooks.json` (`SessionStart`, `PreToolUse`, `PostToolUse`, `PreInvocation`, `Stop`) + `AGENTS.md`.
@@ -37,7 +39,7 @@ Start with the reader's question and one visible change that answers it. If the 
 - **Keep layers deterministic and clockless**: Never call `Math.random()` (`M48`), `requestAnimationFrame` (`M47`), or read `scrollY` (`M46`) inside layer modules; drive everything from `frame.p`, `ctx.timeline`, and `frame.now`.
 - **Approve specs only via user**: Never flip `status: draft` to `status: approved` or tag agent proposals `src: me` (`A01`–`A02`); only the user approves spec files.
 
-## Progressive Disclosure Router (`get_skill_resources`)
+## Resources (load with `get_skill_resources`)
 
 | Active Step / Need | Resource (`get_skill_resources`) | CLI Gate (`essay.mjs` / `vstudio essay`) |
 |---|---|---|

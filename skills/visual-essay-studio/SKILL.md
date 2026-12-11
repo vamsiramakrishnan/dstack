@@ -7,7 +7,7 @@ metadata:
 license: MIT
 compatibility: "Requires Node.js >=22, Python >=3.12 with Pillow and Playwright/Chromium. Optional: ffmpeg/ffprobe for MP4 encoding and motion/audio gates."
 ---
-# Visual Essay Studio (`v8.3.0`)
+# Visual Essay Studio
 
 Begin with one playable beat. Write what the reader expects, which input they can change and what visible result would challenge that expectation. Carry the same object, measurements and approved design details through the change. Show it at delivery size before committing to a full sequence.
 
@@ -30,18 +30,18 @@ Use local scene code and existing assets first. For generated media, use an avai
 4. Test at the intended sizes, seek in both directions, inspect the result with explanatory copy hidden, and check keyboard and reduced-motion behavior for interactive work. For film exports run the applicable motion and audio gates on the encoded output.
 5. Keep Tier 0 factual, accessibility and functional requirements explicit. Declare Tier 1 aesthetic thresholds in the project's taste specification when a measurable constraint serves an approved design.
 
-## Native Code Execution SDK & Unified CLI
-- **Unified CLI**: `bin/vstudio {doctor|archives|match-cut|aesthetics|engines|kits|tactics|scaffold|materials|overlay|essay|verify-contract|qa|seek-gate|beat-grid|soundtrack|render-mp4|motion-gate|audio-gate|agents}`
-- **1-Turn Batch Python SDK (`ctx py`)**: `PYTHONPATH=$SKILL/sdk/python python3 -B -c "from visual_essay_sdk import overlays, materials, qa, cinema, audio, contracts, agents; print(contracts.doctor()['ok'])"`
-- **Sibling `dstack` 3D Cinema Interop**: `dstack_cli.py cinema-bundle` natively implements `window.renderAt(t)` + `window.__essay` + `data-essay-ready="1"`, so `bin/vstudio verify-contract`, `seek-gate`, `qa --orbit 32,16`, and `render-mp4` work directly on `dstack` Zero-Chrome 3D Cinema presentations.
+## CLI and Python SDK
+- **CLI**: `bin/vstudio {doctor|archives|match-cut|aesthetics|engines|kits|tactics|scaffold|materials|overlay|essay|verify-contract|qa|seek-gate|beat-grid|soundtrack|render-mp4|motion-gate|audio-gate|agents}`
+- **Python SDK** (batch work into one call with `ctx py`): `PYTHONPATH=$SKILL/sdk/python python3 -B -c "from visual_essay_sdk import overlays, materials, qa, cinema, audio, contracts, agents; print(contracts.doctor()['ok'])"`
+- **dstack presentations**: pages built by `dstack_cli.py cinema-bundle` expose `window.renderAt(t)`, `window.__essay` and `data-essay-ready="1"`, so `bin/vstudio verify-contract`, `seek-gate`, `qa --orbit 32,16` and `render-mp4` work on them directly.
 
 ## Gotchas
-1. **Single Master Clock**: Wire every 3D, `p5.js`, archival match-cut, GSAP, and DOM layer to `sdk/js/bus-runtime.js` (`window.renderAt(t)` + `window.__essay`) so `?p=` seeks and MP4 renders are `100%` deterministic.
-2. **Probe Before Presets**: Never slap wool-felt, Ulm Bayer, or warm-ivory cotton onto a subject before running the Subject Epistemology Probe; always keep Tier 0 unbreakable and verify Tier 1 overrides with `dstack_cli.py pixel-audit --override`.
-3. **Compiled Subagents & Remote-Safe Previews**: Run `bin/vstudio agents compile` before `define_subagent`; deliver the self-contained HTML as an artifact available to the reviewer. Use the host's supported embed when available.
-4. **Check `ffmpeg` & `THREE.NoColorSpace`**: Run `bin/vstudio doctor` in Wave 0; set `THREE.NoColorSpace` on Sobel normal/roughness maps and `(1,0,1)` offscreen FBOs (`SRGBColorSpace` on albedos/renderers only).
+1. **One clock**: Wire every 3D, `p5.js`, archival match-cut, GSAP and DOM layer to `sdk/js/bus-runtime.js` (`window.renderAt(t)` and `window.__essay`) so `?p=` seeks and MP4 renders are deterministic.
+2. **Probe before presets**: Don't apply wool felt, Ulm Bayer or warm-ivory cotton to a subject before running the Subject Epistemology Probe. Tier 0 requirements always hold; verify Tier 1 overrides with `dstack_cli.py pixel-audit --override`.
+3. **Compiled subagents and shareable previews**: Run `bin/vstudio agents compile` before `define_subagent`; deliver the self-contained HTML as an artifact available to the reviewer. Use the host's supported embed when available.
+4. **Check `ffmpeg` and `THREE.NoColorSpace`**: Run `bin/vstudio doctor` in Wave 0. Set `THREE.NoColorSpace` on Sobel normal/roughness maps and `(1,0,1)` offscreen FBOs (`SRGBColorSpace` on albedos/renderers only).
 
-## Progressive Disclosure Sub-Skills (`get_skill_resources`)
+## Subskills (load with `get_skill_resources`)
 | Sub-Skill (`subskills/...`) | When to Load | Real `bin/vstudio` Command |
 |---|---|---|
 | `subskills/metaphor-and-worlds.md` | When the subject or its visual treatment is still open | `bin/vstudio aesthetics` · `bin/vstudio archives` |
