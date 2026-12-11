@@ -1,10 +1,12 @@
 # dstack
 
-Build and review visual work in Google Antigravity. Give dstack a product task, an editorial brief, a presentation or a visual essay. It helps you choose a direction from rendered alternatives, preserve the decisions you care about, and revise the source. Google image and decision models are available for the steps that need them.
+Agent skills for directing visual work: product UI, editorial pages, keynotes, playable 3D presentations and visual essays. Give your agent a brief and dstack helps it show a few rendered alternatives, record which one the designer chose and why, build the choice at delivery size, and revise it region by region without losing earlier decisions.
+
+The skills are written for Google Antigravity and also install into Claude Code, Codex, Cursor or any agent that reads `SKILL.md` folders. The command-line tools run locally. Google image, video, audio and decision models are optional and used only for the steps that need them.
 
 [![CI](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml/badge.svg)](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml)
 
-## Start in Antigravity
+## Quick start
 
 ```sh
 git clone https://github.com/vamsiramakrishnan/dstack.git
@@ -12,26 +14,35 @@ cd dstack
 ./install.sh --only dstack
 ```
 
-Open a conversation in Antigravity and invoke `/dstack`. For example:
+Open a conversation in Antigravity and invoke `/dstack`:
 
-> A buyer needs to resolve an invoice price discrepancy. Use the existing fields. Show two ways to present the mismatch and the action that releases the invoice. Keep the supplier, amounts, and invoice number identical.
+> A buyer needs to resolve an invoice price discrepancy. Use the existing fields. Show two ways to present the mismatch and the action that releases the invoice. Keep the supplier, amounts and invoice number identical.
 
-The first review should show the same task in two small working treatments. Select the one where the user can find the discrepancy and choose the next action. Zoom in on spacing, type, imagery or motion when one affects that choice. If you already have a direction, ask for a first render in it.
+The first review shows the same task in two small working treatments. Pick the one where the user finds the discrepancy and the next action. Zoom in on spacing, type, imagery or motion only when it affects that choice. If you already have a direction, ask for a first render in it.
 
-| What you are making | First thing to inspect | Proof before delivery |
+| What you are making | Inspect first | Proof before delivery |
 |---|---|---|
-| Operational UI | A real decision and its recovery state | Complete the task on desktop and mobile |
-| Documentation or editorial | One passage, its figure and their reading order | Read the claim and recover its evidence at phone width |
-| Keynote or landing page | The opening claim and the evidence that follows | Someone seeing it cold can explain why the claim holds |
-| Visual essay | One playable cause and effect | Change the input, seek back and inspect the consequence |
+| Operational UI | A real decision and its recovery state | The task completes on desktop and mobile |
+| Documentation or editorial | One passage, its figure and their reading order | The claim and its evidence read well at phone width |
+| Keynote or landing page | The opening claim and the evidence after it | Someone seeing it cold can say why the claim holds |
+| Visual essay | One playable cause and effect | Change the input, seek back, inspect the consequence |
 
-## Run the first comparison locally
+## The skills
 
-The core CLI requires Python 3.12 or later and Pillow. These commands prepare an assignment and direction board without calling a model. Open the outputs to see the evidence each study should cover. An agent or designer renders the actual alternatives.
+| Skill | Use it to |
+|---|---|
+| [dstack](skills/dstack/SKILL.md) | Direct, compare and revise. The core skill and CLI. |
+| [Visual Essay Studio](skills/visual-essay-studio/SKILL.md) | Produce an interactive 2D or 3D essay and check its playback. |
+| [Visual Essay](skills/visual-essay/SKILL.md) | Compile a scroll essay from four specification files. |
+| [Gemini Art Director](skills/essay-gemini-art-director/SKILL.md) | Direct Google-generated images, video and audio for an essay. |
+| [Tactic Composer](skills/essay-tactic-composer/SKILL.md) | Adapt a visual reference, recipe or archive technique. |
+
+## Try the CLI without a model
+
+The core CLI needs Python 3.12+ and Pillow. These commands draft two directions for a brief and fork them, without calling any model. An agent or designer then renders the actual alternatives.
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate
 python -m pip install Pillow
 cli=skills/dstack/scripts/dstack_cli.py
 brief='A buyer must resolve an invoice price discrepancy before release.'
@@ -39,147 +50,93 @@ python "$cli" pitch-worlds "$brief" --mode operate --count 2 > directions.json
 python "$cli" genome evolve --subject "$brief" --directions directions.json --out forks.json
 ```
 
-Pass `--directions FILE` to validate alternatives written by your team or by the current Antigravity agent. Pass `--reference TEXT` to ground a direction in an existing design. An explicit `--gemini-model MODEL` on `pitch-worlds` requests a live Gemini-authored board. The command reports which path it used.
+Pass `--directions FILE` to validate directions your team or agent wrote, and `--reference TEXT` to ground a direction in an existing design. `--gemini-model MODEL` asks a live Gemini model to write the directions; the output records which path was used.
+
+Every command prints JSON and exits `0` on success, `1` when a check fails and `2` on a usage or input error. `python "$cli" --help` lists them by group:
+
+| Group | Commands |
+|---|---|
+| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `genome`, `collide`, `steer`, `design-md` |
+| Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique`, `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision` |
+| Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `gate-render`, `md-ast`, `precompute` |
+| Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna`, `shoot`, `perceive` |
+| Stage | `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
+
+## Common workflows
+
+- **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
+- **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
+- **Photographic series.** Distill reference boards with `dna extract`, explore compositions with `collide --mode world`, shoot a series with `shoot --dna … --ref material:… --session …`, and get normals, depth or region masks from `perceive`. See [Living Darkroom](skills/dstack/references/living-darkroom.md).
+- **Technical narrative.** Author each case as an input change and its observable consequence, with the same data driving the scene and the text. See the [interactive cinema example](docs/agents-cinema.html).
+
+More: [Antigravity and Google model workflows](skills/dstack/references/workflows.md).
 
 ## Install and update
 
 | Task | Command |
 |---|---|
-| Install all five skills for Antigravity App and CLI | `./install.sh` |
-| Update core direction and review only | `./install.sh --only dstack` |
-| Install a skill with its required local siblings | `./install.sh --only essay-gemini-art-director` |
-| Install skills in a project | From the project directory, run `/path/to/dstack/install.sh --target workspace --only dstack` |
-| Install to another agent or a chosen directory | `./install.sh --target codex`, `--target claude`, `--target cursor`, or `--target /path/to/skills` |
-| Install the locked Node packages for local layout and 3D | `./install.sh --only dstack --with-runtime` |
+| Install all five skills for the Antigravity App and CLI | `./install.sh` |
+| Update the core skill only | `./install.sh --only dstack` |
+| Install one skill with the siblings it needs | `./install.sh --only essay-gemini-art-director` |
+| Install into a project | From the project directory: `/path/to/dstack/install.sh --target workspace --only dstack` |
+| Install for another agent or into a directory | `./install.sh --target codex`, `--target claude`, `--target cursor` or `--target /path/to/skills` |
+| Also install the locked Node packages for layout and 3D | `./install.sh --only dstack --with-runtime` |
 
-The default destination is `~/.gemini/config/skills`, shared by the Antigravity App and CLI. Project installs use `.agents/skills`. When updating a suite previously installed in `~/.gemini/skills`, the installer links those selected suite copies to the shared location. A custom same-name skill is preserved and reported. Check the active source with `/skills` and refresh the CLI list with `/skills reload`. To deliberately install in another directory, pass its path via `--target`. Re-run the installer from the revision you want to use. It replaces the selected skill directories, including required siblings, so keep your project assets outside installed skills. [Antigravity discovery paths](https://antigravity.google/docs/customization-discovery/)
+The default destination is `~/.gemini/config/skills`, shared by the Antigravity App and CLI; project installs go to `.agents/skills`. Re-run the installer from the revision you want. It replaces the selected skill directories (and their required siblings), so keep project assets outside installed skills. A custom skill with the same name is preserved and reported. If you previously installed into `~/.gemini/skills`, the installer links those copies to the shared location. In Antigravity, `/skills` shows the active source and `/skills reload` refreshes the CLI list. [Antigravity discovery paths](https://antigravity.google/docs/customization-discovery/)
 
-Examples in the sibling skills can use `DSTACK_SKILLS_DIR` to locate a project or custom install. Set it to the directory containing the installed skill folders.
+Set `DSTACK_SKILLS_DIR` to the folder containing the installed skills when sibling skills need to find each other in a project or custom install.
 
-Core direction and pixel tools run locally. Browser captures need Playwright and Chromium (`python -m pip install playwright` and `python -m playwright install chromium`). Use Node 22 for the full suite. `--with-runtime` installs npm dependencies under `~/.cache/dstack-runtime`. Some existing layout commands bootstrap that cache on first use. Use FFmpeg for MP4 export.
+## Requirements
 
-## Choose the next tool
-
-| Need | Entry point |
+| For | You need |
 |---|---|
-| Direct, compare, and revise | [dstack](skills/dstack/SKILL.md) |
-| Produce an interactive essay and check playback | [Visual Essay Studio](skills/visual-essay-studio/SKILL.md) |
-| Compile a scroll essay from specifications | [Visual Essay](skills/visual-essay/SKILL.md) |
-| Direct Google-generated raster, motion and audio assets | [Gemini Art Director](skills/essay-gemini-art-director/SKILL.md) |
-| Adapt a visual reference, recipe or archive technique | [Tactic Composer](skills/essay-tactic-composer/SKILL.md) |
+| Core CLI | Python 3.12+ and Pillow |
+| Browser captures, `dom-audit`, `cinema-qa`, blind pin-ups | Playwright and Chromium: `python -m pip install playwright && python -m playwright install chromium` |
+| Layout precompute and 3D bundling | Node 22 and `./install.sh --with-runtime` (installs into `~/.cache/dstack-runtime`) |
+| MP4 export | FFmpeg |
+| Live Google models | An enabled endpoint and credentials, used only with `--backend gemini` or `--gemini-model` |
 
-For editable HTML directions, `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` captures their source renders for a blind vote. Share the HTML and retain the private key for interpreting the verdict. In Antigravity, save a screenshot as an image artifact to collect region comments. Carry the comment, revision, viewport and affected element into the next local proof. Inspect the candidate before promoting it. Try the bundled example to carry one masthead choice across two issues of a series, then accept or undo the revision. Use protected regions for a photographic `rebake`. [Runnable scoped revision](skills/dstack/references/scoped-revisions.md) · [Antigravity and Google model workflows](skills/dstack/references/workflows.md)
+Commands that can call a model default to `--backend local`, except `taste` and `jury`, whose `auto` default uses a live backend when credentials exist; pass `--backend local` for offline runs. A Google subscription in the host and a Developer API key have separate credentials and billing. Record the backend and usage of every live comparison.
 
-For cohesive photography, craft-object series, or fine-art plates (`--preset atelier-world`), distill reference boards into structured pigment/lighting/grain invariants via `dna extract`, explore wordless compositions via `collide --mode world`, shoot role-separated multi-reference series (`shoot --dna ... --ref material:... --session ... --backend gemini`), and extract lossless 3D surface normals, metric depth, or `regions.json` masks via `perceive`. [Living Darkroom](skills/dstack/references/living-darkroom.md)
+## Repository layout
 
-For an offline evaluation, pass `--backend local` to `taste` and `jury`. Their legacy `auto` setting can use a live backend when credentials are available. A Google subscription in the host and a Developer API request have separate credentials and billing. Start from the account's available capabilities and record the actual backend and usage for every live comparison.
-
-For a technical narrative, author each case as an input change and an observable consequence. The cinema example lets the viewer switch cases and inspect the resulting observation. Use the same data in the scene and its explanation. [Interactive cinema example](docs/agents-cinema.html)
-
-## Studio examples
-
-The gallery contains captured runs for layered illustration, interactive 3D, editorial covers and a blind pin-up. Reported scores belong to those individual studies. [Interactive examples](showcases/interactive/) · [Design outcome benchmark](benchmarks/design-outcomes/)
-
-<details>
-<summary>Open the studio gallery</summary>
-
-### 0. *The Evolution of Agentic Systems* — 15-World Playable 3D Atlas (`world-media` + `cinema-bundle` + `cinema-qa`)
-Live interactive 15-world 3D presentation (**[Open Live Playable 3D Atlas](https://vamsiramakrishnan.github.io/dstack/agents-cinema.html)**) enacting all 14 causal layers (`Autoregressive LLMs` → `Tool Calling` → `LLMs + Tool Calling` → `MCP Discovery` → `Closed Agentic Loop` → `Frameworks: LangGraph · ADK · CrewAI` → `MCP as Files & SKILL.md` → `Native SDKs` → `Code as Plan & Act` → `Sandboxed MicroVMs` → `Harnesses: Claude Code · Antigravity` → `Fleets of Harnesses` → `Self-Iterating Over Trajectories` → `Memories & Dreaming`). Features conflict-free 360° drag-orbit, `0.4×..2.35×` macro-to-wide dolly zoom into Nano Banana 3 Sobel PBR grain & 360° cycloramas, Gemini Omni 1.2 Flash live optical/dream portals, looping `-20 LUFS` Lyria soundscapes, and dynamic `45°` SVG leader-pin pop-up typography with playable counterfactual toggles.
-
-
-### 1. Three.js ↔ Nano Banana 3 Optical Bridge & Optical-Cinema Keynote (`three-stage`, `clay-bake`, `deck`)
-Real-time `2.75D` volumetric parallax with `L0` → `PMREMGenerator` IBL + `ShadowMaterial` catcher + `L3` GLSL screen-space silk refraction, live Nano Banana 3 `clay-bake` (`10.75s`) projected back onto a free-orbiting Three.js 3D prism, and a 5-slide Optical-Cinema Keynote (hero image, dependency graph, contours and an authored comparison of the moved and rebaked composites).
-
-![Three.js and Nano Banana 3 Optical Bridge Live Proof](showcases/images/01_threejs_nb3_bridges.jpg)
-
-> **Interactive zero-CDN HTML demos included in [`showcases/interactive/`](showcases/interactive/):**
-> - [`three_stage_275d_demo.html`](showcases/interactive/three_stage_275d_demo.html) — Drag to orbit `±18°`, toggle `[O]` GLSL Silk Refraction, `[G]` Notan, `[Space]` Drift
-> - [`clay_bake_projected_3d_demo.html`](showcases/interactive/clay_bake_projected_3d_demo.html) — Orbit the fluted cobalt prism & patina bronze plinth wrapped in live NB 3 camera-projected UVs
-> - [`cinema_keynote_deck_demo.html`](showcases/interactive/cinema_keynote_deck_demo.html) — Press `[W]` Slide Wall, `[G]` Notan, `[O]` Optical Pass, `[P]` Presenter Notes, and choose a case to inspect its observation
-
----
-
-### 2. Obsessive Artist 3-Stage Optical-Pass & Round-Trip Physics Re-Bake (`decompose` → `sandwich --optical-pass` → `rebake`)
-This study moves a chrome sphere across a travertine surface and recomputes its contact shadow, mirror reflection and amber bounce light. Compare the rendered images at the object boundary. Current `rebake --regions` can check protected content against the source before writing the result.
-
-![Obsessive Artist Optical-Pass and Round-Trip Physics Re-Bake Proof](showcases/images/02_obsessive_optical_pass_rebake.jpg)
-
-> **Interactive Studio:** [`showcases/interactive/nb3_limit_breaker_studio.html`](showcases/interactive/nb3_limit_breaker_studio.html)
-
----
-
-### 3. Nano Banana 3 Limit-Breakers: Single-Call Layer Decomposition, Editable Layered SVG & Soft-Mask Doodle Edits
-Proved live on `gemini-nano-banana-3` (`v1beta/interactions`, `Api-Revision: 2026-05-20`, `131K` input context):
-- **Single-call `decompose`**: Splits flat editorial covers into de-occluded `L0` substrates + real 4-channel `RGBA` foreground planes (including translucent silk alpha).
-- **Editable `svg-layer`**: Uses `generation_config.image_config.task = "svg_layering"` to emit live `<text>`, named `<g id>` layers, `<mask>`, and embedded normal-map `<feDisplacementMap>` filters (with external CDN `@import` stripped automatically for offline compliance).
-- **Soft-Mask Visual Doodle Edit**: Rough colored outline + handwritten instruction replaces a stone sphere with iridescent cobalt chrome, updates 2nd-order mirror reflections, and erases 100% of doodle marks.
-
-![Nano Banana 3 Decompose, Editable SVG, and Soft-Mask Showcase](showcases/images/03_nb3_decompose_svg_softmask.jpg)
-
----
-
-### 4. Head-to-Head Benchmark: Nano Banana 3 vs Nano Banana 2.1 & Native `RGBA` Cutouts
-Six controlled A/B tests comparing `gemini-nano-banana-3` against `gemini-nano-banana-2.1` across interleaved Z-type typography, specular caustics, orthographic cutaways, editorial multi-plane discipline, and native `background="transparent"` 4-channel `RGBA` alpha extraction (`~0.3%` clean anti-aliased edge, zero backdrop spill).
-
-| NB 3 vs NB 2.1 Head-to-Head (6 Tests) | Native `RGBA` & Feature Proofs |
-|---|---|
-| ![NB3 vs NB2.1 Benchmark](showcases/images/04_nb3_vs_nb21_benchmark.jpg) | ![NB3 Native RGBA Features](showcases/images/05_nb3_native_rgba_features.jpg) |
-
----
-
-### 5. Visual Genome (`B = 3.0`), `dense-instrument` Schematics & Sealed Blind Pin-Up (`CANDIDATE X / Y / Z`)
-Three orthogonal forks evolved under the **Balanced Attention Budget (`B = 3.0`)** — Exploit × Crossbreed × Compensated Tier-1 Transgression — precomputed with offline `ELK.js`, `Culori`/`apca-w3`, `opentype.js`, `d3-contour`, and `polylabel`, gated by Playwright + `rbush` (`0` text overlaps), and sealed leak-free via `blind-lint` + `comp-sheet --blind`.
-
-![Visual Genome Sealed Blind Pin-Up Sheet](showcases/images/06_visual_genome_blind_pinup.jpg)
-
-> **Interactive Blind Pin-Up Arena:** [`showcases/interactive/blind_pinup_arena_demo.html`](showcases/interactive/blind_pinup_arena_demo.html)
-
----
-
-### 6. Editorial Series, Polar-Opposite `collide` Forge & Master Cover Studies
-
-#### Eight-Plate *MUSE* Editorial Series & 3D Exhibition Keyframes
-Interleaved typography, translucent organza/silk optical coupling, and portfolio diversity across dark and light value polarities.
-
-![Muse 8-Plate Editorial Series](showcases/images/07_muse_8plate_editorial_series.jpg)
-
-![Muse 3D Exhibition Keyframes](showcases/images/08_muse_3d_exhibition_keyframes.jpg)
-
-#### Polar-Opposite `dstack collide` 3×3 Proof Sheet & Living Darkroom 6-Plate Series
-`collide` forces structural tension across 6 orthogonal axes (*Flat Vector × Hyper-Tactile Macro*, *Swiss Grid × Z-Sandwich*, *Achromatic Silence × 2-Hue Dyad*) before promoting a single clean cell via `crop-cell`.
-
-| `dstack collide` 3×3 Contact Sheet | Living Darkroom 6-Plate Series |
-|---|---|
-| ![Collide 3x3 Contact Sheet](showcases/images/09_collide_3x3_polar_contact_sheet.jpg) | ![Living Darkroom 6-Plate Series](showcases/images/12_living_darkroom_6plate_series.jpg) |
-
-#### Pure-Raster Master Cover Proofs (*JUICE* & *CRUSH*)
-Disciplined 2-hue chromatic dyads (`pixel-audit --preset chromatic-poster`), figure-ground `ΔE >= 40`, and live specular caustics.
-
-| *JUICE* (Cobalt × Blood Orange) | *CRUSH* (Editorial Cover Study) |
-|---|---|
-| ![Master Cover JUICE](showcases/images/10_master_cover_juice.jpg) | ![Master Cover CRUSH](showcases/images/11_master_cover_crush.jpg) |
-
----
-
-### 7. Atelier Worlds, World DNA Distillation & Promptable 3D Perception (`dna extract` → `shoot` → `perceive`)
-Live `2K` (`1530 × 2720`, `9:16`) Nano Banana 3 plates generated from distilled World DNA (`gemini-4-hydrogen` + `gemini-embedding-2` taste manifolds, `--preset atelier-world`), paired with pixel-aligned 3D camera-space surface normals and referring segmentation (`regions.json` protected box `[239, 1071, 1299, 1914]`).
-
-| Material-Culture Graft (`SHIP_APPROVED`, `ΔE=52.6`) | Provençal Plein-Air Oil Anachronism (`ΔE=72.5`) |
-|---|---|
-| ![Atelier Beaded Rangefinder](showcases/images/13_atelier_beaded_rangefinder.jpg) | ![Provencal Oil Anachronism](showcases/images/14_provencal_oil_anachronism.jpg) |
-
-| Promptable 3D Surface Normals (`perceive --mode normals`) | Referring Segmentation Mask (`perceive --mode segment`) |
-|---|---|
-| ![NB3 3D Surface Normals](showcases/images/15_nb3_perceive_3d_normals.jpg) | ![NB3 Segmentation Mask](showcases/images/16_nb3_perceive_segment_mask.png) |
-
-</details>
-
-## Validate a checkout
-
-```sh
-python3 -B -m unittest discover -s tests -v
-python3 -B -m unittest discover -s skills/dstack/tests -v
-python3 -B -m unittest discover -s skills/visual-essay-studio/tests -v
+```
+skills/
+  dstack/                     core skill: SKILL.md, references/, examples/, evals/
+    scripts/dstack_cli.py     CLI entry point
+    scripts/dstack_commands/  command implementations; cli/ holds parsing and dispatch
+    scripts/dstack_*.py       feature modules (bridges, cinema, darkroom, studio, media ...)
+    runtime/                  JavaScript runtime and locked npm dependencies
+  visual-essay-studio/        essay production: bin/vstudio, Python and JS SDKs
+  visual-essay/               scroll-essay compiler (Node)
+  essay-gemini-art-director/  media direction guidance
+  essay-tactic-composer/      reusable interaction tactics
+benchmarks/design-outcomes/   matched-study harness for judged design outcomes
+showcases/                    gallery images and self-contained interactive demos
+docs/                         GitHub Pages site
+scripts/install_skills.py     installer behind ./install.sh
 ```
 
-The CI workflow installs Python, Chromium and Node dependencies before the suites. The unit tests check behavior. The design benchmark compares judged outcomes under a fixed brief and budget. [CI workflow](.github/workflows/ci.yml) · [MIT license](LICENSE)
+## Development
+
+```sh
+python -m pip install -e ".[dev]"
+python -m playwright install chromium   # optional: browser tests skip without it
+ruff check .
+python -m pytest                         # installer, CLI, studio SDK and benchmark suites
+node skills/visual-essay/test/run.mjs   # visual essay compiler
+```
+
+To add a CLI command, write the logic in a `dstack_commands` module (or a `dstack_*` feature module) and add a `Command(names, add, run)` entry to the matching group in `skills/dstack/scripts/dstack_commands/cli/`. A registry test checks that every command parses and dispatches.
+
+The unit tests check behaviour. The [design outcome benchmark](benchmarks/design-outcomes/) compares judged outcomes under a fixed brief and budget.
+
+## Gallery
+
+Captured runs of layered illustration, interactive 3D, editorial covers and a blind pin-up: **[open the studio gallery](showcases/README.md)**, or the **[live playable 3D atlas](https://vamsiramakrishnan.github.io/dstack/agents-cinema.html)**.
+
+![Three.js and Nano Banana 3 bridge](showcases/images/01_threejs_nb3_bridges.jpg)
+
+## License
+
+[MIT](LICENSE)

@@ -91,7 +91,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("name: dstack", fm)
         self.assertIn("license: MIT", fm)
         self.assertIn("compatibility:", fm)
-        self.assertRegex(fm, r'version:\s*["\']?7\.2\.0["\']?')
+        self.assertRegex(fm, r'version:\s*["\']?7\.3\.0["\']?')
         self.assertRegex(fm, r'author:\s*["\']?visual-essay-studio["\']?')
 
         desc_match = re.search(
@@ -104,9 +104,9 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("Do not use for", desc)
 
         for required_token in (
-            "## Active Sibling-Skill Delegation",
-            "## Native Medium Split",
-            "## 4 Native Studio Loops",
+            "## Sibling skills",
+            "## Code versus generated media",
+            "## The loop",
             "reframe + sharpen",
             "subject-epistemology",
             "world-media",
@@ -124,10 +124,10 @@ class TestSkillCompliance(unittest.TestCase):
             "perceive",
             "Tier 0",
             "Tier 1",
-            "## Reference Routing",
-            "## CLI Toolkit",
-            "## 4 Reverse Lessons for /pstack",
-            "## Studio Gotchas",
+            "## References",
+            "## CLI",
+            "## Handing off to /pstack",
+            "## Gotchas",
             "references/living-darkroom.md",
             "references/mechanisms.md",
             "references/playbooks.md",
@@ -159,7 +159,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertTrue(EVALS_JSON.is_file())
         data = json.loads(EVALS_JSON.read_text(encoding="utf-8"))
         self.assertEqual(data["skill_name"], "dstack")
-        self.assertEqual(data["version"], "7.2.0")
+        self.assertEqual(data["version"], "7.3.0")
         queries = data["trigger_queries"]
         self.assertEqual(len(queries), 30)
         pos = [q for q in queries if q["should_trigger"] is True]
