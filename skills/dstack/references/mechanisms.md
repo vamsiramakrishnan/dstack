@@ -64,7 +64,7 @@ When pure raster generation fails **twice** (`premise_warning: true`) on any of 
 - **Letter slot-count parity** (stacked or edge-bleed typography dropping, duplicating, or garbling letterforms), or
 - **`< 10px` micro-copy / colophon legibility** (dates, credits, catalog numbers, or hairline rules melting into diffusion noise)—
 
-**stop re-prompting the image model.** Promote the layout directly to a **5-Plane Hybrid Z-Sandwich** ([`matte` + `sandwich`](playbooks.md#24-matte--sandwich--5-plane-hybrid-z-sandwich-compositing)): shoot a text-free macro plate on pure `#000000` or `#FFFFFF`, pull an `optical` or `solid` matte, set real HTML/SVG display type on `Z2` behind the keyed `Z3` plate, and lock `< 10px` rules and colophon copy onto `Z4` at native DPI.
+**stop re-prompting the image model.** Promote the layout directly to a **5-Plane Hybrid Z-Sandwich** ([`matte` + `sandwich`](playbooks.md#24-matte--decompose--sandwich---optical-pass--5-plane-hybrid-z-sandwich-compositing)): shoot a text-free macro plate on pure `#000000` or `#FFFFFF`, pull an `optical` or `solid` matte, set real HTML/SVG display type on `Z2` behind the keyed `Z3` plate, and lock `< 10px` rules and colophon copy onto `Z4` at native DPI.
 
 ```bash
 scripts/dstack_cli.py ledger lookdev.jsonl add \

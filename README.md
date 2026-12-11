@@ -116,6 +116,7 @@ benchmarks/design-outcomes/   matched-study harness for judged design outcomes
 showcases/                    gallery images and self-contained interactive demos
 docs/                         GitHub Pages site
 scripts/install_skills.py     installer behind ./install.sh
+scripts/skill_audit.py        checks every skill against its skill.toml
 ```
 
 ## Development
@@ -126,7 +127,24 @@ python -m playwright install chromium   # optional: browser tests skip without i
 ruff check .
 python -m pytest                         # installer, CLI, studio SDK and benchmark suites
 node skills/visual-essay/test/run.mjs   # visual essay compiler
+python scripts/skill_audit.py --run-examples   # links, paths, orphans, budgets, commands, provenance, examples
 ```
+
+### Skill manifests
+
+Each skill has a `skill.toml` next to its `SKILL.md`. It records what a reader of the documents cannot see:
+
+| Table | What it says | Used by |
+|---|---|---|
+| `[dependencies]` | `requires`: sibling skills installed with this one. `optional`: siblings it may name. | installer, audit |
+| `[package]` | `exclude`: globs left out of installs, such as `tests`. | installer, audit |
+| `[budget]` | `skill_md_kb` (default 10) and `doc_kb` (default 25) for every document SKILL.md reaches. | audit |
+| `[files.tool_loaded]` | Globs read by a script or CLI rather than linked from a document, each with a note naming the reader. | audit |
+| `[files.unlinked]` | Known gaps: files nothing references yet. Reported as warnings. | audit |
+| `[[cli]]` | A command line, its source files, and regexes for where commands are defined and where docs mention them. | audit |
+| `[[provenance]]` | Source (`original`, `generated`, `archive`, `third-party`, `unknown`), license and status for media files. | audit |
+
+`scripts/skill_audit.py` walks the documents from each SKILL.md and fails on a broken link or anchor, a path that does not exist, a shipped file that nothing reaches or declares, a document over budget, a documented command the CLI does not define, or a media file without provenance. In documents, write files in the user's project as `<project>/...` and files in another skill as `<sibling-skill>/...`, which must be declared in `[dependencies]`. A fenced block tagged `bash skill-audit:run` runs from a scratch copy of the skill with `--run-examples`. In CI the report also goes to the job summary.
 
 To add a CLI command, write the logic in a `dstack_commands` module (or a `dstack_*` feature module) and add a `Command(names, add, run)` entry to the matching group in `skills/dstack/scripts/dstack_commands/cli/`. A registry test checks that every command parses and dispatches.
 

@@ -1,6 +1,6 @@
 # Sub-Skill: 4-Axis Composable Lenses, 12 Bundled Tactics & 11 Recipes Cookbook
 
-Treat bundled tactics, exemplar kits, and recipes as **orthogonal SDK craft lenses** inside the **4-Axis Composable Operator Grammar** — never as closed preset templates. Discover capabilities programmatically via `bin/vstudio` or `visual_essay_sdk`, inspect only the 1–2 HTML files you intend to graft, and compose **at most 2–3 orthogonal lenses** onto one unified `sdk/js/bus-runtime.js` clock (`window.renderAt(t)`).
+Treat bundled tactics, exemplar kits, and recipes as **orthogonal SDK craft lenses** inside the **4-Axis Composable Operator Grammar** — never as closed preset templates. Discover capabilities programmatically via `visual-essay-studio/bin/vstudio` or `visual_essay_sdk`, inspect only the 1–2 HTML files you intend to graft, and compose **at most 2–3 orthogonal lenses** onto one unified `visual-essay-studio/sdk/js/bus-runtime.js` clock (`window.renderAt(t)`).
 
 ## 1. 4-Axis Composable Operator Lens Matrix (`custom(...)` Always First-Class)
 
@@ -37,7 +37,7 @@ worlds = contracts.list_aesthetics()    # 9 world packs + 7 palette seeds + 9 la
 photo_facts = overlays.inspect_photo("ref_shot.png")  # dims, palette chord, safe_negative_zones
 ```
 
-## 3. The 12 Verified Bundled HTML Tactics & Exemplars (`assets/tactics/` + `assets/exemplars/`)
+## 3. The 12 Verified Bundled HTML Tactics & Exemplars (`visual-essay-studio/assets/tactics/` + `visual-essay-studio/assets/exemplars/`)
 
 | ID | File (`visual-essay-studio/assets/...`) | 4-Axis Lens Role & Graft Pattern |
 |---|---|---|
@@ -62,4 +62,4 @@ Inspect any recipe's module, tokens, rules, and GPU cost with `bin/vstudio essay
 
 ## 5. Single-Clock Grafting Rule & Tier 0 Floor
 
-When grafting any tactic or recipe into a `vstudio scaffold` project, bind its tick/progress callback to `createStudioBus()` (`sdk/js/bus-runtime.js`) and project any 3D callouts through `createElementBus(bus).projectAnchors(camera, w, h)`. Never leave an independent `requestAnimationFrame` loop running when `?p=` or `window.renderAt(t)` pauses the bus, and preserve Tier 0 physics (`0` errors, `0px` overflow, `>= 4.5:1` contrast via `dstack_cli.py contrast`, `M50 <= 0.6`, verified licenses).
+When grafting any tactic or recipe into a `vstudio scaffold` project, bind its tick/progress callback to `createStudioBus()` (`visual-essay-studio/sdk/js/bus-runtime.js`) and project any 3D callouts through `createElementBus(bus).projectAnchors(camera, w, h)`. Never leave an independent `requestAnimationFrame` loop running when `?p=` or `window.renderAt(t)` pauses the bus, and preserve Tier 0 physics (`0` errors, `0px` overflow, `>= 4.5:1` contrast via `dstack_cli.py contrast`, `M50 <= 0.6`, verified licenses).

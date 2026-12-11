@@ -72,7 +72,7 @@ Invent fresh, high-tension visual directions by colliding polar opposites across
      scripts/dstack_cli.py crop-cell sheet_3x3.png --cell 2 --grayscale --out anchor_cell02_gray.png
      ```
    - Enforce **Role-Separated Conditioning**: `IMAGE 1 = SUBJECT IDENTITY ONLY`, `IMAGE 2 = LAYOUT + TYPE + GRAIN ONLY (ZERO REFERENCE SUBJECT/TEXT)`, `IMAGE 3 = GRAYSCALE NOTAN SKELETON`.
-   - **Slot-Count Parity & Micro-Copy Cutoff**: Match letter slot count when transferring stacked/edge-bleed display type (a 5-slot vertical column needs a 5-letter word). Keep `< 10px` billing blocks, colophons, and hairline UI out of raster prompts—promote straight to [Playbook 2.4](#24-matte--sandwich--5-plane-hybrid-z-sandwich-compositing).
+   - **Slot-Count Parity & Micro-Copy Cutoff**: Match letter slot count when transferring stacked/edge-bleed display type (a 5-slot vertical column needs a 5-letter word). Keep `< 10px` billing blocks, colophons, and hairline UI out of raster prompts—promote straight to [Playbook 2.4](#24-matte--decompose--sandwich---optical-pass--5-plane-hybrid-z-sandwich-compositing).
 4. **Z-Occlusion Rescue & Final Trim Gate (`pixel-audit --preset` + `safe-zone`)**:
    - If a pure-raster 3-plane Z-sandwich flips into text-on-top, try at most one targeted occlusion pass keeping `>= 50%` of each glyph's distinguishing counter unobstructed (verified via `pixel-diff --expect-change`). If it slips twice, stop re-prompting and execute **Medium Promotion** into a 5-Plane Hybrid Z-Sandwich ([`attack-the-premise`](mechanisms.md#3-attack-the-premise--premise-breaker--medium-promotion-gate)).
    - Gate the final full-res render against its chromatic preset and trim/safe zones:

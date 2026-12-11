@@ -4,21 +4,21 @@ Use a scoped revision when the studio has editable HTML and a reviewer wants to 
 
 ## Run the example
 
-The coastal field-study example contains two editable publications, two editable reference directions and a sample verdict. From the repository root:
+The coastal field-study example contains two editable publications, two editable reference directions and a sample verdict. From the dstack skill directory (the installed skill, or `skills/dstack` in a checkout):
 
-```bash
-CLI=skills/dstack/scripts/dstack_cli.py
-EX=skills/dstack/examples/scoped-revision
+```bash skill-audit:run
+CLI=scripts/dstack_cli.py
+EX=examples/scoped-revision
 
-python "$CLI" revise --manifest "$EX/project.json" --asset cover \
+python3 "$CLI" revise --manifest "$EX/project.json" --asset cover \
   --verdict "$EX/verdict.json" --out-dir review
 ```
 
 Open the files in `previews`. Both publications now use the larger Signal masthead. Their titles, folios, ink, paper and contour placement are preserved. The receipt records the source layer, its normalized reference crop, the reviewer's note, the before/after CSS values, the locks and the affected assets. Copy the returned candidate ID for acceptance:
 
 ```bash
-python "$CLI" accept-revision --out-dir review --candidate <candidate-id>
-python "$CLI" undo-revision --out-dir review --candidate <candidate-id>
+python3 "$CLI" accept-revision --out-dir review --candidate <candidate-id>
+python3 "$CLI" undo-revision --out-dir review --candidate <candidate-id>
 ```
 
 Acceptance updates `review/state.json` for all affected assets in one operation. Its ordered history points to the immutable decisions in `review/candidates/<id>/revision.json`. Subsequent revisions use the active version. The mutable state is separate from the original editable source. Only the latest accepted decision can be undone.
@@ -26,7 +26,7 @@ Acceptance updates `review/state.json` for all affected assets in one operation.
 ### Collect a real verdict
 
 ```bash
-python "$CLI" comp-sheet --manifest "$EX/project.json" \
+python3 "$CLI" comp-sheet --manifest "$EX/project.json" \
   --blind --out review/pinup.html \
   --key-out review/private/answer_key.json
 ```

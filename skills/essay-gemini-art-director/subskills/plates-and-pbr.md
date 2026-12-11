@@ -4,9 +4,9 @@ Pure procedural `BoxGeometry` / `ExtrudeGeometry` with flat colors looks like bl
 
 ## 1. Wave 0 · Subject-Derived `style_bible.png` & Blueprints
 
-1. Derive surface, light source, and failure mode from the **Subject Epistemology Probe** first (*cyanotype rag, sumi ink, darkroom contact sheet, oscilloscope phosphor, etched brass, honed limestone, knitted wool, nocturnal obsidian*). Generate `assets/style_bible.png` with **`Nano Banana 3`** (`gemini-nano-banana-3`, `131K` input context) locking that native craft DNA—and for `W0.5_VISUAL_FORK`, use **`Nano Banana 2 Lite`** to draft divergent style plates (**Native Proven A**, **Cross-Operator Hybrid B**, **Uncharted Wildcard C** banned from named presets).
+1. Derive surface, light source, and failure mode from the **Subject Epistemology Probe** first (*cyanotype rag, sumi ink, darkroom contact sheet, oscilloscope phosphor, etched brass, honed limestone, knitted wool, nocturnal obsidian*). Generate `<project>/assets/style_bible.png` with **`Nano Banana 3`** (`gemini-nano-banana-3`, `131K` input context) locking that native craft DNA—and for `W0.5_VISUAL_FORK`, use **`Nano Banana 2 Lite`** to draft divergent style plates (**Native Proven A**, **Cross-Operator Hybrid B**, **Uncharted Wildcard C** banned from named presets).
 2. Sample exact hex pigments programmatically via `visual_essay_sdk.overlays.inspect_photo("assets/style_bible.png")` into `src/tokens.js` / `src/worldData.js`, and verify readable text polarity (`>= 4.5:1`) with `dstack_cli.py contrast`.
-3. For complex mechanisms (Mode B), use **`Nano Banana 3`** (or **`Nano Banana Pro`**) passing `assets/style_bible.png` in `ImagePaths` for orthographic exploded cutaway blueprints. For explorable 3D worlds (Mode A), generate style-locked concept set blueprints (`stage_01..0N`) strictly as **3D modeling blueprints—NEVER pasted as flat static background posters!**
+3. For complex mechanisms (Mode B), use **`Nano Banana 3`** (or **`Nano Banana Pro`**) passing `<project>/assets/style_bible.png` in `ImagePaths` for orthographic exploded cutaway blueprints. For explorable 3D worlds (Mode A), generate style-locked concept set blueprints (`stage_01..0N`) strictly as **3D modeling blueprints—NEVER pasted as flat static background posters!**
 
 ## 2. Wave 1 · Seamless `Nano Banana 3` Macro Craft PBR Swatch Atlas (`tactile-pbr-relief` Lens)
 
@@ -29,7 +29,7 @@ Pure procedural `BoxGeometry` / `ExtrudeGeometry` with flat colors looks like bl
    - `make_seamless_tile` writes mirrored/cosine-blended `512×512` WebP **Albedo Maps** (`THREE.SRGBColorSpace`).
    - `derive_sobel_normal` writes **Sobel Tangent-Space Normal Maps** (`THREE.NoColorSpace`, neutral `RGB(128,128,255)`).
    - `derive_roughness_map` writes **Roughness Maps** (`THREE.NoColorSpace`; default matte clamp `[0.84..0.98]`, or custom specular/metallic range when declared in `aesthetics.md` / `taste.md` for native glass/metal/obsidian).
-   - Emits `assets/pbr/materials_manifest.json` with extracted palette chords and Three.js texture hints.
+   - Emits `<project>/assets/pbr/materials_manifest.json` with extracted palette chords and Three.js texture hints.
 3. **Apply Physical Craft Shaders in Three.js (`craft-pbr` recipe)**:
    - Fiber / wool / velvet meshes: `MeshPhysicalMaterial({ map, normalMap, roughnessMap, roughness: 0.94, metalness: 0.0, sheen: 0.88, sheenRoughness: 0.76, sheenColor })`.
    - Clay, stone, rag paper, timber: `MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 0.90–0.96, metalness: 0.0 })`.
@@ -95,7 +95,7 @@ parity = overlays.audit_overlay(
 ```
 
 1. **Decouple identity from composition**: Keep `preserve_subject: true` and `preserve_recognizable_landmarks: true`; set `preserve_original_composition: false` for restaged `diptych-distillation` / `optical-cutout-plate`, or `true` for 1:1 `reality-to-model-peel` / `z-depth-sandwich` / `archival-match-cut` layers.
-2. **Closed-loop `G_OVERLAY_PARITY` (`O1–O6`) & Tier 0/1 Governance**: Verify Tier 0 physics (`>= 4.5:1` contrast via `dstack_cli.py contrast`, `<= 2px` registration, verified `assets/manifest.json` provenance) and Tier 1 defaults (or declared `taste.md` `override:` via `dstack_cli.py pixel-audit --override ...`) alongside `Gemini Omni` `view_file` inspection.
+2. **Closed-loop `G_OVERLAY_PARITY` (`O1–O6`) & Tier 0/1 Governance**: Verify Tier 0 physics (`>= 4.5:1` contrast via `dstack_cli.py contrast`, `<= 2px` registration, verified `<project>/assets/manifest.json` provenance) and Tier 1 defaults (or declared `taste.md` `override:` via `dstack_cli.py pixel-audit --override ...`) alongside `Gemini Omni` `view_file` inspection.
 
 ## 5. Anti-Pattern Guard (Hard Refusal)
 

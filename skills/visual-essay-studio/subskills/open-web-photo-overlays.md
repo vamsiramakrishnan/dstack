@@ -14,7 +14,7 @@ Never prompt creative overlays with vague adjectives (*"clean, minimalist, aesth
 - **Zero Technical Failures**: `0` console/page errors, `0` broken image/asset loads, `0px` horizontal overflow (`1440×900` & `390×844`), `0` accidental text overlaps.
 - **Legible Contrast**: `>= 4.5:1` contrast for all readable text against its active substrate/zone, verified by `dstack_cli.py contrast`.
 - **Deterministic Clock & Registration**: `100%` deterministic `window.renderAt(t)` (`M50 <= 0.6`, `M51 = 0`), `<= 2px` registration on peel, grid, and `archival-match-cut` transitions.
-- **Verified Licenses & Provenance**: Every external or archival plate logged in `assets/manifest.json` (`source_url`, `archive`, `creator`, `license`, `dims`, `retrieved_at`); zero bypass of logins, paywalls, CAPTCHAs, or `401`/`403`/`429` blocks.
+- **Verified Licenses & Provenance**: Every external or archival plate logged in `<project>/assets/manifest.json` (`source_url`, `archive`, `creator`, `license`, `dims`, `retrieved_at`); zero bypass of logins, paywalls, CAPTCHAs, or `401`/`403`/`429` blocks.
 
 ### 1.2 Tier 1 · Editorial Craft Defaults (Overridable With Declared `taste.md` Contract)
 These measured ranges are the default Mode C museum-print baseline. An agent may deliberately break any Tier 1 default (e.g., high-chroma Riso poster, dense contact-sheet grid, edge-to-edge cyanotype diptych) **only** by declaring an explicit falsifiable replacement invariant in `taste.md` (e.g. `override: accent_cap -> duotone_balance [35%..45%]`, `override: negative_space -> contact_sheet_grid [12..16 frames, 6px gutter]`) and passing `dstack_cli.py pixel-audit --override ...` + `pixel-court`:
@@ -57,7 +57,7 @@ python3 -B "$VSTUDIO" archives search "solar eclipse" --sources nasa,loc,wikimed
 python3 -B "$VSTUDIO" archives fetch /tmp/items.json assets/archives/        # downloads plates + writes manifest.json provenance
 ```
 
-- **Hard Quality & Compliance Floor (Tier 0)**: Reject watermarked previews, UI-chrome screenshots, heavy JPEG artifacts, or images `< 800 px` on the long edge (warn `< 1200 px`). Always run `bin/vstudio overlay inspect <source_img>` and record provenance (`source_url`, `archive`, `creator`, `license`, `dims`, `retrieved_at`) in `assets/manifest.json`.
+- **Hard Quality & Compliance Floor (Tier 0)**: Reject watermarked previews, UI-chrome screenshots, heavy JPEG artifacts, or images `< 800 px` on the long edge (warn `< 1200 px`). Always run `bin/vstudio overlay inspect <source_img>` and record provenance (`source_url`, `archive`, `creator`, `license`, `dims`, `retrieved_at`) in `<project>/assets/manifest.json`.
 
 ### 2.2 Subject-Derived Substrates & Adaptive Substrate Polarity Law
 Derive substrate physics first from the **Wave 0 Subject Epistemology Probe** (e.g., *Prussian-blue cyanotype rag*, *darkroom silver-gelatin contact sheet*, *sumi ink mulberry paper*, *oscilloscope phosphor*, *etched brass*, *nocturnal obsidian*). When falling back to adaptive photo-mounted presets via `bin/vstudio overlay inspect`, derive `color_chord.substrate_preset` programmatically from measured luminance and warmth (`R - B`) — **never** force `#F1E0CC` warm cream onto dark or icy scenes:
@@ -196,7 +196,7 @@ Every generated overlay or registered archival sequence MUST pass deterministic 
 | **O3 · Negative Space & Scale** | Tier 1 *(overridable)* | `bin/vstudio overlay audit` / `dstack_cli.py pixel-audit` | Default: split `44%–62%`, negative space `>= 82%` (target `90–95%`), miniature width `<= 52%`, `cx ∈ [0.43, 0.57]`; or passes declared `taste.md` `--override`. |
 | **O4 · Cross-Register Tactile Unity** | Tier 1 *(overridable)* | Substrate `luma_std` + visual inspection | Substrate micro-grain `luma_std ∈ [1.8, 7.5]`, polarity/material matched to subject without harsh CGI clash. |
 | **O5 · Typographic Integrity & Contrast** | Tier 0 | `Gemini Omni` OCR + `dstack_cli.py contrast` | Exact verbatim spelling (or zero baked text when `--live-dom-text`), zero extra logos/gibberish, **`>= 4.5:1` contrast**. |
-| **O6 · Registration, Provenance & Clock** | Tier 0 | `bin/vstudio qa` + `match-cut register` + `seek-gate` | `max_jitter_px <= 2.0` on peel/grid/`archival-match-cut`, `0px` overflow, `0` console/asset errors, `M50 <= 0.6`, verified `assets/manifest.json` licenses. |
+| **O6 · Registration, Provenance & Clock** | Tier 0 | `bin/vstudio qa` + `match-cut register` + `seek-gate` | `max_jitter_px <= 2.0` on peel/grid/`archival-match-cut`, `0px` overflow, `0` console/asset errors, `M50 <= 0.6`, verified `<project>/assets/manifest.json` licenses. |
 
 ### Escalating Static Plates into Living Visual Essays (`diptych-photo-distillation.html` / `procedural-field-grid.html` / `archival-match-cut.html`)
 Never stop at a frozen PNG gallery! Wire Mode C overlays and archival match-cuts into `sdk/js/bus-runtime.js` (`window.renderAt(t)` + `createElementBus`):
