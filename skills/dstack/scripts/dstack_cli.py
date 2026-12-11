@@ -6051,7 +6051,9 @@ def build_parser() -> argparse.ArgumentParser:
         "sandwich",
         help="Compose a self-contained, zero-CDN 5-Plane Hybrid Z-Sandwich interactive HTML artifact.",
     )
-    p_sand.add_argument("--plate", required=True, help="Path to foreground plate image (PNG/WebP/JPG).")
+    p_sand.add_argument("--plate", default=None, help="Path to foreground plate image (PNG/WebP/JPG).")
+    p_sand.add_argument("--scenes-json", default=None, help="Optional multi-scene 2.5D parallax JSON (z_scene/z_mid/z_near).")
+    p_sand.add_argument("--brand", default=None, help="Optional brand wordmark for --scenes-json corner chrome.")
     p_sand.add_argument("--out", required=True, help="Output self-contained HTML artifact path.")
     p_sand.add_argument(
         "--title",
@@ -6791,22 +6793,32 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "sandwich":
-            result = build_hybrid_sandwich(
-                args.plate,
-                args.out,
-                title=args.title,
-                caption=args.caption,
-                substrate=args.substrate,
-                geometry=args.geometry,
-                type_layout=args.type_layout,
-                ink_hex=args.ink_hex,
-                blend=args.blend,
-                front_rule=args.front_rule,
-                recipe_json=args.recipe_json,
-                bg_plate=args.bg_plate,
-                optical_pass=args.optical_pass,
-                normal_map=args.normal_map,
-            )
+            if args.scenes_json:
+                result = dstack_bridges.build_parallax_story(
+                    args.scenes_json,
+                    args.out,
+                    title=args.title,
+                    brand=args.brand,
+                )
+            else:
+                if not args.plate:
+                    raise ValueError("sandwich requires --plate (or --scenes-json for multi-scene parallax).")
+                result = build_hybrid_sandwich(
+                    args.plate,
+                    args.out,
+                    title=args.title,
+                    caption=args.caption,
+                    substrate=args.substrate,
+                    geometry=args.geometry,
+                    type_layout=args.type_layout,
+                    ink_hex=args.ink_hex,
+                    blend=args.blend,
+                    front_rule=args.front_rule,
+                    recipe_json=args.recipe_json,
+                    bg_plate=args.bg_plate,
+                    optical_pass=args.optical_pass,
+                    normal_map=args.normal_map,
+                )
             print(json.dumps(result, indent=2))
             return 0
 

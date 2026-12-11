@@ -3,7 +3,7 @@ name: dstack
 description: 'Use when directing a product UI, editorial cover, playable 3D presentation, keynote or visual essay in Antigravity. Turn a brief or existing design into alternative directions, synthesize 1P world media, compare rendered evidence, and apply scoped revisions. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 7.1.0
+    version: 7.2.0
 license: MIT
 compatibility: "Python >=3.12 and Pillow. Visual capture and WebGL Orbit-Proof QA use Playwright and Chromium. Advanced layout and 3D bundling use Node >=20 and installed JS dependencies. Live 1P Google model calls (--backend gemini or --gemini-model) require an available endpoint and spend allowance."
 ---

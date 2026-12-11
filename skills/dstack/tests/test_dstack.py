@@ -88,7 +88,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("name: dstack", fm)
         self.assertIn("license: MIT", fm)
         self.assertIn("compatibility:", fm)
-        self.assertRegex(fm, r'version:\s*["\']?7\.1\.0["\']?')
+        self.assertRegex(fm, r'version:\s*["\']?7\.2\.0["\']?')
         self.assertRegex(fm, r'author:\s*["\']?visual-essay-studio["\']?')
 
         desc_match = re.search(
@@ -156,7 +156,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertTrue(EVALS_JSON.is_file())
         data = json.loads(EVALS_JSON.read_text(encoding="utf-8"))
         self.assertEqual(data["skill_name"], "dstack")
-        self.assertEqual(data["version"], "7.1.0")
+        self.assertEqual(data["version"], "7.2.0")
         queries = data["trigger_queries"]
         self.assertEqual(len(queries), 30)
         pos = [q for q in queries if q["should_trigger"] is True]

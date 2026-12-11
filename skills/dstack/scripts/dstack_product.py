@@ -1250,3 +1250,52 @@ def check_causal_ladder(
         "layers": layers,
     }
 
+
+def audit_frontend_craft(
+    body_font_sizes_px: Sequence[float],
+    *,
+    font_families: Sequence[str] = (),
+    above_fold_min_px: float = 13.0,
+    uses_tabular_nums: bool = True,
+    has_50_50_split_hero: bool = False,
+) -> dict[str, Any]:
+    """Verify DemoLab-inspired frontend craft discipline (<=3 body sizes, <=2 font families, >=13px above-fold, no 50/50 split)."""
+    distinct_sizes = sorted({round(float(s), 2) for s in body_font_sizes_px})
+    distinct_families = [f.strip() for f in dict.fromkeys(font_families) if f.strip()]
+    violations: list[dict[str, Any]] = []
+    if len(distinct_sizes) > 3:
+        violations.append({
+            "rule": "F1-three-size-body",
+            "measured": len(distinct_sizes),
+            "threshold": 3,
+            "message": f"Body uses {len(distinct_sizes)} distinct font sizes ({distinct_sizes}); lock at most 3 body sizes.",
+        })
+    if len(distinct_families) > 2:
+        violations.append({
+            "rule": "F1-two-font-families",
+            "measured": len(distinct_families),
+            "threshold": 2,
+            "message": f"Uses {len(distinct_families)} font families ({distinct_families}); use <= 2 families + tabular-nums.",
+        })
+    if above_fold_min_px < 13.0:
+        violations.append({
+            "rule": "F1-above-fold-floor",
+            "measured": above_fold_min_px,
+            "threshold": 13.0,
+            "message": f"Above-the-fold text at {above_fold_min_px}px < 13px floor.",
+        })
+    if has_50_50_split_hero:
+        violations.append({
+            "rule": "F1-no-50-50-split-hero",
+            "message": "Abandon the generic 50/50 split hero template; let H1 and lead visual command the full viewport.",
+        })
+    return {
+        "ok": len(violations) == 0,
+        "command": "audit-frontend-craft",
+        "body_size_count": len(distinct_sizes),
+        "font_family_count": len(distinct_families),
+        "uses_tabular_nums": uses_tabular_nums,
+        "violations": violations,
+    }
+
+

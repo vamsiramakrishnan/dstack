@@ -2251,3 +2251,239 @@ def run_clay_bake(
         "viewer_html": str(viewer_path),
         "viewer_bytes": viewer_path.stat().st_size,
     }
+
+
+def build_parallax_story(
+    scenes_json: str | Path,
+    out_html: str | Path,
+    *,
+    title: str | None = None,
+    brand: str | None = None,
+    max_dim: int = 1600,
+) -> dict[str, Any]:
+    """Compile a multi-scene 2.5D scroll-driven parallax story (z-scene / z-mid / z-near) into zero-CDN HTML.
+
+    Implements DemoLab-inspired craft for Antigravity:
+      - Zero-chrome opening cover at p=0 (top corner anchors inert/hidden until scroll starts)
+      - Monumental Z-sandwiched cover <h1> between z-scene and z-mid/z-near foreground planes
+      - Continuous one-way clip-path wipes without double-exposure ghosting
+      - Strict 3-size body typography discipline + >= 13px above-the-fold floor
+    """
+    spec_p = Path(scenes_json)
+    if not spec_p.is_file():
+        raise FileNotFoundError(f"Parallax scenes JSON not found: {spec_p}")
+    raw_spec = json.loads(spec_p.read_text(encoding="utf-8"))
+    if isinstance(raw_spec, dict):
+        scene_list = list(raw_spec.get("scenes") or [])
+        story_title = title or str(raw_spec.get("title") or "ATELIER STORY")
+        brand_label = brand or str(raw_spec.get("brand") or story_title)
+        ink_hex = str(raw_spec.get("ink_hex") or "#F5F3EE")
+        bg_hex = str(raw_spec.get("bg_hex") or "#0D1117")
+        accent_hex = str(raw_spec.get("accent_hex") or "#C94A29")
+    elif isinstance(raw_spec, list):
+        scene_list = list(raw_spec)
+        story_title = title or "ATELIER STORY"
+        brand_label = brand or story_title
+        ink_hex = "#F5F3EE"
+        bg_hex = "#0D1117"
+        accent_hex = "#C94A29"
+    else:
+        raise ValueError("scenes_json must be a JSON object with 'scenes' or a list of scenes.")
+
+    if not scene_list:
+        raise ValueError("scenes_json must contain at least one scene.")
+
+    encoded_scenes: list[dict[str, Any]] = []
+    for idx, sc in enumerate(scene_list):
+        if not isinstance(sc, dict):
+            raise ValueError(f"Scene {idx} must be an object.")
+        z_scene_raw = sc.get("z_scene") or sc.get("bg") or sc.get("plate")
+        if not z_scene_raw:
+            raise ValueError(f"Scene {idx} requires 'z_scene' image path.")
+        z_scene_p = Path(z_scene_raw)
+        if not z_scene_p.is_file():
+            raise FileNotFoundError(f"Scene {idx} z_scene not found: {z_scene_p}")
+        z_scene_uri, _, _ = _encode_image_uri(z_scene_p, max_dim=max_dim, preserve_alpha=False)
+
+        z_mid_uri = ""
+        if sc.get("z_mid"):
+            zm_p = Path(sc["z_mid"])
+            if not zm_p.is_file():
+                raise FileNotFoundError(f"Scene {idx} z_mid not found: {zm_p}")
+            z_mid_uri, _, _ = _encode_image_uri(zm_p, max_dim=max_dim, preserve_alpha=True)
+
+        z_near_uri = ""
+        if sc.get("z_near"):
+            zn_p = Path(sc["z_near"])
+            if not zn_p.is_file():
+                raise FileNotFoundError(f"Scene {idx} z_near not found: {zn_p}")
+            z_near_uri, _, _ = _encode_image_uri(zn_p, max_dim=max_dim, preserve_alpha=True)
+
+        pocket = str(sc.get("copy_pocket") or ("center" if idx == 0 else "bottom-left"))
+        if pocket not in ("top-left", "top-right", "bottom-left", "bottom-right", "center"):
+            pocket = "bottom-left"
+        wipe = str(sc.get("wipe_direction") or "left")
+        if wipe not in ("left", "right", "up", "down"):
+            wipe = "left"
+
+        encoded_scenes.append({
+            "index": idx,
+            "id": str(sc.get("id") or f"scene-{idx + 1:02d}"),
+            "title": str(sc.get("title") or (story_title if idx == 0 else f"Chapter {idx + 1}")),
+            "subtitle": str(sc.get("subtitle") or ""),
+            "body": str(sc.get("body") or ""),
+            "copy_pocket": pocket,
+            "wipe_direction": wipe,
+            "z_scene": z_scene_uri,
+            "z_mid": z_mid_uri,
+            "z_near": z_near_uri,
+        })
+
+    scene_blocks: list[str] = []
+    for sc in encoded_scenes:
+        is_cover = sc["index"] == 0
+        z_mid_html = f'<img class="layer z-mid" src="{sc["z_mid"]}" alt="" />' if sc["z_mid"] else ""
+        z_near_html = f'<img class="layer z-near" src="{sc["z_near"]}" alt="" />' if sc["z_near"] else ""
+        if is_cover:
+            type_html = (
+                f'<div class="cover-type">'
+                f'<h1 class="cover-h1">{html.escape(sc["title"])}</h1>'
+                f'{"<p class=\"cover-sub\">" + html.escape(sc["subtitle"]) + "</p>" if sc["subtitle"] else ""}'
+                f'</div>'
+            )
+            stack_html = (
+                f'<img class="layer z-scene" src="{sc["z_scene"]}" alt="" />'
+                f'{type_html}'
+                f'{z_mid_html}'
+                f'{z_near_html}'
+            )
+        else:
+            copy_html = (
+                f'<div class="copy-pocket pocket-{sc["copy_pocket"]}">'
+                f'<h2 class="scene-h2">{html.escape(sc["title"])}</h2>'
+                f'{"<p class=\"scene-body\">" + html.escape(sc["body"]) + "</p>" if sc["body"] else ""}'
+                f'</div>'
+            )
+            stack_html = (
+                f'<img class="layer z-scene" src="{sc["z_scene"]}" alt="" />'
+                f'{z_mid_html}'
+                f'{z_near_html}'
+                f'{copy_html}'
+            )
+        scene_blocks.append(
+            f'<section class="parallax-scene" id="{html.escape(sc["id"])}" '
+            f'data-idx="{sc["index"]}" data-wipe="{sc["wipe_direction"]}">'
+            f'<div class="stage">{stack_html}</div>'
+            f'</section>'
+        )
+
+    doc_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{html.escape(story_title)}</title>
+<style>
+  :root {{
+    --bg: {bg_hex};
+    --ink: {ink_hex};
+    --accent: {accent_hex};
+    --text-heading: clamp(1.75rem, 3.2vw, 2.75rem);
+    --text-body: clamp(1rem, 1.2vw, 1.125rem);
+    --text-sm: 0.875rem;
+  }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{ background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; overflow-x: hidden; }}
+  .corner-chrome {{
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 28px; pointer-events: none; opacity: 0; visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }}
+  .corner-chrome.visible {{ opacity: 1; visibility: visible; pointer-events: auto; }}
+  .brand-mark {{ font-size: var(--text-body); font-weight: 700; letter-spacing: 0.08em; text-decoration: none; color: var(--ink); }}
+  .chrome-btn {{ font-size: var(--text-sm); padding: 8px 14px; border: 1px solid rgba(255,255,255,0.35); background: rgba(13,17,23,0.65); color: var(--ink); cursor: pointer; }}
+  .parallax-scene {{ position: relative; height: 140vh; }}
+  .stage {{ position: sticky; top: 0; width: 100vw; height: 100vh; overflow: hidden; }}
+  .layer {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }}
+  .z-scene {{ z-index: 1; }}
+  .cover-type {{ position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 48px; }}
+  .cover-h1 {{ font-size: clamp(3.5rem, min(11vw, 18dvh), 11rem); line-height: 0.92; letter-spacing: -0.04em; font-weight: 800; }}
+  .cover-sub {{ margin-top: 16px; font-size: var(--text-body); max-width: 48ch; }}
+  .z-mid {{ z-index: 3; pointer-events: none; }}
+  .z-near {{ z-index: 4; pointer-events: none; }}
+  .copy-pocket {{ position: absolute; z-index: 5; max-width: 46ch; padding: 28px; }}
+  .pocket-top-left {{ top: 72px; left: 40px; }}
+  .pocket-top-right {{ top: 72px; right: 40px; text-align: right; }}
+  .pocket-bottom-left {{ bottom: 48px; left: 40px; }}
+  .pocket-bottom-right {{ bottom: 48px; right: 40px; text-align: right; }}
+  .pocket-center {{ top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }}
+  .scene-h2 {{ font-size: var(--text-heading); line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 10px; }}
+  .scene-body {{ font-size: var(--text-body); line-height: 1.5; }}
+</style>
+</head>
+<body>
+<header class="corner-chrome" id="chrome" inert>
+  <a class="brand-mark" href="#{html.escape(encoded_scenes[0]['id'])}">{html.escape(brand_label)}</a>
+  <button class="chrome-btn" type="button" onclick="window.scrollTo({{top:0,behavior:'smooth'}})">Top</button>
+</header>
+<main id="story">
+{chr(10).join(scene_blocks)}
+</main>
+<script>
+(() => {{
+  const chrome = document.getElementById('chrome');
+  const scenes = [...document.querySelectorAll('.parallax-scene')];
+  function renderAt(p) {{
+    const clamped = Math.max(0, Math.min(1, p));
+    if (clamped > 0.02) {{
+      chrome.classList.add('visible');
+      chrome.removeAttribute('inert');
+    }} else {{
+      chrome.classList.remove('visible');
+      chrome.setAttribute('inert', '');
+    }}
+    scenes.forEach((sec, idx) => {{
+      const rect = sec.getBoundingClientRect();
+      const prog = Math.max(0, Math.min(1, -rect.top / Math.max(1, sec.offsetHeight - window.innerHeight)));
+      const zMid = sec.querySelector('.z-mid');
+      const zNear = sec.querySelector('.z-near');
+      if (zMid) zMid.style.transform = `translate3d(0, ${{-prog * 6}}vh, 0)`;
+      if (zNear) zNear.style.transform = `translate3d(0, ${{-prog * 14}}vh, 0)`;
+      if (idx > 0) {{
+        const wipe = sec.dataset.wipe || 'left';
+        const enter = Math.max(0, Math.min(1, (window.innerHeight - rect.top) / window.innerHeight));
+        const pct = Math.round((1 - enter) * 100);
+        const stage = sec.querySelector('.stage');
+        if (stage) {{
+          stage.style.clipPath = wipe === 'right' ? `inset(0 0 0 ${{pct}}%)`
+            : wipe === 'up' ? `inset(${{pct}}% 0 0 0)`
+            : wipe === 'down' ? `inset(0 0 ${{pct}}% 0)`
+            : `inset(0 ${{pct}}% 0 0)`;
+        }}
+      }}
+    }});
+  }}
+  window.renderAt = renderAt;
+  window.addEventListener('scroll', () => {{
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    renderAt(window.scrollY / maxScroll);
+  }}, {{ passive: true }});
+  renderAt(0);
+}})();
+</script>
+</body>
+</html>
+"""
+    out_p = Path(out_html)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text(doc_html, encoding="utf-8")
+    return {
+        "ok": True,
+        "command": "sandwich-parallax",
+        "scene_count": len(encoded_scenes),
+        "title": story_title,
+        "out": str(out_p),
+        "bytes": out_p.stat().st_size,
+    }
+
