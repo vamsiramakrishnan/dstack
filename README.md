@@ -159,6 +159,19 @@ Disciplined 2-hue chromatic dyads (`pixel-audit --preset chromatic-poster`), fig
 |---|---|
 | ![Master Cover JUICE](showcases/images/10_master_cover_juice.jpg) | ![Master Cover CRUSH](showcases/images/11_master_cover_crush.jpg) |
 
+---
+
+### 7. Atelier Worlds, World DNA Distillation & Promptable 3D Perception (`dna extract` → `shoot` → `perceive`)
+Live `2K` (`1530 × 2720`, `9:16`) Nano Banana 3 plates generated from distilled World DNA (`gemini-4-hydrogen` + `gemini-embedding-2` taste manifolds, `--preset atelier-world`), paired with pixel-aligned 3D camera-space surface normals and referring segmentation (`regions.json` protected box `[239, 1071, 1299, 1914]`).
+
+| Material-Culture Graft (`SHIP_APPROVED`, `ΔE=52.6`) | Provençal Plein-Air Oil Anachronism (`ΔE=72.5`) |
+|---|---|
+| ![Atelier Beaded Rangefinder](showcases/images/13_atelier_beaded_rangefinder.jpg) | ![Provencal Oil Anachronism](showcases/images/14_provencal_oil_anachronism.jpg) |
+
+| Promptable 3D Surface Normals (`perceive --mode normals`) | Referring Segmentation Mask (`perceive --mode segment`) |
+|---|---|
+| ![NB3 3D Surface Normals](showcases/images/15_nb3_perceive_3d_normals.jpg) | ![NB3 Segmentation Mask](showcases/images/16_nb3_perceive_segment_mask.png) |
+
 </details>
 
 ## Validate a checkout
