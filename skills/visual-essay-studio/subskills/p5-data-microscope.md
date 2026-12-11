@@ -8,7 +8,7 @@ Use **`p5.js` (`v1.11.x` pinned, instance mode)** as the precision 2D algorithmi
 - **DPI & Size Discipline**: Call `sk.pixelDensity(Math.min(window.devicePixelRatio || 1, TOKENS.viewport.dprMax))` and `sk.createCanvas(w, h)` matching the docked optical plate (`332×184` desktop) or `THREE.CanvasTexture` face.
 
 ## 2. Token-Locked Palette & Pixel-Budget Compliance (`D10`, `D30`, `T50`, `T51`)
-- Import `TOKENS` from `../tokens.js` (`TOKENS.palette.field`, `paper`, `ink`, `ground`, `accent`) — **zero `#xxxxxx` hex literals** inside any `src/lenses/lens_*.js` file!
+- Import `TOKENS` from `<project>/src/tokens.js` (`import { TOKENS } from '../tokens.js'` inside a lens) and use `TOKENS.palette.field`, `paper`, `ink`, `ground`, `accent` — **zero `#xxxxxx` hex literals** inside any `src/lenses/lens_*.js` file!
 - Paint the `p5.js` canvas background with `TOKENS.palette.field` (or `paper` inside active tiles) with `1px` `TOKENS.palette.ink` drafting borders and `TOKENS.palette.accent` strictly for active cache hits/misses, colliding locks, or packet heads (`accent.share <= 2.0%`).
 
 ## 3. Uniform Tactical Fan-Out Contract (`src/lenses/lens_*.js`)

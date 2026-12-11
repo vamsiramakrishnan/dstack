@@ -46,7 +46,7 @@ Select **one** `medium` in Wave 0 so material physics match the subject—never 
 
 ## 5. Strategic `Nano Banana 3` -> Explorable 3D World Pipeline (4 Steps)
 1. **Step 1 · Lock `style_bible.png` + Concept Set Blueprints (Zero Code First)**:
-   - Generate ONE master `Nano Banana 3` Style Bible (`assets/style_bible.png`) locking the selected **`medium`**, studio lighting, and palette. Extract exact hex tokens programmatically via PIL.
+   - Generate ONE master `Nano Banana 3` Style Bible (`<project>/assets/style_bible.png`) locking the selected **`medium`**, studio lighting, and palette. Extract exact hex tokens programmatically via PIL.
    - Generate style-locked `Nano Banana 3` concept blueprints (`ImagePaths: [style_bible.png]`) for each stage so every 3D builder sees the exact target silhouette and material juxtaposition—**never pasting those blueprints directly as flat scene posters**.
 2. **Step 2 · Generate Seamless `Nano Banana 3` Macro PBR Swatch Atlas**:
    - Pass `style_bible.png` in `ImagePaths` to generate clean, flat-lit, orthogonal **macro material swatches** matching the chosen `medium` (e.g., knitted wool & terracotta for `tactile-craft`, board-formed concrete & cedar for `architectural-stone-timber`, basalt & brushed bronze for `cast-glass-metal`).

@@ -154,7 +154,7 @@ The local scorer also measures figure-ground separation, hue coverage, clutter a
 
 When static 2.5D isn't enough, upgrade `Z3` or the full stage using `google-genai >= 3.5.0`:
 - **Living Cinemagraph `Z3` (`gemini-omni-1.2-flash`):** Generate a `3s`–`10s` seamless looping silk/water/flame video plate via first-and-last-frame locking and mount `<video muted loop playsinline>` in `Z3` behind `Z4` crisp typography.
-- **Walkable Poster World (`models/genie-4`):** Stream real-time `24 fps` `16:9` + `48 kHz` audio worlds over `interactions.connect()` (`v1beta`, Paid tier) seeded from the winning cover plate (`world_setup`) via [`genie-4-live-world`](../../genie-4-live-world/SKILL.md).
+- **Walkable Poster World (`models/genie-4`):** Stream real-time `24 fps` `16:9` + `48 kHz` audio worlds over `interactions.connect()` (`v1beta`, Paid tier) seeded from the winning cover plate (`world_setup`) via the separate `genie-4-live-world` skill (not part of this repository; install it alongside if you have it).
 - **Zero-Token Jury Call (`v1beta`):**
 ```python
 from google import genai
