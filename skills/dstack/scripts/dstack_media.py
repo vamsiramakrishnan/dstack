@@ -28,7 +28,7 @@ import shutil
 import struct
 import subprocess
 import sys
-from typing import Any
+from typing import Any, Sequence
 import wave
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -340,39 +340,155 @@ def generate_nb3_image(
     *,
     aspect_ratio: str = "1:1",
     ref_image_path: str | Path | None = None,
+    ref_images: Sequence[str | Path | tuple[str, str | Path]] | None = None,
     model: str = "gemini-nano-banana-3",
     resize_to: tuple[int, int] | None = None,
     fmt: str = "PNG",
     quality: int = 86,
+    image_size: str = "1K",
+    background: str | None = None,
+    thinking_level: str | None = None,
+    previous_interaction_id: str | None = None,
+    store: bool = False,
+    mask_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Generate an image with Nano Banana 3 via the 1P Gemini Developer API."""
+    """Generate or edit an image with Nano Banana 3 via SDK or v1beta/interactions REST."""
+    import dstack_darkroom
+
+    if image_size not in ("1K", "2K", "4K", "8K"):
+        raise ValueError(f"Unsupported image_size '{image_size}'; choose '1K', '2K', '4K', or '8K'.")
+    if background is not None and background not in ("auto", "transparent", "opaque"):
+        raise ValueError(f"Unsupported background '{background}'; choose 'auto', 'transparent', or 'opaque'.")
+    if thinking_level is not None and thinking_level not in ("minimal", "medium", "high"):
+        raise ValueError(f"Unsupported thinking_level '{thinking_level}'; choose 'minimal', 'medium', or 'high'.")
+    if background == "transparent" and fmt.upper() == "JPEG":
+        raise ValueError("Transparent background requires PNG or WEBP output, not JPEG.")
+
     out_p = Path(out_path)
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    client = _get_genai_client(timeout_sec=180)
 
-    inputs: Any = prompt
+    resolved_refs: list[tuple[str, Path]] = []
     if ref_image_path and Path(ref_image_path).is_file():
-        ref_bytes = Path(ref_image_path).read_bytes()
-        ref_b64 = base64.b64encode(ref_bytes).decode("ascii")
-        mime = "image/png" if str(ref_image_path).lower().endswith(".png") else "image/jpeg"
-        inputs = [
-            {"type": "image", "data": ref_b64, "mime_type": mime},
-            {"type": "text", "text": prompt},
-        ]
+        resolved_refs.append(("reference", Path(ref_image_path)))
+    for item in ref_images or ():
+        if isinstance(item, (tuple, list)) and len(item) == 2:
+            role_name = str(item[0] or "reference").strip() or "reference"
+            rp = Path(item[1])
+        else:
+            role_name = "reference"
+            rp = Path(item)
+        if not rp.is_file():
+            raise FileNotFoundError(f"Reference image not found: {rp}")
+        resolved_refs.append((role_name, rp))
+
+    if len(resolved_refs) > 14:
+        raise ValueError(f"Nano Banana 3 supports at most 14 reference images, got {len(resolved_refs)}.")
+
+    if mask_path is not None:
+        mp = Path(mask_path)
+        if not mp.is_file():
+            raise FileNotFoundError(f"Mask image not found: {mp}")
+        if not resolved_refs:
+            raise ValueError("mask_path requires at least one base image reference.")
+
+    text_prompt = prompt
+    explicit_roles = [f"Image {idx}={role}" for idx, (role, _) in enumerate(resolved_refs, start=1) if role != "reference"]
+    if explicit_roles and "[role=" not in text_prompt and "IMAGE " not in text_prompt:
+        text_prompt = f"[Reference roles: {', '.join(explicit_roles)}]\n{text_prompt}"
+
+    if resolved_refs or mask_path is not None:
+        inputs_payload: Any = []
+        for idx, (_role, rp) in enumerate(resolved_refs):
+            ref_bytes, ref_mime = dstack_darkroom._image_bytes_and_mime(rp)
+            blk: dict[str, Any] = {
+                "type": "image",
+                "data": base64.b64encode(ref_bytes).decode("ascii"),
+                "mime_type": ref_mime,
+            }
+            if mask_path is not None and idx == 0:
+                blk["annotations"] = [{"type": "image_metadata", "reference_type": "base_image"}]
+            inputs_payload.append(blk)
+        if mask_path is not None:
+            with Image.open(mask_path) as m_im:
+                m_buf = io.BytesIO()
+                m_im.convert("L").save(m_buf, format="PNG")
+                mask_b64 = base64.b64encode(m_buf.getvalue()).decode("ascii")
+            inputs_payload.append({
+                "type": "image",
+                "data": mask_b64,
+                "mime_type": "image/png",
+                "annotations": [{"type": "image_metadata", "reference_type": "mask"}],
+            })
+        inputs_payload.append({"type": "text", "text": text_prompt})
+    else:
+        inputs_payload = text_prompt
+
+    resp_fmt: dict[str, Any] = {
+        "type": "image",
+        "aspect_ratio": aspect_ratio,
+        "image_size": image_size,
+    }
+    if fmt.upper() == "PNG" or background == "transparent" or mask_path is not None:
+        resp_fmt["mime_type"] = "image/png"
+    if background in ("transparent", "opaque"):
+        resp_fmt["background"] = background
+
+    nb3_only = bool(background == "transparent" or mask_path is not None or image_size == "8K")
+    candidates = (model,) if (model != "gemini-nano-banana-3" or nb3_only) else (model, "gemini-nano-banana-2.1")
 
     last_err = None
-    for candidate_model in (model, "gemini-nano-banana-2.1"):
+    for candidate_model in candidates:
+        raw_bytes: bytes | None = None
+        interaction_id: str | None = None
+        usage_out: dict[str, Any] = {}
         try:
-            interaction = client.interactions.create(
-                model=candidate_model,
-                input=inputs,
-                response_format={"type": "image", "aspect_ratio": aspect_ratio},
-            )
-            img_obj = interaction.output_image
-            if not img_obj or not getattr(img_obj, "data", None):
-                raise RuntimeError(f"Empty output_image from {candidate_model}")
-            raw_bytes = base64.b64decode(img_obj.data)
-            im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+            try:
+                client = _get_genai_client(timeout_sec=300, api_version="v1beta")
+                kwargs: dict[str, Any] = {
+                    "model": candidate_model,
+                    "input": inputs_payload,
+                    "response_format": resp_fmt,
+                }
+                if thinking_level is not None:
+                    kwargs["generation_config"] = {"thinking_level": thinking_level}
+                if previous_interaction_id:
+                    kwargs["previous_interaction_id"] = previous_interaction_id
+                if store or previous_interaction_id:
+                    kwargs["store"] = True
+                else:
+                    kwargs["store"] = False
+                interaction = client.interactions.create(**kwargs)
+                img_obj = interaction.output_image
+                if not img_obj or not getattr(img_obj, "data", None):
+                    raise RuntimeError(f"Empty output_image from {candidate_model}")
+                raw_bytes = base64.b64decode(img_obj.data)
+                interaction_id = getattr(interaction, "id", None)
+                usage_out = _extract_usage(interaction)
+            except ImportError:
+                api_key = dstack_darkroom._resolve_gemini_api_key()
+                if not api_key:
+                    raise RuntimeError("Nano Banana API generation requires GEMINI_API_KEY, GOOGLE_API_KEY, or google-genai.")
+                payload: dict[str, Any] = {
+                    "model": candidate_model,
+                    "input": inputs_payload,
+                    "response_format": resp_fmt,
+                    "store": bool(store or previous_interaction_id),
+                }
+                if thinking_level is not None:
+                    payload["generation_config"] = {"thinking_level": thinking_level}
+                if previous_interaction_id:
+                    payload["previous_interaction_id"] = previous_interaction_id
+                data, _ = dstack_darkroom._nb3_interactions_post(payload, api_key=api_key, timeout=300)
+                media = [m for m in dstack_darkroom._extract_interaction_media(data) if "svg" not in m["mime_type"].lower()]
+                if not media:
+                    raise RuntimeError(f"Empty output_image from {candidate_model} (status={data.get('status')})")
+                raw_bytes = media[0]["raw"]
+                interaction_id = data.get("id")
+                usage_out = data.get("usage") or {}
+
+            im_raw = Image.open(io.BytesIO(raw_bytes))
+            keep_alpha = (background == "transparent") or (fmt.upper() in ("PNG", "WEBP") and "A" in im_raw.getbands())
+            im = im_raw.convert("RGBA" if keep_alpha else "RGB")
             if resize_to:
                 im = im.resize(resize_to, Image.Resampling.LANCZOS)
             save_kwargs: dict[str, Any] = {}
@@ -384,11 +500,18 @@ def generate_nb3_image(
                 "backend": "gemini",
                 "provider": "gemini-developer-api",
                 "model": candidate_model,
-                "usage": _extract_usage(interaction),
+                "interaction_id": interaction_id,
+                "has_alpha": "A" in im.getbands(),
+                "ref_count": len(resolved_refs),
+                "usage": usage_out,
                 "path": str(out_p),
                 "bytes": out_p.stat().st_size,
                 "sha256": _sha256_file(out_p),
             }
+        except ValueError as e:
+            if "HTTP 400" in str(e):
+                raise RuntimeError(f"Nano Banana generation failed: {e}") from e
+            last_err = str(e)
         except Exception as e:
             last_err = str(e)
     raise RuntimeError(f"Nano Banana generation failed: {last_err}")

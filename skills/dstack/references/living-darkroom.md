@@ -42,9 +42,36 @@ scripts/dstack_cli.py sandwich \
   --title "QUIET" --substrate cotton --out hero_sandwich.html
 ```
 
-- **`*_normal.png` (Tangent-Space Sobel Normals):** Drives real-time Canvas2D/WebGL Blinn-Phong point lights **and** SVG `<feDisplacementMap>` refraction of `Z2` display type behind translucent `Z3` alpha masks.
-- **`*_depth.png` & `*_roughness.png`:** Drive smooth 2.5D parallax, opposing contact-shadow offsets, and material-aware specular rolloff.
+- **`*_normal.png` (Tangent-Space Normals):** Drives real-time Canvas2D/WebGL Blinn-Phong point lights **and** SVG `<feDisplacementMap>` refraction of `Z2` display type behind translucent `Z3` alpha masks. Pass `--backend gemini` on `relief` (or call `perceive --mode normals`) to obtain Nano Banana 3 dense 3D surface normals instead of 2D luminance Sobel estimates.
+- **`*_depth.png` & `*_roughness.png`:** Drive smooth 2.5D parallax, opposing contact-shadow offsets, and material-aware specular rolloff (`perceive --mode depth --transparent-surface first-surface|through-glass`).
 - **`sandwich --optical-pass` (`[O]` live toggle):** Couples `Z2` into `Z0` (`mix-blend-mode: multiply` + `0.45px` press bleed on light grounds), bends/scatters `Z2` through `Z3`'s alpha mask via `#dstack-optical-refract`, and unifies `Z0`–`Z4` under one `Z5` analog film grain (`soft-light`).
+
+---
+
+## 2B. Atelier World DNA, Multi-Reference `shoot` & Promptable Perception (`dna extract` → `shoot` → `perceive`)
+
+To generate coherent, tasteful physical-world or fine-art series without reverting to generic softbox bokeh:
+
+1. **Distill World DNA (`dna extract`)** from reference plates (extracts deduplicated CIE76 HEX chords, directional lighting/grain invariants, and optional Gemini 4 art-direction grammar while seeding `T+`):
+   ```bash
+   scripts/dstack_cli.py dna extract refs/*.png --out world_dna.json --seed-manifold taste.json --backend local
+   ```
+2. **Shoot Role-Separated Multi-Reference Plates (`shoot`)** (up to 14 `--ref role:path` images, native HEX locks, `--background transparent`, hard `--mask` PNG annotations, and `--session series.json` multi-turn consistency, auto-gated by `pixel-audit --preset atelier-world` + `taste` + `jury`):
+   ```bash
+   scripts/dstack_cli.py shoot \
+     --dna world_dna.json --ref material:refs/01.png --ref lighting:refs/02.png \
+     --prompt "Vintage rangefinder clad in cobalt seed-beadwork on travertine plinth, hard 45deg Mediterranean sun, f/11" \
+     --aspect-ratio 9:16 --image-size 2K --session series.json --manifold taste.json \
+     --out plate_01.png --backend gemini
+   ```
+3. **Auto-Segment & Extract True 3D Maps (`perceive`):** Request lossless PNG predictions (`normals`, `depth`, or `segment`) and write pixel-aligned bounding boxes straight into `regions.json` for `rebake`:
+   ```bash
+   scripts/dstack_cli.py perceive plate_01.png --out-dir maps/ --mode normals --backend gemini
+   scripts/dstack_cli.py perceive plate_01.png --out-dir maps/ --mode segment \
+     --target "the beaded rangefinder camera" --role protected --regions-out regions.json --backend gemini
+   ```
+
+*(Note: `corner_calm` in `_local_perceptual_64d` measures spatial border smoothness excluding neon slop, so uniform colored cerulean skies or mineral walls score calm rather than triggering false relight flags.)*
 
 ---
 

@@ -91,6 +91,7 @@ Start from the matching domain row, then refine from **subject epistemology** be
 | **Editorial Posters** | High-drama intentional polarity (single strong value key) | `0.40 – 0.75` | `0.02 – 0.18` (`override:max_accent` or `--preset chromatic-poster`) | `>= 40` (reads at thumbnail size) | `1.5 – 6.0` (litho/print) | Collapsed grayscale notan (fails `[G]`); timid type scale; raster micro-copy mush |
 | **Data Visualizations** | Neutral clinical ground (`#FFFFFF`, `#F7F6F2`, or `#11151C`) | `0.50 – 0.78` (`override:min_calm=0.30` for dense maps) | `<= 0.08` (encoded variables only) | `>= 24` (marks vs grid) | `0.0` (zero noise over data) | Rainbow palette soup; decorative chrome outshouting data marks; weak grid contrast |
 | **Motion / Shaders** | Depth-keyed studio dark or luminous field | `0.45 – 0.80` (keyframe average) | `<= 0.06` (energy focal) | `>= 22` across every keyframe | Controlled temporal noise (`M50 <= 0.6`) | Temporal flicker; non-deterministic scrubbing; unreadable mid-transition frames |
+| **Atelier Worlds & Fine Art** (crafted objects, architecture, painting) | Earned mineral plaster, natural sky, burlwood, or pigment wash | `0.32 – 0.78` (rich surface tooth + calm frame) | `<= 0.35` (`--preset atelier-world`, `<= 2` hues) | `>= 32` (crisp hard daylight or pigment split) | `1.5 – 6.5` (limewash, impasto, 35mm grain) | Generic softbox neon bokeh; plastic CGI sheen; decorative text clutter |
 
 ---
 
@@ -104,6 +105,7 @@ High-voltage posters can carry 30–45% chroma without dissolving into rainbow c
 | `editorial` | `0.50` | `0.12` | `2` | `24.0` | Magazine spreads, book jackets, cyanotype/terracotta/collage covers |
 | `chromatic-poster` | `0.45` | `0.45` | `2` | `40.0` | High-impact 2-hue dyad posters, dual-gel studio covers, flat-disc pop graphics |
 | `dense-instrument` | `0.28` | `0.08` | `3` | `24.0` | Architecture schematics, `design.md` cutaways, ELK DAGs, technical cartography |
+| `atelier-world` | `0.32` | `0.35` | `2` | `32.0` | Tactile craft objects, sunlit architectural photography, plein-air oil/gouache, wordless world plates |
 
 ---
 

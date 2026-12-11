@@ -1,6 +1,6 @@
 {
   "skill_name": "dstack",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Balanced trigger-routing benchmark (15 should-trigger, 15 should-not-trigger) and 7 golden v5.0.0 perceptual-engineering, blind A/B, mechanism-refinement, polar-opposite combinatorial aesthetic, hybrid Z-sandwich, and Living Darkroom (relief, taste, jury) suites for dstack.",
   "trigger_queries": [
     {

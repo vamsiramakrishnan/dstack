@@ -124,6 +124,7 @@ def build_three_stage(
     displacement: float = 0.16,
     refract_scale: float = 0.022,
     max_dim: int = 768,
+    relief_backend: str = "local",
 ) -> dict[str, Any]:
     """Assemble a self-contained offline Three.js 2.75D volumetric stage from decomposed NB3 layers."""
     if hero_mesh not in ("prism", "sphere", "torus", "none"):
@@ -188,6 +189,7 @@ def build_three_stage(
                     prefix=f"layer_{idx:02d}",
                     strength=2.8,
                     max_dim=320,
+                    backend=relief_backend,
                 )
                 layer_payload["normal_uri"] = _encode_png_uri(Path(rel["normal_path"]), max_dim=320)
                 layer_payload["depth_uri"] = _encode_png_uri(Path(rel["depth_path"]), max_dim=320)
@@ -1142,6 +1144,8 @@ def build_cinema_deck(
             ground_hex, surface_hex, ink_hex, muted_hex, accent_hex = "#F3F2EE", "#FFFFFF", "#121418", "#515763", "#1D4ED8"
         elif gobj.get("preset") == "chromatic-poster":
             ground_hex, surface_hex, ink_hex, muted_hex, accent_hex = "#111317", "#191C22", "#F4F1EA", "#9DA3B0", "#D4FF1A"
+        elif gobj.get("preset") == "atelier-world":
+            ground_hex, surface_hex, ink_hex, muted_hex, accent_hex = "#EAE4D8", "#F7F4EC", "#161922", "#475261", "#B84A2C"
 
     # Optional hero decomposed plates + auto-extracted normal map for Optical-Pass hero slides
     default_fg_uri: str | None = None

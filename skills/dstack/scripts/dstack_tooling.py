@@ -300,6 +300,13 @@ def precompute_library_data(
         muted_hex = "#4B4E58"
         accent_raw = call_lib_bridge("oklch-palette", "#C84B31", "3", "--mode", "dyad")
         accent_hex = "#C84B31"
+    elif preset == "atelier-world":
+        bg_hex = "#5A7694"
+        panel_hex = "#EAE4D8"
+        fg_hex = "#161922"
+        muted_hex = "#3E4A59"
+        accent_raw = call_lib_bridge("oklch-palette", "#B84A2C", "3", "--mode", "dyad")
+        accent_hex = "#B84A2C"
     else:
         bg_hex = "#F4EFE6"
         panel_hex = "#EAE3D5"

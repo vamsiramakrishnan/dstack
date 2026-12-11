@@ -658,6 +658,13 @@ AUDIT_PRESETS: dict[str, dict[str, float | int | None]] = {
         "max_hue_clusters": None,
         "min_fg_de": 16.0,
     },
+    "atelier-world": {
+        "min_calm": 0.32,
+        "max_accent": 0.35,
+        "min_grain": 0.0,
+        "max_hue_clusters": 2,
+        "min_fg_de": 32.0,
+    },
 }
 
 
@@ -3754,6 +3761,169 @@ _COLLIDE_ARCHETYPES: tuple[dict[str, Any], ...] = (
     },
 )
 
+_WORLD_COLLIDE_ARCHETYPES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "beadwork_industrial_plinth",
+        "polarity": "light",
+        "preset": "atelier-world",
+        "polar_tension": "Artisan Glass Seed-Beadwork × Precision Industrial Machine",
+        "surface_tension": "seed-beadwork-brass-x-sunlit-limewash",
+        "z_depth": "plinth-side-profile-stage",
+        "scale_polarity": "cropped-atelier-profile",
+        "chromatic_mode": "sunlit dusty-blue limewash #9EA4AB + deep lapis #1A1F33 + coral cabochon #C94A29 + brushed brass",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "hard 45-degree natural Mediterranean sunlight casting razor-sharp dark cast shadow",
+        "camera_optics": "90mm macro lens at f/11 deep focus, subtle 35mm film grain, zero bokeh",
+        "primary_skeleton": "D: Industrial Profile Grafted with Heritage Craft",
+        "auxiliary_operator": "A: Coral Dial & Brass Accent Anchor",
+        "operators": ["beadwork-graft", "hard-daylight", "plinth-profile"],
+    },
+    {
+        "id": "burlwood_sculptural_still_life",
+        "polarity": "dark",
+        "preset": "atelier-world",
+        "polar_tension": "Carved Burlwood Pedestal × Beaded Sunburst Geometry",
+        "surface_tension": "gloss-walnut-burl-x-matte-mineral-wall",
+        "z_depth": "layered-pedestal-still-life",
+        "scale_polarity": "foreground-object-against-totem",
+        "chromatic_mode": "slate Prussian plaster #536D89 + honey walnut burl #814020 + cobalt/coral radiating beadwork",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "crisp directional side-sunlight raking across ribbed ceramic and burlwood grain",
+        "camera_optics": "80mm medium-format still life at f/11, crisp shadow edge on textured plaster",
+        "primary_skeleton": "A: Tabletop Object + Sculptural Background Totem",
+        "auxiliary_operator": "D: Radial Sunburst Motif",
+        "operators": ["burlwood-pedestal", "radial-inlay", "raking-sunlight"],
+    },
+    {
+        "id": "flatlay_craft_grid_cobalt",
+        "polarity": "dark",
+        "preset": "atelier-world",
+        "polar_tension": "Repeated Ornate Craft Vessels × Uniform Mineral Cobalt Field",
+        "surface_tension": "all-over-floral-beadwork-x-matte-indigo-felt",
+        "z_depth": "isometric-tabletop-grid",
+        "scale_polarity": "multi-vessel-color-study",
+        "chromatic_mode": "cobalt slate ground #395182 + brass finials + alternating crimson, moss, periwinkle & obsidian craft skins",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "unapologetic high-angle direct noon sunlight throwing crisp parallel dark shadows",
+        "camera_optics": "elevated 50mm three-quarter studio view at f/11 edge-to-edge sharpness",
+        "primary_skeleton": "D: Isometric Multi-Colorway Grid",
+        "auxiliary_operator": "C: Hard Parallel Cast Shadows",
+        "operators": ["isometric-flatlay", "craft-colorway-study", "hard-cast-shadow"],
+    },
+    {
+        "id": "canyon_plaster_modernist_rug",
+        "polarity": "light",
+        "preset": "atelier-world",
+        "polar_tension": "Tubular Bauhaus Chrome × Carved Rock & Persian Kilim",
+        "surface_tension": "polished-chrome-x-limewash-arch-x-woven-rug",
+        "z_depth": "architectural-threshold-canyon",
+        "scale_polarity": "human-scale-chair-in-geology",
+        "chromatic_mode": "warm limestone plaster #A1A2A0 + denim upholstery #547690 + crimson/ochre woven Persian rug + clear sky",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "hard overhead desert sun carving crisp shadows across white limewash wall and rock",
+        "camera_optics": "50mm architectural side-profile at f/11, natural daylight exposure, 35mm film tooth",
+        "primary_skeleton": "C: Geological Arch Framing Design Object",
+        "auxiliary_operator": "A: Side-Profile Cantilever",
+        "operators": ["canyon-arch", "bauhaus-vs-kilim", "desert-sun"],
+    },
+    {
+        "id": "coastal_concrete_inlay_horizon",
+        "polarity": "dark",
+        "preset": "atelier-world",
+        "polar_tension": "Fractured Aggregate Concrete × Gold & Cobalt Cloud Embroidery",
+        "surface_tension": "raw-concrete-fracture-x-silk-cloud-mosaic",
+        "z_depth": "ruin-monolith-over-horizon",
+        "scale_polarity": "monumental-slab-over-low-bench",
+        "chromatic_mode": "deep Mediterranean sea/sky #345171 + weathered travertine #908470 + lapis & cream cloud inlay + terracotta accent",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "bright coastal daylight separating dark sea horizon from sunlit limestone pier",
+        "camera_optics": "35mm architectural wide shot at f/11, sharp foreground concrete aggregate",
+        "primary_skeleton": "C: Fractured Overhang + Low Horizon Anchored Bench",
+        "auxiliary_operator": "D: Inlaid Cloud Pattern Over Ruin",
+        "operators": ["concrete-ruin-inlay", "coastal-horizon", "low-bench-anchor"],
+    },
+    {
+        "id": "plein_air_oil_anachronism",
+        "polarity": "light",
+        "preset": "atelier-world",
+        "polar_tension": "19th-c Academic Plein-Air Oil Painting × Deadpan Modern Anachronism",
+        "surface_tension": "visible-oil-brushwork-x-crisp-modern-silhouette",
+        "z_depth": "alley-perspective-street-stage",
+        "scale_polarity": "street-level-narrative-figure",
+        "chromatic_mode": "sunlit Provençal limestone #CFBC94 + weathered sage shutters #857A4D + one burnt-orange focal accent",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "late-afternoon Provençal street sun with warm limestone bounce light",
+        "camera_optics": "authentic 19th-century oil-on-canvas pigment glaze and fine impasto brushwork, zero digital sheen",
+        "primary_skeleton": "A: Full-Body Narrative Figure in Street Stage",
+        "auxiliary_operator": "C: Recessed Background Window Observer",
+        "operators": ["plein-air-oil", "deadpan-anachronism", "provencal-street"],
+    },
+    {
+        "id": "matte_gouache_aerial_path",
+        "polarity": "dark",
+        "preset": "atelier-world",
+        "polar_tension": "Dense Botanical Gouache Cliffs × Winding White Sand Ribbon + Tiny Figure",
+        "surface_tension": "flat-matte-gouache-pigment-x-micro-foliage",
+        "z_depth": "steep-aerial-canyon-corridor",
+        "scale_polarity": "100to1-landscape-vs-solitary-walker",
+        "chromatic_mode": "deep olive canopy #202710 + nocturnal Prussian surf #0D2235 + luminous chalk path + periwinkle blossoms",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "flat luminous twilight pigment contrast separating white path from deep olive slopes",
+        "camera_optics": "high-elevation illustrative bird's-eye view, opaque matte gouache brush tooth",
+        "primary_skeleton": "C: S-Curve Negative Path + Solitary Scale Figure",
+        "auxiliary_operator": "A: Framing Flowering Canopy",
+        "operators": ["matte-gouache", "winding-path-void", "solitary-scale-figure"],
+    },
+    {
+        "id": "telephoto_brutalist_crimson_monolith",
+        "polarity": "dark",
+        "preset": "atelier-world",
+        "polar_tension": "Symmetrical Brutalist Concrete Lattice × Crimson Carpet + Solitary Figure",
+        "surface_tension": "weathered-cast-concrete-x-deep-red-woven-runner",
+        "z_depth": "orthographic-layered-facade",
+        "scale_polarity": "100to1-megastructure-vs-single-person",
+        "chromatic_mode": "weathered pale concrete #A09E99 + deep carmine-crimson #661610 + obsidian shadow voids #261714",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "even architectural daylight revealing shadow depth inside recessed bays",
+        "camera_optics": "300mm compressed telephoto deadpan front elevation at f/11, zero perspective distortion",
+        "primary_skeleton": "C: Bilateral Symmetrical Grid + Dead-Center Figure",
+        "auxiliary_operator": "D: Vertical Crimson Ribbon Axis",
+        "operators": ["telephoto-elevation", "crimson-carpet-axis", "solitary-scale-figure"],
+    },
+    {
+        "id": "hollow_megastructure_courtyard",
+        "polarity": "light",
+        "preset": "atelier-world",
+        "polar_tension": "Sunlit Salmon-Pink Concrete Tower × Shadowed Emerald Courtyard + Tiny Figure",
+        "surface_tension": "sun-bleached-painted-concrete-x-dark-turf-void",
+        "z_depth": "carved-interior-crater",
+        "scale_polarity": "100to1-carved-tower-vs-lone-athlete",
+        "chromatic_mode": "pastel terracotta-pink tower #A66263 + deep shadow turf #0F230E + dark navy sea horizon #0E1427",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "hard oblique high sun cutting clean diagonal shadow across carved interior basin",
+        "camera_optics": "200mm elevated telephoto lens capturing crisp window details and dark ocean backdrop",
+        "primary_skeleton": "C: Carved Crater Void + Single Center Figure",
+        "auxiliary_operator": "D: Sea-to-Tower Layer Compression",
+        "operators": ["carved-megastructure", "oblique-basin-shadow", "solitary-scale-figure"],
+    },
+    {
+        "id": "minimal_sky_sculptural_silhouette",
+        "polarity": "light",
+        "preset": "atelier-world",
+        "polar_tension": "70% Calm Cerulean Sky Void × Sculptural Lacquered Machine",
+        "surface_tension": "gloss-patterned-enamel-x-raw-suede-x-matte-sky",
+        "z_depth": "clean-silhouette-stage",
+        "scale_polarity": "architectural-curve-in-open-sky",
+        "chromatic_mode": "clear cerulean sky #7C9CBD + cobalt lacquer #1A212F + ivory porcelain + saddle suede #724026 + coral accent",
+        "type_temperament": "none (wordless plate)",
+        "lighting_grammar": "crisp side-raking natural sunlight catching specular brass highlights against matte sky",
+        "camera_optics": "105mm editorial product portrait at f/11, razor-sharp silhouette, zero vignette",
+        "primary_skeleton": "C: Negative Sky Void + C-Curve Silhouette",
+        "auxiliary_operator": "A: Single Surreal Eye/Porcelain Detail",
+        "operators": ["calm-sky-silhouette", "enamel-brass-craft", "hard-specular-sun"],
+    },
+)
+
 _DEFAULT_COLLIDE_TITLES: tuple[str, ...] = (
     "PULSE",
     "APEX",
@@ -3778,13 +3948,26 @@ def collide_aesthetics(
     ledger_path: str | Path | None = None,
     titles: Sequence[str] | None = None,
     out_json: str | Path | None = None,
+    mode: str = "poster",
+    dna_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Generate N maximally distant polar-opposite combinatorial aesthetic recipes + 3x3 prompt."""
     clean_subject = subject.strip()
     if not clean_subject:
         raise ValueError("subject must be non-empty")
-    if n < 2 or n > len(_COLLIDE_ARCHETYPES):
-        raise ValueError(f"n must be between 2 and {len(_COLLIDE_ARCHETYPES)}, got {n}")
+    if mode not in ("poster", "world"):
+        raise ValueError(f"Unsupported collide mode '{mode}'; choose 'poster' or 'world'.")
+
+    archetypes = _WORLD_COLLIDE_ARCHETYPES if mode == "world" else _COLLIDE_ARCHETYPES
+    if n < 2 or n > len(archetypes):
+        raise ValueError(f"n must be between 2 and {len(archetypes)} for mode='{mode}', got {n}")
+
+    dna_obj: dict[str, Any] | None = None
+    if dna_path is not None:
+        dp = Path(dna_path)
+        if not dp.is_file():
+            raise FileNotFoundError(f"World DNA JSON not found: {dp}")
+        dna_obj = json.loads(dp.read_text(encoding="utf-8"))
 
     used_ops: Counter[str] = Counter()
     if ledger_path is not None:
@@ -3795,7 +3978,7 @@ def collide_aesthetics(
                 used_ops[op.lower()] += cnt
 
     rng = random.Random(seed)
-    pool = list(_COLLIDE_ARCHETYPES)
+    pool = list(archetypes)
     rng.shuffle(pool)
 
     # Greedy max-diversity selection balancing light/dark polarity and penalizing ledger habits
@@ -3804,7 +3987,7 @@ def collide_aesthetics(
     light_cnt = 0
     dark_cnt = 0
 
-    for step in range(n):
+    for _step in range(n):
         want_polarity = "dark" if dark_cnt <= light_cnt else "light"
         best_idx = 0
         best_score = -1e9
@@ -3840,18 +4023,38 @@ def collide_aesthetics(
 
     title_list = list(titles) if titles else list(_DEFAULT_COLLIDE_TITLES)
     cells: list[dict[str, Any]] = []
-    prompt_lines: list[str] = [
-        f'A clean 3:4 editorial contact sheet showing a 3x3 grid of {n} radically distinct graphic cover concepts for the subject "{clean_subject}", separated by thin crisp white gutters on a pure #FFFFFF sheet.',
-        f'Under each rectangle, place a small centered black sans-serif number "1" through "{n}" in reading order with identical font size and baseline alignment.',
-        "STRICT RULES: Render ONLY the exact quoted 1-word title in each cell (ZERO extra unquoted micro-copy, ZERO Lorem Ipsum, ZERO tiny captions). Every cell MUST use its own distinct polarity, surface contrast, and layout skeleton:",
-    ]
+    dna_hexes = []
+    dna_lighting = ""
+    dna_anti_slop = ""
+    if dna_obj:
+        dna_hexes = list(dna_obj.get("dominant_hex_chord") or [])
+        directives = dna_obj.get("prompt_directives") or {}
+        dna_lighting = str(directives.get("lighting_directive") or "")
+        dna_anti_slop = str(directives.get("anti_slop_block") or "")
+
+    if mode == "world":
+        prompt_lines: list[str] = [
+            f'A clean 3:4 art-direction contact sheet showing a 3x3 grid of {n} distinct, tactile physical-world / fine-art studies for the subject "{clean_subject}", separated by thin crisp #FFFFFF gutters.',
+            f'Under each rectangle, place ONLY a tiny centered index number "1" through "{n}".',
+            "STRICT RULES: WORDLESS PLATES ONLY — ZERO text, ZERO headlines, ZERO watermarks, ZERO logos, ZERO softbox neon glow, ZERO artificial shallow bokeh. Every plate must obey authentic material craft, f/8-f/11 depth clarity, and directional light:",
+        ]
+        if dna_hexes:
+            prompt_lines.append(f'DNA PIGMENT CHORD LOCK: Anchor every cell within {" · ".join(dna_hexes[:5])} (<= 2 high-chroma hue families).')
+        if dna_lighting:
+            prompt_lines.append(f"DNA LIGHTING BASELINE: {dna_lighting}")
+    else:
+        prompt_lines = [
+            f'A clean 3:4 editorial contact sheet showing a 3x3 grid of {n} radically distinct graphic cover concepts for the subject "{clean_subject}", separated by thin crisp white gutters on a pure #FFFFFF sheet.',
+            f'Under each rectangle, place a small centered black sans-serif number "1" through "{n}" in reading order with identical font size and baseline alignment.',
+            "STRICT RULES: Render ONLY the exact quoted 1-word title in each cell (ZERO extra unquoted micro-copy, ZERO Lorem Ipsum, ZERO tiny captions). Every cell MUST use its own distinct polarity, surface contrast, and layout skeleton:",
+        ]
 
     for idx, arch in enumerate(selected, start=1):
         word = title_list[(idx - 1) % len(title_list)].strip().upper()
         cell_rec = {
             "cell": idx,
             "id": arch["id"],
-            "title": word,
+            "title": None if mode == "world" else word,
             "polarity": arch["polarity"],
             "audit_preset": arch["preset"],
             "polar_tension": arch["polar_tension"],
@@ -3864,22 +4067,41 @@ def collide_aesthetics(
             "type_temperament": arch["type_temperament"],
             "operators": list(arch["operators"]),
         }
+        if mode == "world":
+            cell_rec["lighting_grammar"] = arch["lighting_grammar"]
+            cell_rec["camera_optics"] = arch["camera_optics"]
         cells.append(cell_rec)
+        if mode == "world":
+            prompt_lines.append(
+                f'{idx}. Wordless study of "{clean_subject}" — {arch["chromatic_mode"]}; '
+                f'framing: {arch["primary_skeleton"]} + {arch["auxiliary_operator"]} ({arch["z_depth"]}); '
+                f'light: {arch["lighting_grammar"]}; optics: {arch["camera_optics"]}.'
+            )
+        else:
+            prompt_lines.append(
+                f'{idx}. Subject "{clean_subject}" in {arch["chromatic_mode"]}; '
+                f'composition: {arch["primary_skeleton"]} + {arch["auxiliary_operator"]} ({arch["z_depth"]}); '
+                f'typography: {arch["type_temperament"]} reading EXACT word "{word}" only.'
+            )
+
+    if mode == "world":
+        tail = "Museum monograph quality, crisp material grain, zero overlapping cells, clean white gutters, zero text inside frames."
+        if dna_anti_slop:
+            tail += f" {dna_anti_slop}"
+        prompt_lines.append(tail)
+    else:
         prompt_lines.append(
-            f'{idx}. Subject "{clean_subject}" in {arch["chromatic_mode"]}; '
-            f'composition: {arch["primary_skeleton"]} + {arch["auxiliary_operator"]} ({arch["z_depth"]}); '
-            f'typography: {arch["type_temperament"]} reading EXACT word "{word}" only.'
+            "Museum graphic design anthology quality, zero overlapping cells, clean white gutters, razor-sharp letterforms."
         )
 
-    prompt_lines.append(
-        "Museum graphic design anthology quality, zero overlapping cells, clean white gutters, razor-sharp letterforms."
-    )
     pol_spread = round(min(light_cnt, dark_cnt) / (n / 2.0), 4)
     payload: dict[str, Any] = {
         "ok": True,
+        "mode": mode,
         "subject": clean_subject,
         "seed": seed,
         "count": n,
+        "dna_source": str(dna_path) if dna_path is not None else None,
         "polarity_balance": {"light": light_cnt, "dark": dark_cnt, "spread": pol_spread},
         "ledger_habits_avoided": dict(used_ops),
         "cells": cells,
@@ -5458,7 +5680,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--preset",
         choices=sorted(AUDIT_PRESETS.keys()),
         default="minimal",
-        help="Domain Tier 1 preset: minimal (default), editorial, chromatic-poster, or dense-instrument.",
+        help="Domain Tier 1 preset: minimal (default), editorial, chromatic-poster, dense-instrument, expressive-narrative, or atelier-world.",
     )
     p_audit.add_argument(
         "--min-calm",
@@ -5761,6 +5983,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--titles",
         help="Optional comma-separated 1-word exact titles for the generated cells.",
     )
+    p_col.add_argument(
+        "--mode",
+        choices=["poster", "world"],
+        default="poster",
+        help="Collision domain: 'poster' (typographic cover concepts, default) or 'world' (wordless tactile/fine-art staging).",
+    )
+    p_col.add_argument(
+        "--dna",
+        default=None,
+        help="Optional World DNA JSON path from `dna extract` to anchor pigment chords and lighting.",
+    )
     p_col.add_argument("--out-json", help="Optional output path to save combinatorial recipes JSON.")
 
     # 14. matte
@@ -5897,6 +6130,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("--strength", type=float, default=2.6, help="Sobel normal bump strength (default: 2.6).")
     p_rel.add_argument("--max-dim", type=int, default=0, help="Optional max output dimension in px (default: 0 = original).")
     p_rel.add_argument("--b64-json", help="Optional path to write compact base64 PNG URIs JSON.")
+    p_rel.add_argument("--backend", choices=["local", "gemini"], default="local", help="Normal/depth map backend: local (Sobel, default) or gemini (NB3 3D perception).")
+    p_rel.add_argument("--model", default="gemini-nano-banana-3", help="Gemini model ID when --backend gemini (default: gemini-nano-banana-3).")
 
     # 17. taste
     p_taste = sub.add_parser(
@@ -5965,7 +6200,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gval.add_argument("--budget", type=float, default=3.0, help="Attention/Entropy budget ceiling (default: 3.0).")
     p_gevol = gen_sub.add_parser("evolve", help="Spawn 3 orthogonal Balanced-Tension forks (Exploit x Crossbreed x Transgression).")
     p_gevol.add_argument("--subject", required=True, help="Brief or subject theme.")
-    p_gevol.add_argument("--mode", choices=["md-visual", "poster"], default="md-visual", help="Fork topology mode.")
+    p_gevol.add_argument("--mode", choices=["md-visual", "poster", "world"], default="md-visual", help="Fork topology mode.")
     p_gevol.add_argument("--directions", help="Authored directions or a saved pitch-worlds JSON result.")
     p_gevol.add_argument("--parent-genome", default=None, help="Optional reference parent genome ID for poster mode.")
     p_gevol.add_argument("--budget", type=float, default=3.0, help="Attention/Entropy budget ceiling (default: 3.0).")
@@ -6100,6 +6335,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ts.add_argument("--displacement", type=float, default=0.16, help="Relief depth displacement scale (default: 0.16).")
     p_ts.add_argument("--refract-scale", type=float, default=0.022, help="GLSL screen-space refraction strength (default: 0.022).")
     p_ts.add_argument("--max-dim", type=int, default=768, help="Max embedded image dimension in px (default: 768).")
+    p_ts.add_argument("--relief-backend", choices=["local", "gemini"], default="local", help="Normal/depth map backend (default: local).")
 
     # 28. deck
     p_dk = sub.add_parser(
@@ -6266,6 +6502,74 @@ def build_parser() -> argparse.ArgumentParser:
     p_cqa.add_argument("--no-transitions", action="store_true", help="Skip mid-transition FBO shader captures.")
     p_cqa.add_argument("--no-strict-taste", action="store_true", help="Report $T^+$/$T^-$ taste/kitsch scores without failing exit code.")
     p_cqa.add_argument("--manifold", default=None, help="Optional custom Taste Manifold JSON (defaults to data/default_taste_manifold.json).")
+
+    # 37. dna
+    p_dna = sub.add_parser(
+        "dna",
+        help="Distill repeatable World DNA (Lab HEX chords, lighting, grain, anti-slop invariants) from reference plates.",
+    )
+    dna_sub = p_dna.add_subparsers(dest="dna_cmd", required=True)
+    p_dna_ext = dna_sub.add_parser(
+        "extract",
+        help="Extract structured World DNA JSON from 1+ reference images and optionally seed a T+ taste manifold.",
+    )
+    p_dna_ext.add_argument("images", nargs="+", help="Reference image path(s).")
+    p_dna_ext.add_argument("--out", required=True, help="Output World DNA JSON path.")
+    p_dna_ext.add_argument("--name", default=None, help="Optional world/series title.")
+    p_dna_ext.add_argument("--seed-manifold", default=None, help="Optional Taste Manifold JSON path to seed with T+ anchors.")
+    p_dna_ext.add_argument("--backend", choices=["local", "gemini"], default="local", help="Analysis backend (default: local).")
+    p_dna_ext.add_argument("--model", default="gemini-4-hydrogen", help="Gemini model ID when --backend gemini (default: gemini-4-hydrogen).")
+
+    # 38. shoot
+    p_shoot = sub.add_parser(
+        "shoot",
+        help="Role-separated multi-reference & multi-turn Nano Banana 3 studio shoot + automatic pixel-audit/taste/jury gate.",
+    )
+    p_shoot.add_argument("--prompt", required=True, help="Subject and staging prompt.")
+    p_shoot.add_argument("--out", required=True, help="Output image path (.png, .jpg, or .webp).")
+    p_shoot.add_argument("--dna", default=None, help="Optional World DNA JSON path from `dna extract`.")
+    p_shoot.add_argument(
+        "--ref",
+        action="append",
+        default=[],
+        help="Reference image as 'role:path' (e.g. material:ref1.png, lighting:ref2.png) or bare path (repeatable, <= 14 refs).",
+    )
+    p_shoot.add_argument("--palette", default=None, help="Optional comma-separated HEX pigment lock (e.g. '#1A1F33,#C94A29,#9EA4AB').")
+    p_shoot.add_argument("--aspect-ratio", default="3:4", help="Target aspect ratio (default: 3:4).")
+    p_shoot.add_argument("--image-size", choices=["1K", "2K", "4K", "8K"], default="2K", help="Output resolution tier (default: 2K).")
+    p_shoot.add_argument("--thinking-level", choices=["minimal", "medium", "high"], default="high", help="NB3 thinking level (default: high).")
+    p_shoot.add_argument("--background", choices=["auto", "transparent", "opaque"], default="auto", help="Background mode (transparent emits RGBA PNG).")
+    p_shoot.add_argument("--mask", default=None, help="Optional hard-mask PNG (white edits, black preserves) paired with first --ref.")
+    p_shoot.add_argument("--session", default=None, help="Optional session JSON path enabling multi-turn previous_interaction_id continuity.")
+    p_shoot.add_argument("--preset", choices=sorted(AUDIT_PRESETS.keys()), default="atelier-world", help="Post-shoot audit preset (default: atelier-world).")
+    p_shoot.add_argument("--manifold", default=None, help="Optional Taste Manifold JSON for post-shoot scoring.")
+    p_shoot.add_argument("--no-dna-refs", action="store_true", help="Apply DNA prompt directives/palette without attaching DNA anchor images.")
+    p_shoot.add_argument("--backend", choices=["local", "gemini"], default="local", help="Generation backend (default: local).")
+    p_shoot.add_argument("--model", default="gemini-nano-banana-3", help="Gemini model ID (default: gemini-nano-banana-3).")
+
+    # 39. perceive
+    p_perc = sub.add_parser(
+        "perceive",
+        help="Promptable Visual Perception via Nano Banana 3 lossless PNGs (normals, metric depth, or referring segmentation -> regions.json).",
+    )
+    p_perc.add_argument("image", help="Source image path.")
+    p_perc.add_argument("--out-dir", required=True, help="Output directory for perceived PNG map.")
+    p_perc.add_argument("--mode", choices=["normals", "depth", "segment"], default="normals", help="Perception task (default: normals).")
+    p_perc.add_argument("--target", default=None, help="Natural-language target description (required for --mode segment).")
+    p_perc.add_argument("--role", choices=["protected", "editable", "shadow"], default="protected", help="Region role when writing --regions-out (default: protected).")
+    p_perc.add_argument("--regions-out", default=None, help="Optional regions.json path (creates or merges target pixel bbox for `rebake`).")
+    p_perc.add_argument(
+        "--transparent-surface",
+        choices=["first-surface", "through-glass"],
+        default="first-surface",
+        help="Glass handling for --mode depth (default: first-surface).",
+    )
+    p_perc.add_argument("--aspect-ratio", default=None, help="Optional aspect ratio override (inferred from source if omitted).")
+    p_perc.add_argument("--image-size", choices=["1K", "2K", "4K", "8K"], default="2K", help="NB3 output size (default: 2K).")
+    p_perc.add_argument("--thinking-level", choices=["minimal", "medium", "high"], default="high", help="NB3 thinking level (default: high).")
+    p_perc.add_argument("--prefix", default=None, help="Optional output filename prefix.")
+    p_perc.add_argument("--backend", choices=["local", "gemini"], default="local", help="Perception backend (default: local).")
+    p_perc.add_argument("--model", default="gemini-nano-banana-3", help="Gemini model ID (default: gemini-nano-banana-3).")
 
     return parser
 
@@ -6465,6 +6769,8 @@ def main(argv: list[str] | None = None) -> int:
                 ledger_path=args.ledger,
                 titles=parsed_titles,
                 out_json=args.out_json,
+                mode=args.mode,
+                dna_path=args.dna,
             )
             print(json.dumps(result, indent=2))
             return 0
@@ -6512,6 +6818,8 @@ def main(argv: list[str] | None = None) -> int:
                 strength=args.strength,
                 max_dim=args.max_dim,
                 b64_json=args.b64_json,
+                backend=args.backend,
+                model=args.model,
             )
             print(json.dumps(result, indent=2))
             return 0
@@ -6707,6 +7015,7 @@ def main(argv: list[str] | None = None) -> int:
                 displacement=args.displacement,
                 refract_scale=args.refract_scale,
                 max_dim=args.max_dim,
+                relief_backend=args.relief_backend,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1
@@ -6874,6 +7183,66 @@ def main(argv: list[str] | None = None) -> int:
                 capture_transitions=not args.no_transitions,
                 strict_taste=not args.no_strict_taste,
                 manifold_path=args.manifold,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "dna":
+            import dstack_studio
+
+            if args.dna_cmd == "extract":
+                result = dstack_studio.extract_world_dna(
+                    args.images,
+                    args.out,
+                    name=args.name,
+                    seed_manifold=args.seed_manifold,
+                    backend=args.backend,
+                    model=args.model,
+                )
+                print(json.dumps(result, indent=2))
+                return 0 if result.get("ok") else 1
+
+        if args.command == "shoot":
+            import dstack_studio
+
+            result = dstack_studio.shoot_plate(
+                args.prompt,
+                args.out,
+                refs=args.ref,
+                dna_path=args.dna,
+                palette=args.palette,
+                aspect_ratio=args.aspect_ratio,
+                image_size=args.image_size,
+                thinking_level=args.thinking_level,
+                background=args.background,
+                mask_path=args.mask,
+                session_path=args.session,
+                preset=args.preset,
+                manifold_path=args.manifold,
+                include_dna_refs=not args.no_dna_refs,
+                backend=args.backend,
+                model=args.model,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "perceive":
+            import dstack_studio
+
+            result = dstack_studio.perceive_visual_map(
+                args.image,
+                args.out_dir,
+                mode=args.mode,
+                target=args.target,
+                role=args.role,
+                regions_out=args.regions_out,
+                transparent_surface=args.transparent_surface,
+                aspect_ratio=args.aspect_ratio,
+                image_size=args.image_size,
+                thinking_level=args.thinking_level,
+                prefix=args.prefix,
+                backend=args.backend,
+                model=args.model,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1

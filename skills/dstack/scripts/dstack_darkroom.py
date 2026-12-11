@@ -38,6 +38,12 @@ from PIL import Image, ImageChops, ImageFilter
 # ---------------------------------------------------------------------------
 
 
+def _pil_pixels(im: Image.Image) -> list[Any]:
+    if hasattr(im, "get_flattened_data"):
+        return list(im.get_flattened_data())
+    return list(im.getdata())
+
+
 def extract_relief_maps(
     image_path: str | Path,
     out_dir: str | Path,
@@ -46,6 +52,8 @@ def extract_relief_maps(
     strength: float = 2.6,
     max_dim: int = 0,
     b64_json: str | Path | None = None,
+    backend: str = "local",
+    model: str = "_DEFAULT",
 ) -> dict[str, Any]:
     """Derive tangent-space Normal, Pseudo-Depth, and Micro-Roughness maps from a 2D plate."""
     src = Path(image_path)
@@ -55,6 +63,10 @@ def extract_relief_maps(
         raise ValueError(f"strength must be > 0, got {strength}")
     if max_dim < 0:
         raise ValueError(f"max_dim must be >= 0, got {max_dim}")
+    if backend not in ("local", "gemini"):
+        raise ValueError(f"Unsupported relief backend '{backend}'; choose 'local' or 'gemini'.")
+
+    used_model = _NB3_DEFAULT_MODEL if model == "_DEFAULT" else model
 
     with Image.open(src) as im:
         rgba = im.convert("RGBA")
@@ -76,12 +88,12 @@ def extract_relief_maps(
     blur_radius = max(3.5, min(w, h) * 0.045)
     alpha_bevel = alpha_im.filter(ImageFilter.GaussianBlur(blur_radius))
 
-    hpx = list(height_smooth.getdata())
-    cpx = list(blur_coarse.getdata())
-    lpx = list(lum_im.getdata())
-    apx = list(alpha_im.getdata())
-    bpx = list(alpha_bevel.getdata())
-    rgb_data = list(rgb.getdata())
+    hpx = _pil_pixels(height_smooth)
+    cpx = _pil_pixels(blur_coarse)
+    lpx = _pil_pixels(lum_im)
+    apx = _pil_pixels(alpha_im)
+    bpx = _pil_pixels(alpha_bevel)
+    rgb_data = _pil_pixels(rgb)
 
     normal_out: list[tuple[int, int, int]] = [(128, 128, 255)] * (w * h)
     depth_out: list[int] = [0] * (w * h)
@@ -164,6 +176,27 @@ def extract_relief_maps(
     depth_path = out_root / f"{stem}_depth.png"
     rough_path = out_root / f"{stem}_roughness.png"
 
+    used_backend = "local"
+    perception_meta: dict[str, Any] = {}
+    if backend == "gemini":
+        import dstack_studio
+
+        n_res = dstack_studio.perceive_visual_map(
+            src, out_root, mode="normals", prefix=stem, backend="gemini", model=used_model
+        )
+        d_res = dstack_studio.perceive_visual_map(
+            src, out_root, mode="depth", prefix=stem, backend="gemini", model=used_model
+        )
+        with Image.open(n_res["map_path"]) as n_im:
+            norm_img = n_im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
+        with Image.open(d_res["map_path"]) as d_im:
+            depth_img = d_im.convert("L").resize((w, h), Image.Resampling.LANCZOS)
+        used_backend = used_model
+        perception_meta = {
+            "normals_usage": n_res.get("usage") or {},
+            "depth_usage": d_res.get("usage") or {},
+        }
+
     norm_img.save(norm_path, format="PNG", optimize=True)
     depth_img.save(depth_path, format="PNG", optimize=True)
     rough_img.save(rough_path, format="PNG", optimize=True)
@@ -174,6 +207,7 @@ def extract_relief_maps(
     result: dict[str, Any] = {
         "ok": True,
         "command": "relief",
+        "backend": used_backend,
         "size": [w, h],
         "normal_path": str(norm_path),
         "depth_path": str(depth_path),
@@ -181,6 +215,8 @@ def extract_relief_maps(
         "mean_roughness": mean_roughness,
         "relief_energy": relief_energy,
     }
+    if perception_meta:
+        result["perception"] = perception_meta
 
     if b64_json is not None:
         b64_payload: dict[str, str] = {}
@@ -248,7 +284,7 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
         small = rgb.resize((96, 128), Image.Resampling.BILINEAR)
 
     w, h = small.size
-    pixels = list(small.getdata())
+    pixels = _pil_pixels(small)
     n = w * h
 
     # Block A (16 dims): 4x4 signed two-value notan grid
@@ -264,8 +300,7 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
     accent_cnt = 0
     neon_cnt = 0
     magenta_cyan_slop = 0
-    corner_calm_cnt = 0
-    corner_tot = 0
+    mc_slop_mask = [False] * n
 
     # Block D (8 dims): 8-zone luma histogram
     luma_hist = [0.0] * 8
@@ -279,7 +314,6 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
     for y in range(h):
         gy = min(3, (y * 4) // h)
         row_off = y * w
-        is_ym = y < margin_y or y >= h - margin_y
         for x in range(w):
             idx = row_off + x
             r, g, b = pixels[idx]
@@ -309,11 +343,6 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
             else:
                 neon_cnt += 1
 
-            if is_ym or x < margin_x or x >= w - margin_x:
-                corner_tot += 1
-                if chroma_approx < 36:
-                    corner_calm_cnt += 1
-
             if sat > 0.22 and chroma_approx > 30:
                 hb = min(11, int(hue // 30.0))
                 hue_bins[hb] += sat
@@ -321,6 +350,7 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
             # High-sat cyan (170..220) or electric magenta/purple (270..335) typical of neon AI slop
             if sat > 0.55 and chroma_approx > 90 and (170.0 <= hue <= 220.0 or 270.0 <= hue <= 335.0):
                 magenta_cyan_slop += 1
+                mc_slop_mask[idx] = True
 
     # Block E (12 dims): Sobel gradient orientation & clutter
     orient_bins = [0.0] * 8
@@ -329,6 +359,7 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
     center_cnt = 0
     border_edge = 0.0
     border_cnt = 0
+    border_calm_cnt = 0
     clutter_px = 0
 
     for y in range(1, h - 1):
@@ -359,6 +390,8 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
             elif y < margin_y or y >= h - margin_y or x < margin_x or x >= w - margin_x:
                 border_edge += mag
                 border_cnt += 1
+                if mag < 0.085 and not mc_slop_mask[row_0 + x]:
+                    border_calm_cnt += 1
 
     block_a = [
         ((grid_sum[i] / max(1, grid_cnt[i])) - 0.5) * 1.4
@@ -383,7 +416,7 @@ def _local_perceptual_64d(image_path: Path) -> tuple[list[float], dict[str, floa
     accent_frac = accent_cnt / n
     neon_frac = neon_cnt / n
     mc_slop_frac = magenta_cyan_slop / n
-    corner_calm_frac = corner_calm_cnt / max(1, corner_tot)
+    corner_calm_frac = border_calm_cnt / max(1, border_cnt)
 
     block_c = [
         (calm_frac - 0.5) * 1.6,
@@ -783,6 +816,11 @@ def _build_jury_questions(preset: str, genome: dict[str, Any] | None) -> dict[st
             "Does the technical schematic maintain organized visual breathing room (>= 28% calm structure/margin) "
             "with clear hierarchy instead of chaotic noodle soup?"
         )
+    elif preset == "atelier-world":
+        calm_q = (
+            "Does the composition balance tactile material richness with clear negative-space framing or "
+            "architectural calm (>= 32% smooth/structured zones) rather than chaotic visual clutter?"
+        )
     elif t_rule == "T1-calm-ground":
         calm_q = (
             "Despite dense field texture/isolines across the center, does the outer paper margin and headline pocket "
@@ -796,6 +834,11 @@ def _build_jury_questions(preset: str, genome: dict[str, Any] | None) -> dict[st
             "Does color act with strict intentional discipline (1 electric hue wedge or fixed algorithmic palette "
             "with zero rainbow slop bleed)?"
         )
+    elif preset == "atelier-world":
+        chroma_q = (
+            "Are chromatic colors disciplined to <= 2 earned mineral or pigment families over a unified material "
+            "ground, with zero neon glow or rainbow slop?"
+        )
     elif preset == "dense-instrument":
         chroma_q = "Are saturated colors limited strictly to <= 3 functional semantic/signal roles over a neutral substrate?"
     else:
@@ -804,6 +847,8 @@ def _build_jury_questions(preset: str, genome: dict[str, Any] | None) -> dict[st
     no_slop_q = "Is the image free of generic neon bokeh orbs, rainbow lens flares, chrome bevels, and AI artifact clutter?"
     if preset == "dense-instrument":
         cohesion_q = "Do connectors, boxes, typography weights, and grid alignments look unified as one precision instrument plate?"
+    elif preset == "atelier-world":
+        cohesion_q = "Do directional lighting, cast shadows, plinth/ground contact, and surface textures belong to one coherent physical or painterly world?"
     else:
         cohesion_q = "Do rim light, shadow density, and subject edges look optically unified in one physical world?"
 
@@ -821,6 +866,7 @@ def calibrate_jury(
     *,
     compare_path: str | Path | None = None,
     manifold_path: str | Path | None = None,
+    taste_result: dict[str, Any] | None = None,
     preset: str = "editorial",
     genome: dict[str, Any] | None = None,
     backend: str = "auto",
@@ -840,7 +886,7 @@ def calibrate_jury(
     if not 0 <= low_conf <= high_conf <= 1:
         raise ValueError("Jury thresholds must satisfy 0 <= low_conf <= high_conf <= 1.")
     if isinstance(genome, dict):
-        if genome.get("preset") in ("minimal", "editorial", "chromatic-poster", "dense-instrument"):
+        if genome.get("preset") in ("minimal", "editorial", "chromatic-poster", "dense-instrument", "atelier-world"):
             preset = str(genome["preset"])
         trans = genome.get("transgression")
         if isinstance(trans, dict) and trans.get("override_flag"):
@@ -848,9 +894,13 @@ def calibrate_jury(
 
     audit = dstack_cli.pixel_audit(src, overrides=overrides, preset=preset)
     _, craft = _local_perceptual_64d(src)
-    taste_res = None
-    taste_summary = None
-    if manifold_path is not None:
+    taste_res = taste_result
+    taste_summary = (
+        {k: taste_res[k] for k in ("taste_pull", "tension_ridge", "in_slop_basin", "backend")}
+        if taste_res is not None
+        else None
+    )
+    if taste_res is None and manifold_path is not None:
         taste_res = taste_score(manifold_path, src, backend=backend)
         taste_summary = {k: taste_res[k] for k in ("taste_pull", "tension_ridge", "in_slop_basin", "backend")}
 
@@ -980,11 +1030,11 @@ def calibrate_jury(
     p_leg = 0.96 if fg_de >= 25.0 else (0.82 if fg_de >= 12.0 else 0.14)
     c_leg = 0.94 if abs(fg_de - 12.0) >= 6.0 else 0.62
 
-    calm_floor = 0.28 if preset == "dense-instrument" else 0.50
+    calm_floor = 0.28 if preset == "dense-instrument" else (0.32 if preset == "atelier-world" else 0.50)
     p_calm = 0.92 if calm >= calm_floor else (0.68 if calm >= max(0.18, calm_floor - 0.18) else 0.20)
     c_calm = 0.90 if abs(calm - (calm_floor - 0.10)) >= 0.12 else 0.56
 
-    max_hues = 2 if preset == "chromatic-poster" else 3
+    max_hues = 2 if preset in ("chromatic-poster", "atelier-world") else 3
     p_chroma = 0.93 if (hues <= max_hues and craft["neon_frac"] < 0.22) else (0.16 if hues >= 4 or craft["neon_frac"] >= 0.30 else 0.58)
     c_chroma = 0.91 if (hues <= 2 or hues >= 4) else 0.58
 
@@ -1126,7 +1176,7 @@ def _nb3_interactions_post(
 
 
 def _extract_interaction_media(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Extract media blocks (image/svg) from v1beta/interactions model_output steps."""
+    """Extract media blocks (image/svg) from v1beta/interactions model_output steps or outputs."""
     blocks: list[dict[str, Any]] = []
     for s_idx, step in enumerate(data.get("steps", []) or []):
         if step.get("type") != "model_output":
@@ -1136,6 +1186,16 @@ def _extract_interaction_media(data: dict[str, Any]) -> list[dict[str, Any]]:
                 blocks.append({
                     "step_idx": s_idx,
                     "block_idx": b_idx,
+                    "type": str(blk.get("type") or ""),
+                    "mime_type": str(blk.get("mime_type") or ""),
+                    "raw": base64.b64decode(blk["data"]),
+                })
+    if not blocks:
+        for o_idx, blk in enumerate(data.get("outputs", []) or []):
+            if isinstance(blk, dict) and blk.get("data"):
+                blocks.append({
+                    "step_idx": 0,
+                    "block_idx": o_idx,
                     "type": str(blk.get("type") or ""),
                     "mime_type": str(blk.get("mime_type") or ""),
                     "raw": base64.b64decode(blk["data"]),

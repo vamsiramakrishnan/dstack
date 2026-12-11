@@ -51,8 +51,13 @@ Invent fresh, high-tension visual directions by colliding polar opposites across
      --subject "Antique brass mechanical chronometer" \
      --n 9 --seed 42 --ledger lookdev.jsonl \
      --out-json collide_recipes.json
+
+   # Wordless Atelier World mode (grounded in optional World DNA):
+   scripts/dstack_cli.py collide \
+     --subject "Vintage mechanical espresso lever" \
+     --mode world --dna world_dna.json --out-json world_recipes.json
    ```
-   - Balances light/dark polarity (`spread >= 0.67`), pairs polar opposites (`Flat Vector Disc × Hyper-Tactile Macro`, `Classical Didone × Dual-Gel Flash`, `80% Calm Void × Vertical Vermilion Serif`), enforces **1 Primary Skeleton + <= 1 Auxiliary Operator**, downweights operators overused in `--ledger`, and emits a ready-to-shoot `contact_sheet_prompt` with exact 1-word quoted titles (zero unquoted micro-copy).
+   - Poster mode balances light/dark polarity (`spread >= 0.67`), pairs polar opposites (`Flat Vector Disc × Hyper-Tactile Macro`, `Classical Didone × Dual-Gel Flash`, `80% Calm Void × Vertical Vermilion Serif`), enforces **1 Primary Skeleton + <= 1 Auxiliary Operator**, downweights operators overused in `--ledger`, and emits a ready-to-shoot `contact_sheet_prompt` with exact 1-word quoted titles. `--mode world` switches to wordless physical-world / fine-art staging (`atelier-world` preset, hard directional light, f/8–f/11 optics, zero text).
 2. **Shoot a 1-Shot 3×3 Proof Sheet & Gate Spread (`crop-cell` + `diversity-check`)**:
    ```bash
    scripts/dstack_cli.py crop-cell sheet_3x3.png --split-all --out-dir cells/

@@ -59,6 +59,20 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "dense-instrument",
             "tags": ["technical", "layered", "blueprint"],
         },
+        "plinth-profile-stage": {
+            "axis": "spatial_cage",
+            "label": "Architectural Side-Profile on Tactile Plinth",
+            "energy_cost": 0.35,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "plinth", "profile", "atelier"],
+        },
+        "telephoto-monolith-elevation": {
+            "axis": "spatial_cage",
+            "label": "Deadpan Telephoto Architectural Elevation",
+            "energy_cost": 0.40,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "architecture", "monolith", "symmetry"],
+        },
     },
     "T": {
         "tight-neogrotesk": {
@@ -95,6 +109,13 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "energy_cost": 0.75,
             "preset_hint": "editorial",
             "tags": ["organic", "expressive", "calligraphic"],
+        },
+        "wordless-plate": {
+            "axis": "typography",
+            "label": "Wordless Plate (Zero Typography)",
+            "energy_cost": 0.00,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "wordless", "atelier", "pure-image"],
         },
     },
     "C": {
@@ -133,6 +154,13 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "dense-instrument",
             "tags": ["technical", "semantic", "data"],
         },
+        "mineral-pigment-dyad": {
+            "axis": "chromatic",
+            "label": "Mineral Pigment Dyad (Lapis / Terracotta / Brass)",
+            "energy_cost": 0.40,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "mineral", "cobalt", "terracotta", "atelier"],
+        },
     },
     "S": {
         "cotton-rag-fiber": {
@@ -169,6 +197,41 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "energy_cost": 0.20,
             "preset_hint": "dense-instrument",
             "tags": ["clinical", "vector", "instrument"],
+        },
+        "artisan-inlay-craft": {
+            "axis": "surface",
+            "label": "Seed-Beadwork, Silk Brocade & Cloisonne Inlay",
+            "energy_cost": 0.65,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "craft", "beadwork", "brocade", "atelier"],
+        },
+        "raw-mineral-limewash": {
+            "axis": "surface",
+            "label": "Sunlit Limewash Plaster, Travertine & Raw Concrete",
+            "energy_cost": 0.35,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "mineral", "limestone", "plaster", "atelier"],
+        },
+        "plein-air-oil-impasto": {
+            "axis": "surface",
+            "label": "19th-c Plein-Air Academic Oil Brushwork & Glaze",
+            "energy_cost": 0.55,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "oil", "painting", "atelier"],
+        },
+        "matte-gouache-tempera": {
+            "axis": "surface",
+            "label": "Flat Matte Gouache & Egg-Tempera Pigment Wash",
+            "energy_cost": 0.50,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "gouache", "illustration", "atelier"],
+        },
+        "35mm-hard-daylight": {
+            "axis": "surface",
+            "label": "Hard Direct Sunlight at f/8-f/11 with 35mm Grain",
+            "energy_cost": 0.35,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "daylight", "photography", "grain"],
         },
     },
     "O": {
@@ -228,6 +291,34 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "editorial",
             "tags": ["contour", "manifold", "terrain"],
         },
+        "material-culture-graft": {
+            "axis": "hero_operator",
+            "label": "Artisan Folk Craft Grafted onto Modern Industrial Form",
+            "energy_cost": 0.75,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "craft", "graft", "industrial", "atelier"],
+        },
+        "deadpan-anachronism": {
+            "axis": "hero_operator",
+            "label": "Deadpan Historical/Modern Object Collision (Zero Caricature)",
+            "energy_cost": 0.70,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "anachronism", "narrative", "painting"],
+        },
+        "scale-figure-monolith": {
+            "axis": "hero_operator",
+            "label": "100:1 Monumental Mass Anchored by Solitary Tiny Figure",
+            "energy_cost": 0.65,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "scale", "monolith", "figure"],
+        },
+        "carved-geological-frame": {
+            "axis": "hero_operator",
+            "label": "Raw Rock / Brutalist Mass Framing Design Specimen",
+            "energy_cost": 0.70,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "geology", "canyon", "architecture"],
+        },
     },
     "X": {
         "rigid-cage-vs-wild-center": {
@@ -265,6 +356,27 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "editorial",
             "tags": ["silence", "minimal", "focal"],
         },
+        "craft-vs-industrial-form": {
+            "axis": "tension_law",
+            "label": "Ornamental Handcraft x Crisp Industrial Geometry",
+            "energy_cost": 0.50,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "craft", "industrial", "atelier"],
+        },
+        "historical-medium-vs-modern-subject": {
+            "axis": "tension_law",
+            "label": "Old-Master Medium Honesty x Contemporary Subject",
+            "energy_cost": 0.55,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "anachronism", "medium", "painting"],
+        },
+        "hard-sunlight-vs-matte-mineral": {
+            "axis": "tension_law",
+            "label": "Crisp Hard Sunlight Shadows x Matte Mineral Ground",
+            "energy_cost": 0.40,
+            "preset_hint": "atelier-world",
+            "tags": ["world", "sunlight", "mineral", "shadows"],
+        },
     },
 }
 
@@ -273,6 +385,13 @@ INCOMPATIBLE_PAIRS: tuple[tuple[str, str, str], ...] = (
     ("clinical-zero-grain", "risograph-fold-crease", "Cannot assert zero-grain clinical vector surface simultaneously with risograph fold creases."),
     ("clinical-zero-grain", "cmyk-4angle-halftone", "Cannot combine zero-grain vector clinical surface with coarse 4-angle CMYK halftone screens."),
     ("clinical-zero-grain", "silver-gelatin-grain", "Cannot mix clinical zero-grain vector finish with darkroom silver-gelatin film grain."),
+    ("clinical-zero-grain", "artisan-inlay-craft", "Cannot assert zero-grain clinical vector surface simultaneously with tactile artisan inlay craft."),
+    ("clinical-zero-grain", "material-culture-graft", "Cannot combine clinical zero-grain vector surface with tactile material-culture craft grafts."),
+    ("clinical-zero-grain", "carved-geological-frame", "Cannot combine clinical zero-grain vector surface with raw geological framing."),
+    ("clinical-zero-grain", "craft-vs-industrial-form", "Cannot combine clinical zero-grain vector surface with ornamental craft-vs-industrial tension."),
+    ("clinical-zero-grain", "plein-air-oil-impasto", "Cannot combine clinical zero-grain vector surface with plein-air oil impasto brushwork."),
+    ("clinical-zero-grain", "matte-gouache-tempera", "Cannot combine clinical zero-grain vector surface with matte gouache pigment wash."),
+    ("wordless-plate", "z-sandwich-type-behind", "Wordless plates contain zero display typography to interleave behind foreground planes."),
     ("hand-brushed-counterpoint", "exploded-plane-cutaway", "Brush calligraphy conflicts with precision orthogonal engineering cutaways."),
     ("quantized-pixel-kinetic", "warm-platinum-mono", "Heavy coarse pixel stairs clash with delicate Japanese platinum-palladium quietude."),
     ("fixed-6-ink-algorithmic", "silver-gelatin-grain", "Closed 6-color ink system conflicts with monochrome silver-gelatin photo emulsion."),
@@ -285,6 +404,10 @@ POLAR_TENSIONS: tuple[tuple[str, str, str], ...] = (
     ("void-80-20", "cmyk-4angle-halftone", "Whisper-clean negative space intensifies dense 4-angle print rosettes."),
     ("didone-14-1", "contour-phase-terrain", "Classical editorial serif bridges mathematical phase-space isolines."),
     ("axonometric-cutaway", "micro-vs-monumental-15-1", "Macro typographic monument frames crisp sub-millimeter telemetry planes."),
+    ("plinth-profile-stage", "material-culture-graft", "Minimalist plinth stage anchors dense heritage beadwork/inlay on industrial geometry."),
+    ("plein-air-oil-impasto", "deadpan-anachronism", "Serious Old-Master plein-air brushwork sells deadpan modern anachronism without caricature."),
+    ("telephoto-monolith-elevation", "scale-figure-monolith", "Telephoto architectural symmetry magnifies 100:1 scale contrast against a solitary human figure."),
+    ("raw-mineral-limewash", "carved-geological-frame", "Sunlit mineral plaster bridges raw rock formations and sculptural furniture/design forms."),
 )
 
 REFERENCE_GENOMES: dict[str, dict[str, Any]] = {
@@ -362,9 +485,65 @@ REFERENCE_GENOMES: dict[str, dict[str, Any]] = {
         "transgression": None,
         "description": "Monumental Didone masthead interleaved behind macro portrait silhouette in 4-angle CMYK halftone.",
     },
+    "atelier-craft-graft": {
+        "name": "Sunlit Atelier Craft-Graft Object Study",
+        "preset": "atelier-world",
+        "genes": {
+            "G": "plinth-profile-stage",
+            "T": "wordless-plate",
+            "C": "mineral-pigment-dyad",
+            "S": "artisan-inlay-craft",
+            "O": "material-culture-graft",
+            "X": "craft-vs-industrial-form",
+        },
+        "transgression": None,
+        "description": "Seed-beadwork, cloisonne, or silk inlay grafted onto crisp modern hardware on honed plinth under hard sunlight.",
+    },
+    "monolith-scale-plate": {
+        "name": "Telephoto Architectural Monolith x Scale Figure",
+        "preset": "atelier-world",
+        "genes": {
+            "G": "telephoto-monolith-elevation",
+            "T": "wordless-plate",
+            "C": "achromatic-plus-1-accent",
+            "S": "35mm-hard-daylight",
+            "O": "scale-figure-monolith",
+            "X": "hard-sunlight-vs-matte-mineral",
+        },
+        "transgression": None,
+        "description": "Monumental telephoto elevation with hard directional daylight shadows anchored by a solitary human figure.",
+    },
+    "deadpan-anachronism-oil": {
+        "name": "Old-Master Plein-Air Anachronism Plate",
+        "preset": "atelier-world",
+        "genes": {
+            "G": "full-bleed-axial",
+            "T": "wordless-plate",
+            "C": "mineral-pigment-dyad",
+            "S": "plein-air-oil-impasto",
+            "O": "deadpan-anachronism",
+            "X": "historical-medium-vs-modern-subject",
+        },
+        "transgression": None,
+        "description": "19th-century academic plein-air oil brushwork treating a contemporary anachronistic subject with deadpan seriousness.",
+    },
+    "geological-atelier-frame": {
+        "name": "Carved Geological Canyon x Modernist Specimen",
+        "preset": "atelier-world",
+        "genes": {
+            "G": "void-80-20",
+            "T": "wordless-plate",
+            "C": "mineral-pigment-dyad",
+            "S": "raw-mineral-limewash",
+            "O": "carved-geological-frame",
+            "X": "craft-vs-industrial-form",
+        },
+        "transgression": None,
+        "description": "Raw rock and sunlit limewash masonry framing sculptural industrial design over textured woven craft.",
+    },
 }
 
-VALID_PRESETS = ("minimal", "editorial", "chromatic-poster", "dense-instrument")
+VALID_PRESETS = ("minimal", "editorial", "chromatic-poster", "dense-instrument", "atelier-world")
 OVERIDABLE_TIER1_RULES = ("T1-calm-ground", "T1-accent-share", "T1-bg-grain", "T1-hue-clusters", "T1-portfolio-de")
 
 
@@ -486,8 +665,8 @@ def spawn_three_forks(
     """Compile the brief's proof directions into validated working genomes."""
     import dstack_product
 
-    if mode not in ("md-visual", "poster"):
-        raise ValueError(f"Unsupported mode '{mode}'; choose 'md-visual' or 'poster'.")
+    if mode not in ("md-visual", "poster", "world"):
+        raise ValueError(f"Unsupported mode '{mode}'; choose 'md-visual', 'poster', or 'world'.")
     if parent_genome and parent_genome not in REFERENCE_GENOMES:
         raise ValueError(f"Unknown parent genome '{parent_genome}'.")
     board = dstack_product.pitch_visual_worlds(subject, count=4 if directions is not None else 3, directions=directions)
@@ -505,6 +684,10 @@ def spawn_three_forks(
             ranked = []
             for key in candidates:
                 reference = REFERENCE_GENOMES[key]
+                if mode == "md-visual" and reference["preset"] == "atelier-world":
+                    continue
+                if mode == "world" and reference["preset"] != "atelier-world":
+                    continue
                 operator = reference["genes"]["O"]
                 if operator in used_operators and board["surface_mode"] != "operate":
                     continue
@@ -518,6 +701,8 @@ def spawn_three_forks(
                     score += 4
                 if mode == "poster" and "poster" in tags:
                     score += 1
+                if mode == "world" and ("world" in tags or reference["preset"] == "atelier-world"):
+                    score += 4
                 ranked.append((score, key))
             if not ranked:
                 raise ValueError(f"No distinct working genome fits direction '{direction['id']}' at budget {budget}.")
