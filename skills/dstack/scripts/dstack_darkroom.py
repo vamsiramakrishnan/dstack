@@ -26,12 +26,11 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageChops, ImageFilter
-
 
 # ---------------------------------------------------------------------------
 # 1. 2.5D Physical Relief Extraction (Normal + Pseudo-Depth + Micro-Roughness)
@@ -521,7 +520,7 @@ def _embed_image(image_path: str | Path, *, backend: str = "auto") -> tuple[list
         except ImportError:
             if not api_key:
                 if backend == "gemini":
-                    raise ValueError("gemini-embedding-2 requires GEMINI_API_KEY or google-genai client credentials.")
+                    raise ValueError("gemini-embedding-2 requires GEMINI_API_KEY or google-genai client credentials.") from None
             else:
                 try:
                     b64 = base64.b64encode(raw).decode("ascii")
@@ -593,7 +592,7 @@ def taste_add(
         "label": entry_label,
         "path": str(src),
         "notes": notes,
-        "added_at": datetime.now(timezone.utc).isoformat(),
+        "added_at": datetime.now(UTC).isoformat(),
         "metrics": metrics,
         "vector": vec,
     }
@@ -936,7 +935,7 @@ def calibrate_jury(
         except ImportError:
             if not api_key:
                 if backend == "gemini":
-                    raise ValueError("gemini-decision-1 requires GEMINI_API_KEY or google-genai client credentials.")
+                    raise ValueError("gemini-decision-1 requires GEMINI_API_KEY or google-genai client credentials.") from None
             else:
                 try:
                     body = json.dumps({

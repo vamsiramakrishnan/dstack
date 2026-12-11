@@ -20,13 +20,13 @@ import json
 import math
 import random
 import statistics
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Sequence
-
-from PIL import Image, ImageDraw, ImageFilter
+from typing import Any
 
 import dstack_darkroom
+from PIL import Image, ImageDraw, ImageFilter
 
 _VALID_SIZE = ("1K", "2K", "4K", "8K")
 _VALID_THINKING = ("minimal", "medium", "high")
@@ -322,7 +322,7 @@ def extract_world_dna(
         "provider": used_provider,
         "model": used_model,
         "usage": usage_out,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "anchor_count": len(resolved_paths),
         "anchor_images": [str(p) for p in resolved_paths],
         "dominant_hex_chord": dominant_chord,
@@ -413,7 +413,7 @@ def _synthesize_local_shoot_plate(
     if sum(abs(a - b) for a, b in zip(ground_rgb, fg_rgb)) < 140:
         fg_rgb = (24, 28, 38) if sum(ground_rgb) > 360 else (238, 234, 224)
 
-    rng = random.Random(int.from_bytes(hashlib.sha256(f"{prompt}:{aspect_ratio}".encode("utf-8")).digest()[:8], "big"))
+    rng = random.Random(int.from_bytes(hashlib.sha256(f"{prompt}:{aspect_ratio}".encode()).digest()[:8], "big"))
 
     if background == "transparent":
         im = Image.new("RGBA", (w, h), (0, 0, 0, 0))

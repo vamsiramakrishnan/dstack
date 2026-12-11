@@ -3,13 +3,13 @@
 
 from __future__ import annotations
 
-from io import BytesIO
+import importlib.util
 import json
-from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
 from PIL import Image, ImageChops
@@ -24,6 +24,8 @@ import dstack_cinema
 import dstack_media
 import dstack_pinup
 import dstack_revision
+
+requires_browser = unittest.skipUnless(importlib.util.find_spec("playwright"), "needs Playwright and Chromium")
 
 
 class WorldMediaAnd3DScopedRevisionTests(unittest.TestCase):
@@ -65,6 +67,7 @@ class WorldMediaAnd3DScopedRevisionTests(unittest.TestCase):
             self.assertIn('"brass"', txt)
             self.assertIn('"atelier"', txt)
 
+    @requires_browser
     def test_3d_world_blind_pinup_and_scoped_series_revision_end_to_end(self) -> None:
         from playwright.sync_api import sync_playwright
 

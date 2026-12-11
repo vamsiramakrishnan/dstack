@@ -21,9 +21,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageChops, ImageDraw, ImageStat
-
 import dstack_darkroom
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 RUNTIME_DIR = SKILL_DIR / "runtime"

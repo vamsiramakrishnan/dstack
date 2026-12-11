@@ -1,0 +1,45 @@
+[project]
+name = "dstack-skills"
+version = "7.2.0"
+description = "Agent skills for directing, comparing and revising visual work."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = ["pillow>=10.0.0"]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.45"]
+dev = ["playwright>=1.45", "pytest>=8", "ruff>=0.6"]
+
+# The skills are installed by ./install.sh as plain directories, not as a Python package.
+[tool.setuptools]
+packages = []
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["showcases", "docs", "**/node_modules"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "UP", "I"]
+ignore = [
+    "B023",  # closures are invoked inside the iteration that defines them (Playwright routes, regex helpers)
+    "B905",  # zip(strict=...) would change behaviour on ragged inputs
+    "E402",  # scripts put their own directory on sys.path before importing siblings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["B011"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dstack_commands"]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+    "skills/dstack/tests",
+    "skills/visual-essay-studio/tests",
+    "benchmarks/design-outcomes/tests",
+]
+addopts = "--import-mode=importlib -p no:cacheprovider"
+markers = ["browser: needs Playwright and Chromium"]

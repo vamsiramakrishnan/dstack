@@ -266,7 +266,7 @@ CANONICAL_CLOCK_HUBS = frozenset({"essay.js", "bus-runtime.js", "essay-bus.js", 
 def _read_bus_runtime_fallback() -> str:
     sdk_bus = os.path.join(SKILL_ROOT, "sdk", "js", "bus-runtime.js")
     if os.path.isfile(sdk_bus):
-        with open(sdk_bus, "r", encoding="utf-8") as fh:
+        with open(sdk_bus, encoding="utf-8") as fh:
             return fh.read()
     return """// Unified single-clock runtime fallback for Visual Essay Studio
 export function createStudioBus({ durationSec = 18, onRender = null } = {}) {
@@ -429,7 +429,7 @@ def list_tactics() -> dict[str, Any]:
             hint="Verify visual-essay-studio/assets/tactics/index.json exists.",
         )
     try:
-        with open(idx_path, "r", encoding="utf-8") as fh:
+        with open(idx_path, encoding="utf-8") as fh:
             data = json.load(fh)
     except Exception as exc:
         raise StudioError("invalid_input", f"Invalid JSON in {idx_path}: {exc}") from exc
@@ -1040,7 +1040,7 @@ def _detect_project_mode(target: str, explicit_mode: str) -> str:
     mode_file = os.path.join(base_dir, ".essay", "studio-mode.json")
     if os.path.isfile(mode_file):
         try:
-            with open(mode_file, "r", encoding="utf-8") as fh:
+            with open(mode_file, encoding="utf-8") as fh:
                 data = json.load(fh)
             m = str(data.get("mode", "")).strip().upper()
             if m in ("A", "B", "C"):
@@ -1173,7 +1173,7 @@ def validate_edl(edl_path: str | dict[str, Any]) -> dict[str, Any]:
         if not os.path.isfile(abs_edl):
             raise StudioError("not_found", f"EDL file not found: {abs_edl}")
         try:
-            with open(abs_edl, "r", encoding="utf-8") as fh:
+            with open(abs_edl, encoding="utf-8") as fh:
                 data = json.load(fh)
         except Exception as exc:
             raise StudioError("invalid_input", f"Invalid EDL JSON '{abs_edl}': {exc}") from exc
@@ -1240,7 +1240,7 @@ def render_board(
     if not os.path.isfile(abs_dag):
         raise StudioError("not_found", f"DAG JSON not found: {abs_dag}")
     try:
-        with open(abs_dag, "r", encoding="utf-8") as fh:
+        with open(abs_dag, encoding="utf-8") as fh:
             dag = json.load(fh)
     except Exception as exc:
         raise StudioError("invalid_input", f"Invalid DAG JSON '{abs_dag}': {exc}") from exc

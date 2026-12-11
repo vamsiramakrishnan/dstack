@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import html
 import io
 import json
 import os
 import re
-from typing import Any, Callable
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from PIL import Image
 
@@ -1065,7 +1066,7 @@ def fetch_plates(
             fh.write(out_bytes)
 
         digest = hashlib.sha256(out_bytes).hexdigest()
-        retrieved_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        retrieved_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         downloaded.append(
             {
                 "id": str(item.get("id") or f"plate_{i:03d}"),
@@ -1087,7 +1088,7 @@ def fetch_plates(
 
     manifest_doc = {
         "schema": "visual-essay-studio.archives.manifest/v1",
-        "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "min_long_edge": min_long_edge,
         "count": len(downloaded),
         "plates": downloaded,

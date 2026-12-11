@@ -1,4 +1,4 @@
-name: dstack Creative Suite CI
+name: CI
 
 on:
   push:
@@ -6,15 +6,39 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test-suite:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install "ruff>=0.6"
+      - name: Lint
+        run: ruff check .
+      - name: Check formatting of the CLI package
+        run: ruff format --check skills/dstack/scripts/dstack_commands skills/dstack/scripts/dstack_cli.py
+      - name: Check Python syntax
+        run: python -m compileall -q skills scripts benchmarks tests
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -23,19 +47,14 @@ jobs:
 
       - name: Install Python and browser dependencies
         run: |
-          python -m pip install pillow playwright
+          python -m pip install -e ".[dev]"
           python -m playwright install chromium --with-deps
 
       - name: Install skills and locked JS dependencies
         run: ./install.sh --target "$RUNNER_TEMP/dstack-skills" --with-runtime
 
-      - name: Check Python syntax
-        run: python -m compileall -q skills/dstack/scripts scripts benchmarks/design-outcomes
+      - name: Python tests (installer, CLI, studio SDK, benchmark)
+        run: python -B -m pytest -v
 
-      - name: Run installer, CLI, studio and offline benchmark tests
-        run: |
-          python -B -m unittest discover -s tests -v
-          python -B -m unittest discover -s skills/dstack/tests -v
-          python -B -m unittest discover -s skills/visual-essay-studio/tests -v
-          python -B -m unittest discover -s benchmarks/design-outcomes/tests -v
-          node skills/visual-essay/test/run.mjs
+      - name: Visual essay compiler tests
+        run: node skills/visual-essay/test/run.mjs

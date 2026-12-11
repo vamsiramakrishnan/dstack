@@ -16,20 +16,21 @@ Follows dstack's offline-by-default / explicit-live backend contract:
 from __future__ import annotations
 
 import base64
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import io
 import json
 import math
 import os
-from pathlib import Path
 import random
 import shutil
 import struct
 import subprocess
 import sys
-from typing import Any, Sequence
 import wave
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -267,8 +268,7 @@ def synthesize_local_audio_loop(name: str, prompt: str, out_audio: Path, *, loop
                 "-ac", "2", "-ar", "44100", "-b:a", "80k",
                 str(out_audio),
             ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
         )
         if proc.returncode == 0 and out_audio.is_file() and out_audio.stat().st_size > 512:
             wav_tmp.unlink(missing_ok=True)
@@ -314,8 +314,7 @@ def synthesize_local_video_loop(name: str, prompt: str, out_webm: Path) -> dict[
             "-an", "-c:v", "libvpx-vp9", "-b:v", "80k", "-crf", "40",
             str(out_webm),
         ],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
     )
     if proc.returncode != 0 or not out_webm.is_file():
         return {
@@ -467,7 +466,7 @@ def generate_nb3_image(
             except ImportError:
                 api_key = dstack_darkroom._resolve_gemini_api_key()
                 if not api_key:
-                    raise RuntimeError("Nano Banana API generation requires GEMINI_API_KEY, GOOGLE_API_KEY, or google-genai.")
+                    raise RuntimeError("Nano Banana API generation requires GEMINI_API_KEY, GOOGLE_API_KEY, or google-genai.") from None
                 payload: dict[str, Any] = {
                     "model": candidate_model,
                     "input": inputs_payload,
@@ -481,7 +480,7 @@ def generate_nb3_image(
                 data, _ = dstack_darkroom._nb3_interactions_post(payload, api_key=api_key, timeout=300)
                 media = [m for m in dstack_darkroom._extract_interaction_media(data) if "svg" not in m["mime_type"].lower()]
                 if not media:
-                    raise RuntimeError(f"Empty output_image from {candidate_model} (status={data.get('status')})")
+                    raise RuntimeError(f"Empty output_image from {candidate_model} (status={data.get('status')})") from None
                 raw_bytes = media[0]["raw"]
                 interaction_id = data.get("id")
                 usage_out = data.get("usage") or {}
@@ -598,7 +597,7 @@ def generate_omni_loop(
         "-c:v", "libvpx-vp9", "-b:v", "260k", "-crf", "36",
         str(out_p),
     ]
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         subprocess.run(
             [
@@ -608,8 +607,7 @@ def generate_omni_loop(
                 str(out_p),
             ],
             check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
         )
     raw_mp4.unlink(missing_ok=True)
     return {
@@ -684,8 +682,7 @@ def generate_lyria_loop(
             "-map", "[a]", "-ac", "2", "-ar", "44100", "-b:a", "88k",
             str(out_p),
         ],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         text=True,
     )
     if proc.returncode != 0 or not out_p.is_file() or out_p.stat().st_size < 16384:
@@ -698,8 +695,7 @@ def generate_lyria_loop(
                 str(out_p),
             ],
             check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
         )
     raw_audio.unlink(missing_ok=True)
     return {

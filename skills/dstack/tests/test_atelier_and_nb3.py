@@ -25,7 +25,6 @@ if str(SCRIPTS_DIR) not in sys.path:
 import dstack_cli
 import dstack_darkroom
 import dstack_genome
-import dstack_media
 import dstack_studio
 
 

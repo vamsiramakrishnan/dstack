@@ -9,10 +9,8 @@ Guided Micro-Evolution (Exploit x Polar Crossbreed x Compensated Transgression).
 
 from __future__ import annotations
 
-import json
 import random
 import re
-from pathlib import Path
 from typing import Any
 
 DEFAULT_ATTENTION_BUDGET = 3.0

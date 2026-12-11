@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 import base64
-from contextlib import contextmanager
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import re
@@ -13,7 +10,11 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from typing import Any, Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 from urllib.parse import quote
 
 from PIL import Image, ImageChops, ImageStat

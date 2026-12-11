@@ -40,7 +40,7 @@ def load_matrix(evals_path: str | None = None) -> list[dict[str, Any]]:
     if not os.path.isfile(path):
         raise StudioError("not_found", f"Evals file not found: {path}")
     try:
-        with open(path, "r", encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             doc = json.load(fh)
     except Exception as exc:
         raise StudioError("invalid_input", f"Invalid JSON in {path}: {exc}") from exc
@@ -99,7 +99,7 @@ def scan_bleed_patterns(target: str, patterns: list[str]) -> list[dict[str, Any]
     hits: list[dict[str, Any]] = []
     for fpath in files:
         rel = os.path.relpath(fpath, abs_target) if os.path.isdir(abs_target) else os.path.basename(fpath)
-        with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
+        with open(fpath, encoding="utf-8", errors="ignore") as fh:
             for ln_no, line in enumerate(fh, 1):
                 for raw_pat, regex in compiled:
                     for match in regex.finditer(line):
@@ -318,7 +318,7 @@ def _load_or_score_case(
     flat_json = os.path.join(side_dir, f"{case_id}.json")
 
     if os.path.isfile(score_json):
-        with open(score_json, "r", encoding="utf-8") as fh:
+        with open(score_json, encoding="utf-8") as fh:
             data = json.load(fh)
         data.setdefault("case_id", case_id)
         data.setdefault("split", case.get("split", "OOD"))
@@ -336,7 +336,7 @@ def _load_or_score_case(
         )
 
     if os.path.isfile(flat_json):
-        with open(flat_json, "r", encoding="utf-8") as fh:
+        with open(flat_json, encoding="utf-8") as fh:
             data = json.load(fh)
         data.setdefault("case_id", case_id)
         data.setdefault("split", case.get("split", "OOD"))

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import math
 import os
-import re
 import struct
 import subprocess
 import sys
@@ -37,6 +37,8 @@ from visual_essay_sdk import (  # noqa: E402
     overlays,
     qa,
 )
+
+requires_browser = unittest.skipUnless(importlib.util.find_spec("playwright"), "needs Playwright and Chromium")
 
 
 def _make_textured_swatch(path: str, size: tuple[int, int] = (256, 256), base: tuple[int, int, int] = (176, 118, 86)) -> None:
@@ -117,7 +119,7 @@ def _make_broken_crowded_diptych(ov_path: str) -> None:
 
 
 def _parse_frontmatter(md_path: str) -> tuple[dict[str, object], str]:
-    with open(md_path, "r", encoding="utf-8") as fh:
+    with open(md_path, encoding="utf-8") as fh:
         raw = fh.read()
     lines = raw.splitlines()
     if not lines or lines[0].strip() != "---":
@@ -163,7 +165,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
 
         for fname in py_files:
             fpath = os.path.join(sdk_dir, fname)
-            with open(fpath, "r", encoding="utf-8") as fh:
+            with open(fpath, encoding="utf-8") as fh:
                 src = fh.read()
             tree = ast.parse(src, filename=fpath)
             for node in ast.walk(tree):
@@ -293,7 +295,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
             self.assertEqual(batch_res["count"], 2)
             manifest_path = os.path.join(batch_dir, "materials_manifest.json")
             self.assertTrue(os.path.isfile(manifest_path))
-            with open(manifest_path, "r", encoding="utf-8") as fh:
+            with open(manifest_path, encoding="utf-8") as fh:
                 manifest = json.load(fh)
             self.assertEqual(manifest["count"], 2)
 
@@ -448,7 +450,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
             brd = contracts.render_board(dag_path, board_md)
             self.assertTrue(brd["ok"])
             self.assertTrue(os.path.isfile(board_md))
-            with open(board_md, "r", encoding="utf-8") as fh:
+            with open(board_md, encoding="utf-8") as fh:
                 self.assertIn("flowchart TD", fh.read())
 
     def test_g_cli_help_zero_side_effects(self) -> None:
@@ -489,6 +491,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
                     f"--help created unexpected files in {empty_cwd} for {script_path}: {os.listdir(empty_cwd)}",
                 )
 
+    @requires_browser
     def test_h_vstudio_dispatch_and_live_playwright_qa(self) -> None:
         """Verify bin/vstudio dispatch (essay recipe list, tactics) and live Playwright seek_gate + capture_and_audit."""
         vstudio_bin = os.path.join(_SKILL_ROOT, "bin", "vstudio")
@@ -535,7 +538,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
         self.assertEqual(VERSION, "8.2.0")
         evals_path = os.path.join(_SKILL_ROOT, "evals", "evals.json")
         self.assertTrue(os.path.isfile(evals_path))
-        with open(evals_path, "r", encoding="utf-8") as fh:
+        with open(evals_path, encoding="utf-8") as fh:
             evals_doc = json.load(fh)
         self.assertEqual(evals_doc["skill_name"], "visual-essay-studio")
         self.assertEqual(evals_doc["version"], "8.2.0")
@@ -586,7 +589,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
                 for fn in files:
                     if fn.endswith((".md", ".py", ".mjs", ".js", ".json", ".html")) and fn != "test_sdk.py":
                         fp = os.path.join(root, fn)
-                        with open(fp, "r", encoding="utf-8", errors="ignore") as fh:
+                        with open(fp, encoding="utf-8", errors="ignore") as fh:
                             content = fh.read()
                         self.assertNotIn(
                             "/home/antigravity/visual-essay-studio-plugin",
@@ -695,7 +698,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
             self.assertGreater(verdict_blind["portfolio_diversity_delta_de"], 30.0)
             key_path = os.path.join(blind_dir, "answer_key.json")
             self.assertTrue(os.path.isfile(key_path))
-            with open(key_path, "r", encoding="utf-8") as fh:
+            with open(key_path, encoding="utf-8") as fh:
                 key_data = json.load(fh)
             ood_key = key_data["cases"]["OOD_01_hydrothermal_vent"]
             self.assertEqual({ood_key["X"], ood_key["Y"]}, {"specific", "generalized"})
@@ -782,7 +785,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
             self.assertTrue(fetch_res["ok"])
             self.assertEqual(fetch_res["count"], 1)
             self.assertTrue(os.path.isfile(fetch_res["manifest_path"]))
-            with open(fetch_res["manifest_path"], "r", encoding="utf-8") as fh:
+            with open(fetch_res["manifest_path"], encoding="utf-8") as fh:
                 manifest = json.load(fh)
             self.assertEqual(len(manifest["plates"]), 1)
             self.assertTrue(manifest["plates"][0]["sha256"])

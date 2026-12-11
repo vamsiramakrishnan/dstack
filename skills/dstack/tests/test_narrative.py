@@ -3,10 +3,10 @@
 import importlib.util
 import io
 import os
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from PIL import Image, ImageChops
 
@@ -14,7 +14,6 @@ SKILL = Path(__file__).resolve().parents[1]
 ROOT = SKILL.parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 from dstack_bridges import build_cinema_deck
-
 
 OUTLINE = """# Cloud water
 ## Sampled volume

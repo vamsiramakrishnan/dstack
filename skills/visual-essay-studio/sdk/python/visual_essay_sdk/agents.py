@@ -27,7 +27,7 @@ def _parse_scalar(val: str) -> Any:
 
 
 def _parse_agent_md(path: str) -> dict[str, Any]:
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         raw = fh.read()
 
     lines = raw.splitlines()

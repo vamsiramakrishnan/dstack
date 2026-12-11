@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import random
@@ -28,6 +29,8 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import dstack_cli  # noqa: E402
+
+requires_browser = unittest.skipUnless(importlib.util.find_spec("playwright"), "needs Playwright and Chromium")
 
 
 def _run_cli(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -1779,6 +1782,7 @@ class TestGenomeConditionedJury(unittest.TestCase):
 
 
 class TestLibBridgeAndTooling(unittest.TestCase):
+    @requires_browser
     def test_new_cli_help_flags_and_tooling_pipeline(self) -> None:
         new_help_invocations = [
             ["genome", "--help"],
@@ -1953,6 +1957,7 @@ class TestThreeBridgesAndDeck(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, f"{args} stderr: {proc.stderr}")
                 self.assertEqual(list(tmp_path.iterdir()), [], f"{args} wrote to CWD")
 
+    @requires_browser
     def test_three_stage_and_deck_and_clay_bake_offline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2158,6 +2163,7 @@ body {
             bad = _run_cli(["steer", "bolder", "--variance", "15"])
             self.assertEqual(bad.returncode, 2)
 
+    @requires_browser
     def test_dom_audit_responsive_and_a11y_pass_and_fail(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2299,6 +2305,7 @@ class TestCinemaEngine(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, f"{args} stderr: {proc.stderr}")
                 self.assertEqual(list(tmp_path.iterdir()), [], f"{args} wrote to CWD")
 
+    @requires_browser
     def test_cinema_scaffold_bundle_and_webgl_qa_end_to_end(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -2472,6 +2479,7 @@ class TestQueryConditionedConceptAndInterop(unittest.TestCase):
             bad_rules = {v["rule"] for v in json.loads(p_bad.stdout)["violations"]}
             self.assertIn("L2-broken-causal-handoff", bad_rules)
 
+    @requires_browser
     def test_playable_3d_world_orbit_hotspots_and_media_bundle(self) -> None:
         import dstack_cinema
         import dstack_media
