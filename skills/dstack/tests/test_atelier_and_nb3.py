@@ -305,6 +305,7 @@ class WorldDNAAndNB3StudioTests(unittest.TestCase):
                 return _png_b64_response(rgba_synth, interaction_id=f"nb3_turn_{turn}")
 
             with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+                 patch.object(dstack_media, "_get_genai_client", side_effect=ImportError("mock REST fallback")), \
                  patch.object(dstack_darkroom, "_nb3_interactions_post", side_effect=fake_post):
                 r1 = dstack_studio.shoot_plate(
                     "Turn 1 ceramic espresso brewer",
@@ -368,6 +369,7 @@ class WorldDNAAndNB3StudioTests(unittest.TestCase):
             }, 0.05)
             out_gm = root / "gem_manifold_shot.png"
             with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+                 patch.object(dstack_media, "_get_genai_client", side_effect=ImportError("mock REST fallback")), \
                  patch.object(dstack_darkroom, "_nb3_interactions_post", return_value=gem_plate_resp), \
                  patch.object(dstack_darkroom, "_embed_image", return_value=(pos_vec, "gemini-embedding-2", gem_metrics)) as emb_mock:
                 r_gm = dstack_studio.shoot_plate(
