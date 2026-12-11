@@ -83,3 +83,9 @@ python3 scripts/dstack_cli.py dom-audit ./app.html --responsive --a11y --out-png
   - `a11y-tap-target` — interactive controls (excluding inline prose links) must meet `>= 44×44px` on mobile (`<= 480px`) and `>= 24×24px` on desktop.
   - `a11y-body-font-floor` — visible `<p>`, `<li>`, `<td>` copy must be `>= 12px`.
   - Plus telemetry on `<main>` landmark, `<h1>` presence, and `@media (prefers-reduced-motion)`.
+
+---
+
+## 5. Breaking the Box Reflex (Image-First Web Transmutation)
+
+When CSS layout defaults start converging on rounded-rectangle SaaS cards, switch to **Image-First Web Transmutation** before writing HTML: run `dream-web` to synthesize tactile non-box studies (watercolor ledgers, botanical ridge monographs, drafting vellum), choose a direction, and run `transmute-web` to extract WCAG 2.1 AA `<style id="dstack-tokens">` properties, `objectBoundingBox` SVG masks, and semantic DOM scaffolds. See [image-first-web.md](image-first-web.md).

@@ -28,9 +28,9 @@ For presentations, concept explainers, or visual essays, prefer gesture-explorab
 
 ## 4 Native Studio Loops
 
-1. **Propose.** Define the causal claim, interaction or brand element that must survive (`ladder-check`, `concept-check --technical`). Use `reframe + sharpen` or `subject-epistemology` when the premise is unclear. For open briefs, show two or three labeled alternatives (`pitch-worlds`, `genome evolve`) with different treatments of the same facts, or distill reference plates into `dna extract` before running `collide --mode world`.
+1. **Propose.** Define the causal claim, interaction or brand element that must survive (`ladder-check`, `concept-check --technical`). Use `reframe + sharpen` or `subject-epistemology` when the premise is unclear. For open briefs or web layouts, show two or three labeled alternatives (`pitch-worlds`, `dream-web`, `genome evolve`) with different treatments of the same facts, or distill reference plates into `dna extract` before running `collide --mode world`.
 2. **Choose.** Compare structure, crop, mechanism, or reading order (`comp-sheet`, `blind-pack`, `read-proof`). Capture the designer's choice, reason, region, and scope (`asset` vs `series`). Seek explicit evidence before generalizing one local rejection into a global preference.
-3. **Build.** Render the chosen proof at delivery size. Bind meaningful 2D/3D tokens (`<style id="dstack-tokens">`) to source components, lighting, or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). Let the reader toggle an input (`intervention` / counterfactual) and see its consequence from the same underlying data.
+3. **Build.** Render the chosen proof at delivery size. Transmute selected web studies (`transmute-web`) or bind meaningful 2D/3D tokens (`<style id="dstack-tokens">`) to source components, lighting, or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). Let the reader toggle an input (`intervention` / counterfactual) and see its consequence from the same underlying data.
 4. **Revise.** Save the render as an Antigravity image artifact or project pin-up (`comp-sheet --manifest`) for regional direction. Propose a hash-verified candidate (`revise`), auto-mask regions via `perceive --mode segment` if needed, inspect the local change against protected neighbors (`rebake --regions`, `pixel-diff`), then promote or roll back (`accept-revision`, `undo-revision`).
 
 ## Native Medium Split
@@ -44,6 +44,7 @@ Keep factual labels, numbers, controls, 3D geometry, and time in HTML, SVG, WebG
 | First-party model access, cost, region comments, or Antigravity `/swarm` handoffs | [Antigravity workflows](references/workflows.md) |
 | Lock causal writing first, pitch directions, or ask a cold reader about a frame | [Concept-first direction](references/concept-first.md) |
 | Choose surface controls (`operate`/`read`/`persuade`/`experience`) or audit an app | [Product modes and steering](references/product-modes-and-steering.md) |
+| Dream non-box web studies (`dream-web`) and transmute to WCAG SVG/DOM (`transmute-web`) | [Image-first web transmutation](references/image-first-web.md) |
 | Apply a regional change to editable 2D/3D HTML tokens (`dstack-tokens`) or a series | [Scoped revisions and runnable example](references/scoped-revisions.md) |
 | Playable 3D Worlds, gestures, SVG spatial pop-up pins, `world-media`, and interventions | [Cinema presentations](references/cinema-presentations.md) |
 | Compare alternative directions or fan out independent layers (`plane-swarm`) | [Blind proof and compositing playbooks](references/playbooks.md) |
@@ -56,7 +57,7 @@ Keep factual labels, numbers, controls, 3D geometry, and time in HTML, SVG, WebG
 
 Run `python3 scripts/dstack_cli.py --help` from the installed `dstack` skill. Load subcommand `--help` on demand.
 
-- **Direction, Cold Read & Scoped Revisions**: `ladder-check`, `concept-check`, `pitch-worlds`, `genome evolve`, `comp-sheet`, `blind-pack`, `blind-lint`, `read-proof`, `grade-ab`, `revise`, `accept-revision`, `undo-revision`.
+- **Direction, Cold Read & Scoped Revisions**: `ladder-check`, `concept-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome evolve`, `comp-sheet`, `blind-pack`, `blind-lint`, `read-proof`, `grade-ab`, `revise`, `accept-revision`, `undo-revision`.
 - **Playable 3D Worlds, World Media & Layout Gates**: `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `dom-audit --responsive --a11y`, `gate-render`, `contrast`, `safe-zone`, `pixel-audit`, `pixel-diff`, `rebake`.
 - **Optical Darkroom, Atelier Shoot & Taste Evidence**: `dna extract`, `collide`, `shoot`, `perceive`, `crop-cell`, `matte`, `decompose`, `svg-layer`, `relief`, `sandwich`, `three-stage`, `deck`, `clay-bake`, `taste`, `jury`, `diversity-check`, `lint-critique` (`--unslop`), `ledger`.
 
@@ -66,4 +67,4 @@ Share the causal claim, the candidate renders, the reason and scope of the human
 
 ## Studio Gotchas
 
-Offline-capable commands (`world-media`, `read-proof`, `rebake`, `dna extract`, `shoot`, `perceive`, `relief`) default to `--backend local`; pass `--backend local` explicitly on legacy `auto` commands (`taste`, `jury`) during offline runs, and record actual provider, model, and usage whenever live Gemini endpoints are invoked. Visually inspect default, `+32°/+16°` orbited, and mobile renders via `view_file` before delivery.
+Offline-capable commands (`world-media`, `dream-web`, `transmute-web`, `read-proof`, `rebake`, `dna extract`, `shoot`, `perceive`, `relief`) default to `--backend local`; pass `--backend local` explicitly on legacy `auto` commands (`taste`, `jury`) during offline runs, and record actual provider, model, and usage whenever live Gemini endpoints are invoked. Visually inspect default, `+32°/+16°` orbited, and mobile renders via `view_file` before delivery.

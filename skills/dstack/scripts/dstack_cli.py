@@ -6475,6 +6475,58 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_wm.add_argument("--force", action="store_true", help="Regenerate assets instead of reusing cached backend receipts.")
 
+    # 33d. dream-web
+    p_dw = sub.add_parser(
+        "dream-web",
+        help="Synthesize exploratory full-page web design studies (Dream phase) before writing HTML/CSS.",
+    )
+    p_dw.add_argument("brief", help="Design brief for the target web application or page.")
+    p_dw.add_argument("--out-dir", required=True, help="Directory for study images, contact sheet, and blind pin-up HTML.")
+    p_dw.add_argument(
+        "--mode",
+        choices=("operate", "read", "persuade", "experience"),
+        default="operate",
+        help="Primary surface mode.",
+    )
+    p_dw.add_argument("--data", default=None, help="Optional JSON file with domain metrics/rows to ground the study.")
+    p_dw.add_argument("--directions", default=None, help="Optional JSON file specifying custom visual directions.")
+    p_dw.add_argument("--count", type=int, default=3, help="Number of visual directions to synthesize (default: 3).")
+    p_dw.add_argument("--aspect-ratio", default="16:9", help="Study aspect ratio (default: 16:9).")
+    p_dw.add_argument(
+        "--backend",
+        choices=("local", "gemini"),
+        default="local",
+        help="Synthesis backend: 'local' (offline deterministic default) or 'gemini' (live Nano Banana 3).",
+    )
+    p_dw.add_argument("--model", default="gemini-nano-banana-3", help="Gemini interaction model when --backend gemini.")
+    p_dw.add_argument("--blind", action="store_true", help="Generate blind pin-up labels and emit hidden answer key.")
+    p_dw.add_argument("--seed", type=int, default=42, help="Deterministic seed for offline mode and blind label shuffle.")
+    p_dw.add_argument("--key-out", default=None, help="Optional output path for the blind reveal key JSON.")
+    p_dw.add_argument("--title", default=None, help="Optional title override for the study contact sheet.")
+
+    # 33e. transmute-web
+    p_tw = sub.add_parser(
+        "transmute-web",
+        help="Extract WCAG AA palette tokens, organic SVG/CSS masks, and a live DOM scaffold from a chosen dream study.",
+    )
+    p_tw.add_argument("image_path", help="Path to the selected dream study image (PNG/JPG/WebP).")
+    p_tw.add_argument("--out-dir", required=True, help="Output directory for transmute_tokens.css, SVG masks, and HTML scaffold.")
+    p_tw.add_argument("--data", default=None, help="Optional JSON file with domain data for live DOM scaffolding.")
+    p_tw.add_argument("--title", default=None, help="Optional title override for the transmuted HTML scaffold.")
+    p_tw.add_argument(
+        "--mode",
+        choices=("operate", "read", "persuade", "experience"),
+        default="operate",
+        help="Surface mode for the transmuted DOM scaffold.",
+    )
+    p_tw.add_argument(
+        "--backend",
+        choices=("local", "gemini"),
+        default="local",
+        help="Decomposition backend metadata ('local' default or 'gemini').",
+    )
+    p_tw.add_argument("--no-scaffold", action="store_true", help="Skip generating transmuted_scaffold.html (tokens and masks only).")
+
     # 34. cinema-scaffold
     p_cs = sub.add_parser(
         "cinema-scaffold",
@@ -7160,6 +7212,45 @@ def main(argv: list[str] | None = None) -> int:
                 spec_data,
                 backend=args.backend,
                 force=args.force,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "dream-web":
+            import dstack_transmute
+
+            domain_data = _load_json_file(args.data) if args.data else None
+            directions_spec = _load_json_file(args.directions) if args.directions else None
+            result = dstack_transmute.dream_web_studies(
+                args.brief,
+                args.out_dir,
+                mode=args.mode,
+                data=domain_data,
+                directions=directions_spec,
+                count=args.count,
+                aspect_ratio=args.aspect_ratio,
+                backend=args.backend,
+                model=args.model,
+                blind=args.blind,
+                seed=args.seed,
+                key_out=args.key_out,
+                title=args.title,
+            )
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("ok") else 1
+
+        if args.command == "transmute-web":
+            import dstack_transmute
+
+            domain_data = _load_json_file(args.data) if args.data else None
+            result = dstack_transmute.transmute_web_study(
+                args.image_path,
+                args.out_dir,
+                data=domain_data,
+                title=args.title,
+                mode=args.mode,
+                backend=args.backend,
+                scaffold=not args.no_scaffold,
             )
             print(json.dumps(result, indent=2))
             return 0 if result.get("ok") else 1
