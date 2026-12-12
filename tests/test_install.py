@@ -28,7 +28,7 @@ class InstallerTests(unittest.TestCase):
         self.install()
         dest = self.home / ".gemini/config/skills"
         self.assertEqual(len(list(dest.glob("*/SKILL.md"))), 5)
-        nearby = dest / "visual-essay" / "keep.txt"
+        nearby = dest / "essay-tactic-composer" / "keep.txt"  # not a dependency of dstack
         nearby.write_text("local", encoding="utf-8")
         selected = dest / "dstack" / "obsolete.txt"
         selected.touch()

@@ -598,5 +598,50 @@ expect('a run value is a measure value', { 'aesthetics.md': swap('  - assert: co
   ok(!mcLint.violations.some((v) => ['A40', 'M46', 'M47', 'M48'].includes(v.id)), 'match-cut.js passes A40, M46, M47, and M48 lint rules', JSON.stringify(mcLint.violations));
 }
 
+// ---- draft: spec files measured from a brief's references ----
+{
+  const { draft } = await import('../scripts/lib/draft.mjs');
+  const { measure } = await import('../scripts/lib/measure.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'essay-draft-'));
+  const py = `
+import sys
+from PIL import Image, ImageDraw
+out = sys.argv[1]
+a = Image.new("RGB", (800, 1000), "#0b41c2"); d = ImageDraw.Draw(a)
+d.rectangle([0, 770, 800, 1000], fill="#d1c2af"); d.ellipse([500, 600, 540, 640], fill="#fc4109"); d.rectangle([60, 80, 400, 140], fill="#201e1f")
+a.save(out + "/ref-a.png")
+b = Image.new("RGB", (800, 1000), "#0d44c0"); d = ImageDraw.Draw(b)
+d.rectangle([0, 740, 800, 1000], fill="#d4c4ae"); d.rectangle([480, 560, 530, 620], fill="#f9450c")
+b.save(out + "/ref-b.jpg", quality=92)
+c = Image.new("RGB", (1080, 1350), "#f2f2f2"); d = ImageDraw.Draw(c)
+for i, col in enumerate(["#ff00aa", "#00e5ff", "#7cff00", "#ffcc00", "#8a2be2"]): d.rectangle([i * 216, 300, i * 216 + 215, 1100], fill=col)
+c.save(out + "/off-brief.png")
+`;
+  let havePillow = true;
+  try { execFileSync('python3', ['-B', '-c', py, dir]); } catch { havePillow = false; }
+  if (!havePillow) console.log('skip draft checks: Pillow is not installed');
+  else {
+    ok((await draft(dir, ['ref-a.png'], {})).error, 'draft refuses to run without the brief');
+    const brief = 'A poster for a coastal field-study night: the tide line is the event';
+    const r = await draft(dir, ['ref-a.png', 'ref-b.jpg'], { brief, size: '1080x1350' });
+    ok(!r.error && r.written.length === 3 && !fs.existsSync(path.join(dir, 'motion.md')), 'draft writes aesthetics.md, design.md and taste.md', JSON.stringify(r));
+    ok(['color.field', 'color.ground', 'color.accent'].every((t) => r.palette.some((p) => p.token === t)), 'draft names the field, ground and a small saturated accent', JSON.stringify(r.palette));
+    const { model, diags } = loadModel(dir);
+    ok(!diags.some((d) => d.level === 'error'), 'a fresh draft validates without errors', diags.filter((d) => d.level === 'error').map((d) => `${d.file}:${d.line} ${d.code} ${d.msg}`).join('; '));
+    ok(model.tokens.get('essay.brief').raw === brief, 'the brief is kept verbatim in design.md');
+    ok(['first', 'broken', 'motif', 'outside'].every((k) => diags.some((d) => d.code === 'P09' && d.msg.includes(`intent.${k}`))), 'the four intent rows are left for the user');
+    ok(model.rules.filter((x) => x.check === 'measure').every((x) => /^O\d+$/.test(x.src)), 'every drafted measure rule cites a measured observation');
+    const refs = await measure(dir, model, ['ref-a.png', 'ref-b.jpg']);
+    ok(!refs.skipped && refs.failed === 0 && refs.results.length >= 10, 'each reference passes the constraints drafted from it', JSON.stringify(refs.results.filter((x) => !x.ok)));
+    const off = await measure(dir, model, ['off-brief.png']);
+    ok(['T70', 'T73'].every((id) => off.rules.includes(id)), 'an off-brief render fails the drafted constraints', JSON.stringify(off.rules));
+    fs.writeFileSync(path.join(dir, 'taste.md'), fs.readFileSync(path.join(dir, 'taste.md'), 'utf8').replace('status: draft', 'status: approved'));
+    const approved = loadModel(dir).diags;
+    ok(['P09', 'A01', 'A02'].every((c) => approved.some((d) => d.file === 'taste.md' && d.code === c && d.level === 'error')), 'taste.md cannot be approved before the user answers the intent rows and open questions');
+    const again = await draft(dir, ['ref-a.png'], { brief });
+    ok(again.written.length === 0 && again.kept.length === 3, 'draft keeps existing spec files unless forced');
+  }
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

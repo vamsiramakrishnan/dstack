@@ -148,6 +148,15 @@ scripts/dstack_cli.py jury candidate.png --manifold manifold.json --preset chrom
 
 The local scorer also measures figure-ground separation, hue coverage, clutter and margin statistics. It routes close pairwise scores to a human pin-up. Keep the rendered evidence with the route and record the reviewer's choice separately.
 
+The local scorer's probabilities are fixed thresholds that favour a restrained palette; they have not been fitted to human verdicts. When the project has a spec, pass `--spec <project>`. The spec then decides the route:
+
+1. Tier 0 first.
+2. `REVISE_TO_SPEC` when a measured rule fails.
+3. A pin-up while a spec file is unapproved.
+4. The spec's eye rules: answered by the live jury, or listed in `pinup_checklist` for a person.
+
+The heuristic route stays in the result as `heuristic_route`. See [Project spec](project-spec.md).
+
 ---
 
 ## 6. 2D → True 3D & Living Cinemagraph Worlds (Live SDK Escalation)
