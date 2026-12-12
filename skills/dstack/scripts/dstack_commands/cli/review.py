@@ -362,13 +362,18 @@ def _add_review(sub: Any) -> None:
 
     p_pack = verb("pack", "Measure a render and, when it passes, open a round with five reviewer packets.")
     p_pack.add_argument("render", help="The rendered image to review.")
-    p_pack.add_argument("--scene", help="Scene id from design.md (default: the S<digits> in the file name).")
+    p_pack.add_argument(
+        "--scene", help="Scene id from design.md (default: the S<digits> in the file name, or the spec's only scene)."
+    )
     p_pack.add_argument(
         "--cap", type=int, help="Rounds before the loop stops and asks the user, 2 to 10 (default: 5). First pack only."
     )
     p_pack.add_argument(
         "--packet-root",
-        help="Folder to build the packet folders in (default: inside the loop folder). First pack only.",
+        help=(
+            "Absolute path of the folder to build the packet folders in "
+            "(default: <project>/.essay/reviews/.packets/<hash>/). First pack only."
+        ),
     )
 
     p_merge = verb("merge", "Check the saved replies of the open round and write its findings and report.")
@@ -397,7 +402,13 @@ def _add_review(sub: Any) -> None:
     )
 
     p_spec = verb("spec", "Have two readers describe the image the spec calls for and list where they differ.")
-    p_spec.add_argument("--packet-root", help="Folder to build the two packet folders in.")
+    p_spec.add_argument(
+        "--packet-root",
+        help=(
+            "Absolute path of the folder to build the two packet folders in "
+            "(default: <project>/.essay/reviews/.packets/<hash>/)."
+        ),
+    )
 
 
 def _run_review(args: argparse.Namespace) -> int | None:

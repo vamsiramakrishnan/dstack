@@ -54,7 +54,9 @@ MIN_CAP = 2
 MAX_CAP = 10
 DEFAULT_ADD_ROUNDS = 2
 ANSWERS: tuple[str, ...] = ("continue", "accept", "back", "spec-change")
-EVENTS: tuple[str, ...] = ("start", "measured", "spec_changed", "pack", "merge", "resolve", "answer")
+EVENTS: tuple[str, ...] = ("start", "measured", "spec_changed", "pack", "repaired", "merge", "resolve", "answer")
+# The files the spec tools hash. motion.md is optional; the other three make a spec.
+SPEC_FILES: tuple[str, ...] = (*rp.SPEC_FILES, "motion.md")
 # States in which the harness stops and shows the user what the loop holds.
 WAIT_STATES: tuple[str, ...] = ("ASK", "CONVERGED", "ACCEPTED", "HALTED", "INTEGRITY")
 LENS_COUNTS: dict[str, int] = {"cold": 3, "structure": 1, "brief": 1}
@@ -431,7 +433,8 @@ def loop_state(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     The first row that applies decides the state: the user accepted or went back; a spec
     change waits for the user; three measured failures in a row share a rule (counted from the
     last ``continue`` answer); the last pack failed the measured gate and no decision came
-    after it; no round yet; the latest round is not merged; not resolved; has
+    after it (a decisions file or an answer does not end that; a question in the decisions
+    is asked first); no round yet; the latest round is not merged; not resolved; has
     a question for the user; the last two rounds are clean on one image and one spec; the
     loop is stuck, churning or at its cap; otherwise the next round can be packed.
 
@@ -529,9 +532,9 @@ def loop_state(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             ["spec"],
             spec_change=pending,
         )
-    # The measured gate. Answers are the user's and leave the gate where it was; a decisions
-    # file that replaces an earlier one does not restart the count; "continue" does.
-    last = next(event for event in reversed(events) if event["ev"] != "answer")
+    # The measured gate. Answers are the user's and leave the gate where it was; so does a
+    # decisions file that replaces an earlier one, and neither restarts the count; "continue" does.
+    last = next(event for event in reversed(events) if event["ev"] not in ("answer", "resolve"))
     run: list[Mapping[str, Any]] = []
     for event in reversed(events):
         if event["ev"] == "measured":
@@ -549,6 +552,8 @@ def loop_state(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                 ["stuck"],
                 measured=last,
             )
+    if last["ev"] == "measured" and summary and summary[-1]["asks"] > 0:
+        return decide("ASK", f"Round {latest} has a question for the user.", ["question"])
     if last["ev"] == "measured":
         return decide(
             "FIX_MEASURED",
@@ -687,6 +692,8 @@ def _next(ctx: _Loop, state: Mapping[str, Any], events: Sequence[Mapping[str, An
     if name in ("NO_LOOP", "PACK", "FIX_MEASURED"):
         # A new render is needed: its path is the caller's to give, not the last one's.
         render = None if state["needs_render"] else _last_source(events)
+        if render is not None and not Path(render).is_file():
+            render = None  # the file was moved or removed: the caller names where it is now
         argv = ["review", "pack", str(ctx.project), render or RENDER_PLACEHOLDER, *tail]
     elif name == "REVIEW":
         argv = ["review", "merge", str(ctx.project), *tail]
@@ -726,23 +733,31 @@ def _read_json(path: Path, what: str | None = None) -> Any:
 def _effective(ctx: _Loop, events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, Any], tuple[bool, bool]]:
     """The state every verb reports: ``loop_state``, then what the files on disk add to it.
 
-    Returns the state and ``(stale_render, stale_spec)``. Two things are added:
+    Returns the state and ``(stale_render, stale_spec, render_missing)``. Three things are added:
 
-    - a spec change that waits for the user, when the spec files are again as the last round
-      packed them, no longer waits: the state is what it was before the change;
-    - ``CONVERGED`` with a render or a spec that differs from the converged rounds is ``PACK``.
+    - a spec change that waits for the user, when the spec is again the one the loop worked
+      against, no longer waits: the state is what it was before the change;
+    - ``CONVERGED`` with a render or a spec that differs from the converged rounds is ``PACK``;
+    - a render file that is no longer where it was packed changes no state: the image that
+      was reviewed is the round's own copy. The reason says that the file is gone.
     """
     state = dict(loop_state(events))
     if state["state"] == "ASK" and state["reasons"] == ["spec"] and _spec_put_back(ctx, events, state):
         state = dict(loop_state([*events, _withdrawal(events, state["spec_change"]["from"])]))
     stale = _staleness(ctx, events, state)
-    if state["state"] == "CONVERGED" and any(stale):
+    if state["state"] == "CONVERGED" and any(stale[:2]):
         what = " and ".join(name for name, changed in zip(("render", "spec"), stale) if changed)
         state.update(
             state="PACK",
             reasons=[],
             needs_render=False,
             reason=f"The {what} changed after the last round; its findings describe an older image.",
+        )
+    if stale[2] and state["state"] in ("CONVERGED", "PACK") and not state["needs_render"]:
+        pack = _last_pack(events)
+        state["reason"] += (
+            f" The packed render is no longer at {pack['source']['path']}. "
+            f"The image that was reviewed is {ctx.dir / pack['png']['file']}."
         )
     return state, stale
 
@@ -752,13 +767,31 @@ def _last_pack(events: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
 
 
 def _spec_put_back(ctx: _Loop, events: Sequence[Mapping[str, Any]], state: Mapping[str, Any]) -> bool:
-    """Whether the spec files are, byte for byte, what the last round packed, and the change started there."""
+    """Whether the spec on disk is again the one a waiting spec change started from.
+
+    This is the test ``review pack`` applies: the spec's own hash, which a change of spacing
+    does not move. Files that are byte for byte what the last round packed need no spec tools.
+    """
+    before = state["spec_change"]["from"]
     pack = _last_pack(events)
-    return (
-        pack is not None
-        and state["spec_change"]["from"] == pack["spec"]["hash"]
-        and _spec_file_hashes(ctx.project) == dict(pack["spec"]["files"])
-    )
+    if pack is not None and before == pack["spec"]["hash"] and _same_spec_files(ctx.project, pack):
+        return True
+    return _spec_hash_now(ctx.project) == before
+
+
+def _same_spec_files(project: Path, pack: Mapping[str, Any]) -> bool:
+    """Whether every spec file has the bytes a round was packed with (a file not there then is not there now)."""
+    recorded = pack["spec"]["files"]
+    return all(digest == recorded.get(name) for name, digest in _spec_file_hashes(project).items())
+
+
+def _spec_hash_now(project: Path) -> str | None:
+    """The hash of the spec on disk, or None when the spec tools cannot give one."""
+    try:
+        digest = load_spec(project)["hash"]
+    except Exception:  # no Node, no spec, or a spec that cannot be read: nothing to compare with
+        return None
+    return digest if isinstance(digest, str) and digest else None
 
 
 def _withdrawal(events: Sequence[Mapping[str, Any]], spec_hash: str) -> dict[str, Any]:
@@ -796,14 +829,19 @@ def _packet_rows(ctx: _Loop, pack: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _instruction_files(project: Path, intent: Sequence[str]) -> list[dict[str, Any]]:
-    """Instruction files in the project folder and up to six folders above it.
+def _instruction_files(project: Path, intent: Sequence[str], packet_root: Path | None = None) -> list[dict[str, Any]]:
+    """Instruction files in the project folder, the packet folder and up to six folders above each.
 
     ``mentions_intent`` is true when a file holds the text of an intent row: a host that gives
     such a file to every new subagent would tell a reviewer what it is meant to find.
     """
     found: list[dict[str, Any]] = []
-    for folder in (project, *list(project.parents)[:PARENT_FOLDERS]):
+    folders: list[Path] = []
+    for base in (project, packet_root):
+        for folder in (base, *list(base.parents)[:PARENT_FOLDERS]) if base is not None else ():
+            if folder not in folders:
+                folders.append(folder)
+    for folder in folders:
         for name in INSTRUCTION_FILES:
             path = folder / name
             if path.is_file():
@@ -831,10 +869,15 @@ def _spec_read_key(project: Path) -> str | None:
 
 
 def _spec_statuses(project: Path) -> dict[str, str | None]:
-    """The ``status:`` line of each spec file as it is on disk now (None: no file or no such line)."""
+    """The ``status:`` line of each spec file as it is on disk now (None: no file or no such line).
+
+    ``motion.md`` is listed only when the project has one.
+    """
     found: dict[str, str | None] = {}
-    for name in rp.SPEC_FILES:
+    for name in SPEC_FILES:
         path = project / name
+        if name not in rp.SPEC_FILES and not path.is_file():
+            continue
         line = _STATUS_LINE.search(path.read_text(encoding="utf-8", errors="replace")) if path.is_file() else None
         found[name] = line[1] if line else None
     return found
@@ -905,14 +948,16 @@ def _sanitised(source: Path) -> bytes:
         raise ValueError(f"The render cannot be read as an image: {source}") from exc
 
 
-def _spec_snapshot(spec: Mapping[str, Any]) -> dict[str, Any]:
+def _spec_snapshot(spec: Mapping[str, Any], project: Path) -> dict[str, Any]:
     """What a spec change is compared on: every token's value and every rule's check, scope and wording.
 
     Thresholds are kept apart from the other tokens, because a widened threshold is the change
     a user most needs to see. A rule's wording is its text and, for a measured rule, what it asserts.
+    ``declared`` holds the ``override:`` lines of taste.md, which the structure reader is given.
     """
     tokens = {token["name"]: token["raw"] for token in spec["tokens"]}
     return {
+        "declared": rp.declared_overrides(project),
         "thresholds": {name: raw for name, raw in tokens.items() if name.startswith("threshold.")},
         "tokens": {name: raw for name, raw in tokens.items() if not name.startswith("threshold.")},
         "rules": {rule["id"]: [rule["check"], rule.get("scope")] for rule in spec["rules"]},
@@ -939,11 +984,17 @@ def _spec_diff(old: Any, new: Mapping[str, Any]) -> dict[str, Any]:
             if then.get(name) != now.get(name)
         }
 
+    said, says = old.get("declared"), new["declared"]
+    said = [line for line in said if isinstance(line, str)] if isinstance(said, list) else None
     return {
         "thresholds": {
             name: [before.get(name), after.get(name)]
             for name in sorted(set(before) | set(after))
             if before.get(name) != after.get(name)
+        },
+        "declared": {
+            "removed": [line for line in said or [] if line not in says],
+            "added": [line for line in says if line not in said] if said is not None else [],
         },
         "tokens": changed("tokens"),
         "rules_reworded": changed("wording"),
@@ -958,7 +1009,7 @@ def _spec_diff(old: Any, new: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _spec_file_hashes(project: Path) -> dict[str, str | None]:
-    return {name: _sha((project / name).read_bytes()) if (project / name).is_file() else None for name in rp.SPEC_FILES}
+    return {name: _sha((project / name).read_bytes()) if (project / name).is_file() else None for name in SPEC_FILES}
 
 
 def _pick_scene(asked: str | None, file_name: str, scenes: Sequence[str]) -> str:
@@ -1038,28 +1089,73 @@ def review_pack(
     ``HALTED``, ``SPEC_NOT_APPROVED``, ``SPEC_CHANGED``, ``NO_CHANGE``, ``FIX_MEASURED``.
     Raises ValueError or FileNotFoundError for what the command line reports as exit 2.
 
-    Packing the render of an open round again returns that round with ``created`` false.
+    Packing the render of an open round again returns that round with ``created`` false. A
+    packet folder that is missing or changed is built again, and that is recorded.
+
+    A first pack that cannot finish (a packet folder that cannot be made, a leak in the packet
+    path) records nothing, so it can be run again with other flags.
     """
     ctx = _context(project, target)
     source = Path(render).resolve()
     if not source.is_file():
         raise FileNotFoundError(f"Render not found: {source}")
+    if source.is_relative_to(ctx.dir.parent):
+        raise ValueError(
+            f"{source} is a file the review loop keeps. Pack the render you made, not the loop's copy of it."
+        )
+    if not any((ctx.project / name).is_file() for name in SPEC_FILES):
+        raise ValueError(f"No project spec in {ctx.project}. Write one with `spec draft` (references/project-spec.md).")
     if scene is not None and (not isinstance(scene, str) or not _SCENE_ID.fullmatch(scene)):
         raise ValueError("--scene is a scene id from design.md, such as S1.")
     if cap is not None and (not _is_int(cap) or not MIN_CAP <= cap <= MAX_CAP):
         raise ValueError(f"--cap is a whole number from {MIN_CAP} to {MAX_CAP}.")
-    root = Path(packet_root).resolve() if packet_root is not None else None
+    root = _packet_root(packet_root)
     source_sha = _sha(source.read_bytes())
     png = _sanitised(source)
     ctx.dir.mkdir(parents=True, exist_ok=True)
     with _locked(ctx.dir):
-        return _pack(ctx, source, source_sha, png, scene, cap, root)
+        try:
+            return _pack(ctx, source, source_sha, png, scene, cap, root)
+        except BaseException:
+            _drop_bare_start(ctx.dir)
+            raise
+
+
+def _packet_root(given: str | Path | None) -> Path | None:
+    """The folder ``--packet-root`` names, or None. It must be an absolute path that can hold folders."""
+    if given is None:
+        return None
+    if not Path(given).is_absolute():
+        raise ValueError(
+            f"--packet-root must be an absolute path; got {str(given)!r}. "
+            "A relative path would be read from the folder the command runs in."
+        )
+    root = Path(given).resolve()
+    blocked = next((folder for folder in (root, *root.parents) if folder.exists() and not folder.is_dir()), None)
+    if blocked is not None:
+        raise ValueError(f"--packet-root must be a folder, but {blocked} is a file. Name another folder.")
+    return root
+
+
+def _drop_bare_start(loop: Path) -> None:
+    """Remove a log that holds a start event and nothing else.
+
+    Such a log is what a first pack leaves when it stops before its round or its measurement
+    is recorded. It holds only the flags of that pack, and keeping it would pin them.
+    """
+    try:
+        events = read_log(loop)
+    except ValueError:
+        return
+    if len(events) == 1 and events[0]["ev"] == "start":
+        (loop / LOG_NAME).unlink()
 
 
 def _pack(
     ctx: _Loop, source: Path, source_sha: str, png: bytes, scene: str | None, cap: int | None, root: Path | None
 ) -> tuple[dict[str, Any], int]:
     command = "review pack"
+    _drop_bare_start(ctx.dir)
     events = _verified(ctx)
     state = loop_state(events)
     rounds = _rounds(events)
@@ -1075,7 +1171,11 @@ def _pack(
     latest = rounds[number] if number else None
     if name == "REVIEW":
         if png_sha == latest["pack"]["png"]["sha256"]:
-            problems = _repair_packets(ctx, latest["pack"], png)
+            rebuilt, problems = _repair_packets(ctx, latest["pack"], png)
+            if rebuilt:
+                # A reply made from a packet that was not as built is not a reply to this image.
+                # The tool cannot tell, so what was built again is kept on record for the user.
+                events.append(append_event(ctx.dir, "repaired", round=number, packets=rebuilt))
             if problems:
                 return refuse(
                     "ROUND_OPEN",
@@ -1084,8 +1184,9 @@ def _pack(
                     "If that does not help, tell the user: `review resolve --answer back` ends this loop, and a "
                     "new loop starts with --target <another name>.",
                     packet_problems=problems,
+                    rebuilt=rebuilt,
                 )
-            return _pack_result(ctx, events, latest["pack"], created=False), 0
+            return _pack_result(ctx, events, latest["pack"], created=False, rebuilt=rebuilt), 0
         return refuse(
             "ROUND_OPEN",
             f"Round {number} is open for another image. Merge it first, or pack the render it was opened for.",
@@ -1138,7 +1239,7 @@ def _pack(
     spec_hash = spec["hash"]
     if not isinstance(spec_hash, str) or not spec_hash:
         raise ValueError("The project spec has no hash.")
-    snapshot = _spec_snapshot(spec)
+    snapshot = _spec_snapshot(spec, ctx.project)
     waiting = state["spec_change"]
     ask_user = (
         "Show the user what changed, then record their answer with "
@@ -1182,8 +1283,8 @@ def _pack(
     )
     if has_fix and png_sha == latest["pack"]["png"]["sha256"]:
         return refuse("NO_CHANGE", no_change)
-    # A decisions file after a failed render does not make that render a new one.
-    last = next(event for event in reversed(events) if event["ev"] != "resolve")
+    # A decisions file or an answer after a failed render does not make that render a new one.
+    last = next(event for event in reversed(events) if event["ev"] not in ("resolve", "answer"))
     fix_first = (
         "The render fails the measured gate. No round was opened and no reviewer is needed. "
         "Change the render so that the listed rules pass, then pack again."
@@ -1204,6 +1305,7 @@ def _pack(
     with Image.open(io.BytesIO(png)) as image:
         width, height = image.size
     built: list[dict[str, Any]] = []
+    text_warnings: list[str] = []
     try:
         diff = None
         if latest is not None:
@@ -1217,7 +1319,9 @@ def _pack(
         if still["scene"] != scene_id or still["variant"] is not None:
             raise ValueError(
                 f"The spec tools read this still as scene {still['scene']!r}, variant {still['variant']!r}, "
-                f"not as scene {scene_id}. A folder name equals a variant name; choose another --target."
+                f"not as scene {scene_id}. The still is measured from a copy under {ctx.dir}, and a folder "
+                "name on that path equals a variant name of the spec. If that name is the target, choose "
+                "another --target; otherwise the user renames the variant."
             )
         if tier0 or check["failed_rules"]:
             # The file that was measured is a copy that is removed below: name the render instead.
@@ -1254,13 +1358,20 @@ def _pack(
             lint = rp.lint_packet(packet, words)
             if not lint["ok"]:
                 raise ValueError(lint["error"])
+            text_warnings += [warning for warning in lint["text_warnings"] if warning not in text_warnings]
     except BaseException:
         for packet in built:
             rp.remove_packet(packet)
         shutil.rmtree(temp, ignore_errors=True)
         raise
 
-    warnings = list(path_lint["warnings"])
+    warnings = [*path_lint["warnings"], *text_warnings]
+    named = _SCENE_IN_NAME.search(source.name)
+    if named and named[0] != scene_id:
+        warnings.append(
+            f"The file name says {named[0]}, but this loop reviews scene {scene_id}. "
+            f"The render was read as scene {scene_id}."
+        )
     if needs["text"] and not needs["literals"]:
         warnings.append(f"design.md scene {scene_id} text has no quoted string; required text is located by role only")
     if check["measure"].get("not_measured"):
@@ -1285,14 +1396,19 @@ def _pack(
     return _pack_result(ctx, events, pack, created=True), 0
 
 
-def _repair_packets(ctx: _Loop, pack: Mapping[str, Any], png: bytes) -> list[dict[str, str]]:
-    """Build again each packet folder of an open round that is missing or changed; return what is still wrong.
+def _repair_packets(
+    ctx: _Loop, pack: Mapping[str, Any], png: bytes
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Build again each packet folder of an open round that is missing or changed.
 
-    A packet is built from the round's image, the ids its ``pack`` event stores and the spec,
-    so the same inputs give the same files. A folder that holds a file that is not part of
-    the packet is left alone and reported. A packet that comes out different from the one
-    that was logged (the spec files or the lens texts changed since) is reported too.
+    Returns what was built again, as ``[{"pid", "file", "problem"}]`` (``file`` is empty for
+    a whole folder), and what is still wrong. A packet is built from the round's image, the
+    ids its ``pack`` event stores and the spec, so the same inputs give the same files. A
+    folder that holds a file that is not part of the packet is left alone and reported. A
+    packet that comes out different from the one that was logged (the spec files or the lens
+    texts changed since) is reported too.
     """
+    rebuilt: list[dict[str, str]] = []
     left: list[dict[str, str]] = []
     spec: dict[str, Any] | None = None
     for packet in pack["packets"]:
@@ -1302,6 +1418,7 @@ def _repair_packets(ctx: _Loop, pack: Mapping[str, Any], png: bytes) -> list[dic
         if any(problem["problem"] == "extra" for problem in problems):
             left += problems
             continue
+        rebuilt += [{"pid": packet["pid"], "file": p["file"], "problem": p["problem"]} for p in problems]
         if spec is None and packet["lens"] in ("structure", "brief"):
             spec = load_spec(ctx.project)
         rp.build_packet(
@@ -1316,17 +1433,22 @@ def _repair_packets(ctx: _Loop, pack: Mapping[str, Any], png: bytes) -> list[dic
             project=ctx.project,
         )
         left += rp.packet_folder_problems(packet)
-    return left
+    return rebuilt, left
 
 
 def _change(event: Mapping[str, Any]) -> dict[str, Any]:
     """A ``spec_changed`` event as it is printed: old to new, without the stored snapshot."""
     keys = ("from", "to", "thresholds", "tokens", "rules_removed", "rules_added", "rules_changed", "rules_reworded")
-    return {key: event.get(key) for key in keys}
+    return {**{key: event.get(key) for key in keys}, "declared": event.get("declared") or {"removed": [], "added": []}}
 
 
 def _pack_result(
-    ctx: _Loop, events: Sequence[Mapping[str, Any]], pack: Mapping[str, Any], *, created: bool
+    ctx: _Loop,
+    events: Sequence[Mapping[str, Any]],
+    pack: Mapping[str, Any],
+    *,
+    created: bool,
+    rebuilt: Sequence[Mapping[str, str]] = (),
 ) -> dict[str, Any]:
     intent = list(pack["facts"]["intent"].values())
     return _result(
@@ -1335,13 +1457,14 @@ def _pack_result(
         events,
         True,
         created=created,
+        rebuilt=list(rebuilt),
         png_sha256=pack["png"]["sha256"],
         spec_hash=pack["spec"]["hash"],
         gate=pack["gate"],
         packets=_packet_rows(ctx, pack),
         spawn=SPAWN,
         warnings=list(pack["warnings"]),
-        instruction_files=_instruction_files(ctx.project, intent),
+        instruction_files=_instruction_files(ctx.project, intent, Path(events[0]["packet_root"])),
         spec_read=_spec_read_state(ctx),
     )
 
@@ -1361,9 +1484,11 @@ def review_merge(
     ``replies/<pid>.json`` and checked. While any reply is missing or invalid the verb writes
     nothing and exits 1, listing those packets under ``not_run``; the harness starts one new
     reviewer for each and runs the verb again with ``final=True``, which records what is still
-    missing as not run. ``final`` is not taken while no reply at all has been saved. Then ``findings.json`` and ``report.md`` are written and the round is
-    merged. Exit 0 means merged, not clean: read ``clean``.
+    missing as not run. ``final`` is not taken while no reply at all has been saved. Then
+    ``findings.json`` and ``report.md`` are written and the round is merged. Exit 0 means
+    merged, not clean: read ``clean``.
 
+    The verb is taken only in state ``REVIEW``; in any other state it raises ValueError.
     Merging a merged round again prints the same result with ``changed`` false.
     """
     ctx = _context(project, target)
@@ -1371,13 +1496,22 @@ def review_merge(
     with _locked(ctx.dir):
         events = _verified(ctx)
         rounds = _rounds(events)
-        if not rounds:
-            raise ValueError("There is no round to merge. Run `review pack` first.")
-        number = max(rounds)
-        entry = rounds[number]
-        folder = _round_dir(ctx.dir, number)
-        if entry["merge"] is not None:
+        state = _effective(ctx, events)[0]
+        name = state["state"]
+        number = max(rounds) if rounds else 0
+        entry = rounds.get(number)
+        if entry is not None and entry["merge"] is not None:
             return _merge_result(ctx, events, entry["merge"], changed=False), 0
+        if name in ("ACCEPTED", "HALTED"):
+            raise ValueError(
+                f"This loop ended as {name}. It has no round to merge. "
+                "To review again, start a new loop with --target <another name>."
+            )
+        if entry is None:
+            raise ValueError("There is no round to merge. Run `review pack` first.")
+        if name != "REVIEW":
+            raise ValueError(f"The loop is in state {name}; `review merge` is taken only while a round is open.")
+        folder = _round_dir(ctx.dir, number)
 
         pack = entry["pack"]
         readers: list[dict[str, Any]] = []
@@ -1492,8 +1626,9 @@ def review_resolve(
 
     Give ``decisions`` (the path of a decisions file) or ``answer`` with ``user_words``, not both.
 
-    A decisions file is taken for the latest merged round until the next round is packed, but
-    not while a spec change or three failed renders wait for the user, and not once the loop
+    A decisions file is taken for the latest merged round until the next round is packed
+    (states ``RESOLVE``, ``PACK``, ``FIX_MEASURED`` and ``ASK`` for the author's own question),
+    but not while the loop waits for the user's answer to another stop, and not once the loop
     has converged or ended. A file that cannot be read as a decisions
     file raises ValueError (exit 2). A file that breaks a rule is exit 1 with ``errors`` and
     nothing is written. The same decisions twice are recorded once (``changed`` false).
@@ -1501,8 +1636,9 @@ def review_resolve(
     An answer is ``continue`` (the loop is stuck, churning or at its cap; raises the cap to at
     least the current round plus ``add_rounds``, default 2, never above 10), ``accept`` or
     ``back`` (ends the loop; taken in ``ASK``, ``PACK`` and ``FIX_MEASURED``, and ``back`` also
-    while a round is open), or ``spec-change`` (the user agrees to the changed spec). An
-    answer the state does not allow raises ValueError.
+    while a round is open), or ``spec-change`` (the user agrees to the changed spec; taken
+    only while that spec is the one on disk). An answer the state does not allow raises
+    ValueError.
     """
     ctx = _context(project, target)
     if (decisions is None) == (answer is None):
@@ -1523,14 +1659,15 @@ def review_resolve(
 
 def _resolve_decisions(ctx: _Loop, events: list[dict[str, Any]], path: Path) -> tuple[dict[str, Any], int]:
     command = "review resolve"
-    state = _effective(ctx, events)[0]
+    # The log's own state: a converged loop takes no other decisions, also while its render is changed on disk.
+    state = loop_state(events)
     rounds = _rounds(events)
     name, number = state["state"], state["round"]
     latest = rounds.get(number)
     refusal = ValueError(
         f"The loop is in state {name}; it takes no decisions file now. Decisions are taken for the latest merged "
-        "round until the next round is packed, and not while a spec change or three failed renders wait for "
-        "the user, nor once the loop has converged or ended. Run `review status` to see what is next."
+        "round until the next round is packed, and not while the loop waits for the user's answer to a stop, "
+        "nor once it has converged or ended. Run `review status` to see what is next."
     )
     if latest is None or latest["merge"] is None:
         raise refusal
@@ -1547,8 +1684,7 @@ def _resolve_decisions(ctx: _Loop, events: list[dict[str, Any]], path: Path) -> 
     if data is not None and last is not None and last["decisions_sha256"] == _sha(data):
         # The same decisions again: the step already worked, whatever state it led to.
         return _result(ctx, command, events, True, changed=False, recorded=recorded, ignored_keys=ignored), 0
-    waits_on_gate = name == "ASK" and ("spec" in state["reasons"] or state["measured"] is not None)
-    if name not in ("RESOLVE", "ASK", "PACK", "FIX_MEASURED") or waits_on_gate:
+    if name not in ("RESOLVE", "PACK", "FIX_MEASURED") and (name, state["reasons"]) != ("ASK", ["question"]):
         raise refusal
     errors = [{"id": error["id"], "error": error["error"]} for error in checked["errors"]]
     if checked["exit"] == rf.UNREADABLE:
@@ -1621,7 +1757,13 @@ def _resolve_answer(
     else:
         if name != "ASK" or "spec" not in reasons:
             raise refuse("a spec change waits for the user")
-        fields["spec_hash"] = state["spec_change"]["to"]
+        agreed = state["spec_change"]["to"]
+        if _spec_hash_now(ctx.project) != agreed:
+            raise ValueError(
+                "The spec on disk is not the changed spec the user was shown: it was edited again, or it cannot "
+                "be read. Nothing was recorded. Run `review pack` to see what differs now."
+            )
+        fields["spec_hash"] = agreed
     event = append_event(
         ctx.dir, "answer", round=number, answer=answer, cap=cap, user_words=user_words.strip(), **fields
     )
@@ -1634,8 +1776,12 @@ def _resolve_answer(
 # ---------------------------------------------------------------------------------------------
 
 
-def _staleness(ctx: _Loop, events: Sequence[Mapping[str, Any]], state: Mapping[str, Any]) -> tuple[bool, bool]:
+def _staleness(ctx: _Loop, events: Sequence[Mapping[str, Any]], state: Mapping[str, Any]) -> tuple[bool, bool, bool]:
     """Whether the render, and the spec, differ from what the last round was opened with.
+
+    The third value says that the render file is no longer where it was packed. That is not
+    a changed render: a file that was moved, renamed or removed shows no other image, and the
+    image that was reviewed is the round's own copy.
 
     These are the tests ``review pack`` applies, so the two verbs agree. A render file whose
     bytes changed is stale only when its pixels did (the copy without metadata has another
@@ -1644,23 +1790,21 @@ def _staleness(ctx: _Loop, events: Sequence[Mapping[str, Any]], state: Mapping[s
     """
     pack = _last_pack(events)
     if pack is None:
-        return False, False
+        return False, False, False
     source = Path(pack["source"]["path"])
-    stale_render = not source.is_file()
-    if not stale_render and _sha(source.read_bytes()) != pack["source"]["sha256"]:
+    missing = not source.is_file()
+    stale_render = False
+    if not missing and _sha(source.read_bytes()) != pack["source"]["sha256"]:
         try:
             stale_render = _sha(_sanitised(source)) != pack["png"]["sha256"]
         except (ValueError, OSError):
             stale_render = True
-    stale_spec = _spec_file_hashes(ctx.project) != dict(pack["spec"]["files"])
+    stale_spec = not _same_spec_files(ctx.project, pack)
     if stale_spec:
-        try:
-            stale_spec = load_spec(ctx.project)["hash"] != pack["spec"]["hash"]
-        except (ValueError, OSError, KeyError, TypeError):
-            stale_spec = True
+        stale_spec = _spec_hash_now(ctx.project) != pack["spec"]["hash"]
     elif state["spec_hash"] != pack["spec"]["hash"]:
         stale_spec = True  # the user agreed to a changed spec after that round; the files then went back
-    return stale_render, stale_spec
+    return stale_render, stale_spec, missing
 
 
 def _other_targets(ctx: _Loop) -> list[dict[str, Any]]:
@@ -1685,7 +1829,7 @@ def _human_gate(
     events: Sequence[Mapping[str, Any]],
     state: Mapping[str, Any],
     docs: Mapping[int, Mapping[str, Any]],
-    stale: tuple[bool, bool],
+    stale: tuple[bool, bool, bool],
 ) -> dict[str, Any]:
     """What the user must be shown before the work is called done (see ``review_status``)."""
     rounds = _rounds(events)
@@ -1731,6 +1875,7 @@ def _human_gate(
             reviewers.append({"round": number, "completed": done, "not_run": len(merge["reviewers"]) - done})
     measure = pack["gate"]["measure"] if pack is not None else {}
     intent = list(pack["facts"]["intent"].values()) if pack is not None else []
+    packet_root = Path(state["packet_root"]) if isinstance(state["packet_root"], str) else None
     return {
         "kept_on_user_words": kept,
         "kept_by_agent": kept_by_agent,
@@ -1762,11 +1907,33 @@ def _human_gate(
                 if event["answer"] != "spec-change"
             ],
         },
-        "instruction_files": _instruction_files(ctx.project, intent),
+        "instruction_files": _instruction_files(ctx.project, intent, packet_root),
+        "packet_root": {
+            "path": str(packet_root) if packet_root is not None else None,
+            "other_entries": _packet_root_extras(packet_root),
+        },
+        "packets_rebuilt": [
+            {"round": event["round"], **{key: entry.get(key) for key in ("pid", "file", "problem")}}
+            for event in events
+            if event["ev"] == "repaired"
+            for entry in event["packets"]
+        ],
         "other_targets": _other_targets(ctx),
         "stale_render": stale[0],
         "stale_spec": stale[1],
+        "render_missing": stale[2],
     }
+
+
+def _packet_root_extras(root: Path | None, limit: int = 20) -> list[str]:
+    """Names in the packet root that are not packet folders, at most twenty.
+
+    A reviewer is told to open only its own folder, but the folder above it is one step away.
+    """
+    if root is None or not root.is_dir():
+        return []
+    extras = sorted(entry.name for entry in root.iterdir() if not (entry.is_dir() and rp.is_packet_id(entry.name)))
+    return extras[:limit]
 
 
 def review_status(
@@ -1781,13 +1948,15 @@ def review_status(
     1. A script must read ``state``; the exit code cannot tell "go on" from "ask the user".
 
     The object carries ``state``, ``reasons``, ``reason``, ``wait_for_user``, ``round``,
-    ``cap``, ``stale_render``, ``stale_spec``, ``rounds`` (one row per round), ``pending``
+    ``cap``, ``stale_render``, ``stale_spec``, ``render_missing`` (the packed file was moved
+    or removed, which changes no state), ``rounds`` (one row per round), ``pending``
     (packets with no saved reply), ``undecided`` (blocking findings with no decision),
     ``questions`` (the author's questions for the user), ``fixes`` (the fixes to apply before
     the next pack), ``failures`` and ``tier0`` (the last measured failure), ``spec_change``,
     ``reviewers_started`` (the cost so far) and ``human_gate``: what was kept on whose words,
-    what was fixed and raised again, which reviewers ran, and how the cap moved. The agent
-    shows ``human_gate`` to the user before calling the work done.
+    what was fixed and raised again, which reviewers ran, how the cap moved, where the packets
+    are built and what else lies there, and which packet files ``review pack`` built again.
+    The agent shows ``human_gate`` to the user before calling the work done.
     """
     ctx = _context(project, target)
     if after is not None and (not isinstance(after, str) or not _HEAD.fullmatch(after)):
@@ -1879,6 +2048,7 @@ def _status_body(ctx: _Loop, events: list[dict[str, Any]]) -> tuple[dict[str, An
         "cap": state["cap"],
         "stale_render": stale[0],
         "stale_spec": stale[1],
+        "render_missing": stale[2],
         "rounds": [{key: row[key] for key in row_keys} for row in state["rounds"]],
         "pending": pending,
         "spawn": SPAWN,
@@ -1933,7 +2103,7 @@ def review_spec(
     if not isinstance(spec_hash, str) or not re.fullmatch(r"[0-9a-f]{12,}", spec_hash):
         raise ValueError("The project spec has no usable hash.")
     folder = ctx.dir / "spec-read" / spec_hash[:12]
-    root = Path(packet_root).resolve() if packet_root is not None else rp.default_packet_root(ctx.project, ctx.target)
+    root = _packet_root(packet_root) or rp.default_packet_root(ctx.project, ctx.target)
     path_lint = rp.lint_packet_path(root)
     if not path_lint["ok"]:
         raise ValueError(path_lint["error"])

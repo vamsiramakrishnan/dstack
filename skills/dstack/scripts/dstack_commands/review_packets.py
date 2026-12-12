@@ -12,11 +12,12 @@ The parts, in the order a caller meets them:
 - cells: ``parse_cells``, ``format_cells``, ``cells_count``, ``cells_centre``, ``regions_match``,
   ``box_to_cells``, ``cells_to_box``, ``cluster``
 - images: ``make_thumb``, ``make_grid``
-- ids: ``packet_id``, ``view_code``, ``spec_read_packet_id``
+- ids: ``packet_id``, ``view_code``, ``spec_read_packet_id``, ``is_packet_id``
 - the spec as a reviewer may see it: ``scene_ids``, ``scene_requirements``, ``required_words``,
-  ``intent_keys``, ``intent_rules``, ``project_rules``, ``build_brief_md``, ``build_declared_md``
+  ``intent_keys``, ``intent_rules``, ``project_rules``, ``build_brief_md``, ``build_declared_md``,
+  ``declared_overrides``
 - packets: ``build_prompt``, ``build_packet``, ``lint_packet_path``, ``lint_packet``,
-  ``packet_folder_problems``, ``check_packet_folder``, ``remove_packet``
+  ``packet_folder_problems``, ``check_packet_folder``, ``ignored_file``, ``remove_packet``
 - replies: ``reply_shape``, ``reply_schema``, ``check_reply``, ``validate_reply``,
   ``first_too_wide``, ``normalise_text``
 
@@ -78,11 +79,18 @@ LENS_FILES: dict[str, tuple[str, ...]] = {
     "brief": ("prompt.md", "brief.md", "render.png", "grid.png"),
     "spec-read": ("prompt.md", *SPEC_FILES),
 }
-IGNORED_FILES: tuple[str, ...] = (".DS_Store", "Thumbs.db")  # an operating system adds these unasked
+# Files an operating system adds unasked, each with the bytes such a file starts with. A file of
+# that name is left alone only when it is a plain file that starts with them.
+IGNORED_FILES: dict[str, bytes] = {
+    ".DS_Store": b"\x00\x00\x00\x01Bud1",
+    "Thumbs.db": bytes.fromhex("d0cf11e0a1b11ae1"),
+}
 # The folder names dstack itself puts in a packet path. None may be a word the reviewer lint flags.
 PACKET_PATH_WORDS: tuple[str, ...] = ("essay", "reviews", "packets", "spec-read")
 PACKETS_DIR = ".packets"  # under <project>/.essay/reviews/; not a target name, which has no dot
 MAX_PATH_WORDS = 3  # a folder name with more words than this reads as a sentence
+MAX_NAME_PARTS = 6  # the same, when the words are joined by hyphens, underscores or dots
+MAX_OVERRIDE_CHARS = 200  # a longer `override:` line of taste.md is cut in declared.md
 
 INTENT_KEYS: tuple[str, ...] = ("first", "broken", "motif", "outside")
 # The key of the brief reader's reply that answers each intent row.
@@ -138,6 +146,7 @@ TRANSCRIPT_CHARS = 2000
 _PID_RE = re.compile(r"[0-9a-f]{12}")
 _QUOTED_RE = re.compile(r'"([^"]*)"')
 _WORD_RE = re.compile(r"[^\W\d_]{4,}")
+_NAME_PART_RE = re.compile(r"[^\W\d_]+")
 _SCENE_TOKEN_RE = re.compile(r"scene\.([^.]+)\.(.+)")
 
 
@@ -398,6 +407,11 @@ def spec_read_packet_id(spec_hash: str, instance: str) -> str:
     return _digest(["spec-read", spec_hash, instance]).hex()[:12]
 
 
+def is_packet_id(name: str) -> bool:
+    """Whether a name has the form of a packet id: 12 hex characters."""
+    return isinstance(name, str) and _PID_RE.fullmatch(name) is not None
+
+
 def _digest(parts: list[Any]) -> bytes:
     from dstack_revision import _encoded
 
@@ -556,12 +570,25 @@ def build_declared_md(spec: Mapping[str, Any], project: str | Path) -> str:
     values = _checked_spec(spec)
     lines = ["# Declared", "", "This piece departs from the usual on purpose in these ways:", ""]
     lines.append(f"- intent.broken: {values['intent.broken']}" if "intent.broken" in values else "- none declared")
-    taste = Path(project) / "taste.md"
-    if taste.is_file():
-        for line in taste.read_text(encoding="utf-8", errors="replace").splitlines():
-            if "override:" in line and line.strip():
-                lines.append(f"- {line.strip().lstrip('-*').strip()}")
+    lines += [f"- {line}" for line in declared_overrides(project)]
     return "\n".join(lines) + "\n"
+
+
+def declared_overrides(project: str | Path) -> list[str]:
+    """Every line of ``<project>/taste.md`` that contains ``override:``, as ``declared.md`` prints it.
+
+    The list mark is dropped, and a line longer than 200 characters is cut there: an override
+    names a rule and what replaces it, and needs no more. These lines reach the structure
+    reader, so a spec change prints the ones that were added or removed.
+    """
+    taste = Path(project) / "taste.md"
+    if not taste.is_file():
+        return []
+    found: list[str] = []
+    for line in taste.read_text(encoding="utf-8", errors="replace").splitlines():
+        if "override:" in line and line.strip():
+            found.append(" ".join(line.strip().lstrip("-*").split())[:MAX_OVERRIDE_CHARS])
+    return found
 
 
 def _checked_spec(spec: Mapping[str, Any]) -> dict[str, str]:
@@ -794,8 +821,10 @@ def lint_packet_path(path: str | Path, required_words: Sequence[str] = ()) -> di
     - A word from ``required_words`` (see ``required_words``) or a model or vendor name in the
       path is a leak: ``ok`` is false and ``error`` holds a ``PACKET_LEAK`` message that names
       the word and says how to rerun. Raise it as a ValueError.
-    - A folder name that holds a line break or another control character, or more than three
-      words, is a leak of kind ``free_text``: it can carry a sentence to the reviewer.
+    - A folder name that holds a line break or another control character, more than three
+      words, or more than six words joined by hyphens, underscores or dots, is a leak of kind
+      ``free_text``: it can carry a sentence to the reviewer. A sentence spread over several
+      short folder names is not caught.
     - A history word (``round``, ``loop``, ``fixed`` ...) in the path is only a warning: the
       user may have named a folder that way, and dstack's own folder names never contain one.
 
@@ -807,12 +836,16 @@ def lint_packet_path(path: str | Path, required_words: Sequence[str] = ()) -> di
         raise ValueError("required_words must be a list of words")
     resolved = str(Path(path).resolve())
     for part in Path(resolved).parts:
-        if any(unicodedata.category(char) == "Cc" for char in part) or len(part.split()) > MAX_PATH_WORDS:
+        if (
+            any(unicodedata.category(char) == "Cc" for char in part)
+            or len(part.split()) > MAX_PATH_WORDS
+            or len(_NAME_PART_RE.findall(part)) > MAX_NAME_PARTS
+        ):
             shown = " ".join(part.split())
             error = (
                 f"PACKET_LEAK: the packet folder path has a folder name that reads as a sentence or holds a "
-                f"line break: {_short(shown)}. A reviewer reads that path. Rerun with --packet-root <a folder "
-                f"whose names have at most {MAX_PATH_WORDS} words each>."
+                f"line break: {_short(shown)}. A reviewer reads that path. Rerun with --packet-root <the "
+                f"absolute path of a folder whose names have at most {MAX_PATH_WORDS} words each>."
             )
             leak = {"where": "path", "kind": "free_text", "term": shown, "line": 0}
             return {"ok": False, "path": resolved, "error": error, "leaks": [leak], "warnings": []}
@@ -841,7 +874,7 @@ def lint_packet_path(path: str | Path, required_words: Sequence[str] = ()) -> di
         error = (
             f'PACKET_LEAK: the packet folder path {resolved} contains "{leaks[0]["term"]}", '
             f"{what[leaks[0]['kind']]}. Rerun with --packet-root <a folder outside the project whose path "
-            "does not contain that word>."
+            "does not contain that word>. Give its absolute path."
         )
     return {"ok": not leaks, "path": resolved, "error": error, "leaks": leaks, "warnings": warnings}
 
@@ -853,9 +886,13 @@ def lint_packet(packet: Mapping[str, Any], required_words: Sequence[str] = ()) -
     folder path inside the prompt is left out of that check, because ``lint_packet_path`` checks
     it with its own rule. A hit in the prompt means a lens file is at fault, not the caller.
 
-    Returns the same shape as ``lint_packet_path``; a prompt leak has ``where`` "prompt",
-    ``kind`` "model_name" or "history" and the line number. When ``ok`` is false, raise
-    ``error`` as a ValueError after removing the packets.
+    ``declared.md`` and ``brief.md`` hold text from the project spec, which the user approved.
+    A model or vendor name or a history word there is not an error; each is listed once under
+    ``text_warnings``, for the caller to print.
+
+    Returns the same shape as ``lint_packet_path`` plus ``text_warnings``; a prompt leak has
+    ``where`` "prompt", ``kind`` "model_name" or "history" and the line number. When ``ok`` is
+    false, raise ``error`` as a ValueError after removing the packets.
     """
     fields = _checked_packet(packet)
     prompt_path = Path(fields["dir"]) / "prompt.md"
@@ -876,14 +913,27 @@ def lint_packet(packet: Mapping[str, Any], required_words: Sequence[str] = ()) -
         )
     result["leaks"] = leaks + result["leaks"]
     result["ok"] = not result["leaks"]
+    result["text_warnings"] = []
+    for name in ("declared.md", "brief.md"):
+        path = Path(fields["dir"]) / name
+        if name not in fields["files"] or not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        terms = sorted({term for leak in blind_lint(text=text, mode="reviewer")["leaks"] for term in leak["matches"]})
+        if terms:
+            quoted = ", ".join(f'"{term}"' for term in terms)
+            result["text_warnings"].append(
+                f"{name}, which a reviewer reads, contains {quoted}. The text comes from the project spec. "
+                "Check that it tells the reviewer nothing about earlier reviews or how the image was made."
+            )
     return result
 
 
 def packet_folder_problems(packet: Mapping[str, Any]) -> list[dict[str, str]]:
     """What is wrong with a packet folder, compared with the files and hashes the packet lists.
 
-    Returns ``[]`` when the folder holds exactly those files with those hashes. ``.DS_Store``
-    and ``Thumbs.db`` are ignored. Otherwise one entry per problem:
+    Returns ``[]`` when the folder holds exactly those files with those hashes. A ``.DS_Store``
+    or ``Thumbs.db`` that an operating system wrote is ignored (``ignored_file``). Otherwise one entry per problem:
     ``{"file": str, "problem": "extra" | "changed" | "missing", "message": str}``. Each message
     names the file and says what to do.
     """
@@ -925,17 +975,33 @@ def remove_packet(packet: Mapping[str, Any]) -> None:
     folder = Path(fields["dir"])
     if not folder.is_dir():
         return
-    for name in (*fields["files"], *IGNORED_FILES):
+    for name in fields["files"]:
         if (folder / name).is_file():
+            (folder / name).unlink()
+    for name in IGNORED_FILES:
+        if ignored_file(folder / name):
             (folder / name).unlink()
     if not any(folder.iterdir()):
         folder.rmdir()
 
 
+def ignored_file(path: Path) -> bool:
+    """Whether a path is a ``.DS_Store`` or ``Thumbs.db`` that an operating system wrote.
+
+    It must be a plain file, not a folder or a link, and start with the bytes such a file
+    starts with. A text file given one of these names is not ignored: it is an extra file.
+    """
+    magic = IGNORED_FILES.get(path.name)
+    if magic is None or path.is_symlink() or not path.is_file():
+        return False
+    with path.open("rb") as handle:
+        return handle.read(len(magic)) == magic
+
+
 def _stray_entries(folder: Path, files: Mapping[str, Any]) -> list[str]:
     if not folder.is_dir():
         return []
-    return sorted(e.name for e in folder.iterdir() if e.name not in files and e.name not in IGNORED_FILES)
+    return sorted(e.name for e in folder.iterdir() if e.name not in files and not ignored_file(e))
 
 
 def _checked_packet(packet: Mapping[str, Any]) -> dict[str, Any]:

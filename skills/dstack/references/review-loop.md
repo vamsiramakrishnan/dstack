@@ -19,7 +19,7 @@ python3 scripts/dstack_cli.py review status <project>            # repeat from p
 
 Every verb prints one JSON object. Read `state` in it and do what the [states table](#states) says. The exit code cannot tell "continue" from "ask the user".
 
-The project needs an approved spec first ([Project spec](project-spec.md)). A loop reviews one still. For a second still or another size, add `--target <name>` to every verb; each target is its own loop.
+The project needs an approved spec first ([Project spec](project-spec.md)). A loop reviews one still. For a second still or another size, add `--target <name>` to every verb.
 
 ## The verbs
 
@@ -29,17 +29,17 @@ All verbs take `<project>` and `--target NAME` (default `main`). Exit codes:
 - `status`: 0 only at `CONVERGED`, else 1, also for `INTEGRITY`.
 - A misspelt flag prints usage text, not JSON.
 
-`pack`, `merge`, `resolve` and `status` always print `state`, `reasons`, `round`, `dir` (the loop folder), `log_head` and `next`. `reasons` is the list behind an `ASK`. `reason` is a code from a refused `pack` and a sentence from `status`. `next.argv` is the argument list for the next call of `dstack_cli.py`, or null while the user must answer. Put your own path where it holds `<render>` or `<decisions.json>`. `next.needs_render` is true when the next pack needs a new render.
+`pack`, `merge`, `resolve` and `status` always print `state`, `reasons`, `round`, `dir` (the loop folder), `log_head` and `next`. `reason` is a code from a refused `pack` and a sentence from `status`. `next.argv` is the argument list for the next call of `dstack_cli.py`, or null while the user must answer. Put your own path where it holds `<render>` or `<decisions.json>`. `next.needs_render` is true when the next pack needs a new render.
 
 ### `review pack <project> <render>`
 
 - `--scene S1`: the scene row of `<project>/design.md` this render shows. Default: the `S<digits>` in the file name, or the spec's only scene.
 - `--cap N`: rounds before the loop asks the user, 2 to 10, default 5.
-- `--packet-root DIR`: where the packet folders are built. Default: `<project>/.essay/reviews/.packets/<hash>/`.
+- `--packet-root DIR`: where the packet folders are built, as an absolute path. Default: `<project>/.essay/reviews/.packets/<hash>/`.
 
-The first pack stores these three. Leave them out later; a different value is exit 2.
+The first pack stores these three. Leave them out later; a different value is exit 2. A first pack that exits 2 stores nothing.
 
-Exit 0 prints five `packets` (each with `pid`, `lens`, `instance`, `prompt`, `reply`, `schema`), the `spawn` line, `gate`, `warnings`, `instruction_files` and `spec_read`. Packing the same render on an open round prints the same packets, with `created` false, and builds a lost packet folder again.
+Exit 0 prints five `packets` (each with `pid`, `lens`, `instance`, `prompt`, `reply`, `schema`), the `spawn` line, `gate`, `warnings`, `instruction_files` and `spec_read`. Packing the same render on an open round prints the same packets, with `created` false. A packet folder that is missing or changed is built again and listed under `rebuilt`.
 
 Exit 1 prints `reason` and `detail`:
 
@@ -51,13 +51,13 @@ Exit 1 prints `reason` and `detail`:
 | `SPEC_CHANGED` | The spec differs from the last round's; `spec_change` shows old and new. | Show the user; record their answer ([Stops](#stops)). |
 | `ROUND_OPEN`, `RESOLVE`, `ASK`, `CONVERGED`, `ACCEPTED`, `HALTED` | A round is open on another render, or the loop is in that state. | Follow the states table. Remove any file listed in `packet_problems`. |
 
-Exit 2 with `PACKET_LEAK`: the packet folder's path would tell a reviewer something (a word of the required text, the name of a model or its maker, a folder name that reads as a sentence). Nothing was recorded. Pack again with `--packet-root <a folder outside the project without it>`.
+Exit 2 with `PACKET_LEAK`: the packet folder's path would tell a reviewer something (a word of the required text, the name of a model or its maker, a folder name that reads as a sentence). Pack again with `--packet-root <absolute path of a folder outside the project without it>`.
 
 ### `review merge <project>`
 
-Checks the open round's saved replies. With all five valid it writes `findings.json` and `report.md` in the round folder and prints their paths, `counts`, `blocking` and `clean`. Exit 0 means merged, not clean; read `clean`.
+Taken only in state `REVIEW`. Checks the open round's saved replies. With all five valid it writes `findings.json` and `report.md` in the round folder and prints their paths, `counts`, `blocking` and `clean`. Exit 0 means merged, not clean; read `clean`.
 
-When a reply is missing or invalid it writes nothing and exits 1 with `not_run`: the packets to retry, each with `prompt`, `reply` and an `error`. Start one new reviewer for each, save the reply, then run `review merge <project> --final`, which records a reviewer that still has no valid reply as not run. `--final` is not taken while no reply at all is saved. Unsure whether you retried? Retry again.
+When a reply is missing or invalid it writes nothing and exits 1 with `not_run`: the packets to retry, each with `prompt`, `reply` and an `error`. Start one new reviewer for each, save the reply, then run `review merge <project> --final`, which records a reviewer that still has no valid reply as not run. `--final` is not taken while no reply at all is saved.
 
 A lens is one kind of reviewer: `cold`, `structure` or `brief`. A reviewer that did not run never counts as one with nothing to report. The cold lens needs two of its three replies; the others need their one. If a lens did not run, the round is not clean.
 
@@ -67,13 +67,11 @@ A lens is one kind of reviewer: `cold`, `structure` or `brief`. A reviewer that 
 
 ### `review status <project>`
 
-Reads only. It prints the state, `reason`, `wait_for_user`, and what the state needs: `pending` (packets with no reply), `undecided` (blocking findings), `questions`, `fixes`, `failures`, `tier0`, `spec_change`, the `findings` and `report` paths, `reviewers_started` (packets plus retries per round) and `human_gate`. `log_torn`: the last log line was cut off and is ignored; run its step again.
+Reads only. It prints the state, `reason`, `wait_for_user`, and what the state needs: `pending`, `undecided` (blocking findings), `questions`, `fixes`, `failures`, `tier0`, `spec_change`, the `findings` and `report` paths, `reviewers_started` (the cost) and `human_gate`. `log_torn`: the last log line was cut off and is ignored; run its step again.
 
 Pass `--after <log_head>` with the `log_head` you last saw: a log cut or rewritten since then is `INTEGRITY`.
 
-`stale_render` and `stale_spec` are true when the render's pixels or the spec changed after the last pack (a file saved again with the same content is no change). At `CONVERGED` either one turns the state back to `PACK`; convergence then needs two clean rounds on the new image.
-
-`review spec` is under [Review the spec before approval](#review-the-spec-before-approval).
+`stale_render` and `stale_spec` are true when the render's pixels or the spec changed after the last pack (a file saved again with the same content is no change). At `CONVERGED` either one turns the state back to `PACK`; convergence then needs two clean rounds again. `render_missing`: the render file was moved or removed. That changes no state.
 
 ## States
 
@@ -89,11 +87,11 @@ Pass `--after <log_head>` with the `log_head` you last saw: a log cut or rewritt
 | `ACCEPTED`, `HALTED` | The user ended the loop. | Report the state and the round count. Stop. Neither means passed. |
 | `INTEGRITY` | A file or the log does not match the record. | Tell the user. Stop. See [Stops](#stops). |
 
-A round is **clean** when every lens ran and it has no blocking finding. That is decided at merge and never changes: fixing or keeping its findings does not make a round clean. So the fewest rounds that can converge is two, on the same render, each with new reviewers. A new render restarts the pair, so fix nits together with the last blocking fixes, or leave them.
+A round is **clean** when every lens ran and it has no blocking finding. That is decided at merge and never changes: fixing or keeping its findings does not make a round clean. So convergence takes at least two rounds on the same render, each with new reviewers. A new render restarts the pair, so fix nits with the last blocking fixes, or leave them.
 
 ## Reviewers
 
-A round has five reviewers: three `cold` readers who see only the image, one `structure` reader who also sees the declared break, and one `brief` reader who holds the brief and locates what it asks for. Each gets a packet folder with `prompt.md`, the image and a copy with a labelled 8 by 8 grid. Places are grid cells, such as `C2` or `C2:E4`. Reviewers report what they see; they neither grade nor propose. `review merge` derives findings and severity from a fixed table.
+A round has five reviewers: three `cold` readers who see only the image, one `structure` reader who also sees the declared break, and one `brief` reader who holds the brief and locates what it asks for. Each gets a packet folder with `prompt.md`, the image and a copy with a labelled 8 by 8 grid. Places are grid cells, such as `C2` or `C2:E4`. Reviewers report what they see; they neither grade nor propose.
 
 Rules for every harness:
 
@@ -140,14 +138,15 @@ return run("review status P")
 
 ### Antigravity
 
-The root agent is the author and runs the verbs. Define one subagent with `define_subagent`: `enable_write_tools`, `enable_mcp_tools` and `enable_subagent_tools` all false, system prompt "Read the file you are given and do what it says." In state `REVIEW`, start one `invoke_subagent` per pending packet in one flat batch, each with the spawn line; the reviewer opens images with `view_file`. The root writes each reply unchanged to its `reply` path and runs `review merge` as above. Ask the user through `ask_question`, alone in its turn. Plugin subagents cannot start others; the root starts the reviewers.
+The root agent is the author and runs the verbs. Define one subagent with `define_subagent`: `enable_write_tools`, `enable_mcp_tools` and `enable_subagent_tools` all false, system prompt "Read the file you are given and do what it says." In state `REVIEW`, start one `invoke_subagent` per pending packet in one flat batch, each with the spawn line; the reviewer opens images with `view_file`. The root writes each reply unchanged to its `reply` path and runs `review merge` as above. Ask the user through `ask_question`, alone in its turn. Plugin subagents cannot start others.
 
 ### Plain shell loop
 
 `REVIEWER` is any command that takes the spawn line as its one argument, starts a new agent session that reads files and opens images but writes none, and prints its final message. Start in the skill folder; the loop works in a temporary one. Needs `jq`.
 
 ```bash
-CLI="python3 $PWD/scripts/dstack_cli.py"; P=/abs/project; R=/abs/out/poster-S1.png; cd "$(mktemp -d)"
+SKILL=$PWD; P=/abs/project; R=/abs/out/poster-S1.png; cd "$(mktemp -d)"
+cli() { python3 "$SKILL/scripts/dstack_cli.py" "$@"; }
 reviewers() {
   jq -r ".$1[] | [.prompt, .reply] | @tsv" "$2" | while IFS="$(printf '\t')" read -r prompt reply; do
     $REVIEWER "Read the file $prompt and do what it says. Reply with the JSON object it asks for and nothing else." \
@@ -155,24 +154,24 @@ reviewers() {
   done
 }
 while :; do
-  $CLI review status "$P" > s.json; [ $? -eq 2 ] && exit 2
+  cli review status "$P" > s.json; [ $? -eq 2 ] && exit 2
   case "$(jq -r .state s.json)" in
     NO_LOOP|PACK|FIX_MEASURED)
       if [ "$(jq -r .next.needs_render s.json)" = true ]; then
         jq '{fixes, failures, tier0}' s.json; read -r -p "Apply these as one batch, render to $R, then Enter " _
       fi
-      $CLI review pack "$P" "$R" > p.json; [ $? -eq 2 ] && exit 2
+      cli review pack "$P" "$R" > p.json; [ $? -eq 2 ] && exit 2
       case "$(jq -r '.reason // ""' p.json)" in
         ""|FIX_MEASURED|NO_CHANGE) ;;
         *) jq '{reason, detail}' p.json; break ;;
       esac ;;
     REVIEW)
       reviewers pending s.json
-      $CLI review merge "$P" > m.json; code=$?; [ $code -eq 2 ] && exit 2
-      [ $code -eq 1 ] && { reviewers not_run m.json; $CLI review merge "$P" --final > m.json || exit; } ;;
+      cli review merge "$P" > m.json; code=$?; [ $code -eq 2 ] && exit 2
+      [ $code -eq 1 ] && { reviewers not_run m.json; cli review merge "$P" --final > m.json || exit; } ;;
     RESOLVE)
       read -r -p "Read $(jq -r .report s.json), write $PWD/decisions.json, then Enter " _
-      $CLI review resolve "$P" --decisions decisions.json > r.json || jq '{detail, errors}' r.json ;;
+      cli review resolve "$P" --decisions decisions.json > r.json || jq '{detail, errors}' r.json ;;
     *) jq '{state, reasons, reason, report, human_gate}' s.json; break ;;
   esac
 done
@@ -190,7 +189,7 @@ Each finding in `report.md` has an id such as `f2.1`, a class, cells, what the r
 
 Blockers and majors are **blocking**. Each finding has a status. `new`: first seen. `reopened`: you chose fix in an earlier round and it is back; it blocks again. `settled`: kept in an earlier round; it is listed, never blocks, and takes no decision.
 
-One cause gives one finding: a misspelt required string is not also listed as missing and as stray text. The report also prints what is never scored: each cold reader's gist and reading order, "Counters" (faces, sizes and effects against round 1), and each eye rule as `pass`, `fail` or `not_judged` (also when the brief reader says `cannot tell`), with the findings filed under it. Measured rules and Tier 0 checks are not findings: they are the gate in `review pack` and cannot be kept.
+One cause gives one finding: a misspelt required string is not also listed as missing and as stray text. The report also prints what is never scored: each cold reader's gist and reading order, "Counters" (faces, sizes and effects against round 1), and each eye rule as `pass`, `fail` or `not_judged` (also when the brief reader says `cannot tell`). Measured rules and Tier 0 checks are not findings: they are the gate in `review pack` and cannot be kept.
 
 ## The decisions file
 
@@ -210,7 +209,7 @@ One cause gives one finding: a misspelt required string is not also listed as mi
 - `ask`: `question`, one sentence ending in `?`. The loop stops at `ASK` until you replace the entry.
 - Every blocking finding needs an entry. Nits may be left out. A settled finding takes none.
 
-Exit 1 lists each broken rule under `errors` with the finding id; correct the file and run again. Exit 2: not a decisions file (not JSON, the wrong round, an unknown id or decision, a `severity` key anywhere). You can replace the decisions until the next pack, but not while a spec change or a third failed render waits for the user, nor once the loop has converged or ended. The same file again is exit 0 with `changed` false.
+Exit 1 lists each broken rule under `errors` with the finding id. Exit 2: not a decisions file (not JSON, the wrong round, an unknown id or decision, a `severity` key anywhere). You can replace the decisions until the next pack, but not while the loop waits for the user's answer to a stop other than your own `ask`, nor once the loop has converged or ended. The same file again is exit 0 with `changed` false.
 
 ## Stops
 
@@ -219,7 +218,7 @@ Exit 1 lists each broken rule under `errors` with the finding id; correct the fi
 | `reasons` | what happened | record |
 |---|---|---|
 | `question` | A decision is `ask`; see `questions`. | A new decisions file where each `ask` is now `fix` or `keep`. |
-| `spec` | The spec changed; see `spec_change`. | Answer `spec-change`, or put the spec back and pack again. |
+| `spec` | The spec changed; see `spec_change`. Its `declared` lists the `override:` lines of `taste.md`, which a reviewer is given. | Answer `spec-change`, or put the spec back and pack again. After another edit, pack first. |
 | `cap` | The round cap is reached without convergence. | `--answer continue`, `accept` or `back`. |
 | `stuck` | A finding came back after two fixes, or one measured rule failed three packs running. | The same three. |
 | `churn` | Fixes brought new blocking findings where the pixels changed, and no fewer block. | The same three. |
@@ -229,7 +228,7 @@ python3 scripts/dstack_cli.py review resolve <project> --answer continue --user-
 ```
 
 - `--user-words` quotes the user. An answer the state does not allow is exit 2.
-- `continue` raises the cap to at least the current round plus `--add-rounds N` (default 2), never above 10. After three failed packs it allows three more.
+- `continue` raises the cap to at least the current round plus `--add-rounds N` (default 2), never above 10. After three failed renders it allows three more.
 - `accept` ends the loop as `ACCEPTED`: the user takes the work as it is. `back` ends it as `HALTED`: back to the direction or the spec. Both are final and also taken in `PACK` and `FIX_MEASURED`; `back` also in `REVIEW`, the way out of a round that cannot be merged. Neither is taken at `CONVERGED`. To review again, use a new `--target`.
 
 **`FIX_MEASURED`.** The ways on: a render that passes, or a spec change the user agrees to.
@@ -250,7 +249,7 @@ Move `answer_key.json` out of `<out-dir>`, show `blind_sheet.jpg` and `human_gat
 
 ## What only the user decides
 
-`review status` prints `human_gate` in every state. Show it to the user before you call the work done: what was kept on the user's words (with the quote and how often it came back), counts of what you kept, fixed and saw reopened, each spec file's `status`, spec changes the user agreed to, `spec_read`, reviewers completed and not run per round, rules that could not be measured, the cap and every answer that moved it, `instruction_files`, `other_targets` (the project's other loops), `stale_render` and `stale_spec`.
+`review status` prints `human_gate` in every state. Show it to the user before you call the work done: what was kept on the user's words, counts of what you kept, fixed and saw reopened, each spec file's `status`, spec changes the user agreed to, `spec_read`, reviewers completed and not run per round, rules that could not be measured, the cap and every answer that moved it, `instruction_files`, `packet_root` and what else lies in it, `packets_rebuilt`, `other_targets`, `stale_render`, `stale_spec` and `render_missing`.
 
 Only the user decides: the four intent rows, each spec approval and every threshold; whether a first-read miss changes the image or the intent; whether the piece is generic (the redraw list and effect counts are evidence, not a score); rhythm, kerning and colour differences too small to measure; who is right when readers disagree; whether to pass the cap or go back; any new rule in `<project>/taste.md` (a nit the user agrees with is proposed there); whether the last render beats the first.
 
@@ -276,7 +275,7 @@ python3 scripts/dstack_cli.py review spec <project>
 ```
 
 - Exit 1, state `REVIEW`: `pending` lists two packets. Start one new reviewer for each with the `spawn` line, save each reply to its `reply` path, run the command again. An invalid reply stays in `pending` with an `error`.
-- Exit 1, state `QUESTIONS`: the readings differ, or a reader had to decide something alone. `questions` lists each as `{"field", "a", "b", "ask"}`; `report` is the same as a page. Put every `ask` to the user. They edit the spec or say the point is intended. "Intended" is not recorded: `spec_read` stays `questions_open`. An edited spec gets two new readers on the next run.
+- Exit 1, state `QUESTIONS`: the readings differ, or a reader had to decide something alone. `questions` lists each as `{"field", "a", "b", "ask"}`. Put every `ask` to the user. They edit the spec or say the point is intended. "Intended" is not recorded: `spec_read` stays `questions_open`. An edited spec gets two new readers on the next run.
 - Exit 0, state `AGREED`: both describe the same image and neither had to decide anything.
 - Exit 1, state `SPEC_ERRORS`: fix the listed errors first.
 
@@ -286,12 +285,12 @@ It keeps no log and blocks nothing: approval, the intent rows and the thresholds
 
 ## Files
 
-Everything is under `<project>/.essay/reviews/<target>/`, the `dir` of every output: `log.jsonl`, a `round-NN/` folder per round (image, replies, `findings.json`, `report.md`, `decisions.json`) and `spec-read/`. Packet folders are beside it, in `.essay/reviews/.packets/`. Change nothing there except to save a reply at its `reply` path: every verb checks the files against the log. Write your decisions file elsewhere.
+Everything is under `<project>/.essay/reviews/<target>/`: `log.jsonl`, a `round-NN/` folder per round (image, replies, `findings.json`, `report.md`, `decisions.json`) and `spec-read/`. Packet folders are beside it, in `.essay/reviews/.packets/`. Change nothing there except to save a reply at its `reply` path: every verb checks the files against the log. Write your decisions file elsewhere.
 
 ## Limits
 
 - No live trial with real reviewers has been run yet. The tests show the commands keep their rules, not that reviewers answer these prompts well.
-- No command can check who wrote a reply file, whether a reviewer started without history or was restarted until its reply suited, whether `user_words` are the user's, or whether a loop folder or its log was rebuilt by hand. A harness that keeps each step's `log_head` and passes it as `--after` closes that last gap.
+- No command can check who wrote a reply file, whether a reviewer started without history or was restarted until its reply suited, whether a packet file was swapped under a reviewer, whether `user_words` are the user's, or whether a loop folder or its log was rebuilt by hand. A harness that keeps each step's `log_head` and passes it as `--after` closes that last gap.
 - A round can be clean with one cold reader missing. `human_gate.reviewers` shows it.
 - Whether the PNG is what ships, and whether a pixel change answers its finding, is yours and the user's to check.
-- Sentences in the approved spec, text in the render and instruction files the host adds can lead a reviewer. So can reading outside its folder.
+- Sentences in the approved spec, text in the render, instruction files the host adds and a sentence spread over the packet path's folder names can lead a reviewer. So can reading outside its folder.
