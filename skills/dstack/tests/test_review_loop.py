@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PIL import Image, ImageDraw  # noqa: E402
 from test_spec import BRIEF, _approve, _references, requires_essay  # noqa: E402
 
+from dstack_commands import review_findings as rf  # noqa: E402
 from dstack_commands import review_packets as rp  # noqa: E402
 from dstack_commands.blind import (  # noqa: E402
     BLIND_JUDGE_MODEL_TERMS,
@@ -1530,6 +1531,1255 @@ class ReplyValidationTests(unittest.TestCase):
                 rp.reply_schema("brief", bad)
         with self.assertRaises(ValueError):
             rp.reply_schema("taste", _packet("cold"))
+
+
+# ---------------------------------------------------------------------------------------------
+# Findings: from checked replies to a findings record, a report and checked decisions
+# ---------------------------------------------------------------------------------------------
+
+FACTS = rf.round_facts(SPEC, "S1")
+READER_PIDS = {
+    ("cold", "a"): "c01d0000000a",
+    ("cold", "b"): "c01d0000000b",
+    ("cold", "c"): "c01d0000000c",
+    ("structure", "a"): "570c0000000a",
+    ("brief", "a"): "b21ef000000a",
+}
+COLD_A, COLD_B, COLD_C = (READER_PIDS[("cold", letter)] for letter in "abc")
+STRUCTURE, BRIEF_READER = READER_PIDS[("structure", "a")], READER_PIDS[("brief", "a")]
+# Answers that raise nothing, so that a test adds only what it is about.
+QUIET: dict[str, dict[str, Any]] = {
+    "cold": {"unreadable": []},
+    "structure": {"touches": [], "emphasis": []},
+    "brief": {"broken": {"declared": "B6:G6", "others": []}, "extra": []},
+}
+
+
+def _reader(lens: str, instance: str = "a", /, **over: Any) -> dict[str, Any]:
+    """One completed reader whose reply went through the reply check of review_packets."""
+    packet = _packet(lens, pid=READER_PIDS[(lens, instance)], instance=instance)
+    text = json.dumps(REPLIES[lens](packet, **{**QUIET[lens], **over}))
+    reply, error = rp.validate_reply(lens, text, packet)
+    if error is not None:
+        raise AssertionError(f"the {lens} reply of this test is not a valid reply: {error}")
+    result = rp.check_reply(lens, text, packet)
+    assert result["reply"] == reply
+    return {"pid": packet["pid"], "lens": lens, "instance": instance, **result}
+
+
+def _silent(lens: str, instance: str = "a") -> dict[str, Any]:
+    """One reader that did not run: no reply was saved."""
+    packet = _packet(lens, pid=READER_PIDS[(lens, instance)], instance=instance)
+    return {"pid": packet["pid"], "lens": lens, "instance": instance, **rp.check_reply(lens, None, packet)}
+
+
+def _readers(
+    cold: tuple[dict[str, Any] | None, ...] = ({}, {}, {}),
+    structure: dict[str, Any] | None = None,
+    brief: dict[str, Any] | None = None,
+    *,
+    not_run: tuple[str, ...] = (),
+) -> list[dict[str, Any]]:
+    """The five readers of a round. ``None`` in ``cold``, or a lens in ``not_run``, is a reader that did not run."""
+    rows = [_silent("cold", i) if over is None else _reader("cold", i, **over) for i, over in zip("abc", cold)]
+    for lens, over in (("structure", structure), ("brief", brief)):
+        rows.append(_silent(lens) if lens in not_run else _reader(lens, **(over or {})))
+    return rows
+
+
+def _record(readers: list[dict[str, Any]], round_no: int = 1, **more: Any) -> dict[str, Any]:
+    return rf.build_findings(
+        readers, FACTS, target="main", round_no=round_no, png_sha256="ab" * 32, spec_hash=SPEC["hash"], **more
+    )
+
+
+def _decided(record: dict[str, Any], **decisions: dict[str, Any]) -> dict[str, Any]:
+    """An earlier round with decisions; ``f1_2={"decision": ...}`` decides finding f1.2."""
+    entries = {item.replace("_", "."): entry for item, entry in decisions.items()}
+    return {
+        "round": record["round"],
+        "findings": record,
+        "decisions": {"round": record["round"], "purpose_match": True, "decisions": entries},
+    }
+
+
+def _by_class(findings: list[dict[str, Any]], name: str) -> list[dict[str, Any]]:
+    return [finding for finding in findings if finding["class"] == name]
+
+
+def _patch_render(cells: str, ground: str, ink: str, size: tuple[int, int] = (400, 400)) -> bytes:
+    """A render whose given region is filled with ``ground`` and carries bars of ``ink``, like lines of text."""
+    image = Image.new("RGB", size, "#0b41c2")
+    draw = ImageDraw.Draw(image)
+    x0, y0, x1, y1 = rp.cells_to_box(cells, *size)
+    draw.rectangle([x0, y0, x1 - 1, y1 - 1], fill=ground)
+    for y in range(y0 + 8, y1 - 8, 16):
+        draw.rectangle([x0 + 8, y, x1 - 9, y + 6], fill=ink)
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
+FIX = {"decision": "fix", "change": "Move the date line up by one row."}
+KEEP = {"decision": "keep", "reason": "It is the declared break.", "user_words": "Leave it, that is the point."}
+UNREADABLE_TWICE = ({"unreadable": [{"cells": "F8:H8", "reason": "too_small"}]},) * 2 + ({},)
+
+
+class FindingsDerivationTests(_TempFolder):
+    """Class C: checked replies become findings by the table, and by nothing else."""
+
+    def derive(self, readers: list[dict[str, Any]], **more: Any) -> list[dict[str, Any]]:
+        return rf.derive_findings(readers, FACTS, **more)
+
+    def test_class_table_matches_the_design(self) -> None:
+        table = {
+            "text-wrong": ("blocker", "subject", "stage", "always", "cold"),
+            "required-missing": ("blocker", "subject", "stage", "always", "brief"),
+            "unreadable-text": ("measured", "cells", None, "when_blocking", "cold"),
+            "first-read-miss": ("major", "subject", "intent.first", "always", "cold"),
+            "no-gist": ("major", "subject", None, "always", "cold"),
+            "break-not-visible": ("major", "subject", "intent.broken", "always", "brief"),
+            "motif-no-job": ("major", "cells", "intent.motif", "always", "brief"),
+            "outside-absent": ("major", "subject", "intent.outside", "always", "brief"),
+            "rule-broken": ("major", "cells", "asked", "always", "brief"),
+            "stray-text": ("major", "cells", "stage", "always", "brief"),
+            "no-visible-job": ("major", "cells", None, "always", "cold"),
+            "unidentified": ("major", "cells", None, "always", "cold"),
+            "text-touch": ("major", "cells", None, "always", "structure"),
+            "competing-first": ("nit", "cells", None, "always", "structure"),
+            "size-flip": ("nit", "cells", None, "always", "structure"),
+            "extra-object": ("nit", "cells", "stage", "always", "brief"),
+            "touch": ("nit", "cells", None, "never", "structure"),
+            "over-emphasis": ("nit", "cells", None, "never", "structure"),
+            "other-break": ("nit", "cells", "intent.broken", "never", "brief"),
+            "ornament": ("nit", "cells", "stage", "never", "brief"),
+            "purpose-mismatch": ("major", "subject", None, "cannot_keep", None),
+        }
+        self.assertEqual(list(rf.CLASSES), list(table))
+        for name, entry in rf.CLASSES.items():
+            got = tuple(entry[key] for key in ("severity", "key", "rule", "user_words", "lens"))
+            self.assertEqual(got, table[name], name)
+        promoting = [name for name, entry in rf.CLASSES.items() if entry["promotes"]]
+        self.assertEqual(promoting, ["competing-first", "size-flip", "extra-object"])
+        # No class that can be a blocker rests on one structure reader's word.
+        for name, entry in rf.CLASSES.items():
+            if entry["severity"] in ("blocker", "measured"):
+                self.assertNotEqual(entry["lens"], "structure", name)
+
+    def test_quiet_round_has_no_findings_and_is_clean(self) -> None:
+        record = _record(_readers())
+        self.assertEqual(record["findings"], [])
+        self.assertEqual((record["blocking"], record["clean"]), (0, True))
+        self.assertEqual(record["lenses"], dict.fromkeys(("cold", "structure", "brief"), "completed"))
+        self.assertEqual(set(record["eye_results"].values()), {"pass"})
+        self.assertEqual(list(record["eye_results"]), ["D10", "T10", "T11", "T12", "T13", "A10", "A40"])
+        self.assertEqual(record["reviewers"][0], {"reviewer": "tier0", "status": "passed"})
+        self.assertEqual(json.loads(json.dumps(record)), record)
+
+    def test_text_wrong_needs_two_cold_readers_and_is_blocker(self) -> None:
+        wrong = {"text": [{"string": "TIDE LNE", "cells": "B2:G3"}, {"string": "14 March, 21:40", "cells": "B7:E7"}]}
+        self.assertEqual(_by_class(self.derive(_readers(cold=(wrong, {}, {}))), "text-wrong"), [])
+
+        found = _by_class(self.derive(_readers(cold=(wrong, {}, wrong))), "text-wrong")
+        self.assertEqual(len(found), 1)
+        finding = found[0]
+        self.assertEqual((finding["severity"], finding["rule"]), ("blocker", "D10"))
+        self.assertEqual(finding["key"], {"type": "subject", "value": "t1"})
+        self.assertEqual((finding["witnesses"], finding["cells"]), (2, "B2:G3"))
+        self.assertIn('"TIDE LNE"', finding["observed"])
+        self.assertIn('"TIDE LINE"', finding["expected"])
+        self.assertEqual(finding["sources"], [{"pid": COLD_A, "field": "text"}, {"pid": COLD_C, "field": "text"}])
+
+        # Typographic marks, case and spacing are not a difference; a string split over two blocks is found.
+        same = {"text": [{"string": "Tide  Line", "cells": "B2:G3"}, {"string": "14 March, 21:40", "cells": "B7"}]}
+        split = {
+            "text": [
+                {"string": "TIDE", "cells": "B2"},
+                {"string": "LINE", "cells": "C2"},
+                {"string": "14 March, 21:40", "cells": "B7"},
+            ]
+        }
+        self.assertEqual(_by_class(self.derive(_readers(cold=(same, split, same))), "text-wrong"), [])
+        # Nothing was copied at all: both literals are raised, with no nearest string and no place.
+        blank = {"text": []}
+        found = _by_class(self.derive(_readers(cold=(blank, blank, None))), "text-wrong")
+        self.assertEqual([f["key"]["value"] for f in found], ["t1", "t2"])
+        self.assertIsNone(found[0]["cells"])
+        self.assertIn("No reader copied anything like it.", found[0]["observed"])
+
+    def test_required_missing_is_blocker(self) -> None:
+        required = {**dict.fromkeys(_packet("brief")["required_ids"], "B2:G3"), "t3": "absent", "o2": "ABSENT"}
+        found = _by_class(self.derive(_readers(brief={"required": required})), "required-missing")
+        self.assertEqual(
+            [f["key"] for f in found], [{"type": "subject", "value": "t3"}, {"type": "subject", "value": "o2"}]
+        )
+        for finding in found:
+            self.assertEqual((finding["severity"], finding["rule"], finding["witnesses"]), ("blocker", "D10", 1))
+        self.assertIn("date", found[0]["expected"])
+        self.assertIn("floor", found[1]["expected"])
+        self.assertEqual(found[0]["sources"], [{"pid": BRIEF_READER, "field": "required.t3"}])
+
+    def _measured_round(self, ground: str, ink: str, cold: tuple[Any, ...] = UNREADABLE_TWICE) -> dict[str, Any]:
+        render = self.tmp / "S1.png"
+        render.write_bytes(_patch_render("F8:H8", ground, ink))
+        return _record(_readers(cold=cold), render=render, round_dir=self.tmp / "round-01")
+
+    def test_unreadable_two_witnesses_low_contrast_is_blocker(self) -> None:
+        record = self._measured_round("#777777", "#aaaaaa")  # about 2 to 1
+        (finding,) = record["findings"]
+        self.assertEqual(
+            (finding["class"], finding["severity"], finding["witnesses"]), ("unreadable-text", "blocker", 2)
+        )
+        self.assertEqual(finding["key"], {"type": "cells", "value": "F8:H8"})
+        self.assertTrue(1.5 < finding["measured"]["contrast"] < 2.5, finding["measured"])
+        self.assertEqual(finding["measured"]["crop"], "round-01/crops/f1.1.png")
+        crop = self.tmp / "round-01" / "crops" / "f1.1.png"
+        with Image.open(crop) as image:
+            self.assertEqual(image.size, (150, 50))
+        self.assertEqual([p.name for p in crop.parent.iterdir()], ["f1.1.png"])
+        self.assertTrue(finding["blocking"])
+        self.assertFalse(record["clean"])
+
+    def test_unreadable_two_witnesses_high_contrast_is_major(self) -> None:
+        record = self._measured_round("#ffffff", "#000000")
+        (finding,) = record["findings"]
+        self.assertEqual((finding["severity"], finding["blocking"]), ("major", True))
+        self.assertGreater(finding["measured"]["contrast"], 15)
+        # Garbled or cut off text is a blocker whatever the contrast.
+        garbled = ({"unreadable": [{"cells": "F8:H8", "reason": "garbled"}]},) + UNREADABLE_TWICE[1:]
+        self.assertEqual(self._measured_round("#ffffff", "#000000", garbled)["findings"][0]["severity"], "blocker")
+
+    def test_unreadable_single_witness_is_nit(self) -> None:
+        one = ({"unreadable": [{"cells": "F8:H8", "reason": "garbled"}]}, {}, {})
+        readers = _readers(cold=one)
+        self.assertEqual(rf.to_measure(readers), [])
+        (finding,) = self.derive(readers)
+        self.assertEqual((finding["class"], finding["severity"], finding["measured"]), ("unreadable-text", "nit", None))
+        # Two readers at different places are two single reports, not one report with two witnesses.
+        apart = (
+            {"unreadable": [{"cells": "A1", "reason": "too_small"}]},
+            {"unreadable": [{"cells": "H8", "reason": "too_small"}]},
+            {},
+        )
+        self.assertEqual([f["severity"] for f in self.derive(_readers(cold=apart))], ["nit", "nit"])
+
+    def test_two_witness_place_without_a_measurement_is_refused(self) -> None:
+        readers = _readers(cold=UNREADABLE_TWICE)
+        self.assertEqual(rf.to_measure(readers), ["F8:H8"])
+        with self.assertRaisesRegex(ValueError, "F8:H8 has no measurement"):
+            self.derive(readers)
+        with self.assertRaisesRegex(ValueError, "pass 'render' and 'round_dir'"):
+            _record(readers)
+        found = self.derive(readers, measured={"F8:H8": {"contrast": 7.0}})
+        self.assertEqual(found[0]["severity"], "major")
+
+    def test_measure_crop_writes_the_region_and_measures_it(self) -> None:
+        render = self.tmp / "S1.png"
+        render.write_bytes(_patch_render("B2:C2", "#ffffff", "#000000"))
+        got = rf.measure_crop(render, "B2:C2", self.tmp / "crops" / "x.png")
+        self.assertEqual(got["contrast"], 21.0)
+        self.assertEqual(sorted(got["colours"]), ["#000000", "#FFFFFF"])
+        flat = rf.measure_crop(render, "H8", self.tmp / "crops" / "flat.png")
+        self.assertEqual(flat["contrast"], 1.0)
+        with self.assertRaises(FileNotFoundError):
+            rf.measure_crop(self.tmp / "none.png", "B2", self.tmp / "y.png")
+        with self.assertRaises(ValueError):
+            rf.measure_crop(render, "Z9", self.tmp / "y.png")
+        (self.tmp / "bad.png").write_text("not an image", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "not an image"):
+            rf.measure_crop(self.tmp / "bad.png", "B2", self.tmp / "y.png")
+
+    def test_first_read_passes_at_two_of_three(self) -> None:
+        elsewhere = {"first": {"name": "title", "cells": "B2:G3"}}
+        readers = _readers(cold=({}, elsewhere, {"first": {"name": "line", "cells": "D5"}}))
+        read = rf.first_read(readers, FACTS)
+        self.assertEqual((read["focal"], read["matched"], read["readers"], read["pass"]), ("A5:H5", 2, 3, True))
+        self.assertEqual(read["intent_first"], "the tide line across the lower third")
+        self.assertEqual(read["brief"], BRIEF)
+        self.assertEqual([entry["matched"] for entry in read["reads"]], [True, False, True])
+        self.assertEqual(read["reads"][1]["first"], {"name": "title", "cells": "B2:G3"})
+        self.assertEqual(
+            set(read["reads"][0]), {"pid", "gist", "first", "order", "audience", "action", "first_too_wide", "matched"}
+        )
+        self.assertEqual(_by_class(self.derive(readers), "first-read-miss"), [])
+        self.assertEqual(rf.eye_results(readers, FACTS)["T10"], "pass")
+
+        # One of three is a miss, and the finding says where the others looked.
+        readers = _readers(cold=({}, elsewhere, elsewhere))
+        (finding,) = _by_class(self.derive(readers), "first-read-miss")
+        self.assertEqual((finding["severity"], finding["rule"], finding["witnesses"]), ("major", "T10", 2))
+        self.assertEqual(finding["key"], {"type": "subject", "value": "first"})
+        self.assertEqual(finding["cells"], "B2:G3")
+        self.assertIn("1 of 3 readers looked first at A5:H5.", finding["observed"])
+        self.assertIn('"title" (B2:G3)', finding["observed"])
+        self.assertNotIn("did not agree", finding["observed"])
+        self.assertIn("intent.first: the tide line across the lower third.", finding["expected"])
+        self.assertEqual(rf.eye_results(readers, FACTS)["T10"], "fail")
+
+    def test_first_region_over_16_cells_is_scored_as_no_match(self) -> None:
+        wide = {"first": {"name": "everything", "cells": "A1:H8"}}
+        readers = _readers(cold=({}, wide, wide))
+        read = rf.first_read(readers, FACTS)
+        self.assertEqual([entry["first_too_wide"] for entry in read["reads"]], [False, True, True])
+        self.assertEqual(
+            (read["matched"], read["pass"]), (1, False), "A1:H8 contains the focal centre and still must not match"
+        )
+        (finding,) = _by_class(self.derive(readers), "first-read-miss")
+        self.assertIn("too wide to single anything out", finding["observed"])
+        self.assertIn("did not agree", finding["observed"])
+
+    def test_first_read_miss_when_focal_absent(self) -> None:
+        readers = _readers(brief={"first_element": {"cells": "absent"}})
+        read = rf.first_read(readers, FACTS)
+        self.assertEqual((read["focal"], read["matched"], read["pass"]), ("absent", 0, False))
+        (finding,) = _by_class(self.derive(readers), "first-read-miss")
+        self.assertTrue(finding["observed"].startswith("The element in intent.first was not found."))
+        self.assertEqual(finding["witnesses"], 1)
+        self.assertIn({"pid": BRIEF_READER, "field": "first_element"}, finding["sources"])
+
+    def test_first_read_miss_states_readers_disagree(self) -> None:
+        cold = tuple(
+            {"first": {"name": name, "cells": cells}}
+            for name, cells in (("title", "B2"), ("dot", "F7"), ("date", "B8"))
+        )
+        (finding,) = _by_class(self.derive(_readers(cold=cold)), "first-read-miss")
+        self.assertIn("0 of 3 readers looked first at A5:H5.", finding["observed"])
+        self.assertTrue(finding["observed"].endswith("The readers did not agree with each other."))
+        self.assertEqual(len(finding["sources"]), 4)
+
+    def test_first_read_is_not_judged_without_two_cold_readers_or_the_brief_reader(self) -> None:
+        for readers in (_readers(cold=({}, None, None)), _readers(not_run=("brief",))):
+            read = rf.first_read(readers, FACTS)
+            self.assertIsNone(read["pass"])
+            self.assertEqual(_by_class(self.derive(readers), "first-read-miss"), [])
+            self.assertEqual(rf.eye_results(readers, FACTS)["T10"], "not_judged")
+
+    def test_no_gist_needs_two_readers(self) -> None:
+        lost = {"gist": "Cannot tell"}
+        self.assertEqual(_by_class(self.derive(_readers(cold=(lost, {}, {}))), "no-gist"), [])
+        (finding,) = _by_class(self.derive(_readers(cold=(lost, {}, lost))), "no-gist")
+        self.assertEqual((finding["severity"], finding["witnesses"], finding["rule"]), ("major", 2, None))
+        self.assertEqual(finding["key"], {"type": "subject", "value": "gist"})
+
+    def test_intent_classes_break_motif_outside(self) -> None:
+        brief = {
+            "broken": {"declared": "not_visible", "others": [{"what": "dot cut by the frame", "cells": "H6"}]},
+            "motif": [{"cells": "F5", "job": "marks low water"}, {"cells": "A1", "job": "no job"}],
+            "outside": {"cells": "absent", "what": ""},
+            "rules": {"A10": {"cells": "C4:D4", "what": "a green line"}, "A40": {"cells": "none_found", "what": ""}},
+            "extra": [
+                {"name": "slogan", "cells": "A8:C8", "kind": "text"},
+                {"name": "gull", "cells": "G1", "kind": "object"},
+                {"name": "star", "cells": "H1", "kind": "ornament"},
+            ],
+        }
+        readers = _readers(brief=brief)
+        found = {finding["class"]: finding for finding in self.derive(readers)}
+        expected = {
+            "break-not-visible": ("major", "T11", {"type": "subject", "value": "intent.broken"}),
+            "motif-no-job": ("major", "T12", {"type": "cells", "value": "A1"}),
+            "outside-absent": ("major", "T13", {"type": "subject", "value": "intent.outside"}),
+            "rule-broken": ("major", "A10", {"type": "cells", "value": "C4:D4"}),
+            "stray-text": ("major", "D10", {"type": "cells", "value": "A8:C8"}),
+            "extra-object": ("nit", "D10", {"type": "cells", "value": "G1"}),
+            "ornament": ("nit", "D10", {"type": "cells", "value": "H1"}),
+            "other-break": ("nit", "T11", {"type": "cells", "value": "H6"}),
+        }
+        self.assertEqual(set(found), set(expected))
+        for name, (severity, rule, key) in expected.items():
+            self.assertEqual(
+                (found[name]["severity"], found[name]["rule"], found[name]["key"]), (severity, rule, key), name
+            )
+        self.assertIn('"a green line"', found["rule-broken"]["observed"])
+        results = rf.eye_results(readers, FACTS, list(found.values()))
+        self.assertEqual(
+            results,
+            {"D10": "fail", "T10": "pass", "T11": "fail", "T12": "fail", "T13": "fail", "A10": "fail", "A40": "pass"},
+        )
+
+    def test_empty_motif_list_passes_t12(self) -> None:
+        readers = _readers(brief={"motif": []})
+        self.assertEqual(self.derive(readers), [])
+        self.assertEqual(rf.eye_results(readers, FACTS)["T12"], "pass")
+
+    def test_structure_classes_touch_emphasis_and_size_flip(self) -> None:
+        structure = {
+            "thumb_first": {"name": "dot", "cells": "F5"},
+            "touches": [
+                {"a": "title", "b": "date", "cells": "B4", "both_text": "yes"},
+                {"a": "date line", "b": "frame", "cells": "B8", "both_text": "no"},
+            ],
+            "emphasis": [{"name": "title", "cells": "B2:G3", "devices": ["size", "weight", "capitals"]}],
+        }
+        found = {finding["class"]: finding for finding in self.derive(_readers(structure=structure))}
+        self.assertEqual(set(found), {"text-touch", "touch", "over-emphasis", "size-flip"})
+        self.assertEqual(
+            [found[name]["severity"] for name in ("text-touch", "touch", "over-emphasis", "size-flip")],
+            ["major", "nit", "nit", "nit"],
+        )
+        self.assertEqual(
+            found["size-flip"]["key"], {"type": "cells", "value": "B2:G3"}, "the key is the cells of rank 1"
+        )
+        self.assertEqual(
+            found["size-flip"]["sources"],
+            [{"pid": STRUCTURE, "field": "thumb_first"}, {"pid": STRUCTURE, "field": "ranks"}],
+        )
+
+    def test_competing_first_is_nit_then_major_on_second_round(self) -> None:
+        ties = {"ties": [{"name": "tide line", "cells": "A5:H5"}]}
+        first = _record(_readers(structure=ties))
+        (finding,) = first["findings"]
+        self.assertEqual(
+            (finding["class"], finding["severity"], finding["blocking"]), ("competing-first", "nit", False)
+        )
+        self.assertTrue(first["clean"], "one structure reader's word does not block")
+
+        again = _record(
+            _readers(structure={"ties": [{"name": "white band", "cells": "B5:G5"}]}), 2, earlier=[_decided(first)]
+        )
+        (finding,) = again["findings"]
+        self.assertEqual((finding["severity"], finding["status"], finding["blocking"]), ("major", "new", True))
+        self.assertFalse(again["clean"])
+
+        elsewhere = _record(
+            _readers(structure={"ties": [{"name": "dot", "cells": "F7"}]}), 2, earlier=[_decided(first)]
+        )
+        self.assertEqual(elsewhere["findings"][0]["severity"], "nit", "another place is another report")
+        kept = _record(_readers(structure=ties), 2, earlier=[_decided(first, f1_1=KEEP)])
+        self.assertEqual((kept["findings"][0]["severity"], kept["findings"][0]["status"]), ("nit", "settled"))
+        # A class that does not promote stays a nit however often it is reported.
+        touch = {"touches": [{"a": "date line", "b": "frame", "cells": "B8", "both_text": "no"}]}
+        twice = _record(_readers(structure=touch), 2, earlier=[_decided(_record(_readers(structure=touch)))])
+        self.assertEqual(twice["findings"][0]["severity"], "nit")
+
+    def test_things_swap_effects_are_counters_not_findings(self) -> None:
+        things = [{"name": f"shape {i}", "cells": "A1", "job": "sets_place_or_mood"} for i in range(5)]
+        cold = ({"things": things}, {"things": things[:2]}, {"things": []})
+        structure = {
+            "effects": {"shadows": 4, "glows": 2, "gradients": 1, "outlines": 0, "rounded_boxes": 3, "badges": 1}
+        }
+        brief = {"swap": [{"name": "tide line", "cells": "A5:H5"}, {"name": "dot", "cells": "F5"}]}
+        record = _record(_readers(cold=cold, structure=structure, brief=brief))
+        self.assertEqual(record["findings"], [])
+        self.assertTrue(record["clean"])
+        want = {"things_median": 2, "effects_total": 11, "swap": 2, "type_faces": 2, "type_sizes": 2}
+        self.assertEqual(record["counters"], {**want, "round_1": {"things_median": 2, "effects_total": 11, "swap": 2}})
+        self.assertEqual(record["printed"]["swap"], brief["swap"])
+        self.assertEqual([entry["count"] for entry in record["printed"]["things"]], [5, 2, 0])
+        self.assertEqual(record["printed"]["thumb_text"][0], {"pid": COLD_A, "words": ["TIDE LINE"]})
+
+        later = _record(_readers(), 2, earlier=[_decided(record)])
+        self.assertEqual(later["counters"]["effects_total"], 1)
+        self.assertEqual(later["counters"]["round_1"], {"things_median": 2, "effects_total": 11, "swap": 2})
+        half = rf.counters(
+            _readers(cold=({"things": things}, {"things": things[:2]}, None), not_run=("structure", "brief"))
+        )
+        self.assertEqual(
+            (half["things_median"], half["effects_total"], half["swap"], half["type_faces"]), (3.5, None, None, None)
+        )
+
+    def test_no_job_and_unknown_things_need_two_witnesses(self) -> None:
+        idle = {
+            "things": [{"name": "grey bar", "cells": "C7:D7", "job": "none_visible"}],
+            "unknown": [{"cells": "H2", "looks_like": "a smudge"}],
+        }
+        near = {
+            "things": [{"name": "bar", "cells": "C7:E7", "job": "None visible"}],
+            "unknown": [{"cells": "A8", "looks_like": "a blot"}],
+        }
+        record = _record(_readers(cold=(idle, near, {})))
+        (finding,) = record["findings"]
+        self.assertEqual((finding["class"], finding["severity"], finding["witnesses"]), ("no-visible-job", "major", 2))
+        self.assertEqual(
+            finding["sources"], [{"pid": COLD_A, "field": "things[0]"}, {"pid": COLD_B, "field": "things[0]"}]
+        )
+        self.assertIn('"grey bar", "bar"', finding["observed"])
+        single = record["printed"]["single_reports"]
+        self.assertEqual(
+            [(entry["class"], entry["cells"], entry["pid"]) for entry in single],
+            [("unidentified", "H2", COLD_A), ("unidentified", "A8", COLD_B)],
+        )
+
+        both = _record(_readers(cold=(idle, {**near, "unknown": [{"cells": "H2", "looks_like": "a mark"}]}, {})))
+        self.assertEqual([f["class"] for f in both["findings"]], ["no-visible-job", "unidentified"])
+        self.assertEqual(both["printed"]["single_reports"], [])
+
+    def test_eye_results_not_judged_when_brief_not_run(self) -> None:
+        record = _record(_readers(not_run=("brief",)))
+        self.assertEqual(set(record["eye_results"].values()), {"not_judged"})
+        self.assertEqual(list(record["eye_results"]), ["D10", "T10", "T11", "T12", "T13", "A10", "A40"])
+        self.assertEqual(record["lenses"], {"cold": "completed", "structure": "completed", "brief": "not_run"})
+        self.assertEqual(
+            (record["blocking"], record["clean"]), (0, False), "a lens that did not run is never a clean lens"
+        )
+        row = record["reviewers"][-1]
+        self.assertEqual((row["status"], row["error"]), ("not_run", "no reply was saved"))
+        # One cold reader is not the cold lens.
+        record = _record(_readers(cold=({}, None, None)))
+        self.assertEqual((record["lenses"]["cold"], record["clean"]), ("not_run", False))
+        self.assertEqual(record["eye_results"]["T10"], "not_judged")
+        self.assertEqual(record["eye_results"]["T11"], "pass")
+        # A spec without an intent row leaves its rule unjudged and raises nothing for it.
+        facts = {**FACTS, "intent": {"first": FACTS["intent"]["first"]}}
+        packet = _packet("brief", pid=BRIEF_READER, intent_keys=["first"])
+        result = rp.check_reply("brief", json.dumps(_brief_reply(packet, extra=[])), packet)
+        self.assertEqual(result["status"], "completed")
+        readers = [*_readers()[:4], {"pid": BRIEF_READER, "lens": "brief", "instance": "a", **result}]
+        self.assertEqual(rf.derive_findings(readers, facts), [])
+        results = rf.eye_results(readers, facts)
+        self.assertEqual(
+            (results["T10"], results["T11"], results["T12"], results["T13"]),
+            ("pass", "not_judged", "not_judged", "not_judged"),
+        )
+
+    def test_text_wrong_fails_the_stage_rule_even_when_the_brief_reader_finds_everything(self) -> None:
+        blank = {"text": []}
+        record = _record(_readers(cold=(blank, blank, {})))
+        self.assertEqual([f["class"] for f in record["findings"]], ["text-wrong", "text-wrong"])
+        self.assertEqual(record["eye_results"]["D10"], "fail")
+
+    def test_kept_finding_is_settled_in_later_round(self) -> None:
+        touch = {"touches": [{"a": "title", "b": "date", "cells": "B4:C4", "both_text": "yes"}]}
+        first = _record(_readers(structure=touch))
+        self.assertEqual((first["findings"][0]["id"], first["blocking"]), ("f1.1", 1))
+        kept = _decided(first, f1_1=KEEP)
+
+        near = {"touches": [{"a": "heading", "b": "day", "cells": "B4", "both_text": "yes"}]}
+        second = _record(_readers(structure=near), 2, earlier=[kept])
+        (finding,) = second["findings"]
+        self.assertEqual(
+            (finding["status"], finding["ref"], finding["blocking"], finding["raised_again"]),
+            ("settled", "f1.1", False, 1),
+        )
+        self.assertEqual((second["blocking"], second["clean"]), (0, True))
+        self.assertEqual(
+            second["counts"],
+            {"blocker": 0, "major": 0, "nit": 0, "settled": 1, "reopened": 0, "regressions": 0, "stuck": 0},
+        )
+
+        # The keep still holds a round later, when the round between took no decision on it.
+        third = _record(_readers(structure=touch), 3, earlier=[kept, _decided(second)])
+        self.assertEqual(
+            (third["findings"][0]["status"], third["findings"][0]["ref"], third["findings"][0]["raised_again"]),
+            ("settled", "f1.1", 2),
+        )
+        # The same class at another place is a new finding, and so is another class at the same place.
+        far = {"touches": [{"a": "title", "b": "date", "cells": "G8", "both_text": "yes"}]}
+        self.assertEqual(_record(_readers(structure=far), 2, earlier=[kept])["findings"][0]["status"], "new")
+        other = {"touches": [{"a": "title", "b": "frame", "cells": "B4", "both_text": "no"}]}
+        self.assertEqual(_record(_readers(structure=other), 2, earlier=[kept])["findings"][0]["status"], "new")
+        # A much larger region does not match a kept one (the size guard).
+        large = {"touches": [{"a": "title", "b": "date", "cells": "A1:H8", "both_text": "yes"}]}
+        self.assertEqual(_record(_readers(structure=large), 2, earlier=[kept])["findings"][0]["status"], "new")
+        # A question is not a decision: nothing is settled by it.
+        asked = _decided(first, f1_1={"decision": "ask", "question": "Is this touch wanted?"})
+        self.assertEqual(_record(_readers(structure=touch), 2, earlier=[asked])["findings"][0]["status"], "new")
+
+    def test_rule_broken_matches_earlier_rounds_only_under_the_same_rule(self) -> None:
+        def broken(rule: str) -> dict[str, Any]:
+            rules = {name: {"cells": "none_found", "what": ""} for name in ("A10", "A40")}
+            return {"rules": {**rules, rule: {"cells": "C4", "what": "a green line"}}}
+
+        first = _record(_readers(brief=broken("A10")))
+        kept = _decided(first, f1_1=KEEP)
+        self.assertEqual(_record(_readers(brief=broken("A10")), 2, earlier=[kept])["findings"][0]["status"], "settled")
+        self.assertEqual(_record(_readers(brief=broken("A40")), 2, earlier=[kept])["findings"][0]["status"], "new")
+
+    def test_fixed_finding_raised_again_is_reopened_and_blocks(self) -> None:
+        absent = {"outside": {"cells": "absent", "what": ""}}
+        first = _record(_readers(brief=absent))
+        second = _record(_readers(brief=absent), 2, earlier=[_decided(first, f1_1=FIX)])
+        (finding,) = second["findings"]
+        self.assertEqual(
+            (finding["status"], finding["ref"], finding["blocking"], finding["failed_fixes"]),
+            ("reopened", "f1.1", True, 1),
+        )
+        self.assertEqual((second["blocking"], second["clean"]), (1, False))
+        self.assertEqual((second["counts"]["reopened"], second["counts"]["stuck"]), (1, 0))
+
+        earlier = [_decided(first, f1_1=FIX), _decided(second, f2_1=FIX)]
+        third = _record(_readers(brief=absent), 3, earlier=earlier)
+        (finding,) = third["findings"]
+        self.assertEqual((finding["status"], finding["ref"], finding["failed_fixes"]), ("reopened", "f2.1", 2))
+        self.assertEqual(third["counts"]["stuck"], 1, "raised three times and fixed twice")
+        # The latest decision wins: a keep in round 2 settles it, whatever round 1 decided.
+        earlier = [_decided(first, f1_1=FIX), _decided(second, f2_1=KEEP)]
+        self.assertEqual(_record(_readers(brief=absent), 3, earlier=earlier)["findings"][0]["status"], "settled")
+
+    def test_regression_needs_overlap_with_changed_cells(self) -> None:
+        quiet = _record(_readers())
+        touch = {"touches": [{"a": "title", "b": "date", "cells": "B4:C4", "both_text": "yes"}]}
+
+        def second(
+            changed: str | None, earlier: list[dict[str, Any]], structure: dict[str, Any] = touch
+        ) -> dict[str, Any]:
+            diff = None if changed is None else {"changed_pct": 3.0, "changed_cells": changed, "size_mismatch": False}
+            return _record(_readers(structure=structure), 2, earlier=earlier, diff_prev=diff)
+
+        hit = second("C4:E6", [_decided(quiet)])
+        self.assertTrue(hit["findings"][0]["regression"])
+        self.assertEqual(hit["counts"]["regressions"], 1)
+        self.assertFalse(second("F6:H8", [_decided(quiet)])["findings"][0]["regression"], "no overlap")
+        self.assertFalse(second(None, [_decided(quiet)])["findings"][0]["regression"], "nothing changed")
+        # A nit is never a regression, and neither is a finding that came back after a fix.
+        nit = {"touches": [{"a": "date", "b": "frame", "cells": "B4", "both_text": "no"}]}
+        self.assertFalse(second("A1:H8", [_decided(quiet)], nit)["findings"][0]["regression"])
+        before = _record(_readers(structure=touch))
+        self.assertFalse(second("A1:H8", [_decided(before, f1_1=FIX)])["findings"][0]["regression"])
+        # The lens did not run the round before: its finding is not new evidence of a change.
+        blind = _record(_readers(not_run=("structure",)))
+        self.assertFalse(second("A1:H8", [_decided(blind)])["findings"][0]["regression"])
+        # A finding without a place cannot be tied to the change.
+        gist = _record(
+            _readers(cold=({"gist": "cannot tell"},) * 3),
+            2,
+            earlier=[_decided(quiet)],
+            diff_prev={"changed_cells": "A1:H8"},
+        )
+        self.assertFalse(gist["findings"][0]["regression"])
+
+    def test_every_finding_lists_its_sources(self) -> None:
+        render = self.tmp / "S1.png"
+        render.write_bytes(_patch_render("F8:H8", "#777777", "#aaaaaa"))
+        loud = {
+            "gist": "cannot tell",
+            "first": {"name": "title", "cells": "B2"},
+            "text": [],
+            "unreadable": [{"cells": "F8:H8", "reason": "too_small"}],
+        }
+        loud["things"] = [{"name": "bar", "cells": "C7", "job": "none_visible"}]
+        loud["unknown"] = [{"cells": "H2", "looks_like": "a smudge"}]
+        structure = {
+            "thumb_first": {"name": "dot", "cells": "F5"},
+            "ties": [{"name": "tide line", "cells": "A5:H5"}],
+            "touches": [
+                {"a": "t", "b": "d", "cells": "B4", "both_text": "yes"},
+                {"a": "d", "b": "frame", "cells": "B8", "both_text": "no"},
+            ],
+            "emphasis": [{"name": "title", "cells": "B2:G3", "devices": ["size", "weight", "capitals"]}],
+        }
+        brief = {
+            "broken": {"declared": "not_visible", "others": [{"what": "rotated date", "cells": "H6"}]},
+            "motif": [{"cells": "A1", "job": "no job"}],
+            "outside": {"cells": "absent", "what": ""},
+            "required": {**dict.fromkeys(_packet("brief")["required_ids"], "B2:G3"), "o1": "absent"},
+            "rules": {"A10": {"cells": "C4", "what": "a green line"}, "A40": {"cells": "none_found", "what": ""}},
+            "extra": [
+                {"name": "slogan", "cells": "A8", "kind": "text"},
+                {"name": "gull", "cells": "G1", "kind": "object"},
+                {"name": "star", "cells": "H1", "kind": "ornament"},
+            ],
+        }
+        readers = _readers(cold=(loud, loud, loud), structure=structure, brief=brief)
+        record = _record(readers, render=render, round_dir=self.tmp / "round-01")
+        found = record["findings"]
+        self.assertEqual({finding["class"] for finding in found}, set(rf.CLASSES) - {"purpose-mismatch"})
+        replies = {reader["pid"]: reader["reply"] for reader in readers}
+        for finding in found:
+            self.assertTrue(finding["sources"], finding["class"])
+            for source in finding["sources"]:
+                self.assertIn(source["pid"], replies, finding["class"])
+                self.assertIn(re.split(r"[.\[]", source["field"])[0], replies[source["pid"]], finding["class"])
+            self.assertTrue(finding["observed"] and finding["expected"], finding["class"])
+            self.assertNotIn("{", finding["expected"], finding["class"])
+        # Ids follow severity, then class, then key; blocking is every blocker and major.
+        self.assertEqual([finding["id"] for finding in found], [f"f1.{k}" for k in range(1, len(found) + 1)])
+        order = [(rf.SEVERITIES.index(finding["severity"]), finding["class"]) for finding in found]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(record["blocking"], sum(finding["severity"] != "nit" for finding in found))
+        self.assertEqual(record["counts"]["blocker"] + record["counts"]["major"], record["blocking"])
+        self.assertEqual(
+            set(found[0]),
+            {
+                "id",
+                "class",
+                "rule",
+                "severity",
+                "key",
+                "cells",
+                "witnesses",
+                "sources",
+                "observed",
+                "expected",
+                "measured",
+                "lens",
+                "status",
+                "ref",
+                "regression",
+                "failed_fixes",
+                "raised_again",
+                "blocking",
+            },
+        )
+
+    def test_two_reports_of_one_issue_in_a_round_become_one_finding(self) -> None:
+        extra = [
+            {"name": "slogan", "cells": "A8:B8", "kind": "text"},
+            {"name": "tag line", "cells": "A8", "kind": "text"},
+            {"name": "url", "cells": "H1", "kind": "text"},
+        ]
+        found = self.derive(_readers(brief={"extra": extra}))
+        self.assertEqual([(f["key"]["value"], f["witnesses"]) for f in found], [("A8:B8", 1), ("H1", 1)])
+        self.assertEqual(
+            found[0]["sources"],
+            [{"pid": BRIEF_READER, "field": "extra[0]"}, {"pid": BRIEF_READER, "field": "extra[1]"}],
+        )
+        self.assertIn('"slogan"', found[0]["observed"])
+        self.assertIn('"tag line"', found[0]["observed"])
+
+    def test_same_inputs_give_the_same_record(self) -> None:
+        ties = {"ties": [{"name": "tide line", "cells": "A5:H5"}]}
+        make = lambda: _record(_readers(cold=({"gist": "cannot tell"},) * 3, structure=ties))  # noqa: E731
+        self.assertEqual(json.dumps(make(), sort_keys=True), json.dumps(make(), sort_keys=True))
+        self.assertNotIn('"at"', json.dumps(make()), "a findings record holds no time")
+
+    def test_round_facts_come_from_the_spec_and_are_plain_data(self) -> None:
+        self.assertEqual(FACTS["scene"], "S1")
+        self.assertEqual(FACTS["intent_rules"], {"first": "T10", "broken": "T11", "motif": "T12", "outside": "T13"})
+        self.assertEqual((FACTS["stage_rule"], FACTS["project_rules"]), ("D10", ["A10", "A40"]))
+        self.assertEqual([entry["id"] for entry in FACTS["required"]], ["t1", "t2", "t3", "o1", "o2", "o3"])
+        self.assertEqual(
+            [entry["kind"] for entry in FACTS["required"]], ["literal", "literal", "role", "object", "object", "object"]
+        )
+        self.assertEqual(FACTS["project_rules"], _packet("brief")["rules"])
+        self.assertEqual(json.loads(json.dumps(FACTS)), FACTS)
+        bare = rf.round_facts(_spec(intent_motif=None, essay_brief=None), "S1")
+        self.assertEqual((list(bare["intent"]), bare["brief"]), (["first", "broken", "outside"], None))
+        with self.assertRaises(ValueError):
+            rf.round_facts(SPEC, "S9")
+        with self.assertRaises(ValueError):
+            rf.round_facts({"tokens": "x"}, "S1")
+
+    def test_wrongly_shaped_inputs_are_value_errors(self) -> None:
+        good = _readers()
+        record = _record(good)
+        junk: tuple[Any, ...] = (
+            None,
+            3,
+            "x",
+            {},
+            [None],
+            [{}],
+            {"round": "1"},
+            [{"pid": 1}],
+            {"findings": 3, "round": 1},
+        )
+        calls = [
+            lambda value: rf.derive_findings(value, FACTS),
+            lambda value: rf.derive_findings(good, value),
+            lambda value: rf.derive_findings([{**good[0], "reply": value}, *good[1:]], FACTS),
+            lambda value: rf.derive_findings(
+                [{**good[0], "reply": {**good[0]["reply"], "text": value}}, *good[1:]], FACTS
+            ),
+            lambda value: rf.derive_findings(
+                [*good[:4], {**good[4], "reply": {**good[4]["reply"], "required": value}}], FACTS
+            ),
+            lambda value: rf.first_read(value, FACTS),
+            lambda value: rf.first_read([{**good[0], "reply": {"first": value}}, *good[1:]], FACTS),
+            lambda value: rf.eye_results(value, FACTS),
+            lambda value: rf.counters([*good[:3], {**good[3], "reply": {"effects": value}}, good[4]]),
+            lambda value: rf.printed_answers(value),
+            lambda value: rf.lens_status(value),
+            lambda value: rf.match_earlier(value, []),
+            lambda value: rf.match_earlier([], [value]),
+            lambda value: (
+                rf.match_earlier([], [{"round": 1, "findings": record, "decisions": value}])
+                if value is not None
+                else rf.match_earlier(3)
+            ),
+            lambda value: (
+                rf.match_earlier(record["findings"], [], diff_prev=value) if value is not None else rf.match_earlier(3)
+            ),
+            lambda value: rf.number_findings(value, 1),
+            lambda value: rf.finding_counts(value),
+            lambda value: rf.render_report(value),
+            lambda value: rf.render_report(record, value) if value is not None else rf.render_report(None),
+            lambda value: rf.validate_decisions({}, value),
+            lambda value: rf.compare_spec_reads(value, value),
+            lambda value: rf.render_spec_read(value),
+            lambda value: (
+                rf.build_findings(good, FACTS, target=value, round_no=1, png_sha256="a", spec_hash="b")
+                if not isinstance(value, str)
+                else rf.build_findings(good, FACTS, target="m", round_no=0, png_sha256="a", spec_hash="b")
+            ),
+            lambda value: rf.build_findings(
+                good, FACTS, target="m", round_no=2, png_sha256="a", spec_hash="b", earlier=[value]
+            ),
+        ]
+        # Junk inside one reply field may read as "nothing listed", and a diff with no changed cells as "no change".
+        inside_a_reply = (3, 4, 6, 8, 14)
+        for number, call in enumerate(calls):
+            for value in junk:
+                # Whatever the value, the only error a caller ever has to catch is ValueError.
+                try:
+                    call(value)
+                except ValueError:
+                    continue
+                self.assertTrue(number in inside_a_reply or value == {}, f"call {number} took {value!r}")
+        with self.assertRaises(ValueError):
+            rf.number_findings([], 0)
+        self.assertEqual(rf.derive_findings([], FACTS), [], "no reader, no finding")
+        self.assertEqual(rf.lens_status([]), dict.fromkeys(("cold", "structure", "brief"), "not_run"))
+        with self.assertRaisesRegex(ValueError, "listed twice"):
+            rf.lens_status([good[0], good[0]])
+        with self.assertRaisesRegex(ValueError, "must come before round 1"):
+            _record(good, 1, earlier=[_decided(record)])
+
+
+class DecisionTests(unittest.TestCase):
+    """The author's decisions file: what cannot be read (exit 2) and what breaks a rule (exit 1)."""
+
+    def setUp(self) -> None:
+        structure = {
+            "ties": [{"name": "tide line", "cells": "A5:H5"}],
+            "touches": [
+                {"a": "title", "b": "date", "cells": "B4", "both_text": "yes"},
+                {"a": "date", "b": "frame", "cells": "B8", "both_text": "no"},
+            ],
+        }
+        required = {**dict.fromkeys(_packet("brief")["required_ids"], "B2:G3"), "o1": "absent"}
+        self.record = _record(_readers(structure=structure, brief={"required": required}))
+        self.ids = {finding["class"]: finding["id"] for finding in self.record["findings"]}
+        self.assertEqual(
+            self.ids, {"required-missing": "f1.1", "text-touch": "f1.2", "competing-first": "f1.3", "touch": "f1.4"}
+        )
+
+    def check(self, decisions: dict[str, Any] | None = None, **top: Any) -> dict[str, Any]:
+        base = {"f1.1": dict(FIX), "f1.2": dict(KEEP)}
+        return rf.validate_decisions(
+            {"round": 1, "purpose_match": True, "decisions": {**base, **(decisions or {})}, **top}, self.record
+        )
+
+    def assertProblem(self, result: dict[str, Any], kind: int, item: str | None, text: str) -> None:
+        self.assertFalse(result["ok"])
+        self.assertIsNone(result["decisions"])
+        self.assertEqual(result["exit"], kind, result["errors"])
+        hits = [e for e in result["errors"] if e["id"] == item and text in e["error"] and e["exit"] == kind]
+        self.assertTrue(hits, result["errors"])
+
+    def test_valid_decisions_give_the_canonical_record(self) -> None:
+        nit = {"f1.4": {"decision": "keep", "reason": "  The date sits on the edge on purpose. ", "note": "x"}}
+        result = self.check(nit, comment="for the next agent")
+        self.assertEqual((result["ok"], result["exit"], result["errors"]), (True, 0, []))
+        self.assertEqual(result["counts"], {"fix": 1, "keep": 2, "ask": 0})
+        self.assertIs(result["purpose_match"], True)
+        self.assertEqual(result["ignored_keys"], ["comment", "f1.4.note"])
+        self.assertEqual(
+            result["decisions"],
+            {
+                "round": 1,
+                "purpose_match": True,
+                "decisions": {
+                    "f1.1": FIX,
+                    "f1.2": KEEP,
+                    "f1.4": {"decision": "keep", "reason": "The date sits on the edge on purpose."},
+                },
+            },
+        )
+        # The order of the entries in the file does not change the record.
+        swapped = rf.validate_decisions(
+            {"decisions": {"f1.2": KEEP, "f1.1": FIX}, "purpose_match": True, "round": 1}, self.record
+        )
+        self.assertEqual(json.dumps(swapped["decisions"]), json.dumps(self.check()["decisions"]))
+        ask = self.check(
+            {
+                "f1.2": {"decision": "ask", "question": "Should the title touch the date?"},
+                "f1.1": {**FIX, "cells": "A2:H7"},
+            }
+        )
+        self.assertEqual((ask["ok"], ask["counts"]), (True, {"fix": 1, "keep": 0, "ask": 1}))
+        self.assertEqual(ask["decisions"]["decisions"]["f1.1"]["cells"], "A2:H7")
+
+    def test_files_that_cannot_be_read_are_the_exit_2_kind(self) -> None:
+        for bad in (None, [], "text", 3):
+            self.assertProblem(rf.validate_decisions(bad, self.record), 2, None, "not one JSON object")
+        self.assertProblem(self.check(round=2), 2, None, "'round' must be 1")
+        self.assertProblem(rf.validate_decisions({"decisions": {}}, self.record), 2, None, "'round' must be 1")
+        self.assertProblem(self.check(round=True), 2, None, "'round' must be 1")
+        not_object = rf.validate_decisions({"round": 1, "purpose_match": True, "decisions": []}, self.record)
+        self.assertProblem(not_object, 2, None, "'decisions' must be an object")
+        self.assertProblem(self.check(purpose_match="yes"), 2, None, "'purpose_match' must be true or false")
+        self.assertProblem(self.check({"f9.9": dict(FIX)}), 2, "f9.9", "is not a finding of round 1")
+        self.assertProblem(self.check({"f1.2": "keep"}), 2, "f1.2", "must be an object")
+        self.assertProblem(
+            self.check({"f1.2": {"decision": "defer"}}), 2, "f1.2", "'decision' must be one of: fix, keep, ask"
+        )
+        self.assertProblem(self.check({"f1.2": {"reason": "x"}}), 2, "f1.2", "'decision' must be one of")
+        self.assertProblem(self.check({"f1.1": {"decision": "fix", "change": 12}}), 2, "f1.1", "'change' must be text")
+
+    def test_severity_key_anywhere_is_the_exit_2_kind(self) -> None:
+        self.assertProblem(self.check({"f1.2": {**KEEP, "severity": "nit"}}), 2, "f1.2", "Nobody regrades a finding")
+        self.assertProblem(self.check(severity="nit"), 2, None, "Nobody regrades a finding")
+        self.assertProblem(self.check({"f1.2": {**KEEP, "meta": [{"severity": "nit"}]}}), 2, "f1.2", "Nobody regrades")
+
+    def test_broken_rules_are_the_exit_1_kind(self) -> None:
+        missing = rf.validate_decisions({"round": 1, "purpose_match": True, "decisions": {"f1.1": FIX}}, self.record)
+        self.assertProblem(missing, 1, "f1.2", "has no decision")
+        self.assertProblem(self.check({"f1.1": {"decision": "fix"}}), 1, "f1.1", "A fix needs 'change'")
+        self.assertProblem(
+            self.check({"f1.1": {"decision": "fix", "change": "move it"}}), 1, "f1.1", "at least 10 characters"
+        )
+        self.assertProblem(self.check({"f1.1": {**FIX, "cells": "middle"}}), 1, "f1.1", "'cells' must be a cell")
+        self.assertProblem(
+            self.check({"f1.2": {"decision": "keep", "user_words": "Leave it."}}), 1, "f1.2", "A keep needs 'reason'"
+        )
+        self.assertProblem(
+            self.check({"f1.2": {"decision": "keep", "reason": "It is fine."}}), 1, "f1.2", "needs 'user_words'"
+        )
+        self.assertProblem(self.check({"f1.2": {**KEEP, "user_words": "   "}}), 1, "f1.2", "needs 'user_words'")
+        self.assertProblem(
+            self.check({"f1.1": {"decision": "keep", "reason": "Not needed."}}), 1, "f1.1", "Keeping a blocker"
+        )
+        # A class marked for the user needs the user's words even while it is a nit.
+        self.assertProblem(
+            self.check({"f1.3": {"decision": "keep", "reason": "Two heavy things."}}),
+            1,
+            "f1.3",
+            "Keeping a nit competing-first",
+        )
+        self.assertTrue(self.check({"f1.3": dict(KEEP)})["ok"])
+        self.assertProblem(self.check({"f1.2": {"decision": "ask"}}), 1, "f1.2", "ends in '?'")
+        self.assertProblem(
+            self.check({"f1.2": {"decision": "ask", "question": "Keep the touch."}}), 1, "f1.2", "ends in '?'"
+        )
+        # Unreadable beats a broken rule: the exit is the worse of the two.
+        both = self.check({"f1.1": {"decision": "fix"}, "f0.0": dict(FIX)})
+        self.assertEqual((both["exit"], sorted({e["exit"] for e in both["errors"]})), (2, [1, 2]))
+
+    def test_purpose_match_rules(self) -> None:
+        entries = {"f1.1": FIX, "f1.2": KEEP}
+        missing = rf.validate_decisions({"round": 1, "decisions": entries}, self.record)
+        self.assertProblem(missing, 1, None, "'purpose_match' is missing")
+        no_entry = rf.validate_decisions({"round": 1, "purpose_match": False, "decisions": entries}, self.record)
+        self.assertProblem(no_entry, 1, "purpose", "add a 'purpose' entry")
+        self.assertProblem(self.check({"purpose": dict(KEEP)}, purpose_match=False), 1, "purpose", "cannot be kept")
+        self.assertProblem(self.check({"purpose": dict(FIX)}), 1, "purpose", "only taken when 'purpose_match' is false")
+        for entry in (FIX, {"decision": "ask", "question": "Is this a poster or a cover?"}):
+            result = self.check({"purpose": dict(entry)}, purpose_match=False)
+            self.assertTrue(result["ok"], result["errors"])
+            self.assertIs(result["purpose_match"], False)
+            self.assertEqual(list(result["decisions"]["decisions"]), ["f1.1", "f1.2", "purpose"])
+        # When the cold lens did not run there is no gist to compare, so nothing is asked.
+        record = _record(_readers(cold=({}, None, None)))
+        result = rf.validate_decisions({"round": 1, "decisions": {}}, record)
+        self.assertEqual((result["ok"], result["decisions"]), (True, {"round": 1, "decisions": {}}))
+
+    def test_decision_on_a_settled_finding_is_the_exit_1_kind(self) -> None:
+        touch = {"touches": [{"a": "title", "b": "date", "cells": "B4", "both_text": "yes"}]}
+        first = _record(_readers(structure=touch))
+        second = _record(_readers(structure=touch), 2, earlier=[_decided(first, f1_1=KEEP)])
+        self.assertEqual(second["findings"][0]["status"], "settled")
+        result = rf.validate_decisions({"round": 2, "purpose_match": True, "decisions": {"f2.1": dict(KEEP)}}, second)
+        self.assertProblem(result, 1, "f2.1", "settled by an earlier keep")
+        self.assertTrue(rf.validate_decisions({"round": 2, "purpose_match": True, "decisions": {}}, second)["ok"])
+
+    def test_a_promoted_nit_needs_a_decision_and_the_users_words_to_keep(self) -> None:
+        ties = {"ties": [{"name": "tide line", "cells": "A5:H5"}]}
+        second = _record(_readers(structure=ties), 2, earlier=[_decided(_record(_readers(structure=ties)))])
+        self.assertEqual(second["findings"][0]["severity"], "major")
+        none = rf.validate_decisions({"round": 2, "purpose_match": True, "decisions": {}}, second)
+        self.assertProblem(none, 1, "f2.1", "This major finding has no decision")
+        self.assertTrue(rf.keep_needs_user_words(second["findings"][0]))
+        self.assertFalse(rf.keep_needs_user_words(self.record["findings"][3]))
+
+    def test_any_decisions_value_gives_a_result_and_never_raises(self) -> None:
+        values: tuple[Any, ...] = (
+            None,
+            0,
+            "",
+            [],
+            {},
+            [1],
+            {"a": None},
+            True,
+            1.5,
+            "fix",
+            {"decision": []},
+            {"decision": {}},
+        )
+        for top in values:
+            self.assertIn(rf.validate_decisions(top, self.record)["exit"], (1, 2), repr(top))
+            for key in ("round", "purpose_match", "decisions"):
+                result = rf.validate_decisions(
+                    {"round": 1, "purpose_match": True, "decisions": {}, key: top}, self.record
+                )
+                self.assertIn(result["exit"], (1, 2), (key, top))
+            for item in ("f1.1", "purpose", "zz"):
+                self.assertIn(self.check({item: top})["exit"], (1, 2), (item, top))
+                for field in ("decision", "change", "reason", "user_words", "question", "cells"):
+                    self.assertIn(
+                        self.check({item: {**FIX, **KEEP, field: top}})["exit"], (0, 1, 2), (item, field, top)
+                    )
+
+
+class ReportTests(_TempFolder):
+    """report.md: its sections, their order, and the same bytes for the same inputs."""
+
+    SECTIONS = [
+        "## Reviewer status",
+        "## First read",
+        "## Counters",
+        "## Findings",
+        "## Settled and raised again",
+        "## Eye rules",
+    ]
+    AFTER = ["## Decisions", "## Kept on the user's words"]
+
+    def records(self) -> tuple[dict[str, Any], dict[str, Any]]:
+        touch = {
+            "touches": [
+                {"a": "title", "b": "date", "cells": "B4", "both_text": "yes"},
+                {"a": "date", "b": "frame", "cells": "B8", "both_text": "no"},
+            ]
+        }
+        cold = (
+            {"unknown": [{"cells": "H2", "looks_like": "a smudge"}]},
+            {"first": {"name": "title", "cells": "B2:G3"}},
+            {"first": {"name": "everything", "cells": "A1:H8"}},
+        )
+        first = _record(_readers(structure=touch))
+        render = self.tmp / "S1.png"
+        render.write_bytes(_patch_render("F8:H8", "#777777", "#aaaaaa"))
+        cold = tuple({**over, "unreadable": [{"cells": "F8:H8", "reason": "too_small"}]} for over in cold)
+        second = _record(
+            _readers(cold=cold, structure=touch),
+            2,
+            earlier=[_decided(first, f1_1=KEEP)],
+            render=render,
+            round_dir=self.tmp / "round-02",
+            gate={"tier0_pass": True, "measure": {"passed": 7, "failed": 0, "not_measured": 0, "not_applicable": 1}},
+        )
+        return first, second
+
+    def headings(self, text: str) -> list[str]:
+        return [line for line in text.splitlines() if line.startswith("## ")]
+
+    def test_sections_are_present_and_in_order(self) -> None:
+        _, record = self.records()
+        text = rf.render_report(record)
+        self.assertEqual(self.headings(text), self.SECTIONS)
+        self.assertTrue(
+            text.startswith(
+                "# Review of main, round 2\n\nRender abababababab. Spec b64a5162111c. This round is not clean: 2 blocking."
+            )
+        )
+        self.assertTrue(text.endswith("\n") and not text.endswith("\n\n"))
+        self.assertIn("| measure | passed | not measured: 0, not applicable: 1 |", text)
+        self.assertIn(f"| cold a ({COLD_A}) | completed |  |", text)
+        # First read: every reader's own words, then the brief, the intent and the score.
+        self.assertIn('  - gist: "This is a poster for a night field study on a coast."', text)
+        self.assertIn('  - first: "everything" A1:H8 (wider than 16 cells: counts as no match)', text)
+        self.assertIn(f'- essay.brief: "{BRIEF}"', text)
+        self.assertIn('- intent.first: "the tide line across the lower third"', text)
+        self.assertIn("- focal cells, from the brief reader: A5:H5", text)
+        self.assertIn("- 1 of 3 matched. The first read does not pass.", text)
+        self.assertIn("| effects in the whole image | 1 | 1 |", text)
+        # Findings: blockers, then majors, then nits, each with what the design lists.
+        self.assertLess(text.index("### Blocker"), text.index("### Major"))
+        self.assertLess(text.index("### Major"), text.index("### Nit"))
+        self.assertIn("- **f2.1** unreadable-text (new, blocks)", text)
+        self.assertIn("  - measured: contrast", text)
+        self.assertIn("crop round-02/crops/f2.1.png", text)
+        self.assertIn("- **f2.3** text-touch (settled, matches f1.1)", text)
+        self.assertIn(f"  - sources: {STRUCTURE} touches\\[0]", text)
+        self.assertIn(f'- unidentified at H2: "a smudge" (reader {COLD_A})', text)
+        self.assertIn("| f2.3 | f1.1 | 1 |", text)
+        self.assertIn("| T10 | fail |", text)
+        for finding in record["findings"]:
+            self.assertIn(f"**{finding['id']}** {finding['class']}", text)
+            self.assertIn(f"  - observed: {finding['observed']}", text)
+
+    def test_after_resolve_two_sections_follow(self) -> None:
+        _, record = self.records()
+        entries = {
+            "f2.1": {**FIX, "cells": "F8:H8"},
+            "f2.2": dict(KEEP),
+            "f2.4": {"decision": "keep", "reason": "Wanted."},
+        }
+        checked = rf.validate_decisions(
+            {
+                "round": 2,
+                "purpose_match": False,
+                "decisions": {**entries, "purpose": {"decision": "ask", "question": "Is it a poster?"}},
+            },
+            record,
+        )
+        self.assertTrue(checked["ok"], checked["errors"])
+        text = rf.render_report(record, checked["decisions"])
+        self.assertEqual(self.headings(text), self.SECTIONS + self.AFTER)
+        self.assertTrue(
+            text.startswith(rf.render_report(record).rstrip("\n")), "the first part does not change after resolve"
+        )
+        self.assertIn("The author says the cold readers' gist does not match the brief. This round is not clean.", text)
+        self.assertIn("| f2.1 | fix | Move the date line up by one row. (cells F8:H8) |", text)
+        self.assertIn("| purpose | ask | Is it a poster? |", text)
+        self.assertIn('| f2.2 | major | first-read-miss | "Leave it, that is the point." |', text)
+        self.assertNotIn("| f2.4 | nit", text, "a keep without the user's words is not listed as one")
+        empty = rf.render_report(record, {"round": 2, "decisions": {}})
+        self.assertIn("No decisions.", empty)
+        self.assertTrue(empty.endswith("## Kept on the user's words\n\nNone.\n"))
+
+    def test_same_inputs_give_the_same_bytes(self) -> None:
+        first, second = self.records()
+        decisions = {"round": 2, "purpose_match": True, "decisions": {"f2.2": dict(KEEP), "f2.1": dict(FIX)}}
+        for record, decided in ((first, None), (second, None), (second, decisions)):
+            one = rf.render_report(record, decided).encode("utf-8")
+            again = rf.render_report(json.loads(json.dumps(record)), copy.deepcopy(decided)).encode("utf-8")
+            self.assertEqual(one, again)
+        text = rf.render_report(second, decisions)
+        self.assertLess(text.index("| f2.1 | fix"), text.index("| f2.2 | keep"), "decisions are listed in id order")
+        self.assertIsNone(re.search(r"\d{4}-\d{2}-\d{2}", text), "a report holds no date")
+
+    def test_a_quiet_round_and_a_round_without_readers_still_have_every_section(self) -> None:
+        quiet = rf.render_report(_record(_readers()))
+        self.assertEqual(self.headings(quiet), self.SECTIONS)
+        self.assertIn("All three lenses ran and nothing blocks: this round is clean.", quiet)
+        self.assertIn("## Findings\n\nNo findings.\n", quiet)
+        self.assertIn("## Settled and raised again\n\nNone.\n", quiet)
+        silent = _record(_readers(cold=(None, None, None), not_run=("structure", "brief")))
+        text = rf.render_report(silent)
+        self.assertEqual(self.headings(text), self.SECTIONS)
+        self.assertIn("- No cold reader completed.", text)
+        self.assertIn("The first read was not judged.", text)
+        self.assertIn("| T10 | not judged |", text)
+        self.assertIn("| things per cold reader (median) | not counted | not counted |", text)
+        self.assertEqual(text.count("| not_run | no reply was saved |"), 5)
+
+    def test_reviewer_text_cannot_add_a_row_a_heading_or_a_link(self) -> None:
+        nasty = "x | y\n## Decisions\n[click](http://example.com) `code` <b>"
+        cold = (
+            {"gist": nasty, "first": {"name": nasty, "cells": "B2"}, "unknown": [{"cells": "H2", "looks_like": nasty}]},
+            {},
+            {},
+        )
+        structure = {"touches": [{"a": nasty, "b": "frame", "cells": "B8", "both_text": "no"}]}
+        record = _record(_readers(cold=cold, structure=structure))
+        record["reviewers"][2]["ignored_keys"] = [nasty]
+        decisions = {
+            "round": 1,
+            "purpose_match": True,
+            "decisions": {"f1.1": {"decision": "keep", "reason": nasty, "user_words": nasty}},
+        }
+        text = rf.render_report(record, decisions)
+        self.assertEqual(self.headings(text), self.SECTIONS + self.AFTER)
+        for line in text.splitlines():
+            if "click" in line:
+                self.assertNotRegex(line, r"(?<!\\)\[click", line)
+                self.assertNotRegex(line, r"(?<!\\)\|\s*y", line)
+                self.assertNotRegex(line, r"(?<!\\)`code", line)
+                self.assertNotRegex(line, r"(?<!\\)<b>", line)
+        table = [line for line in text.splitlines() if line.startswith("| f1.1 | keep")]
+        self.assertEqual(len(re.findall(r"(?<!\\)\|", table[0])), 4, table)
+
+
+class SpecReadCompareTests(unittest.TestCase):
+    """The written half: two readings of the spec, compared field by field."""
+
+    def reply(self, **over: Any) -> dict[str, Any]:
+        packet = _packet("spec-read")
+        base = {
+            "objects": [{"name": "wall", "cells": "A1:H6"}, {"name": "dot", "cells": "F5"}],
+            "colours": {
+                role: {"token": f"color.{role}", "applied_to": "something"} for role in ("ground", "ink", "accent")
+            },
+            "type": {"faces": 1, "sizes": 2},
+            "undecided": [],
+        }
+        reply, error = rp.validate_reply("spec-read", json.dumps(_spec_read_reply(packet, **{**base, **over})), packet)
+        self.assertIsNone(error)
+        return reply
+
+    def fields(self, result: dict[str, Any]) -> list[str]:
+        return [question["field"] for question in result["questions"]]
+
+    def test_two_readings_that_agree_raise_no_question(self) -> None:
+        other = self.reply(
+            gist="The files call for a night poster that shows a shoreline.",
+            first={"name": "tide line", "cells": "C6:F6"},
+            text=["14 March,  21:40", "Tide Line"],
+            objects=[{"name": "back wall", "cells": "A1:H5"}, {"name": "orange dot", "cells": "G5"}],
+            colours={
+                role: {"token": f"`color.{role}`", "applied_to": "other words"} for role in ("ground", "ink", "accent")
+            },
+        )
+        result = rf.compare_spec_reads(self.reply(), other)
+        self.assertEqual((result["agreed"], result["questions"]), (True, []))
+        self.assertEqual(
+            result["gists"], {"a": "The files call for a poster that shows a tide line at night.", "b": other["gist"]}
+        )
+        text = rf.render_spec_read(result, SPEC["hash"])
+        self.assertTrue(text.startswith("# Two readings of the spec b64a5162111c\n"))
+        self.assertIn("None. The two readings agree", text)
+        self.assertIn(f'- Reader b: "{other["gist"]}"', text)
+
+    def test_each_difference_raises_its_question(self) -> None:
+        base = self.reply()
+        cases = {
+            "first.cells": {"first": {"name": "title", "cells": "B2:C2"}},
+            "text": {"text": ["TIDE LINE"]},
+            "objects": {"objects": [{"name": "wall", "cells": "A1:H6"}]},
+            "colours.ink.token": {"colours": {**base["colours"], "ink": {"token": "color.type", "applied_to": "x"}}},
+            "type.faces": {"type": {"faces": 2, "sizes": 2}},
+            "type.sizes": {"type": {"faces": 1, "sizes": 3}},
+        }
+        for field, over in cases.items():
+            result = rf.compare_spec_reads(base, self.reply(**over))
+            self.assertEqual((result["agreed"], self.fields(result)), (False, [field]), field)
+            question = result["questions"][0]
+            self.assertEqual(set(question), {"field", "a", "b", "ask"})
+            self.assertTrue(question["ask"].endswith("?"), question["ask"])
+            self.assertEqual(self.fields(rf.compare_spec_reads(self.reply(**over), base)), [field], "either order")
+        first = rf.compare_spec_reads(base, self.reply(**cases["first.cells"]))["questions"][0]
+        self.assertEqual((first["a"], first["b"]), ("A6:H6", "B2:C2"))
+        self.assertEqual(
+            first["ask"], "The two readers place the first element at A6:H6 and B2:C2. Where should it be?"
+        )
+        text = rf.compare_spec_reads(base, self.reply(**cases["text"]))["questions"][0]
+        self.assertIn('"14 march, 21:40"', text["ask"])
+
+    def test_spec_does_not_say_is_a_question_even_when_both_say_it(self) -> None:
+        silent = {
+            "first": {"name": "the title", "cells": "Spec does not say"},
+            "objects": [{"name": "wall", "cells": "A1:H6"}, {"name": "dot", "cells": "spec does not say"}],
+            "colours": {role: {"token": "spec does not say", "applied_to": ""} for role in ("ground", "ink", "accent")},
+            "type": {"faces": "spec does not say", "sizes": "spec does not say"},
+        }
+        result = rf.compare_spec_reads(self.reply(**silent), self.reply(**silent))
+        want = [
+            "first.cells",
+            "objects",
+            "colours.ground.token",
+            "colours.ink.token",
+            "colours.accent.token",
+            "type.faces",
+            "type.sizes",
+        ]
+        self.assertEqual(self.fields(result), want)
+        self.assertIn('"dot"', result["questions"][1]["ask"])
+        one_sided = rf.compare_spec_reads(self.reply(), self.reply(type={"faces": "spec does not say", "sizes": 2}))
+        self.assertEqual(self.fields(one_sided), ["type.faces"])
+
+    def test_every_undecided_item_is_a_question_word_for_word(self) -> None:
+        a = self.reply(undecided=["the typeface", "where the title sits"])
+        b = self.reply(undecided=["The Typeface", "the light direction"])
+        result = rf.compare_spec_reads(a, b)
+        got = [(q["a"], q["b"]) for q in result["questions"]]
+        self.assertEqual(
+            got, [("the typeface", "The Typeface"), ("where the title sits", None), (None, "the light direction")]
+        )
+        self.assertEqual(set(self.fields(result)), {"undecided"})
+        self.assertIn('"the light direction"', result["questions"][2]["ask"])
+        text = rf.render_spec_read(result)
+        self.assertIn("3. A reader would have to decide this alone:", text)
+        self.assertIn("   - reader a: did not list it", text)
+        self.assertEqual(text, rf.render_spec_read(json.loads(json.dumps(result))))
+
+    def test_gists_are_printed_and_never_compared(self) -> None:
+        result = rf.compare_spec_reads(
+            self.reply(), self.reply(gist="The files call for a book cover that shows a ship.")
+        )
+        self.assertTrue(result["agreed"])
+        self.assertIn("a book cover", rf.render_spec_read(result))
 
 
 if __name__ == "__main__":
