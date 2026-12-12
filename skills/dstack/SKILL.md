@@ -53,6 +53,7 @@ For presentations, explainers and visual essays, prefer a playable 3D world the 
 | Dream full-page web studies (`dream-web`) and turn one into accessible SVG and DOM (`transmute-web`) | [Image-first web](references/image-first-web.md) |
 | Write this brief's look, structure and judgement from its references, then judge renders against it (`spec`, `jury --spec`) | [Project spec](references/project-spec.md) |
 | Review a render with fresh-context reviewers until two clean rounds (`review`), and a spec before approval (`review spec`) | [Review loop](references/review-loop.md) |
+| Check that the reviewers catch planted faults on a reviewed still (`review bench-plant`, `review bench-score`) | [Test the reviewers](references/review-bench.md) |
 | Apply a regional change to editable HTML tokens (`dstack-tokens`) or a series | [Scoped revisions](references/scoped-revisions.md) |
 | Scroll an article with several live 3D figures or compare mechanisms on one input | [PortalGL figures](references/portal-figures.md) |
 | Playable 3D worlds, gestures, spatial callouts, `world-media`, interventions | [Cinema presentations](references/cinema-presentations.md) |
