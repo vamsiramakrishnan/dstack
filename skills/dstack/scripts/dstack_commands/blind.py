@@ -82,6 +82,35 @@ BLIND_JUDGE_VARIANT_TERMS: tuple[str, ...] = (
 )
 
 
+# Words that tell a fresh reviewer the work has a past: how often it was looked at, what was
+# changed, who made it, or where an earlier reader was told to look.
+BLIND_REVIEWER_HISTORY_TERMS: tuple[str, ...] = (
+    "round",
+    "iteration",
+    "previous",
+    "earlier",
+    "prior",
+    "revised",
+    "revision",
+    "fixed",
+    "improved",
+    "reopened",
+    "settled",
+    "contested",
+    "attempt",
+    "retry",
+    "author",
+    "designer",
+    "baseline",
+    "ledger",
+    "loop",
+    "focal",
+)
+
+
+BLIND_LINT_MODES: tuple[str, ...] = ("candidate", "judge", "reviewer")
+
+
 TEXT_SCAN_EXTENSIONS: frozenset[str] = frozenset(
     {".txt", ".md", ".html", ".htm", ".json", ".yaml", ".yml", ".css", ".js", ".py", ".tsv", ".csv"}
 )
@@ -635,9 +664,14 @@ def blind_lint(
     mode: str = "candidate",
     forbidden_terms: Sequence[str] | str | None = None,
 ) -> dict[str, Any]:
-    """Scan prompts, files, or directories for blinding leaks and contamination cues."""
-    if mode not in ("candidate", "judge"):
-        raise ValueError(f"Invalid mode '{mode}'; expected 'candidate' or 'judge'")
+    """Scan prompts, files, or directories for blinding leaks and contamination cues.
+
+    Modes: ``candidate`` (words about being tested, and requests to list the rules followed),
+    ``judge`` (model names and variant labels) and ``reviewer`` (model names, and words that
+    tell a fresh reviewer the work has a history). ``forbidden_terms`` adds terms in any mode.
+    """
+    if mode not in BLIND_LINT_MODES:
+        raise ValueError(f"Invalid mode '{mode}'; expected 'candidate', 'judge' or 'reviewer'")
     if target_path is not None and text is not None:
         raise ValueError("Provide either <path> or --text, not both.")
     if target_path is None and text is None:
@@ -651,13 +685,20 @@ def blind_lint(
             patterns.append(("meta_eval_term", p_meta))
         if p_chain is not None:
             patterns.append(("chain_eliciting_cue", p_chain))
-    else:
+    elif mode == "judge":
         p_model = _compile_term_regex(BLIND_JUDGE_MODEL_TERMS)
         p_var = _compile_term_regex(BLIND_JUDGE_VARIANT_TERMS)
         if p_model is not None:
             patterns.append(("model_name_leak", p_model))
         if p_var is not None:
             patterns.append(("variant_label_leak", p_var))
+    else:
+        p_model = _compile_term_regex(BLIND_JUDGE_MODEL_TERMS)
+        p_history = _compile_term_regex(BLIND_REVIEWER_HISTORY_TERMS)
+        if p_model is not None:
+            patterns.append(("model_name_leak", p_model))
+        if p_history is not None:
+            patterns.append(("history_leak", p_history))
 
     extra_terms = _parse_csv_list(forbidden_terms)
     p_custom = _compile_term_regex(extra_terms)

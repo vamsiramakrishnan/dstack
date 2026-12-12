@@ -3,7 +3,7 @@
 `taste.md` owns **only judgement**: `intent`, `threshold`, `rejection`. It sits at the bottom of the read DAG and may read **all three** (`aesthetics.md`, `design.md`, `motion.md`).
 
 1. **Ask the user for the 4 `intent.*` lines first if not already provided — NEVER invent them.**
-2. Author `taste.md` using `resources/FORMAT.md` (`T10..T39` Do, `T40..T69` Don't, `T70..T99` Constraints). Never re-declare `color.*`, `type.*`, `dur.*`, or `viewport.*` tokens (`P02`).
+2. If `essay.mjs draft` wrote `taste.md`, its thresholds already span the measured references and cite them: keep them, and change one only with the user. Otherwise author `taste.md` using `resources/FORMAT.md` (`T10..T39` Do, `T40..T69` Don't, `T70..T99` Constraints). Never re-declare `color.*`, `type.*`, `dur.*`, or `viewport.*` tokens (`P02`).
 3. Validate all 4 files together via `node scripts/essay.mjs validate .` (or `vstudio essay validate .`), then **STOP and wait for approval** before Step 5!
 
 ```markdown

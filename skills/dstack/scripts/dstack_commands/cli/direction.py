@@ -12,6 +12,7 @@ import dstack_product
 
 from ..collide import collide_aesthetics
 from ..common import _load_json_file, _parse_csv_list, emit
+from ..spec import spec_check, spec_draft, spec_validate
 from ._registry import Command
 
 
@@ -358,6 +359,45 @@ def _run_transmute_web(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_spec(sub: Any) -> None:
+    p_spec = sub.add_parser(
+        "spec",
+        help="Write a project's look, structure and judgement from its brief and references, then check renders against it.",
+    )
+    spec_sub = p_spec.add_subparsers(dest="spec_cmd", required=True)
+    p_draft = spec_sub.add_parser(
+        "draft",
+        help="Measure reference images and write draft aesthetics.md, design.md and taste.md for one brief.",
+    )
+    p_draft.add_argument("project", help="Project directory for the spec files (created if needed).")
+    p_draft.add_argument("references", nargs="+", help="Reference images the brief is grounded in.")
+    p_draft.add_argument("--brief", required=True, help="The user's request, in their words.")
+    p_draft.add_argument("--size", help="Output size as WIDTHxHEIGHT, such as 1080x1350.")
+    p_draft.add_argument("--title", help="Title for the spec files (default: the brief's first words).")
+    p_draft.add_argument("--force", action="store_true", help="Replace spec files that already exist.")
+    p_val = spec_sub.add_parser(
+        "validate", help="Report errors, open placeholders, unconfirmed proposals and approval."
+    )
+    p_val.add_argument("project", help="Project directory.")
+    p_check = spec_sub.add_parser("check", help="Run the spec's measured rules on renders and list its eye rules.")
+    p_check.add_argument("project", help="Project directory.")
+    p_check.add_argument("images", nargs="+", help="Rendered stills (PNG or JPEG).")
+
+
+def _run_spec(args: argparse.Namespace) -> int | None:
+    if args.spec_cmd == "draft":
+        return emit(
+            spec_draft(
+                args.project, args.references, brief=args.brief, size=args.size, title=args.title, force=args.force
+            )
+        )
+    if args.spec_cmd == "validate":
+        return emit(spec_validate(args.project))
+    if args.spec_cmd == "check":
+        return emit(spec_check(args.project, args.images))
+    return None
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("concept-check",), _add_concept_check, _run_concept_check),
     Command(("ladder-check",), _add_ladder_check, _run_ladder_check),
@@ -368,4 +408,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("collide",), _add_collide, _run_collide),
     Command(("steer",), _add_steer, _run_steer),
     Command(("design-md",), _add_design_md, _run_design_md),
+    Command(("spec",), _add_spec, _run_spec),
 )

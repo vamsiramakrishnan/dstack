@@ -120,9 +120,12 @@ def _add_blind_lint(sub: Any) -> None:
     p_blint.add_argument("--text", help="Inline prompt/packet text to scan.")
     p_blint.add_argument(
         "--mode",
-        choices=["candidate", "judge"],
+        choices=["candidate", "judge", "reviewer"],
         default="candidate",
-        help="Blinding profile: 'candidate' (meta-eval + chain cues) or 'judge' (models + variant labels).",
+        help=(
+            "Blinding profile: 'candidate' (meta-eval + chain cues), 'judge' (models + variant labels) "
+            "or 'reviewer' (models + words that give away the work's history)."
+        ),
     )
     p_blint.add_argument(
         "--forbidden-terms",
@@ -335,6 +338,113 @@ def _run_revise(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_review(sub: Any) -> None:
+    p_review = sub.add_parser(
+        "review",
+        help="Run fresh reviewers over a render, round by round, until a stated stop rule.",
+        description=(
+            "The review loop. `pack` measures a render and builds one packet per reviewer; the harness starts "
+            "the reviewers and saves their replies; `merge` turns the replies into findings; `resolve` records "
+            "a decision on each finding or the user's answer to a stop; `status` says what to do next. "
+            "`spec` has two readers describe the image the spec calls for, before any render exists. "
+            "Each verb prints one JSON object. Read `state` in it, not only the exit code."
+        ),
+    )
+    verbs = p_review.add_subparsers(dest="review_cmd", required=True, metavar="<verb>")
+
+    def verb(name: str, help_text: str) -> Any:
+        parser = verbs.add_parser(name, help=help_text, description=help_text)
+        parser.add_argument("project", help="Project folder that holds aesthetics.md, design.md and taste.md.")
+        parser.add_argument(
+            "--target", default="main", help="Name of the loop (default: main). Use another name for a second still."
+        )
+        return parser
+
+    p_pack = verb("pack", "Measure a render and, when it passes, open a round with five reviewer packets.")
+    p_pack.add_argument("render", help="The rendered image to review.")
+    p_pack.add_argument(
+        "--scene", help="Scene id from design.md (default: the S<digits> in the file name, or the spec's only scene)."
+    )
+    p_pack.add_argument(
+        "--cap", type=int, help="Rounds before the loop stops and asks the user, 2 to 10 (default: 5). First pack only."
+    )
+    p_pack.add_argument(
+        "--packet-root",
+        help=(
+            "Absolute path of the folder to build the packet folders in "
+            "(default: <project>/.essay/reviews/.packets/<hash>/). First pack only."
+        ),
+    )
+
+    p_merge = verb("merge", "Check the saved replies of the open round and write its findings and report.")
+    p_merge.add_argument(
+        "--final",
+        action="store_true",
+        help="Merge even when a reply is missing or invalid; that reviewer is recorded as not run.",
+    )
+
+    p_resolve = verb("resolve", "Record a decision on each finding, or the user's answer when the loop has stopped.")
+    how = p_resolve.add_mutually_exclusive_group(required=True)
+    how.add_argument("--decisions", metavar="FILE", help="JSON file with fix, keep or ask for each finding.")
+    how.add_argument(
+        "--answer",
+        choices=["continue", "accept", "back", "spec-change"],
+        help="The user's answer to a stop. Needs --user-words.",
+    )
+    p_resolve.add_argument("--user-words", metavar="TEXT", help="What the user said, in their own words.")
+    p_resolve.add_argument(
+        "--add-rounds", type=int, metavar="N", help="With --answer continue: rounds to add (default: 2)."
+    )
+
+    p_status = verb("status", "Print the state of the loop and what to do next. Writes nothing.")
+    p_status.add_argument(
+        "--after", metavar="HEAD", help="A log_head from an earlier call; reports if the log was cut since."
+    )
+
+    p_spec = verb("spec", "Have two readers describe the image the spec calls for and list where they differ.")
+    p_spec.add_argument(
+        "--packet-root",
+        help=(
+            "Absolute path of the folder to build the two packet folders in "
+            "(default: <project>/.essay/reviews/.packets/<hash>/)."
+        ),
+    )
+
+
+def _run_review(args: argparse.Namespace) -> int | None:
+    from .. import review_loop
+
+    verb = args.review_cmd
+    if verb == "pack":
+        result, code = review_loop.review_pack(
+            args.project,
+            args.render,
+            target=args.target,
+            scene=args.scene,
+            cap=args.cap,
+            packet_root=args.packet_root,
+        )
+    elif verb == "merge":
+        result, code = review_loop.review_merge(args.project, target=args.target, final=args.final)
+    elif verb == "resolve":
+        result, code = review_loop.review_resolve(
+            args.project,
+            target=args.target,
+            decisions=args.decisions,
+            answer=args.answer,
+            user_words=args.user_words,
+            add_rounds=args.add_rounds,
+        )
+    elif verb == "status":
+        result, code = review_loop.review_status(args.project, target=args.target, after=args.after)
+    elif verb == "spec":
+        result, code = review_loop.review_spec(args.project, target=args.target, packet_root=args.packet_root)
+    else:
+        return None
+    emit(result, gate=False)
+    return code
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
     Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
@@ -345,4 +455,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("diversity-check",), _add_diversity_check, _run_diversity_check),
     Command(("ledger",), _add_ledger, _run_ledger),
     Command(("revise", "accept-revision", "undo-revision"), _add_revise, _run_revise),
+    Command(("review",), _add_review, _run_review),
 )

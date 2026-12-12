@@ -42,7 +42,7 @@ status: draft
 - O1 [human-md.ai] The wall is one colour, #0b41c2, and the floor is one colour, #d1c2af.
 ```
 
-`- O<n> [reference] fact`. State what can be measured or pointed to. `essay.mjs observe <image>` prints measured facts for a reference image. Each observation should be cited by a token or a rule in the same file (O02).
+`- O<n> [reference] fact`. State what can be measured or pointed to. `essay.mjs observe <image>` prints measured facts for a reference image, and `essay.mjs draft <image...> --brief "..."` writes them, with tokens and thresholds that cite them, into draft spec files. Each observation should be cited by a token or a rule in the same file (O02).
 
 ## Parameters
 

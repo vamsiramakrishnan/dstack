@@ -18,7 +18,8 @@ GROUPS = (direction, review, checks, darkroom, stage)
 
 EXIT_CODES = """exit codes:
   0  pass, or the operation succeeded
-  1  a check failed (lint, blinding, contrast, pixel, diff, safe-zone, diversity, taste, jury, A/B revert)
+  1  a check failed (lint, blinding, contrast, pixel, diff, safe-zone, diversity, taste, jury, A/B revert,
+     review state)
   2  usage, I/O or validation error"""
 
 

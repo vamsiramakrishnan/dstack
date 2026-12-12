@@ -62,7 +62,7 @@ Use Antigravity's native subagents (`define_subagent` + `invoke_subagent`) to sp
 | **Antigravity Subagent: Code Worker** | Given validated `genome.json`, `doc_ir.json`, `precomputed_libs.json`, and optional `hero_asset.png`, authors self-contained offline HTML/SVG/GLSL and runs `dstack_cli.py gate-render` up to 3 rounds fixing ONLY mechanical gate failures (`console_errors`, `rbush` overlaps, overflow, `safe-zone`, `T0` contrast). | **NEVER** infer subjective taste, score aesthetics, pick winning forks, or weaken Tier 0 physics. |
 | **`gemini-nano-banana-3` (`decompose` / `svg-layer` / `rebake` / `matte`)** | Shoot native `RGBA` props (`background="transparent"`), single-call Layer Decomposition (`L0..LN`), editable `svg-layer`, soft-mask doodle edits, and final-stage geometry-locked `rebake` light marriage. | Multi-node ELK schematics (`dense-instrument`), tiny multi-column typography, or calling `rebake` inside early exploration loops. |
 | **`gemini-embedding-2` (3072d)** | Geometric $T^+$ canon attraction, $T^-$ slop repulsion, $H$ history novelty, and `taste antipode` jumps. | Micro-layout bug detection (overlaps, clipping). |
-| **`gemini-decision-1` + Blind Pin-Up** | Genome-conditioned calibrated routing (`SHIP_APPROVED` \| `AUTO_FIX_HTML` \| `ROUND_TRIP_RELIGHT` \| `ANTIPODE_JUMP` \| `HUMAN_TASTE_PINUP`) + sealed human `X`/`Y`/`Z` pin-ups. | Creative code synthesis. |
+| **`gemini-decision-1` + Blind Pin-Up** | Genome-conditioned calibrated routing (`SHIP_APPROVED` \| `AUTO_FIX_HTML` \| `ROUND_TRIP_RELIGHT` \| `ANTIPODE_JUMP` \| `HUMAN_TASTE_PINUP`, plus `REVISE_TO_SPEC` with `--spec`) + sealed human `X`/`Y`/`Z` pin-ups. | Creative code synthesis. |
 
 ```bash
 # 1. Extract remark AST + baseline stats from design/spec markdown

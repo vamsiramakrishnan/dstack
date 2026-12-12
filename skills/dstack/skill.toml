@@ -5,7 +5,7 @@
 name = "dstack"
 
 [dependencies]
-requires = []   # installed together with this skill
+requires = ["visual-essay"]   # installed together with this skill; owns the project spec format (spec, jury --spec)
 optional = []   # may be referenced by path, but not installed automatically
 
 [budget]

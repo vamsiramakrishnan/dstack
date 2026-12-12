@@ -23,7 +23,7 @@ sys.stdout.buffer.write(struct.pack(">II", w, h) + im.tobytes())
   }
 }
 
-async function decode(root, file) {
+export async function decode(root, file) {
   const abs = path.resolve(root, file);
   if (!fs.existsSync(abs)) return { error: `image not found: ${abs}` };
   const buf = fs.readFileSync(abs);
@@ -110,7 +110,7 @@ export async function observe(root, file, opts = {}) {
     lastAt = i;
     lines.push({ at: Math.round(rowMode[i + 1].y * 1000) / 1000, from: colours.find((c) => c.id === above).hex, to: colours.find((c) => c.id === below).hex });
   }
-  return { file, width, height, colours: colours.filter((c) => c.share >= 0.005).map(({ hex: h, share }) => ({ hex: h, share: Math.round(share * 1000) / 1000 })), above2pct: colours.filter((c) => c.share > 0.02).length, lines };
+  return { file, width, height, colours: colours.filter((c) => c.share >= (opts.min ?? 0.005)).map(({ hex: h, share }) => ({ hex: h, share: Math.round(share * 1000) / 1000 })), above2pct: colours.filter((c) => c.share > 0.02).length, lines };
 }
 
 export function formatObserve(r, label) {
