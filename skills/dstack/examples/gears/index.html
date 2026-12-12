@@ -115,6 +115,11 @@ html:not([data-running]) :is(.controls,.stage .caption,.interactive){display:non
   .sample{padding:8px 0}
   h3 span,select{font-size:11px}
 }
+@media(max-width:360px){
+  .angles{gap:10px;white-space:nowrap}
+  .controls{column-gap:12px}
+  .sample .caption{letter-spacing:0}
+}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{canvas,.controls{display:none!important}[data-portal-live]>.poster{visibility:visible!important}}
 </style>
@@ -157,7 +162,7 @@ html:not([data-running]) :is(.controls,.stage .caption,.interactive){display:non
     <figure class="sample">
       <h3>With an idler <span>18 / <span class="initial">24</span><select aria-label="Idler teeth" disabled><option>18</option><option selected>24</option><option>36</option></select> / 36</span></h3>
       <div data-portal="idler" aria-hidden="true"><div class="poster"><span>18 ↻</span><span data-poster-idler>24 ↺</span><span>36 ↻</span></div></div>
-      <figcaption class="caption"><span>↻ &nbsp; Same direction</span><span data-equation>(−18 / 24) × (−24 / 36) = ½</span></figcaption>
+      <figcaption class="caption"><span>↻ &nbsp; Same</span><span data-equation>(−18 / 24) × (−24 / 36) = ½</span></figcaption>
     </figure>
   </div>
   <div class="controls">
