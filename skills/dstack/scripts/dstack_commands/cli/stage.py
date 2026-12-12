@@ -165,6 +165,18 @@ def _run_world_media(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_portal_bundle(sub: Any) -> None:
+    parser = sub.add_parser("portal-bundle", help="Bundle an HTML article and its scroll-aligned Three.js figures.")
+    parser.add_argument("project_dir", help="Directory with index.html and figures.js.")
+    parser.add_argument("--out", required=True, help="Separate HTML output file.")
+
+
+def _run_portal_bundle(args: argparse.Namespace) -> int | None:
+    from dstack_portal import portal_bundle
+
+    return emit(portal_bundle(args.project_dir, args.out))
+
+
 def _add_cinema_scaffold(sub: Any) -> None:
     p_cs = sub.add_parser(
         "cinema-scaffold",
@@ -246,6 +258,7 @@ COMMANDS: tuple[Command, ...] = (
     Command(("deck",), _add_deck, _run_deck),
     Command(("clay-bake",), _add_clay_bake, _run_clay_bake),
     Command(("world-media",), _add_world_media, _run_world_media),
+    Command(("portal-bundle",), _add_portal_bundle, _run_portal_bundle),
     Command(("cinema-scaffold",), _add_cinema_scaffold, _run_cinema_scaffold),
     Command(("cinema-bundle",), _add_cinema_bundle, _run_cinema_bundle),
     Command(("cinema-qa",), _add_cinema_qa, _run_cinema_qa),

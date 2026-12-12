@@ -17,7 +17,8 @@ exclude = ["tests", "evals"]   # development only; left out of installs
 
 [files.tool_loaded]
 "scripts/**" = "dstack_cli.py and the modules it imports"
-"runtime/**" = "cinema-bundle, comp-sheet pin-ups and install.sh --with-runtime"
+"runtime/**" = "portal-bundle, cinema-bundle, comp-sheet pin-ups and install.sh --with-runtime"
+"examples/gears/*" = "portal-bundle article and its editable Three.js figure modules"
 "examples/scoped-revision/*" = "the runnable example in references/scoped-revisions.md"
 
 [[cli]]
