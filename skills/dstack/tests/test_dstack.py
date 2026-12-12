@@ -1198,6 +1198,33 @@ class TestBlindLint(unittest.TestCase):
             )
             self.assertEqual(p_clean.returncode, 0, p_clean.stdout)
 
+    def test_reviewer_mode_flags_history_words_and_model_names(self) -> None:
+        history = "round 3 of 5, the previous iteration was fixed"
+        p_history = _run_cli(["blind-lint", "--text", history, "--mode", "reviewer"])
+        self.assertEqual(p_history.returncode, 1, p_history.stdout)
+        data = json.loads(p_history.stdout)
+        self.assertEqual(data["mode"], "reviewer")
+        self.assertEqual({lk["kind"] for lk in data["leaks"]}, {"history_leak"})
+        self.assertEqual(set(data["leaks"][0]["matches"]), {"round", "previous", "iteration", "fixed"})
+
+        # The two older profiles do not know these words, and still pass the same text.
+        for mode in ("candidate", "judge"):
+            self.assertEqual(_run_cli(["blind-lint", "--text", history, "--mode", mode]).returncode, 0, mode)
+
+        named = f"Rendered by {dstack_cli.BLIND_JUDGE_MODEL_TERMS[0]} for the wall."
+        p_model = _run_cli(["blind-lint", "--text", named, "--mode", "reviewer"])
+        self.assertEqual(p_model.returncode, 1)
+        self.assertEqual([lk["kind"] for lk in json.loads(p_model.stdout)["leaks"]], ["model_name_leak"])
+
+        clean = "Name the one thing your eye lands on first, and give its cells."
+        p_clean = _run_cli(["blind-lint", "--text", clean, "--mode", "reviewer", "--forbidden-terms", "tide,line"])
+        self.assertEqual(p_clean.returncode, 0, p_clean.stdout)
+        p_term = _run_cli(["blind-lint", "--text", "The tide poster.", "--mode", "reviewer", "--forbidden-terms", "tide"])
+        self.assertEqual(p_term.returncode, 1)
+
+        p_bad = _run_cli(["blind-lint", "--text", clean, "--mode", "author"])
+        self.assertEqual(p_bad.returncode, 2)
+
 
 class TestGradeABDualPass(unittest.TestCase):
     def test_order_swap_consistency_and_flip_coercion_to_tie(self) -> None:

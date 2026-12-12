@@ -142,19 +142,28 @@ def spec_validate(project: str | Path) -> dict[str, Any]:
     }
 
 
-def eye_questions(spec: dict[str, Any]) -> dict[str, str]:
-    """Each eye rule as a yes/no question, with the tokens it names replaced by their values."""
+def fill_tokens(spec: dict[str, Any], text: str) -> str:
+    """The text with each `token.name` it cites written as ``token.name (value)``.
+
+    A name that has no row, or whose row is still a placeholder, is written without its value.
+    """
     values = {t["name"]: t["raw"] for t in spec["tokens"] if not t["placeholder"]}
 
     def fill(match: re.Match[str]) -> str:
         name = match.group(1)
         return f"{name} ({values[name]})" if name in values else name
 
-    return {
-        r["id"]: f"Does this image follow the rule: {TOKEN_REF.sub(fill, r['text'])}"
-        for r in spec["rules"]
-        if r["check"] == "eye"
-    }
+    return TOKEN_REF.sub(fill, text)
+
+
+def eye_rule_texts(spec: dict[str, Any]) -> dict[str, str]:
+    """The text of each eye rule by id, with the tokens it names followed by their values."""
+    return {r["id"]: fill_tokens(spec, r["text"]) for r in spec["rules"] if r["check"] == "eye"}
+
+
+def eye_questions(spec: dict[str, Any]) -> dict[str, str]:
+    """Each eye rule as a yes/no question, with the tokens it names replaced by their values."""
+    return {rule: f"Does this image follow the rule: {text}" for rule, text in eye_rule_texts(spec).items()}
 
 
 def spec_check(project: str | Path, images: list[str]) -> dict[str, Any]:

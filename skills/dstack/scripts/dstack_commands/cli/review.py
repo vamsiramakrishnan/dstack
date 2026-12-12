@@ -120,9 +120,12 @@ def _add_blind_lint(sub: Any) -> None:
     p_blint.add_argument("--text", help="Inline prompt/packet text to scan.")
     p_blint.add_argument(
         "--mode",
-        choices=["candidate", "judge"],
+        choices=["candidate", "judge", "reviewer"],
         default="candidate",
-        help="Blinding profile: 'candidate' (meta-eval + chain cues) or 'judge' (models + variant labels).",
+        help=(
+            "Blinding profile: 'candidate' (meta-eval + chain cues), 'judge' (models + variant labels) "
+            "or 'reviewer' (models + words that give away the work's history)."
+        ),
     )
     p_blint.add_argument(
         "--forbidden-terms",
