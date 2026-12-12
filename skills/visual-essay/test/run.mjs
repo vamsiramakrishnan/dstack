@@ -633,6 +633,12 @@ c.save(out + "/off-brief.png")
     ok(model.rules.filter((x) => x.check === 'measure').every((x) => /^O\d+$/.test(x.src)), 'every drafted measure rule cites a measured observation');
     const refs = await measure(dir, model, ['ref-a.png', 'ref-b.jpg']);
     ok(!refs.skipped && refs.failed === 0 && refs.results.length >= 10, 'each reference passes the constraints drafted from it', JSON.stringify(refs.results.filter((x) => !x.ok)));
+    // Exercise the optional decoder path even on CI without npm dependencies.
+    const mixed = fs.mkdtempSync(path.join(os.tmpdir(), 'essay-mixed-'));
+    put(mixed, 'node_modules/pngjs/index.js', 'exports.PNG = { sync: { read() { throw Error("JPEG sent to pngjs"); } } };');
+    fs.copyFileSync(path.join(dir, 'ref-b.jpg'), path.join(mixed, 'renamed.png'));
+    const renamed = await measure(mixed, model, ['renamed.png']);
+    ok(JSON.stringify(renamed.stills[0].shares) === JSON.stringify(refs.stills[1].shares), 'measure picks the decoder by signature even for a mislabeled JPEG');
     const off = await measure(dir, model, ['off-brief.png']);
     ok(['T70', 'T73'].every((id) => off.rules.includes(id)), 'an off-brief render fails the drafted constraints', JSON.stringify(off.rules));
     fs.writeFileSync(path.join(dir, 'taste.md'), fs.readFileSync(path.join(dir, 'taste.md'), 'utf8').replace('status: draft', 'status: approved'));

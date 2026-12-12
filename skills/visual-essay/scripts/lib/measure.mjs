@@ -10,6 +10,8 @@ import { projectImport, readIf, rel, walkFiles } from './util.mjs';
 import { loadVariants } from './variants.mjs';
 
 const EDGE_BAND = 0.01;
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
+const Pillow = pillowPngShim();
 const PIXEL_FUNCS = ['share', 'tokens_above', 'centroid_x', 'centroid_y', 'touches_edge'];
 // A colour that is absent from a still has no centre. A rule about its centre does not apply to that still.
 class Absent extends Skip {}
@@ -63,7 +65,7 @@ export async function loadPng(root) {
   if (mod) return mod.PNG || (mod.default && mod.default.PNG);
   try {
     execFileSync('python3', ['-B', '-c', 'import PIL'], { stdio: 'ignore' });
-    return pillowPngShim();
+    return Pillow;
   } catch {
     return null;
   }
@@ -162,7 +164,10 @@ export async function measure(root, model, files, opts = {}) {
     const over = new Map(variant ? variants[variant].overrides.map((o) => [o.token, o]) : []);
     const token = (n) => { const t = model.tokens.get(n); return t && over.has(n) ? { ...t, raw: over.get(n).raw, value: over.get(n).value } : t; };
     const palette = [...model.tokens.keys()].filter((n) => n.startsWith('color.')).map(token).filter((t) => t.value.type === 'color').map((t) => ({ name: t.name, lab: rgbToLab(hexToRgb(t.value.hex)) }));
-    const st = analyse(PNG.sync.read(fs.readFileSync(abs)), palette, maxDe);
+    // References can include JPEGs alongside PNG captures, even when pngjs is installed.
+    const bytes = fs.readFileSync(abs);
+    const decoder = bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) ? PNG : Pillow;
+    const st = analyse(decoder.sync.read(bytes), palette, maxDe);
     const scene = (path.basename(abs).match(/(S\d+)/) || [])[1] || null;
     const r3 = (v) => Math.round(v * 1000) / 1000;
     stills.push({ file: name, scene, variant, shares: Object.fromEntries(Object.entries(st.shares).map(([k, v]) => [k, r3(v)])), lightness: [st.lightness_p05, st.lightness_mean, st.lightness_p95], chroma_p95: st.chroma_p95 });
