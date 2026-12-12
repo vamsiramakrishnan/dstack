@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import re
+import shlex
 import shutil
 import sys
 import tempfile
@@ -4221,6 +4222,138 @@ class ReviewCliTests(_LoopDriver, _TempFolder):
         code, again = self.pack()
         self.assertEqual((code, again["reason"]), (1, "CONVERGED"))
         self.assertEqual(self.cli("merge")[1]["changed"], False)
+
+
+REFERENCES = Path(__file__).resolve().parents[1] / "references"
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+class ReviewDocumentTests(unittest.TestCase):
+    """The documents an agent runs the loop from: pinned sentences, and names that must match the code."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.raw = (REFERENCES / "review-loop.md").read_text(encoding="utf-8")
+        cls.doc = _flat(cls.raw)
+
+    def test_review_loop_keeps_its_pinned_sentences(self) -> None:
+        for sentence in (
+            "A review in the same context is not a fresh review.",
+            "Save the reviewer's reply byte for byte; never edit a reply file.",
+            "CONVERGED means two rounds of fresh reviewers found no unsettled blocker or major in this exact "
+            "image against this exact spec. It does not mean approved.",
+            "This loop can no longer be trusted. Tell the user.",
+            "To review again, start a new loop with `--target <another name>`.",
+            "Never write `user_words` yourself",
+        ):
+            self.assertIn(sentence, self.doc)
+
+    def test_review_loop_opens_with_the_shortest_path_and_fits_the_budget(self) -> None:
+        self.assertLess(len(self.raw.encode("utf-8")), 25_000)
+        headings = [line for line in self.raw.splitlines() if line.startswith("## ")]
+        self.assertEqual(headings[0], "## Shortest path")
+        start = self.raw.index("## Shortest path")
+        block = re.search(r"```bash\n(.*?)```", self.raw[start:], flags=re.S).group(1)
+        self.assertLessEqual(len(block.strip().splitlines()), 10)
+        verbs = re.findall(r"dstack_cli\.py review (\w+)", block)
+        self.assertEqual(verbs, ["status", "pack", "merge", "resolve", "status"])
+        self.assertLess(self.raw.index("## Shortest path"), self.raw.index("## The verbs"))
+
+    def test_review_loop_says_no_live_trial_has_run_under_limits(self) -> None:
+        limits = self.raw[self.raw.index("## Limits") :]
+        self.assertIn("No live trial with real reviewers has been run yet.", limits)
+
+    def test_review_loop_names_every_state_reason_answer_and_verb_of_the_code(self) -> None:
+        states = ("NO_LOOP", "PACK", "FIX_MEASURED", "REVIEW", "RESOLVE", "ASK", "CONVERGED", "ACCEPTED", "HALTED")
+        refusals = ("ROUND_OPEN", "SPEC_NOT_APPROVED", "SPEC_CHANGED", "NO_CHANGE", "PACKET_LEAK")
+        spec_states = ("SPEC_ERRORS", "QUESTIONS", "AGREED")
+        reasons = ("spec", "stuck", "churn", "cap", "question")
+        for name in (*states, "INTEGRITY", *refusals, *spec_states, *reasons, *rl.ANSWERS, *rf.DECISIONS):
+            self.assertIn(f"`{name}`", self.raw, name)
+        for state in rl.WAIT_STATES:
+            self.assertIn(state, states + ("INTEGRITY",))
+        mentioned = set(re.findall(r"`review (\w+)", self.raw)) | set(
+            re.findall(r"dstack_cli\.py review (\w+)", self.raw)
+        )
+        self.assertEqual(mentioned, {"pack", "merge", "resolve", "status", "spec"})
+        for flag in ("--target", "--scene", "--cap", "--packet-root", "--final", "--decisions", "--answer"):
+            self.assertIn(flag, self.raw)
+        for flag in ("--user-words", "--add-rounds", "--after"):
+            self.assertIn(flag, self.raw)
+
+    def test_every_command_the_documents_show_parses(self) -> None:
+        parser = dstack_cli.build_parser()
+        shown = []
+        for name in ("review-loop.md", "project-spec.md"):
+            text = (REFERENCES / name).read_text(encoding="utf-8")
+            shown += re.findall(
+                r"^\s*python3 scripts/dstack_cli\.py ((?:review|blind-pack|pixel-audit|spec check) [^#\n]*)", text, re.M
+            )
+        self.assertGreaterEqual(len(shown), 9)
+        for line in shown:
+            argv = shlex.split(line.strip())
+            with self.subTest(line=line):
+                args = parser.parse_args(argv)
+                self.assertEqual(args.command, argv[0])
+
+    def test_shell_loop_sends_the_spawn_line_the_command_prints(self) -> None:
+        loop = re.search(r"### Plain shell loop.*?```bash\n(.*?)```", self.raw, flags=re.S).group(1)
+        self.assertIn('$REVIEWER "' + rl.SPAWN.replace("<prompt>", "$prompt") + '"', loop)
+        self.assertIn('case "$(jq -r .state s.json)" in', loop)
+        self.assertIn('review merge "$P" --final', loop)
+        self.assertIn("<prompt>", rl.SPAWN)
+
+    def test_decisions_example_in_the_document_has_the_shape_the_check_reads(self) -> None:
+        section = self.raw[self.raw.index("## The decisions file") :]
+        example = json.loads(re.search(r"```json\n(.*?)```", section, flags=re.S).group(1))
+        self.assertEqual(sorted(example), ["decisions", "purpose_match", "round"])
+        self.assertEqual({entry["decision"] for entry in example["decisions"].values()}, set(rf.DECISIONS))
+        record = _record(_readers(structure=TOUCH), round_no=2)
+        self.assertEqual([finding["id"] for finding in record["findings"]], ["f2.1"])
+        for kind, entry in (("fix", example["decisions"]["f2.1"]), ("keep", example["decisions"]["f2.2"])):
+            checked = rf.validate_decisions({"round": 2, "purpose_match": True, "decisions": {"f2.1": entry}}, record)
+            self.assertEqual((checked["ok"], checked["counts"][kind]), (True, 1), checked["errors"])
+        ask = rf.validate_decisions(
+            {"round": 2, "purpose_match": True, "decisions": {"f2.1": example["decisions"]["f2.3"]}}, record
+        )
+        self.assertEqual((ask["ok"], ask["counts"]["ask"]), (True, 1), ask["errors"])
+
+    def test_spec_standard_is_linked_and_keeps_its_rules(self) -> None:
+        self.assertIn("[Spec standard](spec-standard.md)", self.raw)
+        standard = _flat((REFERENCES / "spec-standard.md").read_text(encoding="utf-8"))
+        for phrase in (
+            "could produce an image that meets every rule using the three files alone",
+            "The spec fails if that builder must choose any of these",
+            "required text in double quotes",
+            "Only the user changes them.",
+        ):
+            self.assertIn(phrase, standard)
+
+    def test_project_spec_skill_and_readme_point_to_the_loop(self) -> None:
+        spec_doc = _flat((REFERENCES / "project-spec.md").read_text(encoding="utf-8"))
+        self.assertIn("a quoted string is literal and is matched against what reviewers read in the render", spec_doc)
+        self.assertIn("Before asking for approval, run `review spec <project>`", spec_doc)
+        self.assertIn("[Review loop](review-loop.md)", spec_doc)
+        skill = (REFERENCES.parent / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("`review pack`, `merge`, `resolve`, `status` ([Review loop](references/review-loop.md))", skill)
+        self.assertIn("(`review spec`) | [Review loop](references/review-loop.md) |", skill)
+        self.assertRegex(skill, r"\| Review \|.*`undo-revision`, `review` \|")
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        self.assertIn("- **A review loop with fresh reviewers.**", readme)
+        self.assertIn("(skills/dstack/references/review-loop.md)", readme)
+
+    def test_quoted_text_convention_in_the_document_matches_the_code(self) -> None:
+        spec_doc = (REFERENCES / "project-spec.md").read_text(encoding="utf-8")
+        cell = re.search(r"\(`(\"[^`]+)`\)", spec_doc).group(1)
+        needs = rp.scene_requirements(_spec(scene_S1_text=cell), "S1")
+        self.assertEqual(needs["literals"], ["TIDE LINE"])
+        self.assertEqual(
+            [(item["kind"], item["value"]) for item in needs["text"]], [("literal", "TIDE LINE"), ("role", "date")]
+        )
 
 
 if __name__ == "__main__":

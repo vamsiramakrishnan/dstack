@@ -41,10 +41,10 @@ Measured values cite their observation. Everything else is tagged `agent` (a pro
    - `intent.outside`: a reference from outside the genre, and the one rule it contributes.
 
    These four rows carry more of the taste than any threshold, and the drafted eye rules `T10` to `T13` judge renders by them.
-2. **Write the S1 stage direction** in `design.md` from the brief: one sentence that says what the still shows. Add a row for each further format or scene.
+2. **Write the S1 stage direction** in `design.md` from the brief: one sentence that says what the still shows. Add a row for each further format or scene. In a scene's `text` cell, put the exact words in double quotes (`"TIDE LINE", date`): a quoted string is literal and is matched against what reviewers read in the render; an unquoted entry is a role that a reviewer locates.
 3. **Add the type rows** to `aesthetics.md` from a reference or from the user.
 4. **Check each observation against its reference.** Rename a colour role the draft got wrong, then answer or remove each open question.
-5. **Validate:** run `spec validate <project>` until there are no errors. Then ask the user to approve each file. Approval changes its `status` to `approved` and its `agent` tags to `me`. An approved file with a placeholder, an `agent` tag or an open question is an error.
+5. **Validate:** run `spec validate <project>` until there are no errors. Before asking for approval, run `review spec <project>`: two readers who have seen no reference describe the image the files call for, and each point where they differ becomes a question for the user ([Review loop](review-loop.md#review-the-spec-before-approval)). Then ask the user to approve each file. Approval changes its `status` to `approved` and its `agent` tags to `me`. An approved file with a placeholder, an `agent` tag or an open question is an error.
 
 ## 4. Judge renders against it
 
@@ -66,6 +66,8 @@ python3 scripts/dstack_cli.py jury render.png --spec <project>
 5. Otherwise the result is `SHIP_APPROVED`.
 
 The jury's built-in colour heuristics are still reported, under `heuristic_route` and `answers`, but only as advice: the project's spec decides.
+
+You made the render, so you cannot judge its eye rules yourself. Have fresh reviewers do it, round by round, with the `review` verbs: see [Review loop](review-loop.md).
 
 ## 5. Let rejections sharpen it
 
