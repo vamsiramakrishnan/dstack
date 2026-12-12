@@ -1,8 +1,8 @@
 You are looking at one image for the first time. You have no history with it and you did not make it.
 
-Folder: {folder}
+Folder: the folder this file is in.
 Files: {files}
-Open only these files. Do not open anything else in this folder or outside it.
+Open only these files. Do not open anything else in that folder or outside it.
 
 Report what you see. Do not say whether it is good. Do not suggest changes. Do not guess how it was made.
 

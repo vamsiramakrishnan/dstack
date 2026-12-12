@@ -81,6 +81,8 @@ LENS_FILES: dict[str, tuple[str, ...]] = {
 IGNORED_FILES: tuple[str, ...] = (".DS_Store", "Thumbs.db")  # an operating system adds these unasked
 # The folder names dstack itself puts in a packet path. None may be a word the reviewer lint flags.
 PACKET_PATH_WORDS: tuple[str, ...] = ("essay", "reviews", "packets", "spec-read")
+PACKETS_DIR = ".packets"  # under <project>/.essay/reviews/; not a target name, which has no dot
+MAX_PATH_WORDS = 3  # a folder name with more words than this reads as a sentence
 
 INTENT_KEYS: tuple[str, ...] = ("first", "broken", "motif", "outside")
 # The key of the brief reader's reply that answers each intent row.
@@ -95,6 +97,7 @@ STAGE_RULE = "D10"
 # Set words a question offers in place of an answer.
 ABSENT = "absent"
 NOT_VISIBLE = "not_visible"
+WHOLE_IMAGE = "whole_image"  # the declared break is not at one place
 NONE_FOUND = "none_found"
 CANNOT_TELL = "cannot tell"
 NOTHING = "nothing"
@@ -636,10 +639,12 @@ def build_prompt(
 ) -> str:
     """The text of a packet's ``prompt.md``: the shared header and the lens file, filled in.
 
-    ``{folder}``, ``{packet}`` and ``{files}`` are replaced. For the brief lens, ``rules``,
-    ``required_ids`` and ``intents`` decide the reply shape, and the question for an intent row
-    the spec does not have is left out. The spec-read lens has its own header, because its
-    reader sees no image. No other text can enter a prompt.
+    ``{packet}`` and ``{files}`` are replaced. The folder path is not printed: the caller
+    chooses that path, and a prompt holds no text the caller chose. ``folder`` is taken and
+    left unused, so a prompt is the same wherever its packet is built. For the brief lens,
+    ``rules``, ``required_ids`` and ``intents`` decide the reply shape, and the question for
+    an intent row the spec does not have is left out. The spec-read lens has its own header,
+    because its reader sees no image. No other text can enter a prompt.
     """
     _check_lens(lens)
     text = lens_text(lens) if lens == "spec-read" else lens_text("shared") + "\n" + lens_text(lens)
@@ -657,12 +662,11 @@ def build_prompt(
         lines.append(line)
     shape = reply_shape(lens, {"rules": rules, "required_ids": required_ids, "intent_keys": intents})
     fill = {
-        "folder": str(folder),
         "packet": pid,
         "files": ", ".join(name for name in LENS_FILES[lens] if name != "prompt.md"),
         "shape": "{" + ",\n ".join(f"{json.dumps(key)}: {json.dumps(value)}" for key, value in shape.items()) + "}",
     }
-    return re.sub(r"\{(folder|packet|files|shape)\}", lambda match: fill[match[1]], "\n".join(lines)) + "\n"
+    return re.sub(r"\{(packet|files|shape)\}", lambda match: fill[match[1]], "\n".join(lines)) + "\n"
 
 
 def build_packet(
@@ -768,6 +772,19 @@ def build_packet(
     return packet
 
 
+def default_packet_root(project: str | Path, target: str) -> Path:
+    """Where packets are built when the caller names no folder.
+
+    ``<project>/.essay/reviews/.packets/<12 hex>/``, where the hex is a hash of the target
+    name. The target name itself is left out of the path: the caller chooses it, and a
+    reviewer reads the path of its prompt.
+    """
+    if not isinstance(target, str) or not target:
+        raise ValueError("default_packet_root needs the target name")
+    tag = hashlib.sha256(target.encode("utf-8")).hexdigest()[:12]
+    return Path(project).resolve() / ".essay" / "reviews" / PACKETS_DIR / tag
+
+
 def lint_packet_path(path: str | Path, required_words: Sequence[str] = ()) -> dict[str, Any]:
     """Check a packet folder path, or the packet root, for words a reviewer must not be given.
 
@@ -777,16 +794,28 @@ def lint_packet_path(path: str | Path, required_words: Sequence[str] = ()) -> di
     - A word from ``required_words`` (see ``required_words``) or a model or vendor name in the
       path is a leak: ``ok`` is false and ``error`` holds a ``PACKET_LEAK`` message that names
       the word and says how to rerun. Raise it as a ValueError.
+    - A folder name that holds a line break or another control character, or more than three
+      words, is a leak of kind ``free_text``: it can carry a sentence to the reviewer.
     - A history word (``round``, ``loop``, ``fixed`` ...) in the path is only a warning: the
       user may have named a folder that way, and dstack's own folder names never contain one.
 
     Returns ``{"ok": bool, "path": str, "error": str | None,
-    "leaks": [{"where": "path", "kind": "required_text" | "model_name", "term": str, "line": 0}],
-    "warnings": [str]}``.
+    "leaks": [{"where": "path", "kind": "required_text" | "model_name" | "free_text",
+    "term": str, "line": 0}], "warnings": [str]}``.
     """
     if isinstance(required_words, (str, bytes)) or not isinstance(required_words, Sequence):
         raise ValueError("required_words must be a list of words")
     resolved = str(Path(path).resolve())
+    for part in Path(resolved).parts:
+        if any(unicodedata.category(char) == "Cc" for char in part) or len(part.split()) > MAX_PATH_WORDS:
+            shown = " ".join(part.split())
+            error = (
+                f"PACKET_LEAK: the packet folder path has a folder name that reads as a sentence or holds a "
+                f"line break: {_short(shown)}. A reviewer reads that path. Rerun with --packet-root <a folder "
+                f"whose names have at most {MAX_PATH_WORDS} words each>."
+            )
+            leak = {"where": "path", "kind": "free_text", "term": shown, "line": 0}
+            return {"ok": False, "path": resolved, "error": error, "leaks": [leak], "warnings": []}
     found = blind_lint(
         text=resolved, mode="reviewer", forbidden_terms=[w for w in required_words if isinstance(w, str)]
     )
@@ -861,7 +890,7 @@ def packet_folder_problems(packet: Mapping[str, Any]) -> list[dict[str, str]]:
     fields = _checked_packet(packet)
     folder = Path(fields["dir"])
     problems: list[dict[str, str]] = []
-    state = "Run `review pack` with the same render to see the state."
+    state = "Run `review pack` with the same render to build it again."
     if not folder.is_dir():
         return [{"file": "", "problem": "missing", "message": f"Packet folder {folder} is missing. {state}"}]
     for name in _stray_entries(folder, fields["files"]):
@@ -1063,13 +1092,16 @@ def _reply_fields(lens: str, ids: Mapping[str, Any]) -> dict[str, _Node]:
         intent = {
             "first": _object(cells=_cells(ABSENT)),
             "broken": _object(
-                declared=_cells(NOT_VISIBLE), others=_list(_object(what=_text(SENTENCE_CHARS), cells=_cells()))
+                declared=_cells(NOT_VISIBLE, WHOLE_IMAGE),
+                others=_list(_object(what=_text(SENTENCE_CHARS), cells=_cells())),
             ),
             "motif": _list(_object(cells=_cells(), job=_text(SENTENCE_CHARS, NO_JOB))),
             "outside": _object(("what",), cells=_cells(ABSENT), what=_text(SENTENCE_CHARS)),
         }
         fields = {INTENT_REPLY_KEYS[key]: intent[key] for key in INTENT_KEYS if key in ids["intent_keys"]}
-        answer = _object(("what",), cells=_cells(NONE_FOUND, example=NONE_FOUND), what=_text(SENTENCE_CHARS))
+        answer = _object(
+            ("what",), cells=_cells(NONE_FOUND, CANNOT_TELL, example=NONE_FOUND), what=_text(SENTENCE_CHARS)
+        )
         fields["required"] = _Node("map", ids=tuple(ids["required_ids"]), item=_cells(ABSENT))
         fields["extra"] = _list(
             _object(name=_text(), cells=_cells(), kind=_word(*EXTRA_KINDS, example="text")), limit=8
@@ -1339,6 +1371,10 @@ def _parse_reply(reply_text: Any) -> dict[str, Any]:
         raise _Invalid("the reply is not valid JSON") from None
     if not isinstance(data, dict):
         raise _Invalid("the reply is not one JSON object")
+    try:
+        json.dumps(data, ensure_ascii=False).encode("utf-8")
+    except (UnicodeEncodeError, RecursionError):
+        raise _Invalid("the reply holds a character that is not valid text") from None
     return data
 
 

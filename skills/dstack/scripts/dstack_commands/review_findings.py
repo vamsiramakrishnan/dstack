@@ -76,6 +76,7 @@ PURPOSE_ID = "purpose"  # the decisions entry that answers ``purpose_match: fals
 MIN_CONTRAST = 4.5  # text that two readers could not read is a blocker under this ratio
 MIN_CHANGE_CHARS = 10  # a fix must say what will change in at least this many characters
 COLD_QUORUM = 2  # completed cold readers needed for the cold lens, and matches needed to pass
+FIRST_READ_GUARD = 2  # a first region that holds the focal one may be at most this many times its size
 STUCK_FIXES = 2  # a finding fixed this many times and raised again is stuck
 MAX_DECISION_CHARS = 2000
 
@@ -522,8 +523,12 @@ def first_read(readers: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -
     """Score where the cold readers looked first against where the brief reader found ``intent.first``.
 
     The focal region is the brief reader's ``first_element.cells``. A cold reader matches when
-    its ``first`` region and the focal region match (either contains the other's centre; no
-    size guard). A ``first`` wider than 16 cells matches nothing. The read passes at 2 matches.
+    its ``first`` region and the focal region match (either contains the other's centre). A
+    reader may point at one cell inside a large declared element, so a small ``first`` inside
+    a large focal region matches. The other way round does not: a ``first`` that holds the
+    whole focal region and covers more than twice as many cells is a larger thing the
+    declared element only sits inside. A ``first`` wider than 16 cells matches nothing. The
+    read passes at 2 matches.
 
     Returns::
 
@@ -543,7 +548,9 @@ def first_read(readers: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -
     for pid, reply in _replies(rows, "cold"):
         too_wide = first_too_wide(reply)
         cells = reply["first"]["cells"]
-        matched = focal not in (None, ABSENT) and not too_wide and regions_match(cells, focal)
+        matched = (
+            focal not in (None, ABSENT) and not too_wide and regions_match(cells, focal) and not _swallows(cells, focal)
+        )
         reads.append(
             {
                 "pid": pid,
@@ -570,6 +577,14 @@ def first_read(readers: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -
         "agree": agree,
         "reads": reads,
     }
+
+
+def _swallows(first: str, focal: str) -> bool:
+    """Whether a reader's first region holds the whole focal region and is more than twice its size."""
+    a0, a1, a2, a3 = parse_cells(first)
+    b0, b1, b2, b3 = parse_cells(focal)
+    holds = a0 <= b0 and a1 <= b1 and a2 >= b2 and a3 >= b3
+    return holds and cells_count(first) > FIRST_READ_GUARD * cells_count(focal)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -699,7 +714,7 @@ def derive_findings(
     found += _cold_findings(rows, facts, measured or {})
     found += _structure_findings(rows, facts)
     found += _brief_findings(rows, facts)
-    merged = _dedupe(found)
+    merged = _one_per_cause(_dedupe(found), rows)
     for finding in merged:
         del finding["_readers"]
     return merged
@@ -808,7 +823,7 @@ def _cold_findings(
         found.append(_first_read_finding(rows, facts, read))
 
     # Things with no job, and things nobody can name: raised at two witnesses.
-    for name, group in _two_witness_groups(rows):
+    for name, group in _two_witness_groups(rows, facts):
         said = _unique(member["said"] for member in group["members"])
         what = "saw a thing with no job they could see" if name == "no-visible-job" else "could not say what is"
         observed = f"{group['witnesses']} readers {what} at {group['cells']}: {', '.join(_quote(s) for s in said)}."
@@ -842,8 +857,18 @@ def _located_groups(rows: Sequence[Mapping[str, Any]]) -> list[tuple[str, dict[s
     ]
 
 
-def _two_witness_groups(rows: Sequence[Mapping[str, Any]]) -> list[tuple[str, dict[str, Any]]]:
-    return [(name, group) for name, group in _located_groups(rows) if group["witnesses"] >= 2]
+def _two_witness_groups(
+    rows: Sequence[Mapping[str, Any]], facts: Mapping[str, Any], *, declared: bool = False
+) -> list[tuple[str, dict[str, Any]]]:
+    """Groups two or more cold readers reported. A thing with no visible job at a place where
+    the brief reader located the motif or a required object is not raised: the brief gives it
+    its job. ``declared=True`` returns those groups in place of the ones that are raised."""
+    places = _declared_places(rows, facts)
+    return [
+        (name, group)
+        for name, group in _located_groups(rows)
+        if group["witnesses"] >= 2 and (name == "no-visible-job" and _is_declared(group["cells"], places)) is declared
+    ]
 
 
 def _first_read_finding(
@@ -1004,7 +1029,7 @@ def _brief_findings(rows: Sequence[Mapping[str, Any]], facts: Mapping[str, Any])
             expected={"value": intent.get("outside") or "(not given)"},
         )
     for rule, answer in reply["rules"].items():
-        if answer["cells"] != NONE_FOUND:
+        if answer["cells"] not in (NONE_FOUND, CANNOT_TELL):
             add(
                 "rule-broken",
                 ("cells", answer["cells"]),
@@ -1024,6 +1049,59 @@ def _brief_findings(rows: Sequence[Mapping[str, Any]], facts: Mapping[str, Any])
             f"The scene row does not mention {_quote(extra['name'])} ({extra['kind']}) at {extra['cells']}.",
         )
     return found
+
+
+def _one_per_cause(findings: list[dict[str, Any]], rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Leave out findings that repeat another finding of the round, or that the brief answers.
+
+    - A required string that the cold readers copied wrongly is one finding, ``text-wrong``.
+      A ``required-missing`` finding for the same string, and a ``stray-text`` finding at the
+      place of the wrong text, say the same thing; their sources are added to it.
+    - An element the brief reader located as ``intent.first`` is meant to be stressed, so an
+      ``over-emphasis`` finding at that place is left out.
+    """
+    wrong = [finding for finding in findings if finding["class"] == "text-wrong"]
+    _, brief = _one_reply(rows, "brief")
+    focal = brief["first_element"]["cells"] if brief is not None and "first_element" in brief else None
+    kept: list[dict[str, Any]] = []
+    for finding in findings:
+        twin = None
+        if finding["class"] == "required-missing":
+            twin = next((other for other in wrong if other["key"] == finding["key"]), None)
+        elif finding["class"] == "stray-text":
+            twin = next(
+                (
+                    other
+                    for other in wrong
+                    if other["cells"] and regions_match(other["cells"], finding["cells"], size_guard=True)
+                ),
+                None,
+            )
+        elif finding["class"] == "over-emphasis" and focal not in (None, ABSENT):
+            if regions_match(finding["cells"], focal, size_guard=True):
+                continue
+        if twin is None:
+            kept.append(finding)
+            continue
+        twin["sources"] += [source for source in finding["sources"] if source not in twin["sources"]]
+        twin["_readers"] = sorted({*twin["_readers"], *finding["_readers"]})
+        twin["witnesses"] = len(twin["_readers"])
+    return kept
+
+
+def _declared_places(rows: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -> list[str]:
+    """Where the brief reader located the motif doing a job, or a required object."""
+    _, brief = _one_reply(rows, "brief")
+    if brief is None:
+        return []
+    objects = {entry["id"] for entry in facts["required"] if entry["kind"] == "object"}
+    places = [entry["cells"] for entry in brief.get("motif", []) if entry["job"] != NO_JOB]
+    places += [cells for item, cells in brief["required"].items() if item in objects and cells != ABSENT]
+    return places
+
+
+def _is_declared(cells: str, places: Sequence[str]) -> bool:
+    return any(regions_match(cells, place, size_guard=True) for place in places)
 
 
 def _same_issue(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
@@ -1079,7 +1157,10 @@ def _checked_round(entry: Any) -> dict[str, Any]:
         if kind not in DECISIONS:
             raise ValueError(f"Round {number}: the decision for {_short(item)} is not one of: {', '.join(DECISIONS)}.")
         kinds[item] = kind
-    return {"round": number, "doc": doc, "kinds": kinds}
+    words = {
+        item for item, value in decided.items() if isinstance(value.get("user_words"), str) and value["user_words"]
+    }
+    return {"round": number, "doc": doc, "kinds": kinds, "words": words}
 
 
 def _checked_doc(doc: Any) -> dict[str, Any]:
@@ -1142,6 +1223,8 @@ def match_earlier(
     a matching place (the larger region at most four times the smaller):
 
     - it was kept: status ``settled``. ``raised_again`` counts the rounds it has come up in since.
+      A keep without the user's words settles only a finding that is no more severe than the
+      one that was kept: a nit kept by the author does not settle the blocker it grew into.
     - it was fixed: status ``reopened``. ``failed_fixes`` counts the fixes that did not hold.
     - there is none: status ``new``. An ``ask`` is not a decision yet and is passed over.
 
@@ -1211,9 +1294,17 @@ def _decided_match(
     for entry in rounds:
         for old in entry["doc"]["findings"]:
             kind = entry["kinds"].get(old["id"])
-            if kind in ("keep", "fix") and _same_issue(old, finding):
-                return kind, entry["round"], old
+            if kind not in ("keep", "fix") or not _same_issue(old, finding):
+                continue
+            if kind == "keep" and not _keep_covers(old, finding, old["id"] in entry["words"]):
+                continue
+            return kind, entry["round"], old
     return None
+
+
+def _keep_covers(old: Mapping[str, Any], finding: Mapping[str, Any], user_words: bool) -> bool:
+    """Whether a keep settles a later finding: it was kept on the user's words, or it was at least as severe then."""
+    return user_words or SEVERITIES.index(old["severity"]) <= SEVERITIES.index(finding["severity"])
 
 
 def _changed_cells(diff_prev: Any) -> str | None:
@@ -1313,7 +1404,7 @@ def eye_results(
     - the rule citing ``intent.outside`` passes when the brief reader gives cells for it;
     - the stage rule passes when nothing required is absent, no unlisted text or object was
       found, and ``findings`` holds no ``text-wrong`` finding;
-    - any other project rule passes on ``none_found``.
+    - any other project rule passes on ``none_found`` and is not judged on ``cannot tell``.
 
     A rule whose reader did not run, or whose intent row the spec lacks, is ``not_judged``.
     """
@@ -1332,7 +1423,7 @@ def eye_results(
             clean_stage = ABSENT not in brief["required"].values() and not any(
                 extra["kind"] in ("text", "object") for extra in brief["extra"]
             )
-        judge(facts["stage_rule"], False if wrong else clean_stage)
+        judge(facts["stage_rule"], False if wrong and clean_stage is not None else clean_stage)
     rules = facts["intent_rules"]
     judge(rules.get("first"), first_read(rows, facts)["pass"])
     answers: dict[str, bool | None] = {"broken": None, "motif": None, "outside": None}
@@ -1347,7 +1438,7 @@ def eye_results(
         judge(rules.get(key), verdict)
     for rule in facts["project_rules"]:
         answer = brief["rules"].get(rule) if brief is not None else None
-        judge(rule, None if answer is None else answer["cells"] == NONE_FOUND)
+        judge(rule, None if answer is None or answer["cells"] == CANNOT_TELL else answer["cells"] == NONE_FOUND)
     return results
 
 
@@ -1379,15 +1470,19 @@ def counters(readers: Sequence[Mapping[str, Any]], round_1: Mapping[str, Any] | 
 
 
 @_shape_guard
-def printed_answers(readers: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def printed_answers(readers: Sequence[Mapping[str, Any]], facts: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Answers that are never findings and are always printed in the report.
 
     Returns ``{"thumb_text": [{"pid", "words"}], "things": [{"pid", "count"}], "swap": [...],
     "type": {...} | None, "effects": {...} | None, "single_reports": [{"class", "pid",
-    "cells", "said"}]}``. ``single_reports`` are things one cold reader alone saw doing no job
-    or could not name: one reader is not enough to raise them.
+    "cells", "said"}], "declared_reports": [{"cells", "said", "witnesses"}]}``.
+    ``single_reports`` are things one cold reader alone saw doing no job or could not name:
+    one reader is not enough to raise them. ``declared_reports`` (given ``facts``) are things
+    two or more cold readers saw doing no job at a place where the brief reader located the
+    motif or a required object; they are printed and not raised.
     """
     rows = _checked_readers(readers)
+    declared = _two_witness_groups(rows, _checked_facts(facts), declared=True) if facts is not None else []
     cold = _replies(rows, "cold")
     _, structure = _one_reply(rows, "structure")
     _, brief = _one_reply(rows, "brief")
@@ -1408,6 +1503,14 @@ def printed_answers(readers: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "type": kind,
         "effects": dict(structure["effects"]) if structure is not None else None,
         "single_reports": single,
+        "declared_reports": [
+            {
+                "cells": group["cells"],
+                "said": _unique(member["said"] for member in group["members"]),
+                "witnesses": group["witnesses"],
+            }
+            for _, group in declared
+        ],
     }
 
 
@@ -1489,7 +1592,7 @@ def build_findings(
         "lenses": lenses,
         "first_read": first_read(rows, facts),
         "counters": counters(rows, base if isinstance(base, Mapping) else None),
-        "printed": printed_answers(rows),
+        "printed": printed_answers(rows, facts),
         "eye_results": eye_results(rows, facts, found),
         "findings": found,
         "counts": finding_counts(found),
@@ -1646,6 +1749,15 @@ def render_report(findings: Mapping[str, Any], decisions: Mapping[str, Any] | No
             for entry in single
         ]
         lines.append("")
+    told = printed.get("declared_reports") or []
+    if told:
+        lines += ["Seen doing no job by cold readers, at a place the brief gives a job, so not raised:", ""]
+        lines += [
+            f"- {entry['cells']}: {', '.join(_q(said) for said in entry.get('said', []))} "
+            f"({entry.get('witnesses')} readers)"
+            for entry in told
+        ]
+        lines.append("")
     if lines[-1] == "":
         lines.pop()
 
@@ -1660,8 +1772,17 @@ def render_report(findings: Mapping[str, Any], decisions: Mapping[str, Any] | No
     lines += ["", "## Eye rules", ""]
     results = doc.get("eye_results") or {}
     if results:
-        lines += ["| rule | result |", "|---|---|"]
-        lines += [f"| {_md(rule)} | {_md(str(result).replace('_', ' '))} |" for rule, result in results.items()]
+        filed: dict[str, list[str]] = {}
+        for finding in found:
+            if finding.get("rule") and finding["status"] != "settled":
+                filed.setdefault(finding["rule"], []).append(finding["id"])
+        lines += ["| rule | result | findings filed under it |", "|---|---|---|"]
+        lines += [
+            f"| {_md(rule)} | {_md(str(result).replace('_', ' '))} | {', '.join(filed.get(rule, [])) or 'none'} |"
+            for rule, result in results.items()
+        ]
+        if any(result == "pass" and filed.get(rule) for rule, result in results.items()):
+            lines += ["", "A rule can pass and still have findings filed under it: read them."]
     else:
         lines.append("None.")
 
@@ -1834,6 +1955,9 @@ def validate_decisions(decisions: Any, findings: Mapping[str, Any]) -> dict[str,
                 typed = False
             elif len(value) > MAX_DECISION_CHARS:
                 problem(item, f"'{field}' is longer than {MAX_DECISION_CHARS} characters.", RULE_BROKEN)
+                typed = False
+            elif not _is_text(value):
+                problem(item, f"'{field}' holds a character that is not valid text.", UNREADABLE)
                 typed = False
             elif value.strip():
                 clean[field] = value.strip()
@@ -2068,6 +2192,15 @@ def _answer(value: Any) -> str:
 # ---------------------------------------------------------------------------------------------
 # Small helpers
 # ---------------------------------------------------------------------------------------------
+
+
+def _is_text(value: str) -> bool:
+    """Whether a string can be stored as UTF-8 (a lone half of a surrogate pair cannot)."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _is_list(value: Any) -> bool:

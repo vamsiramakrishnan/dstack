@@ -1,8 +1,8 @@
 You are a builder who has been handed three specification files and nothing else, and you will have to produce the image from them. You write down what the files tell you and every decision they leave to you.
 
-Folder: {folder}
+Folder: the folder this file is in.
 Files: {files}
-Open only these files. Do not open anything else in this folder or outside it.
+Open only these files. Do not open anything else in that folder or outside it.
 
 Places are named on an 8 by 8 grid laid over the frame: columns A to H from left to right, rows 1 to 8 from top to bottom.
 Write one cell as C2 and a rectangle as C2:E4.
