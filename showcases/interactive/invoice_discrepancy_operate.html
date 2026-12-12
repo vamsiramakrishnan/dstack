@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Invoice Discrepancy Workbench — dstack Operate Mode Showcase</title>
+<style id="dstack-tokens">:root {
+  --paper-ground: #F4F0E8;
+  --paper-elevated: #FBF9F4;
+  --stone-mat: #EAE4D7;
+  --hairline-rule: #D5CEC0;
+  --ink-primary: #14171C;
+  --ink-muted: #525760;
+  --accent-cobalt: #0E44B8;
+  --accent-vermilion: #B23A24;
+  --accent-spruce: #1B5E4B;
+  --stage-ground: #111317;
+  --stage-ink: #F4F0E8;
+  --font-serif: "Charter", "Bitstream Charter", "Iowan Old Style", Georgia, "Liberation Serif", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+}</style>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    background-color: var(--paper-ground);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .skip-link {
+    position: fixed;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    z-index: 200;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding: 10px 16px;
+    border-radius: 3px;
+    background: var(--stage-ground);
+    color: var(--stage-ink);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .skip-link:focus, .skip-link:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .visually-hidden {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--accent-cobalt);
+    outline-offset: 2px;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .site-header {
+    border-block-end: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+  }
+  .header-inner {
+    max-inline-size: 1320px;
+    margin-inline: auto;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .crumb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .crumb-link:hover { border-color: var(--ink-primary); }
+  .mode-meta {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .ab-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ab-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .seg-btn {
+    min-block-size: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg-btn:hover { border-color: var(--ink-primary); }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--stage-ground);
+    color: var(--stage-ink);
+    border-color: var(--stage-ground);
+  }
+  .page-wrap {
+    max-inline-size: 1320px;
+    margin-inline: auto;
+    padding: 28px 24px 48px;
+  }
+  .title-band {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 28px;
+    padding-block-end: 20px;
+    border-block-end: 1px solid var(--hairline-rule);
+  }
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-cobalt);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+  .brief-lead {
+    margin: 8px 0 0;
+    color: var(--ink-muted);
+    max-inline-size: 70ch;
+    font-size: 15px;
+  }
+  .status-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .status-tag {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid var(--accent-vermilion);
+    color: var(--accent-vermilion);
+    background: var(--paper-elevated);
+  }
+  .status-tag[data-state="pending"] {
+    border-color: var(--accent-cobalt);
+    color: var(--accent-cobalt);
+  }
+  .status-tag[data-state="failed"] {
+    border-color: var(--accent-vermilion);
+    background: var(--accent-vermilion);
+    color: var(--paper-elevated);
+  }
+  .status-tag[data-state="recovered"] {
+    border-color: var(--accent-spruce);
+    background: var(--accent-spruce);
+    color: var(--paper-elevated);
+  }
+  .doc-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0;
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+    margin-block: 20px 24px;
+    border-radius: 3px;
+  }
+  .doc-cell {
+    padding: 13px 16px;
+    border-inline-end: 1px solid var(--hairline-rule);
+    border-block-end: 1px solid var(--hairline-rule);
+    min-width: 0;
+  }
+  .doc-label {
+    display: block;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-block-end: 3px;
+  }
+  .doc-val {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+  .doc-val.delta { color: var(--accent-vermilion); }
+  .workbench-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .workbench-grid > * { min-width: 0; }
+  .panel {
+    min-width: 0;
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+    border-radius: 3px;
+    padding: 20px;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-block-end: 12px;
+    border-block-end: 1px solid var(--hairline-rule);
+    margin-block-end: 16px;
+  }
+  .panel-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    letter-spacing: -0.015em;
+  }
+  .panel-sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .banner {
+    display: none;
+    padding: 14px 16px;
+    border-radius: 3px;
+    border: 1px solid var(--hairline-rule);
+    margin-block-end: 18px;
+    background: var(--stone-mat);
+  }
+  .banner.visible { display: block; }
+  .banner[data-kind="pending"] {
+    border-color: var(--accent-cobalt);
+    background: var(--paper-elevated);
+  }
+  .banner[data-kind="failed"] {
+    border-color: var(--accent-vermilion);
+    background: var(--paper-elevated);
+  }
+  .banner[data-kind="recovered"] {
+    border-color: var(--accent-spruce);
+    background: var(--paper-elevated);
+  }
+  .banner-title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .banner[data-kind="failed"] .banner-title { color: var(--accent-vermilion); }
+  .banner[data-kind="recovered"] .banner-title { color: var(--accent-spruce); }
+  .banner[data-kind="pending"] .banner-title { color: var(--accent-cobalt); }
+  .banner-copy {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-primary);
+  }
+  .banner-actions {
+    margin-block-start: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .variance-diagram {
+    margin-block-end: 18px;
+    padding: 12px 14px;
+    background: var(--stone-mat);
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+  }
+  .variance-diagram svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+  .table-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 2px;
+  }
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  caption {
+    text-align: start;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--ink-muted);
+    background: var(--stone-mat);
+    border-block-end: 1px solid var(--hairline-rule);
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: start;
+    border-block-end: 1px solid var(--hairline-rule);
+    vertical-align: top;
+  }
+  th {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    background: var(--paper-ground);
+  }
+  .num { text-align: end; white-space: nowrap; }
+  tr.row-mismatch { background: var(--stone-mat); }
+  tr.row-matched[data-collapsed="true"] { display: none; }
+  .cell-flag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-vermilion);
+    white-space: nowrap;
+  }
+  .cell-ok {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-spruce);
+    white-space: nowrap;
+  }
+  .triage-callout {
+    display: none;
+    margin-block-end: 16px;
+    padding: 16px;
+    border: 1px solid var(--accent-vermilion);
+    border-inline-start-width: 4px;
+    background: var(--stone-mat);
+    border-radius: 2px;
+  }
+  .triage-callout.visible { display: block; }
+  .triage-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-block: 12px 0;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--hairline-rule);
+  }
+  .matched-toggle-bar {
+    display: none;
+    margin-block-end: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--paper-ground);
+    border: 1px solid var(--hairline-rule);
+    border-radius: 2px;
+  }
+  .matched-toggle-bar.visible { display: flex; }
+  .evidence-box {
+    margin-block-start: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-ground);
+    border-radius: 2px;
+  }
+  .evidence-box h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .evidence-box p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .action-group {
+    display: grid;
+    gap: 10px;
+    margin-block-end: 16px;
+  }
+  .choice-btn {
+    text-align: start;
+    inline-size: 100%;
+    min-block-size: 56px;
+    padding: 12px 14px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .choice-btn:hover { border-color: var(--ink-primary); }
+  .choice-btn[aria-checked="true"] {
+    border-color: var(--accent-cobalt);
+    background: var(--stone-mat);
+  }
+  .radio-dot {
+    inline-size: 18px;
+    block-size: 18px;
+    margin-block-start: 2px;
+    border-radius: 50%;
+    border: 2px solid var(--ink-muted);
+    background: var(--paper-elevated);
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+  }
+  .choice-btn[aria-checked="true"] .radio-dot {
+    border-color: var(--accent-cobalt);
+    background: var(--accent-cobalt);
+    box-shadow: inset 0 0 0 3px var(--paper-elevated);
+  }
+  .choice-title {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-primary);
+  }
+  .choice-desc {
+    display: block;
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-block-start: 2px;
+  }
+  .field-wrap { margin-block-end: 16px; }
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-block-end: 6px;
+  }
+  textarea {
+    inline-size: 100%;
+    min-block-size: 74px;
+    padding: 10px 12px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    resize: vertical;
+  }
+  .sim-switch {
+    inline-size: 100%;
+    min-block-size: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--stone-mat);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: start;
+    margin-block-end: 16px;
+  }
+  .sim-switch:hover { border-color: var(--ink-primary); }
+  .switch-state {
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+  .sim-switch[aria-checked="true"] {
+    border-color: var(--accent-vermilion);
+  }
+  .sim-switch[aria-checked="true"] .switch-state {
+    background: var(--accent-vermilion);
+    border-color: var(--accent-vermilion);
+    color: var(--paper-elevated);
+  }
+  .btn-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .btn-primary, .btn-secondary {
+    min-block-size: 44px;
+    padding: 10px 18px;
+    border-radius: 3px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-primary {
+    border: 1px solid var(--accent-cobalt);
+    background: var(--accent-cobalt);
+    color: var(--paper-elevated);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--stage-ground);
+    border-color: var(--stage-ground);
+  }
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  .btn-secondary {
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+  }
+  .btn-secondary:hover { border-color: var(--ink-primary); }
+  .audit-panel {
+    margin-block-start: 24px;
+  }
+  @media (max-width: 960px) {
+    .workbench-grid { grid-template-columns: 1fr; }
+    .status-readout { align-items: flex-start; }
+  }
+  @media (max-width: 640px) {
+    .header-inner, .page-wrap { padding-inline: 16px; }
+    .panel { padding: 16px; }
+    .doc-cell { border-inline-end: 0; }
+    .ledger-table thead { display: none; }
+    .ledger-table tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 10px;
+      padding: 10px 12px;
+      border-block-end: 1px solid var(--hairline-rule);
+    }
+    .ledger-table td {
+      border-block-end: 0;
+      padding: 2px 0;
+      text-align: start;
+    }
+    .ledger-table td.num { text-align: start; }
+    .ledger-table td::before {
+      content: attr(data-col) ": ";
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .seg-btn, .btn-primary, .btn-secondary, .choice-btn, .sim-switch {
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01s !important; }
+  }
+</style>
+</head>
+<body>
+<a href="#main-heading" class="skip-link">Skip to main content</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <a href="../index.html#showcases" class="crumb-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="1"/>
+          <circle cx="12" cy="12" r="4"/>
+        </svg>
+        <span>dstack studio</span>
+      </a>
+      <span class="mode-meta mono">Operate Mode · Dense Instrument · B &lt;= 2.4</span>
+    </div>
+    <div class="ab-switcher" role="group" aria-label="Layout treatment comparison">
+      <span class="ab-label">Treatment</span>
+      <button type="button" class="seg-btn" id="btn-treat-a" aria-pressed="true">A · Split Ledger</button>
+      <button type="button" class="seg-btn" id="btn-treat-b" aria-pressed="false">B · Exception Triage</button>
+    </div>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="title-band">
+    <div>
+      <p class="eyebrow mono">Showcase 18 · Operate Surface · Identical Facts Across Treatments</p>
+      <h1 id="main-heading" tabindex="-1">Resolve Invoice Price Discrepancy</h1>
+      <p class="brief-lead">
+        Compare two layout treatments over the exact same supplier record, purchase order, and variance lines. Submit a release decision, trigger a simulated ERP 503 failure, and recover without re-entering buyer data.
+      </p>
+    </div>
+    <div class="status-readout">
+      <span class="status-tag mono" id="status-badge" data-state="review">Pending Buyer Decision</span>
+      <span class="mono" style="font-size: 13px; color: var(--ink-muted);" id="treatment-caption">Active: Treatment A (Split Ledger &amp; Delta Rail)</span>
+    </div>
+  </section>
+
+  <section class="doc-strip" aria-label="Invoice and purchase order summary">
+    <div class="doc-cell">
+      <span class="doc-label">Supplier</span>
+      <span class="doc-val">Nordic Brass Foundry AB</span>
+    </div>
+    <div class="doc-cell">
+      <span class="doc-label">Invoice / PO</span>
+      <span class="doc-val mono">INV-2026-4418 / PO-88210</span>
+    </div>
+    <div class="doc-cell">
+      <span class="doc-label">PO Authorized</span>
+      <span class="doc-val mono">$29,620.00</span>
+    </div>
+    <div class="doc-cell">
+      <span class="doc-label">Invoice Billed</span>
+      <span class="doc-val mono">$31,040.00</span>
+    </div>
+    <div class="doc-cell">
+      <span class="doc-label">Net Discrepancy</span>
+      <span class="doc-val delta mono">+$1,420.00 (+5.55%)</span>
+    </div>
+  </section>
+
+  <div class="banner" id="state-banner" role="status" aria-live="polite" data-kind="pending">
+    <p class="banner-title" id="banner-title">Syncing decision with ERP</p>
+    <p class="banner-copy" id="banner-copy">Sending resolution payload to ERP accounts payable ledger.</p>
+    <div class="banner-actions" id="banner-actions"></div>
+  </div>
+
+  <div class="workbench-grid">
+    <section class="panel" aria-labelledby="ledger-heading">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title" id="ledger-heading">Line-Item Reconciliation</h2>
+          <p class="panel-sub">Goods Receipt #GR-71904 confirmed 100% physical quantity received.</p>
+        </div>
+        <span class="mono" style="font-size: 13px; color: var(--ink-muted);">Net 30 · Due 2027-01-08</span>
+      </div>
+
+      <div class="triage-callout" id="triage-callout">
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:baseline;">
+          <strong style="font-size:15px;">Line 02 Exception · Cold-Rolled Brass Sheet C260 (400 kg)</strong>
+          <span class="cell-flag mono">+$3.55 / kg OVER PO</span>
+        </div>
+        <div class="triage-metrics">
+          <div>
+            <span class="doc-label">PO Unit Price</span>
+            <span class="doc-val mono">$64.00 / kg</span>
+          </div>
+          <div>
+            <span class="doc-label">Billed Unit Price</span>
+            <span class="doc-val mono delta">$67.55 / kg</span>
+          </div>
+          <div>
+            <span class="doc-label">Line Extended Delta</span>
+            <span class="doc-val mono delta">+$1,420.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="variance-diagram">
+        <svg viewBox="0 0 680 88" role="img" aria-label="PO total $29,620 compared against billed total $31,040 showing a $1,420 price variance on Line 02">
+          <text x="0" y="16" fill="#14171C" font-size="12" font-family="ui-monospace, monospace" font-weight="700">PO BASELINE ($29,620.00)</text>
+          <text x="680" y="16" text-anchor="end" fill="#B23A24" font-size="12" font-family="ui-monospace, monospace" font-weight="700">BILLED $31,040.00 (+$1,420.00)</text>
+          <rect x="0" y="28" width="612" height="20" fill="#1B5E4B" rx="2"/>
+          <rect x="614" y="28" width="66" height="20" fill="#B23A24" rx="2"/>
+          <text x="10" y="42" fill="#FBF9F4" font-size="11" font-family="ui-monospace, monospace">MATCHED + PO BASE (95.4%)</text>
+          <text x="647" y="42" text-anchor="middle" fill="#FBF9F4" font-size="11" font-family="ui-monospace, monospace">+$1,420</text>
+          <line x1="613" y1="22" x2="613" y2="54" stroke="#14171C" stroke-width="1.5"/>
+          <text x="0" y="76" fill="#525760" font-size="12" font-family="-apple-system, sans-serif">3 of 4 lines match ($4,020.00); entire $1,420.00 variance isolated to Line 02 Brass Sheet.</text>
+        </svg>
+      </div>
+
+      <div class="matched-toggle-bar" id="matched-toggle-bar">
+        <span class="mono" style="font-size:13px;">3 matched lines ($4,020.00) collapsed in Exception Triage mode.</span>
+        <button type="button" class="btn-secondary" id="toggle-matched-btn" aria-expanded="false">Show 3 matched lines</button>
+      </div>
+
+      <div class="table-scroll">
+        <table class="ledger-table">
+          <caption>Comparison of PO-88210 authorized unit prices against INV-2026-4418 billed unit prices.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Line</th>
+              <th scope="col">Description &amp; Qty</th>
+              <th scope="col" class="num">PO Rate</th>
+              <th scope="col" class="num">Billed</th>
+              <th scope="col" class="num">Delta</th>
+              <th scope="col">Audit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-matched" data-collapsed="false">
+              <td class="mono" data-col="Line">01</td>
+              <td data-col="Item">Annealed Copper Busbar 12×40mm (60 m)</td>
+              <td class="num mono" data-col="PO">$32.00</td>
+              <td class="num mono" data-col="Billed">$32.00</td>
+              <td class="num mono" data-col="Delta">$0.00</td>
+              <td data-col="Audit"><span class="cell-ok mono">MATCHED</span></td>
+            </tr>
+            <tr class="row-mismatch">
+              <td class="mono" data-col="Line"><strong>02</strong></td>
+              <td data-col="Item"><strong>Cold-Rolled Brass Sheet C260</strong> (400 kg · $25,600 → $27,020)</td>
+              <td class="num mono" data-col="PO">$64.00</td>
+              <td class="num mono" data-col="Billed" style="color:var(--accent-vermilion);font-weight:700;">$67.55</td>
+              <td class="num mono" data-col="Delta" style="color:var(--accent-vermilion);font-weight:700;">+$1,420.00</td>
+              <td data-col="Audit"><span class="cell-flag mono">+5.55%</span></td>
+            </tr>
+            <tr class="row-matched" data-collapsed="false">
+              <td class="mono" data-col="Line">03</td>
+              <td data-col="Item">Machined Bronze Bushings Ø32mm (90 pcs)</td>
+              <td class="num mono" data-col="PO">$18.00</td>
+              <td class="num mono" data-col="Billed">$18.00</td>
+              <td class="num mono" data-col="Delta">$0.00</td>
+              <td data-col="Audit"><span class="cell-ok mono">MATCHED</span></td>
+            </tr>
+            <tr class="row-matched" data-collapsed="false">
+              <td class="mono" data-col="Line">04</td>
+              <td data-col="Item">Insured Pallet Freight (1 lot)</td>
+              <td class="num mono" data-col="PO">$480.00</td>
+              <td class="num mono" data-col="Billed">$480.00</td>
+              <td class="num mono" data-col="Delta">$0.00</td>
+              <td data-col="Audit"><span class="cell-ok mono">MATCHED</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="evidence-box">
+        <h3>Contract &amp; Mill Certificate Reference</h3>
+        <p>
+          Supplier attached Mill Cert #MB-884 citing LME Cu-Zn Alloy Index adjustment (+5.55%). Frame Contract §4.2 caps auto-approval at ±2.0%; explicit buyer release or credit memo request is required before ERP posting.
+        </p>
+      </div>
+    </section>
+
+    <aside class="panel" aria-labelledby="decision-heading">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title" id="decision-heading">Release Decision</h2>
+          <p class="panel-sub">Select one action to execute against ERP.</p>
+        </div>
+      </div>
+
+      <form id="release-form">
+        <div class="action-group" role="radiogroup" aria-label="Invoice discrepancy resolution">
+          <button type="button" class="choice-btn" role="radio" aria-checked="true" data-choice="approve">
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>
+              <span class="choice-title">Approve variance &amp; release ($31,040.00)</span>
+              <span class="choice-desc">Accept LME alloy adjustment +$1,420.00 and schedule Net 30 settlement.</span>
+            </span>
+          </button>
+          <button type="button" class="choice-btn" role="radio" aria-checked="false" data-choice="credit">
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>
+              <span class="choice-title">Request $1,420.00 credit memo</span>
+              <span class="choice-desc">Short-pay undisputed PO amount ($29,620.00) and issue vendor dispute notice.</span>
+            </span>
+          </button>
+          <button type="button" class="choice-btn" role="radio" aria-checked="false" data-choice="hold">
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>
+              <span class="choice-title">Place invoice on audit hold</span>
+              <span class="choice-desc">Pause disbursement pending procurement renegotiation of Line 02.</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="field-wrap">
+          <label class="field-label" for="buyer-note">Buyer audit note (preserved on retry)</label>
+          <textarea id="buyer-note">Verified Mill Cert #MB-884; copper-zinc index moved +5.6% prior to vessel dispatch.</textarea>
+        </div>
+
+        <button type="button" class="sim-switch" id="fail-toggle" role="switch" aria-checked="false">
+          <span>Simulate ERP sync failure (HTTP 503)</span>
+          <span class="switch-state mono" id="fail-toggle-state">OFF</span>
+        </button>
+
+        <div class="btn-stack">
+          <button type="submit" class="btn-primary" id="submit-btn">Release Invoice Decision</button>
+          <button type="button" class="btn-secondary" id="test-fail-btn">Test 503 Failure &amp; Recovery</button>
+          <button type="button" class="btn-secondary" id="reset-btn">Reset Demo</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <section class="panel audit-panel" aria-labelledby="audit-heading">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title" id="audit-heading">Operational State &amp; Audit Trail</h2>
+        <p class="panel-sub">Every pending, failed, and recovered state transition is logged deterministically.</p>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="ledger-table">
+        <caption>Chronological ledger of ERP integration states for INV-2026-4418.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">State</th>
+            <th scope="col">Treatment</th>
+            <th scope="col">Detail</th>
+          </tr>
+        </thead>
+        <tbody id="audit-log-body">
+          <tr>
+            <td class="mono" data-col="Time">09:14:02</td>
+            <td class="mono" data-col="State">FLAGGED</td>
+            <td class="mono" data-col="Treatment">A · Split</td>
+            <td data-col="Detail">3-way match detected +$1,420.00 variance on Line 02 (exceeds 2.0% threshold).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var state = "review";
+  var treatment = "A";
+  var selectedChoice = "approve";
+  var simulateFail = false;
+  var matchedExpanded = false;
+  var pendingTimer = null;
+
+  var btnA = document.getElementById("btn-treat-a");
+  var btnB = document.getElementById("btn-treat-b");
+  var treatmentCaption = document.getElementById("treatment-caption");
+  var triageCallout = document.getElementById("triage-callout");
+  var matchedToggleBar = document.getElementById("matched-toggle-bar");
+  var toggleMatchedBtn = document.getElementById("toggle-matched-btn");
+  var matchedRows = Array.from(document.querySelectorAll("tr.row-matched"));
+
+  var statusBadge = document.getElementById("status-badge");
+  var banner = document.getElementById("state-banner");
+  var bannerTitle = document.getElementById("banner-title");
+  var bannerCopy = document.getElementById("banner-copy");
+  var bannerActions = document.getElementById("banner-actions");
+
+  var form = document.getElementById("release-form");
+  var choiceBtns = Array.from(document.querySelectorAll(".choice-btn"));
+  var failToggle = document.getElementById("fail-toggle");
+  var failToggleState = document.getElementById("fail-toggle-state");
+  var buyerNote = document.getElementById("buyer-note");
+  var submitBtn = document.getElementById("submit-btn");
+  var testFailBtn = document.getElementById("test-fail-btn");
+  var resetBtn = document.getElementById("reset-btn");
+  var auditBody = document.getElementById("audit-log-body");
+
+  function nowStamp() {
+    var d = new Date();
+    return d.toTimeString().slice(0, 8);
+  }
+
+  function addLog(tag, detail) {
+    var tr = document.createElement("tr");
+    var cols = [
+      { cls: "mono", col: "Time", text: nowStamp() },
+      { cls: "mono", col: "State", text: tag },
+      { cls: "mono", col: "Treatment", text: treatment === "A" ? "A · Split" : "B · Triage" },
+      { cls: "", col: "Detail", text: detail }
+    ];
+    cols.forEach(function (c) {
+      var td = document.createElement("td");
+      if (c.cls) td.className = c.cls;
+      td.setAttribute("data-col", c.col);
+      td.textContent = c.text;
+      tr.appendChild(td);
+    });
+    auditBody.insertBefore(tr, auditBody.firstChild);
+  }
+
+  function syncChoiceUI() {
+    choiceBtns.forEach(function (b) {
+      b.setAttribute("aria-checked", String(b.dataset.choice === selectedChoice));
+    });
+  }
+
+  function syncFailSwitchUI() {
+    failToggle.setAttribute("aria-checked", String(simulateFail));
+    failToggleState.textContent = simulateFail ? "ON · 503" : "OFF";
+  }
+
+  function syncTreatmentUI() {
+    var isB = treatment === "B";
+    btnA.setAttribute("aria-pressed", String(!isB));
+    btnB.setAttribute("aria-pressed", String(isB));
+    treatmentCaption.textContent = isB
+      ? "Active: Treatment B (Exception-First Triage Focus)"
+      : "Active: Treatment A (Split Ledger & Delta Rail)";
+    triageCallout.classList.toggle("visible", isB);
+    matchedToggleBar.classList.toggle("visible", isB);
+    matchedRows.forEach(function (row) {
+      row.setAttribute("data-collapsed", String(isB && !matchedExpanded));
+    });
+    toggleMatchedBtn.setAttribute("aria-expanded", String(matchedExpanded));
+    toggleMatchedBtn.textContent = matchedExpanded ? "Hide 3 matched lines" : "Show 3 matched lines";
+  }
+
+  function selectedResolutionLabel() {
+    if (selectedChoice === "credit") return "Credit memo requested ($1,420.00)";
+    if (selectedChoice === "hold") return "Invoice placed on audit hold";
+    return "Variance approved & released ($31,040.00)";
+  }
+
+  function setStatus(nextState, title, copy, buttons) {
+    state = nextState;
+    statusBadge.setAttribute("data-state", nextState);
+    bannerActions.innerHTML = "";
+    if (nextState === "review") {
+      statusBadge.textContent = "Pending Buyer Decision";
+      banner.classList.remove("visible");
+      submitBtn.disabled = false;
+      return;
+    }
+    banner.setAttribute("data-kind", nextState);
+    banner.classList.add("visible");
+    bannerTitle.textContent = title;
+    bannerCopy.textContent = copy;
+    if (nextState === "pending") {
+      statusBadge.textContent = "Syncing with ERP";
+      submitBtn.disabled = true;
+    } else if (nextState === "failed") {
+      statusBadge.textContent = "Sync Failed (503)";
+      submitBtn.disabled = false;
+    } else if (nextState === "recovered") {
+      statusBadge.textContent = "Recovered & Posted";
+      submitBtn.disabled = false;
+    }
+    (buttons || []).forEach(function (cfg) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = cfg.primary ? "btn-primary" : "btn-secondary";
+      btn.textContent = cfg.label;
+      btn.addEventListener("click", cfg.onClick);
+      bannerActions.appendChild(btn);
+    });
+  }
+
+  function executeSync(forceRetryRecovery) {
+    if (pendingTimer) clearTimeout(pendingTimer);
+    var shouldFail = !forceRetryRecovery && simulateFail;
+    var label = selectedResolutionLabel();
+    var noteText = buyerNote.value.trim();
+
+    setStatus(
+      "pending",
+      forceRetryRecovery ? "Retrying ERP Gateway Sync..." : "Posting Resolution to ERP...",
+      "Transmitting decision (" + label + ") for INV-2026-4418."
+    );
+    addLog("PENDING", (forceRetryRecovery ? "Retry initiated: " : "Submitting: ") + label);
+
+    pendingTimer = setTimeout(function () {
+      if (shouldFail) {
+        setStatus(
+          "failed",
+          "ERP Gateway Timeout (HTTP 503) — Ledger Untouched",
+          "Your selected resolution and buyer note (\"" + (noteText.slice(0, 64) || "none") + "\") were preserved locally. Retry once the gateway clears.",
+          [
+            {
+              label: "Retry ERP Sync",
+              primary: true,
+              onClick: function () {
+                simulateFail = false;
+                syncFailSwitchUI();
+                executeSync(true);
+              }
+            },
+            {
+              label: "Edit Decision",
+              primary: false,
+              onClick: function () {
+                setStatus("review");
+                var activeBtn = choiceBtns.find(function (b) { return b.dataset.choice === selectedChoice; });
+                if (activeBtn) activeBtn.focus();
+              }
+            }
+          ]
+        );
+        addLog("FAILED_503", "ERP gateway returned HTTP 503; buyer state preserved for retry.");
+      } else {
+        setStatus(
+          "recovered",
+          "Recovered & Posted · Receipt #ERP-90412",
+          label + " committed to AP ledger for Nordic Brass Foundry AB (INV-2026-4418 / PO-88210).",
+          [
+            {
+              label: "Re-open for new scenario",
+              primary: false,
+              onClick: function () { setStatus("review"); }
+            }
+          ]
+        );
+        addLog("RECOVERED", "Posted cleanly under Receipt #ERP-90412 (" + label + ").");
+      }
+    }, 320);
+  }
+
+  choiceBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      selectedChoice = b.dataset.choice;
+      syncChoiceUI();
+    });
+  });
+
+  failToggle.addEventListener("click", function () {
+    simulateFail = !simulateFail;
+    syncFailSwitchUI();
+  });
+
+  btnA.addEventListener("click", function () {
+    treatment = "A";
+    syncTreatmentUI();
+    addLog("VIEW_A", "Switched to Treatment A (Split Ledger & Delta Rail).");
+  });
+  btnB.addEventListener("click", function () {
+    treatment = "B";
+    matchedExpanded = false;
+    syncTreatmentUI();
+    addLog("VIEW_B", "Switched to Treatment B (Exception-First Triage Focus).");
+  });
+  toggleMatchedBtn.addEventListener("click", function () {
+    matchedExpanded = !matchedExpanded;
+    syncTreatmentUI();
+  });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    executeSync(false);
+  });
+  testFailBtn.addEventListener("click", function () {
+    simulateFail = true;
+    syncFailSwitchUI();
+    executeSync(false);
+  });
+  resetBtn.addEventListener("click", function () {
+    if (pendingTimer) clearTimeout(pendingTimer);
+    simulateFail = false;
+    selectedChoice = "approve";
+    buyerNote.value = "Verified Mill Cert #MB-884; copper-zinc index moved +5.6% prior to vessel dispatch.";
+    syncChoiceUI();
+    syncFailSwitchUI();
+    setStatus("review");
+    addLog("RESET", "Demo restored to initial Pending Buyer Decision state.");
+  });
+
+  syncChoiceUI();
+  syncFailSwitchUI();
+  syncTreatmentUI();
+})();
+</script>
+</body>
+</html>

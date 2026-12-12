@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Optical Contrast Monograph &amp; Scoped Series — dstack Read Mode Showcase</title>
+<style id="dstack-tokens">:root {
+  --paper-ground: #F4F0E8;
+  --paper-elevated: #FBF9F4;
+  --stone-mat: #EAE4D7;
+  --hairline-rule: #D5CEC0;
+  --ink-primary: #14171C;
+  --ink-muted: #525760;
+  --accent-cobalt: #0E44B8;
+  --accent-vermilion: #B23A24;
+  --accent-spruce: #1B5E4B;
+  --stage-ground: #111317;
+  --stage-ink: #F4F0E8;
+  --heading-font: "Charter", "Bitstream Charter", "Iowan Old Style", Georgia, "Liberation Serif", serif;
+  --heading-size: 2.35rem;
+  --caption-spacing: 0.08em;
+  --chart-center: 26%;
+  --specimen-paper: #EEE9DA;
+  --specimen-ink: #223029;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+}</style>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    background-color: var(--paper-ground);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  .skip-link {
+    position: fixed;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    z-index: 200;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding: 10px 16px;
+    border-radius: 3px;
+    background: var(--stage-ground);
+    color: var(--stage-ink);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .skip-link:focus, .skip-link:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--accent-cobalt);
+    outline-offset: 2px;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .site-header {
+    border-block-end: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+  }
+  .header-inner {
+    max-inline-size: 1320px;
+    margin-inline: auto;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .crumb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .crumb-link:hover { border-color: var(--ink-primary); }
+  .mode-meta {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .issue-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .seg-btn {
+    min-block-size: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg-btn:hover { border-color: var(--ink-primary); }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--stage-ground);
+    color: var(--stage-ink);
+    border-color: var(--stage-ground);
+  }
+  .page-wrap {
+    max-inline-size: 1320px;
+    margin-inline: auto;
+    padding: 30px 24px 56px;
+  }
+  .monograph-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.92fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .monograph-grid > * { min-width: 0; }
+  .eyebrow {
+    margin: 0 0 8px;
+    font-size: 12px;
+    letter-spacing: var(--caption-spacing);
+    text-transform: uppercase;
+    color: var(--accent-cobalt);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--heading-font);
+    font-size: clamp(1.85rem, 3.2vw, var(--heading-size));
+    line-height: 1.08;
+    letter-spacing: -0.028em;
+    font-weight: 600;
+  }
+  .deck {
+    margin: 12px 0 20px;
+    font-family: var(--heading-font);
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    max-inline-size: 62ch;
+  }
+  .prose-column {
+    max-inline-size: 68ch;
+    padding-block-start: 18px;
+    border-block-start: 1px solid var(--hairline-rule);
+  }
+  .prose-column p {
+    margin: 0 0 16px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .prose-column strong {
+    color: var(--ink-primary);
+  }
+  .figure-card {
+    margin-block: 24px 0;
+    padding: 20px;
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+    border-radius: 3px;
+  }
+  .figure-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px 16px;
+    padding-block-end: 12px;
+    border-block-end: 1px solid var(--hairline-rule);
+    margin-block-end: 16px;
+  }
+  .figure-head h2 {
+    margin: 0;
+    font-family: var(--heading-font);
+    font-size: 1.25rem;
+    letter-spacing: -0.015em;
+  }
+  .instrument-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-block-end: 16px;
+  }
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 220px;
+    min-block-size: 44px;
+    padding: 4px 12px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+  }
+  .slider-group label {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .slider-group input[type="range"] {
+    flex: 1 1 auto;
+    min-inline-size: 80px;
+    min-block-size: 44px;
+    accent-color: var(--accent-cobalt);
+    cursor: pointer;
+  }
+  .specimen-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .specimen-pair.two-up {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .specimen-mount {
+    border: 1px solid var(--hairline-rule);
+    background: var(--stone-mat);
+    padding: 16px;
+    border-radius: 2px;
+  }
+  .specimen-frame {
+    aspect-ratio: 3 / 4;
+    padding: 7% 8%;
+    background: var(--specimen-paper);
+    color: var(--specimen-ink);
+    border: 1px solid var(--hairline-rule);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .specimen-frame[data-notan="true"] {
+    filter: grayscale(1) contrast(3.2);
+  }
+  .sp-head, .sp-foot {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: var(--caption-spacing);
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+  }
+  .sp-head {
+    padding-block-end: 8px;
+    border-block-end: 1px solid currentColor;
+  }
+  .sp-title {
+    margin: 14px 0;
+    font-family: var(--heading-font);
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    line-height: 0.94;
+    letter-spacing: -0.04em;
+    font-weight: 600;
+    position: relative;
+    z-index: 2;
+  }
+  .specimen-frame[data-scale="expanded"] .sp-title {
+    font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  }
+  .sp-chart {
+    flex: 1 1 auto;
+    border-block: 1px solid currentColor;
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .sp-chart svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .sp-foot {
+    display: flex;
+    justify-content: space-between;
+    padding-block-start: 10px;
+    margin-block-start: auto;
+  }
+  .region-overlay {
+    position: absolute;
+    border: 2px dashed var(--accent-vermilion);
+    background: rgba(178, 58, 36, 0.08);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .region-overlay.locked {
+    border-color: var(--accent-spruce);
+    background: rgba(27, 94, 75, 0.06);
+  }
+  .telemetry-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-block-start: 14px;
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--hairline-rule);
+  }
+  .metric-box {
+    padding: 8px 10px;
+    background: var(--paper-ground);
+    border: 1px solid var(--hairline-rule);
+    border-radius: 2px;
+  }
+  .metric-k {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .metric-v {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .metric-v.pass { color: var(--accent-spruce); }
+  .metric-v.warn { color: var(--accent-vermilion); }
+
+  .rail-panel {
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-elevated);
+    border-radius: 3px;
+    padding: 20px;
+  }
+  .rail-section {
+    padding-block: 16px;
+    border-block-start: 1px solid var(--hairline-rule);
+  }
+  .rail-section:first-of-type { border-block-start: 0; padding-block-start: 0; }
+  .rail-label {
+    margin: 0 0 10px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    font-weight: 700;
+  }
+  .option-grid {
+    display: grid;
+    gap: 8px;
+  }
+  .option-btn {
+    text-align: start;
+    inline-size: 100%;
+    min-block-size: 46px;
+    padding: 10px 13px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 3px;
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .option-btn:hover { border-color: var(--ink-primary); }
+  .option-btn[aria-pressed="true"] {
+    border-color: var(--accent-cobalt);
+    background: var(--stone-mat);
+  }
+  .option-title {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .option-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-block-start: 2px;
+  }
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn-primary, .btn-secondary {
+    min-block-size: 44px;
+    padding: 9px 15px;
+    border-radius: 3px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-primary {
+    border: 1px solid var(--accent-cobalt);
+    background: var(--accent-cobalt);
+    color: var(--paper-elevated);
+  }
+  .btn-primary:hover {
+    background: var(--stage-ground);
+    border-color: var(--stage-ground);
+  }
+  .btn-secondary {
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-ground);
+    color: var(--ink-primary);
+  }
+  .btn-secondary:hover { border-color: var(--ink-primary); }
+  pre.diff-block {
+    margin: 0;
+    padding: 13px;
+    border: 1px solid var(--hairline-rule);
+    border-radius: 2px;
+    background: var(--stage-ground);
+    color: var(--stage-ink);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ledger-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+  .ledger-list li {
+    padding: 8px 10px;
+    border: 1px solid var(--hairline-rule);
+    background: var(--paper-ground);
+    border-radius: 2px;
+    font-size: 13px;
+  }
+  @media (max-width: 980px) {
+    .monograph-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .header-inner, .page-wrap { padding-inline: 16px; }
+    .specimen-pair.two-up { grid-template-columns: 1fr; }
+    .figure-card, .rail-panel { padding: 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .seg-btn, .option-btn, .btn-primary, .btn-secondary {
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01s !important; }
+  }
+</style>
+</head>
+<body>
+<a href="#main-heading" class="skip-link">Skip to main content</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <a href="../index.html#showcases" class="crumb-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="1"/>
+          <circle cx="12" cy="12" r="4"/>
+        </svg>
+        <span>dstack studio</span>
+      </a>
+      <span class="mode-meta mono">Read Mode · Scoped Series Revisions · B &lt;= 2.6</span>
+    </div>
+    <div class="issue-bar" role="group" aria-label="Series edition selector">
+      <button type="button" class="seg-btn" id="view-estuary" aria-pressed="true">Issue 01 · Estuary</button>
+      <button type="button" class="seg-btn" id="view-channel" aria-pressed="false">Issue 02 · Channel</button>
+      <button type="button" class="seg-btn" id="view-series" aria-pressed="false">Side-by-Side Series</button>
+    </div>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <div class="monograph-grid">
+    <article aria-labelledby="main-heading">
+      <p class="eyebrow mono">Showcase 20 · Read Surface &amp; Scoped Revisions (revise / pixel-diff)</p>
+      <h1 id="main-heading" tabindex="-1">Figure-Ground Contrast, Notan Massing, and Calm Ground</h1>
+      <p class="deck">
+        Why legible editorial layouts separate quiet paper mass from calibrated focal accents—and how scoped revisions carry one regional decision across a multi-issue series without disturbing locked zones.
+      </p>
+
+      <div class="prose-column">
+        <p>
+          In editorial design, most visual clutter comes from treating every element with equal contrast. When calm ground covers at least 55% of the frame and chromatic accents stay at or below 8%, the reader's eye locates the primary claim immediately without scanning across competing borders.
+        </p>
+        <p>
+          Checking a composition in two-value Notan removes hue distractions and reduces every shape to light versus dark mass. If a masthead disappears or merges into a background band under high-contrast thresholding, color tweaks will not rescue it—only mass separation or stronger luminance contrast (ΔE &gt;= 40 and &gt;= 4.5:1 WCAG AA) fixes the hierarchy.
+        </p>
+        <p>
+          When refining an accepted series across multiple issues—such as Issue 01 (Estuary) and Issue 02 (Channel) from examples/scoped-revision—a global prompt rewrite risks breaking layout choices already signed off. Instead, dstack revise updates only the named &lt;style id="dstack-tokens"&gt; variables inside the selected bounding region while pixel-diff verifies 0.00% drift across protected neighbors.
+        </p>
+      </div>
+
+      <section class="figure-card" aria-labelledby="figure-heading">
+        <div class="figure-head">
+          <h2 id="figure-heading">Interactive Optical Figure &amp; Series Specimen</h2>
+          <span class="mono" style="font-size:12px;color:var(--ink-muted);" id="figure-status">Candidate: Baseline</span>
+        </div>
+
+        <div class="instrument-controls">
+          <button type="button" class="seg-btn" id="toggle-notan" aria-pressed="false">[G] Notan Proof</button>
+          <button type="button" class="seg-btn" id="toggle-polarity" aria-pressed="false">Invert Polarity</button>
+          <button type="button" class="seg-btn" id="toggle-locks" aria-pressed="true">Protected Locks</button>
+          <div class="slider-group">
+            <label for="accent-slider" class="mono">Accent Share <span id="accent-readout">6%</span></label>
+            <input type="range" id="accent-slider" min="2" max="24" value="6" />
+          </div>
+        </div>
+
+        <div class="specimen-pair" id="specimen-pair">
+          <div class="specimen-mount" id="mount-estuary">
+            <div class="specimen-frame" id="frame-estuary" data-notan="false" data-scale="base">
+              <div class="sp-head">Coastal records / Field studies</div>
+              <div class="sp-title" id="title-estuary">Tide atlas</div>
+              <div class="sp-chart" id="chart-estuary"></div>
+              <div class="sp-foot"><span>Estuary edition</span><span>01</span></div>
+              <div class="region-overlay" id="overlay-estuary-target" hidden></div>
+              <div class="region-overlay locked" id="overlay-estuary-lock" hidden></div>
+            </div>
+          </div>
+
+          <div class="specimen-mount" id="mount-channel" hidden>
+            <div class="specimen-frame" id="frame-channel" data-notan="false" data-scale="base">
+              <div class="sp-head">Coastal records / Channel notes</div>
+              <div class="sp-title" id="title-channel">Soundings</div>
+              <div class="sp-chart" id="chart-channel"></div>
+              <div class="sp-foot"><span>Channel edition (locks: light)</span><span>02</span></div>
+              <div class="region-overlay" id="overlay-channel-target" hidden></div>
+              <div class="region-overlay locked" id="overlay-channel-lock" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="telemetry-row" aria-live="polite">
+          <div class="metric-box">
+            <span class="metric-k mono">WCAG Ink / Paper</span>
+            <span class="metric-v mono pass" id="metric-wcag">11.42 : 1 (AAA)</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-k mono">CIE76 ΔE Separation</span>
+            <span class="metric-v mono pass" id="metric-de">64.8 ΔE</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-k mono">Accent Budget (Read &lt;= 8%)</span>
+            <span class="metric-v mono pass" id="metric-accent">6.0% (Pass)</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-k mono">Protected Region Drift</span>
+            <span class="metric-v mono pass" id="metric-drift">0.00% (Locked)</span>
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <aside class="rail-panel" aria-labelledby="revise-heading">
+      <h2 style="margin:0 0 12px;font-family:var(--heading-font);font-size:1.3rem;" id="revise-heading">
+        Scoped Revision Controls
+      </h2>
+
+      <div class="rail-section">
+        <p class="rail-label mono">1. Target Region Box (project.json)</p>
+        <div class="option-grid" id="region-grid">
+          <button type="button" class="option-btn" data-region="typography" aria-pressed="true">
+            <span class="option-title">Masthead Typography · [0.04, 0.09, 0.92, 0.24]</span>
+            <span class="option-sub mono">tokens: --heading-font, --heading-size</span>
+          </button>
+          <button type="button" class="option-btn" data-region="geometry" aria-pressed="false">
+            <span class="option-title">Contour Field Geometry · [0.00, 0.28, 1.00, 0.62]</span>
+            <span class="option-sub mono">tokens: --chart-center</span>
+          </button>
+          <button type="button" class="option-btn" data-region="light" aria-pressed="false">
+            <span class="option-title">Paper &amp; Ink Light · [0.00, 0.00, 1.00, 1.00]</span>
+            <span class="option-sub mono">tokens: --specimen-paper, --specimen-ink (locked on Issue 02)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <p class="rail-label mono">2. Apply Candidate Mutation</p>
+        <div class="action-bar">
+          <button type="button" class="btn-primary" id="btn-revise">Preview Scoped Revision</button>
+          <button type="button" class="btn-secondary" id="btn-accept">Accept Revision</button>
+          <button type="button" class="btn-secondary" id="btn-undo">Undo Revision</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <p class="rail-label mono">3. Live &lt;style id="dstack-tokens"&gt; Diff &amp; Receipt</p>
+        <pre class="diff-block" id="token-diff-pre"><code></code></pre>
+      </div>
+
+      <div class="rail-section">
+        <p class="rail-label mono">4. Series Decision Ledger</p>
+        <ul class="ledger-list" id="series-ledger">
+          <li class="mono">BASE · Series coastal initialized (Estuary + Channel, light locked on Issue 02).</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  var viewMode = "estuary"; // estuary | channel | series
+  var selectedRegion = "typography"; // typography | geometry | light
+  var notan = false;
+  var darkPolarity = false;
+  var showLocks = true;
+  var accentPct = 6;
+
+  var committed = { scale: "base", center: 26, paper: "#EEE9DA", ink: "#223029", lightLabel: "Coastal Sage (#EEE9DA / #223029)" };
+  var active = Object.assign({}, committed);
+  var candidateActive = false;
+
+  var btnEstuary = document.getElementById("view-estuary");
+  var btnChannel = document.getElementById("view-channel");
+  var btnSeries = document.getElementById("view-series");
+
+  var mountEstuary = document.getElementById("mount-estuary");
+  var mountChannel = document.getElementById("mount-channel");
+  var specimenPair = document.getElementById("specimen-pair");
+  var frameEstuary = document.getElementById("frame-estuary");
+  var frameChannel = document.getElementById("frame-channel");
+  var chartEstuary = document.getElementById("chart-estuary");
+  var chartChannel = document.getElementById("chart-channel");
+
+  var ovEstTarget = document.getElementById("overlay-estuary-target");
+  var ovEstLock = document.getElementById("overlay-estuary-lock");
+  var ovChTarget = document.getElementById("overlay-channel-target");
+  var ovChLock = document.getElementById("overlay-channel-lock");
+
+  var btnNotan = document.getElementById("toggle-notan");
+  var btnPolarity = document.getElementById("toggle-polarity");
+  var btnLocks = document.getElementById("toggle-locks");
+  var accentSlider = document.getElementById("accent-slider");
+  var accentReadout = document.getElementById("accent-readout");
+
+  var metricWcag = document.getElementById("metric-wcag");
+  var metricDe = document.getElementById("metric-de");
+  var metricAccent = document.getElementById("metric-accent");
+  var metricDrift = document.getElementById("metric-drift");
+  var figureStatus = document.getElementById("figure-status");
+
+  var regionBtns = Array.from(document.querySelectorAll(".option-btn"));
+  var btnRevise = document.getElementById("btn-revise");
+  var btnAccept = document.getElementById("btn-accept");
+  var btnUndo = document.getElementById("btn-undo");
+  var diffPre = document.getElementById("token-diff-pre").querySelector("code");
+  var ledgerList = document.getElementById("series-ledger");
+
+  function addLedger(text) {
+    var li = document.createElement("li");
+    li.className = "mono";
+    li.textContent = text;
+    ledgerList.insertBefore(li, ledgerList.firstChild);
+  }
+
+  function buildContourSvg(centerPct, accentShare, isChannel, paperCol, inkCol) {
+    var w = 320;
+    var h = 230;
+    var cx = (centerPct / 100) * w;
+    var cy = isChannel ? 105 : 138;
+    var accentHex = darkPolarity ? "#6BA3FF" : "#B23A24";
+    var accentStroke = 1.6 + (accentShare - 2) * 0.28;
+    var parts = ['<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Bathymetric contour plate">'];
+    for (var i = 1; i <= 11; i++) {
+      var rx = i * (isChannel ? 24 : 26);
+      var ry = i * (isChannel ? 15 : 17);
+      var isAcc = i === 4 || (accentShare > 12 && i === 6) || (accentShare > 18 && i === 8);
+      parts.push('<ellipse cx="' + cx.toFixed(1) + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="' + (isAcc ? accentHex : inkCol) + '" stroke-width="' + (isAcc ? accentStroke.toFixed(1) : "1.1") + '" stroke-opacity="' + (isAcc ? "0.95" : "0.75") + '"/>');
+    }
+    var needleW = Math.round(44 + accentShare * 5.2);
+    parts.push('<rect x="' + (cx - needleW / 2).toFixed(1) + '" y="' + (cy - 4) + '" width="' + needleW + '" height="8" fill="' + accentHex + '"/>');
+    parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="4" fill="' + paperCol + '" stroke="' + inkCol + '" stroke-width="1.5"/>');
+    parts.push('</svg>');
+    return parts.join("");
+  }
+
+  function positionOverlay(el, box) {
+    el.style.left = (box[0] * 100) + "%";
+    el.style.top = (box[1] * 100) + "%";
+    el.style.width = (box[2] * 100) + "%";
+    el.style.height = (box[3] * 100) + "%";
+  }
+
+  function render() {
+    btnEstuary.setAttribute("aria-pressed", String(viewMode === "estuary"));
+    btnChannel.setAttribute("aria-pressed", String(viewMode === "channel"));
+    btnSeries.setAttribute("aria-pressed", String(viewMode === "series"));
+
+    mountEstuary.hidden = viewMode === "channel";
+    mountChannel.hidden = viewMode === "estuary";
+    specimenPair.classList.toggle("two-up", viewMode === "series");
+
+    btnNotan.setAttribute("aria-pressed", String(notan));
+    btnPolarity.setAttribute("aria-pressed", String(darkPolarity));
+    btnLocks.setAttribute("aria-pressed", String(showLocks));
+    accentReadout.textContent = accentPct + "%";
+
+    var paperEst = darkPolarity ? "#14171C" : active.paper;
+    var inkEst = darkPolarity ? "#F4F0E8" : active.ink;
+    // Issue 02 (Channel) locks light unless dark polarity preview is explicitly active
+    var paperCh = darkPolarity ? "#14171C" : "#EEE9DA";
+    var inkCh = darkPolarity ? "#F4F0E8" : "#223029";
+
+    frameEstuary.style.background = paperEst;
+    frameEstuary.style.color = inkEst;
+    frameEstuary.setAttribute("data-notan", String(notan));
+    frameEstuary.setAttribute("data-scale", active.scale);
+
+    frameChannel.style.background = paperCh;
+    frameChannel.style.color = inkCh;
+    frameChannel.setAttribute("data-notan", String(notan));
+    frameChannel.setAttribute("data-scale", active.scale);
+
+    chartEstuary.innerHTML = buildContourSvg(active.center, accentPct, false, paperEst, inkEst);
+    chartChannel.innerHTML = buildContourSvg(active.center, accentPct, true, paperCh, inkCh);
+
+    var targetBoxes = {
+      typography: [0.04, 0.09, 0.92, 0.24],
+      geometry: [0.04, 0.30, 0.92, 0.56],
+      light: [0.02, 0.02, 0.96, 0.96]
+    };
+    var lockBoxes = {
+      typography: [0.04, 0.34, 0.92, 0.52],
+      geometry: [0.04, 0.09, 0.92, 0.20],
+      light: [0.04, 0.87, 0.92, 0.10]
+    };
+
+    positionOverlay(ovEstTarget, targetBoxes[selectedRegion]);
+    positionOverlay(ovEstLock, lockBoxes[selectedRegion]);
+    positionOverlay(ovChTarget, targetBoxes[selectedRegion]);
+    positionOverlay(ovChLock, lockBoxes[selectedRegion]);
+
+    ovEstTarget.hidden = !showLocks;
+    ovEstLock.hidden = !showLocks;
+    ovChTarget.hidden = !showLocks;
+    ovChLock.hidden = !showLocks;
+
+    regionBtns.forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.region === selectedRegion));
+    });
+
+    if (darkPolarity) {
+      metricWcag.textContent = "15.80 : 1 (AAA)";
+      metricDe.textContent = "87.7 ΔE";
+    } else if (active.paper === "#FBF9F4") {
+      metricWcag.textContent = "17.07 : 1 (AAA)";
+      metricDe.textContent = "90.6 ΔE";
+    } else {
+      metricWcag.textContent = "11.42 : 1 (AAA)";
+      metricDe.textContent = "64.8 ΔE";
+    }
+
+    var accentPass = accentPct <= 8;
+    metricAccent.textContent = accentPct.toFixed(1) + "% (" + (accentPass ? "Pass" : "Exceeds 8%") + ")";
+    metricAccent.className = "metric-v mono " + (accentPass ? "pass" : "warn");
+    metricDrift.textContent = "0.00% (Locked)";
+    figureStatus.textContent = candidateActive ? "Candidate Preview (Uncommitted)" : "Committed Baseline";
+
+    var diffLines = [];
+    if (selectedRegion === "typography") {
+      diffLines = [
+        "region: Masthead [0.04, 0.09, 0.92, 0.24]",
+        "protected: Contour field, Folio (0.00% drift)",
+        "--- a/estuary.html",
+        "+++ b/estuary.html (candidate)",
+        active.scale === "expanded"
+          ? "-  --heading-size: 2.35rem;\n+  --heading-size: 2.75rem;"
+          : "   --heading-size: 2.35rem; (press Preview to mutate)"
+      ];
+    } else if (selectedRegion === "geometry") {
+      diffLines = [
+        "region: Contour field [0.00, 0.28, 1.00, 0.62]",
+        "protected: Masthead, Folio, Light (0.00% drift)",
+        "--- a/estuary.html",
+        "+++ b/estuary.html (candidate)",
+        active.center !== 26
+          ? "-  --chart-center: 26%;\n+  --chart-center: " + active.center + "%;"
+          : "   --chart-center: 26%; (press Preview to mutate)"
+      ];
+    } else {
+      diffLines = [
+        "region: Paper and ink [0.00, 0.00, 1.00, 1.00]",
+        "series lock: Issue 02 Channel locks [light] -> stays #EEE9DA",
+        "--- a/estuary.html",
+        "+++ b/estuary.html (candidate)",
+        active.paper !== "#EEE9DA"
+          ? "-  --specimen-paper: #EEE9DA;\n+  --specimen-paper: #FBF9F4;\n+  --specimen-ink: #14171C;"
+          : "   --specimen-paper: #EEE9DA; (press Preview to mutate)"
+      ];
+    }
+    diffPre.textContent = diffLines.join("\n");
+  }
+
+  btnEstuary.addEventListener("click", function () { viewMode = "estuary"; render(); });
+  btnChannel.addEventListener("click", function () { viewMode = "channel"; render(); });
+  btnSeries.addEventListener("click", function () { viewMode = "series"; render(); });
+
+  btnNotan.addEventListener("click", function () { notan = !notan; render(); });
+  btnPolarity.addEventListener("click", function () { darkPolarity = !darkPolarity; render(); });
+  btnLocks.addEventListener("click", function () { showLocks = !showLocks; render(); });
+  accentSlider.addEventListener("input", function () {
+    accentPct = Number(accentSlider.value);
+    render();
+  });
+
+  regionBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      selectedRegion = b.dataset.region;
+      render();
+    });
+  });
+
+  btnRevise.addEventListener("click", function () {
+    candidateActive = true;
+    if (selectedRegion === "typography") {
+      active.scale = active.scale === "base" ? "expanded" : "base";
+      addLedger("REVISE · Masthead --heading-size -> " + (active.scale === "expanded" ? "2.75rem" : "2.35rem") + " (0.00% drift outside box).");
+    } else if (selectedRegion === "geometry") {
+      active.center = active.center === 26 ? 68 : 26;
+      addLedger("REVISE · Contour --chart-center -> " + active.center + "% across coastal series.");
+    } else {
+      active.paper = active.paper === "#EEE9DA" ? "#FBF9F4" : "#EEE9DA";
+      active.ink = active.paper === "#FBF9F4" ? "#14171C" : "#223029";
+      addLedger("REVISE · Light polarity -> " + active.paper + " on Issue 01 (Issue 02 lock preserved).");
+    }
+    render();
+  });
+
+  btnAccept.addEventListener("click", function () {
+    committed = Object.assign({}, active);
+    candidateActive = false;
+    addLedger("ACCEPT · Promoted active tokens (" + selectedRegion + ") via accept-revision.");
+    render();
+  });
+
+  btnUndo.addEventListener("click", function () {
+    active = Object.assign({}, committed);
+    candidateActive = false;
+    addLedger("UNDO · Rolled back candidate to last accepted snapshot via undo-revision.");
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

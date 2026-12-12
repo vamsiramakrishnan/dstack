@@ -1,11 +1,855 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=agents-cinema.html">
-<title>The Evolution of AI Agents — 3D Cinema Keynote</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>dstack v7.4.0 — Direct, Compare, and Revise Visual Work</title>
+<meta name="description" content="Agent skills and local-first CLI for directing product UI, editorial pages, project specs, playable 3D worlds, and scoped revisions." />
+<style id="dstack-tokens">:root {
+  --paper-ground: #F4F0E8;
+  --paper-elevated: #FBF9F4;
+  --stone-mat: #EAE4D7;
+  --hairline-rule: #D5CEC0;
+  --ink-primary: #14171C;
+  --ink-muted: #525760;
+  --accent-cobalt: #0E44B8;
+  --accent-vermilion: #B23A24;
+  --accent-spruce: #1B5E4B;
+  --stage-ground: #111317;
+  --stage-surface: #181B22;
+  --stage-rule: #2A2F38;
+  --stage-ink: #F4F0E8;
+  --stage-muted: #B4B8C2;
+  --stage-cobalt: #6BA3FF;
+  --font-serif: "Charter", "Bitstream Charter", "Iowan Old Style", Georgia, "Liberation Serif", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Liberation Sans", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+}</style>
+<link rel="stylesheet" href="styles/dstack-site.css" />
 </head>
-<body style="margin:0;background:#090b10;color:#f3f0e8;font:15px/1.5 -apple-system,sans-serif;display:grid;place-items:center;height:100dvh">
-<a href="agents-cinema.html" style="color:#60a5fa">Open 3D Cinema Keynote &rarr;</a>
+<body>
+<a href="#main-heading" class="skip-link">Skip to main content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a href="#top" class="brand-lockup">
+      <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="2.5" y="2.5" width="19" height="19" rx="1"/>
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="2.5" x2="12" y2="7"/>
+        <line x1="12" y1="17" x2="12" y2="21.5"/>
+      </svg>
+      <span class="brand-wordmark">dstack</span>
+      <span class="release-tag">v7.4.0</span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Primary">
+      <ul>
+        <li><a href="#workflow">Loop &amp; Surfaces</a></li>
+        <li><a href="#showcases">Showcases</a></li>
+        <li><a href="#plates">Proof Plates</a></li>
+        <li><a href="#skills">Skills &amp; CLI</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="https://github.com/vamsiramakrishnan/dstack" class="nav-repo">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Section 1: Editorial Hero -->
+  <section class="hero-band" aria-labelledby="main-heading">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Agent Design Direction · Release v7.4.0</p>
+        <h1 id="main-heading" tabindex="-1">Direct visual work from first proof to converged review.</h1>
+        <p class="lead-copy">
+          Give your coding agent a brief and dstack shows rendered alternatives side by side, grounds a brief-specific spec in reference measurements, gates each render with five fresh-context reviewers, and applies scoped token revisions without erasing prior decisions.
+        </p>
+
+        <div class="cta-row">
+          <a href="#showcases" class="btn-primary">Explore 10 live showcases</a>
+          <a href="#install" class="btn-secondary">Install v7.4.0</a>
+        </div>
+
+        <div class="cmd-strip" aria-label="Quick install command">
+          <code id="hero-cmd-text">git clone https://github.com/<wbr>vamsiramakrishnan/<wbr>dstack.git &amp;&amp; cd dstack &amp;&amp; ./install.sh --with-runtime</code>
+          <button type="button" class="copy-btn" id="copy-hero-cmd">Copy</button>
+        </div>
+
+        <div class="hero-metrics">
+          <div>
+            <span class="hero-stat-num">10</span>
+            <span class="hero-stat-label">Self-contained live showcases</span>
+          </div>
+          <div>
+            <span class="hero-stat-num">50</span>
+            <span class="hero-stat-label">Local CLI commands across 5 groups</span>
+          </div>
+          <div>
+            <span class="hero-stat-num">5</span>
+            <span class="hero-stat-label">Bundled skills with manifest audit</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="specimen-stage-card" aria-label="Interactive surface proof switcher">
+        <div class="surface-tabs" role="tablist" aria-label="Choose surface mode specimen">
+          <button type="button" class="surface-tab" role="tab" data-surface="experience" aria-selected="true">Experience</button>
+          <button type="button" class="surface-tab" role="tab" data-surface="persuade" aria-selected="false">Persuade</button>
+          <button type="button" class="surface-tab" role="tab" data-surface="operate" aria-selected="false">Operate</button>
+          <button type="button" class="surface-tab" role="tab" data-surface="read" aria-selected="false">Read</button>
+        </div>
+
+        <div class="specimen-frame-box">
+          <img
+            id="hero-specimen-img"
+            src="assets/plates/00_agents_cinema_3d.jpg"
+            width="1400"
+            height="875"
+            alt="Playable 3D Atlas of Agentic Systems rendered with Nano Banana 3 PBR materials and Three.js."
+            fetchpriority="high"
+          />
+        </div>
+
+        <div class="specimen-meta-bar">
+          <div>
+            <p class="specimen-title" id="hero-specimen-title">Experience · Playable 3D Atlas (15 Worlds)</p>
+            <p class="specimen-cmd" id="hero-specimen-cmd">dstack_cli.py world-media &rarr; cinema-bundle &rarr; cinema-qa</p>
+            <p class="specimen-receipt" id="hero-specimen-receipt">Orbit +32 deg / +16 deg verified · 0.4x to 2.35x dolly · counterfactual toggles</p>
+          </div>
+          <a href="agents-cinema.html" class="specimen-launch" id="hero-specimen-launch">Open 3D Cinema Atlas &rarr;</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Section 2: 5-Step Loop & 4-Surface Contract -->
+  <section class="band" id="workflow" aria-labelledby="workflow-heading">
+    <div class="container">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">Core Studio Workflow</p>
+          <h2 id="workflow-heading">Five steps from brief to regional revision</h2>
+          <p class="section-sub">
+            v7.4.0 adds brief-specific project specs and fresh-context reviewer loops between proposing directions and editing code.
+          </p>
+        </div>
+      </div>
+
+      <div class="loop-grid">
+        <article class="loop-step">
+          <span class="loop-index">01 · PROPOSE</span>
+          <h3>Frame alternatives</h3>
+          <p>Name the causal claim or task, then render two or three structurally different directions over identical data.</p>
+          <span class="loop-verbs">pitch-worlds · dream-web · genome</span>
+        </article>
+        <article class="loop-step">
+          <span class="loop-index">02 · CHOOSE</span>
+          <h3>Judge blind</h3>
+          <p>Pin candidates anonymously as X, Y, Z, capture which one works cold, and log why in the designer's words.</p>
+          <span class="loop-verbs">comp-sheet --blind · read-proof</span>
+        </article>
+        <article class="loop-step">
+          <span class="loop-index">03 · GROUND (v7.4)</span>
+          <h3>Write brief spec</h3>
+          <p>Measure reference images into aesthetics.md, design.md, and taste.md with user-owned intent rows and bounds.</p>
+          <span class="loop-verbs">spec draft · spec validate</span>
+        </article>
+        <article class="loop-step">
+          <span class="loop-index">04 · BUILD &amp; REVIEW (v7.4)</span>
+          <h3>Converge clean</h3>
+          <p>Render at delivery size, check measured thresholds, and run five fresh-context reviewers until two clean rounds pass.</p>
+          <span class="loop-verbs">jury --spec · review pack/merge</span>
+        </article>
+        <article class="loop-step">
+          <span class="loop-index">05 · REVISE</span>
+          <h3>Edit by region</h3>
+          <p>Update named tokens inside a target bounding box while pixel-diff verifies zero drift across protected regions.</p>
+          <span class="loop-verbs">revise · pixel-diff · accept-revision</span>
+        </article>
+      </div>
+
+      <div class="table-wrap">
+        <table class="surface-table">
+          <caption>Four Surface Modes — First proof criteria, attention budgets, and live showcases</caption>
+          <thead>
+            <tr>
+              <th scope="col">Surface Mode</th>
+              <th scope="col">First Proof to Inspect</th>
+              <th scope="col">Preset &amp; Budget</th>
+              <th scope="col">Hard Ergonomic Locks</th>
+              <th scope="col">Live Flagship</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-col="Surface"><strong>Operate</strong></td>
+              <td data-col="First Proof">Real task with pending, HTTP 503 failure, and recovered states</td>
+              <td data-col="Preset" class="mono">dense-instrument · B &lt;= 2.4</td>
+              <td data-col="Locks">44x44px mobile targets, tabular-nums, zero decorative parallax</td>
+              <td data-col="Showcase"><a href="demos/invoice-discrepancy-operate.html" class="inline-link">Invoice Discrepancy Workbench</a></td>
+            </tr>
+            <tr>
+              <td data-col="Surface"><strong>Read</strong></td>
+              <td data-col="First Proof">Passage paired with its synchronized figure at desktop and 390px phone</td>
+              <td data-col="Preset" class="mono">editorial · B &lt;= 2.6</td>
+              <td data-col="Locks">60-75ch measure, &gt;= 1.55 line-height, single h1, calm ground &gt;= 0.45</td>
+              <td data-col="Showcase"><a href="demos/scoped-editorial-series.html" class="inline-link">Scoped Editorial Series</a></td>
+            </tr>
+            <tr>
+              <td data-col="Surface"><strong>Persuade</strong></td>
+              <td data-col="First Proof">Opening claim, supporting evidence, and the visual cut between them</td>
+              <td data-col="Preset" class="mono">editorial · B &lt;= 3.0</td>
+              <td data-col="Locks">Clear thesis above fold, optical coupling over SaaS cards, Delta E &gt;= 18</td>
+              <td data-col="Showcase"><a href="demos/spec-review-loop.html" class="inline-link">Spec &amp; Review Loop</a></td>
+            </tr>
+            <tr>
+              <td data-col="Surface"><strong>Experience</strong></td>
+              <td data-col="First Proof">Playable 3D world or causal beat with orbit, zoom, and counterfactual toggle</td>
+              <td data-col="Preset" class="mono">chromatic-poster · B &lt;= 3.0</td>
+              <td data-col="Locks">PMREM image lighting, GLSL refraction, single window.renderAt(t) clock</td>
+              <td data-col="Showcase"><a href="agents-cinema.html" class="inline-link">Evolution of Agentic Systems</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Optical Darkroom Stage — 10 Interactive Showcases -->
+  <section class="darkroom-stage" id="showcases" aria-labelledby="showcases-heading">
+    <div class="container">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">Interactive Showcases · Zero-CDN Live Demos</p>
+          <h2 id="showcases-heading">Ten working builds across every surface</h2>
+          <p class="section-sub">
+            Every demo runs directly in the browser with no external CDN requests, proving interactive state machines, 3D WebGL geometry, organic SVG masking, and v7.4.0 review loops.
+          </p>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group" role="group" aria-label="Filter interactive showcases by surface or release">
+          <button type="button" class="dark-filter-btn" data-showcase-filter="all" aria-pressed="true">All (10)</button>
+          <button type="button" class="dark-filter-btn" data-showcase-filter="v74" aria-pressed="false">New in v7.4 (3)</button>
+          <button type="button" class="dark-filter-btn" data-showcase-filter="operate" aria-pressed="false">Operate (2)</button>
+          <button type="button" class="dark-filter-btn" data-showcase-filter="read" aria-pressed="false">Read (2)</button>
+          <button type="button" class="dark-filter-btn" data-showcase-filter="persuade" aria-pressed="false">Persuade (3)</button>
+          <button type="button" class="dark-filter-btn" data-showcase-filter="experience" aria-pressed="false">Experience (3)</button>
+        </div>
+        <span class="filter-status" id="showcase-filter-status" aria-live="polite">Showing 10 of 10 interactive showcases</span>
+      </div>
+
+      <div class="showcase-grid is-all-view" id="showcase-grid">
+        <article class="showcase-card featured" data-tags="experience">
+          <a href="agents-cinema.html" class="showcase-thumb-link" aria-label="Open 3D Cinema Atlas">
+            <img src="assets/plates/00_agents_cinema_3d.jpg" width="1400" height="875" alt="Playable 3D Atlas of Agentic Systems showing Layer 03 Host Pass-Through Shuttle in Three.js" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Experience · Flagship 3D</span>
+            <span class="cmd-badge">world-media · cinema-bundle · cinema-qa</span>
+          </div>
+          <div>
+            <h3>The Evolution of Agentic Systems</h3>
+            <p class="showcase-desc">15 playable Three.js worlds stepping across 14 causal layers with +32/+16 degree orbit, 0.4x-2.35x dolly, spatial pop-ups, and counterfactual controls.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">Three.js + NB3 PBR</span>
+            <a href="agents-cinema.html" class="launch-link">Open 3D Cinema Atlas &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card featured" data-tags="v74 persuade">
+          <a href="demos/spec-review-loop.html" class="showcase-thumb-link" aria-label="Open Spec & Review Loop">
+            <img src="assets/plates/19_spec_review_loop.jpg" width="1400" height="815" alt="Project Spec and Fresh-Reviewer Review Loop showing 8x8 grid overlay and converged blind gate" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Persuade · New in v7.4.0</span>
+            <span class="cmd-badge">spec validate · review pack/merge</span>
+          </div>
+          <div>
+            <h3>Project Spec &amp; Fresh-Reviewer Loop</h3>
+            <p class="showcase-desc">Step through FIX_MEASURED gates, 8x8 A1:H8 reviewer findings, quoted user_words overrides, two consecutive clean rounds, and blind first-vs-last verification.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">15 isolated reviewers</span>
+            <a href="demos/spec-review-loop.html" class="launch-link">Open Spec &amp; Review Loop &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="v74 operate">
+          <a href="demos/invoice-discrepancy-operate.html" class="showcase-thumb-link" aria-label="Open Operate Workbench">
+            <img src="assets/plates/18_operate_invoice_discrepancy.jpg" width="1400" height="815" alt="Operate Mode Invoice Discrepancy Workbench with Treatment A, Treatment B, and mobile view" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Operate · New in v7.4.0</span>
+            <span class="cmd-badge">pitch-worlds · dom-audit</span>
+          </div>
+          <div>
+            <h3>Invoice Discrepancy Workbench</h3>
+            <p class="showcase-desc">Compare Split Ledger against Exception Triage over identical PO-88210 facts, then test pending sync, simulated HTTP 503 failure, and lossless retry.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">Pending / 503 / Recovered</span>
+            <a href="demos/invoice-discrepancy-operate.html" class="launch-link">Open Operate Workbench &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="v74 read">
+          <a href="demos/scoped-editorial-series.html" class="showcase-thumb-link" aria-label="Open Scoped Series Studio">
+            <img src="assets/plates/20_scoped_editorial_series.jpg" width="1400" height="815" alt="Read Mode Scoped Editorial Series Studio showing Estuary and Channel editions and region locks" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Read · New in v7.4.0</span>
+            <span class="cmd-badge">revise · pixel-diff · accept</span>
+          </div>
+          <div>
+            <h3>Scoped Editorial Series Studio</h3>
+            <p class="showcase-desc">Inspect 65ch figure-ground reading flow with live Notan polarity and Delta E telemetry, then mutate tokens inside locked bounding boxes across Estuary and Channel.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">0.00% protected drift</span>
+            <a href="demos/scoped-editorial-series.html" class="launch-link">Open Scoped Series Studio &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="operate read">
+          <a href="watercolor-run-atlas.html" class="showcase-thumb-link" aria-label="Open Watercolor Atlas">
+            <img src="assets/plates/17_image_first_web_transmutation.jpg" width="1400" height="815" alt="Saturday Morning Run Watercolor Field Atlas transmuted into live SVG DOM" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Operate / Read</span>
+            <span class="cmd-badge">dream-web &rarr; transmute-web</span>
+          </div>
+          <div>
+            <h3>Watercolor Run Field Atlas</h3>
+            <p class="showcase-desc">Image-first web transmutation pairing text-free rag substrates and organic SVG masks with live route scrubbing, ridge plots, and 15.42:1 WCAG AA tokens.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">3-width DOM pass</span>
+            <a href="watercolor-run-atlas.html" class="launch-link">Open Watercolor Atlas &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="experience">
+          <a href="demos/three-stage-275d.html" class="showcase-thumb-link" aria-label="Open 2.75D Stage">
+            <img src="assets/thumbs/three_stage_275d.jpg" width="564" height="510" alt="Three.js 2.75D volumetric stage with GLSL silk refraction and PMREM lighting" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Experience · 2.75D</span>
+            <span class="cmd-badge">three-stage · relief</span>
+          </div>
+          <div>
+            <h3>Three.js 2.75D Volumetric Stage</h3>
+            <p class="showcase-desc">Decomposed background plate drives PMREM image-based lighting over a shadow catcher and cobalt prism behind a real-time GLSL silk refraction pass.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">[O] Refract · [G] Notan</span>
+            <a href="demos/three-stage-275d.html" class="launch-link">Open 2.75D Stage &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="experience">
+          <a href="demos/clay-bake-3d.html" class="showcase-thumb-link" aria-label="Open Clay-Bake Viewer">
+            <img src="assets/thumbs/clay_bake_3d.jpg" width="504" height="504" alt="Camera-projected Three.js cobalt prism and bronze plinth wrapped in materialized Nano Banana 3 textures" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Experience · 3D UV</span>
+            <span class="cmd-badge">clay-bake</span>
+          </div>
+          <div>
+            <h3>Clay-Bake Camera-Projected UV</h3>
+            <p class="showcase-desc">Three.js clay geometry materialized in 10.75s via Nano Banana 3 and camera-projected onto an orbiting cobalt prism and bronze plinth.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">Projective UV 3D</span>
+            <a href="demos/clay-bake-3d.html" class="launch-link">Open Clay-Bake Viewer &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="persuade">
+          <a href="demos/blind-pinup-arena.html" class="showcase-thumb-link" aria-label="Open Blind Arena">
+            <img src="assets/plates/06_visual_genome_blind_pinup.jpg" width="1400" height="655" alt="Sealed blind comp-sheet arena with anonymous X, Y, Z genome forks" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Persuade · Blind Vote</span>
+            <span class="cmd-badge">genome evolve · comp-sheet</span>
+          </div>
+          <div>
+            <h3>Sealed Blind Comp-Sheet Arena</h3>
+            <p class="showcase-desc">Evaluate three visual genome forks (Exploit, Crossbreed, Rule-Break under B=3.0) sealed as anonymous candidates X, Y, and Z before unsealing the verdict key.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">ELK + Culori + APCA</span>
+            <a href="demos/blind-pinup-arena.html" class="launch-link">Open Blind Arena &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="persuade">
+          <a href="demos/cinema-keynote.html" class="showcase-thumb-link" aria-label="Open Cinema Keynote">
+            <img src="assets/thumbs/cinema_keynote.jpg" width="752" height="506" alt="Optical Cinema Keynote 16:9 deck with five-slide overview wall and controls" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Persuade · Deck</span>
+            <span class="cmd-badge">deck · precompute</span>
+          </div>
+          <div>
+            <h3>Optical Cinema Keynote Deck</h3>
+            <p class="showcase-desc">Five-slide 16:9 deck compiled from Markdown with [W] slide wall, [G] Notan proof, [O] optical coupling toggle, [P] speaker notes, and ELK dependency graph.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">[W] Wall · [P] Notes</span>
+            <a href="demos/cinema-keynote.html" class="launch-link">Open Cinema Keynote &rarr;</a>
+          </div>
+        </article>
+
+        <article class="showcase-card" data-tags="experience">
+          <a href="demos/optical-darkroom.html" class="showcase-thumb-link" aria-label="Open Darkroom Studio">
+            <img src="assets/plates/02_obsessive_optical_pass_rebake.jpg" width="1400" height="925" alt="Optical Darkroom studio comparing naive alpha-over against normal-warped silk and shadow re-bake" loading="lazy" />
+          </a>
+          <div class="showcase-meta-row">
+            <span class="surface-badge">Experience · Darkroom</span>
+            <span class="cmd-badge">decompose · sandwich · rebake</span>
+          </div>
+          <div>
+            <h3>Optical-Pass Darkroom Studio</h3>
+            <p class="showcase-desc">Inspect naive flat cutouts beside Sobel veil-normal SVG refraction, amber bounce reflections, and pixel-diff delta heatmaps after moving a chrome sphere.</p>
+          </div>
+          <div class="showcase-foot">
+            <span class="cmd-badge">Cohesion 0.44 &rarr; 0.61</span>
+            <a href="demos/optical-darkroom.html" class="launch-link">Open Darkroom Studio &rarr;</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Studio Proof Plates Gallery -->
+  <section class="band" id="plates" aria-labelledby="plates-heading">
+    <div class="container">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">Measured Visual Evidence · 21 Captured Plates</p>
+          <h2 id="plates-heading">Studio Proof Plates</h2>
+          <p class="section-sub">
+            Select any mounted plate to inspect full resolution, CLI command lineage, and measured Delta E or WCAG receipts in the modal lightbox.
+          </p>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group" role="group" aria-label="Filter proof plates by discipline">
+          <button type="button" class="light-filter-btn" data-plate-filter="all" aria-pressed="true">All Plates (21)</button>
+          <button type="button" class="light-filter-btn" data-plate-filter="product" aria-pressed="false">Product &amp; Web (3)</button>
+          <button type="button" class="light-filter-btn" data-plate-filter="spec" aria-pressed="false">Spec &amp; Review (2)</button>
+          <button type="button" class="light-filter-btn" data-plate-filter="editorial" aria-pressed="false">Editorial &amp; Covers (6)</button>
+          <button type="button" class="light-filter-btn" data-plate-filter="darkroom" aria-pressed="false">Darkroom &amp; Perception (7)</button>
+          <button type="button" class="light-filter-btn" data-plate-filter="3d" aria-pressed="false">3D &amp; Cinema (3)</button>
+        </div>
+        <span class="filter-status" style="color: var(--ink-muted);" id="plate-filter-status" aria-live="polite">Showing 21 of 21 proof plates</span>
+      </div>
+
+      <div class="plates-grid" id="plates-grid">
+        <article class="plate-card" data-category="3d" data-num="00" data-title="Evolution of Agentic Systems — 3D World" data-cmd="world-media &rarr; cinema-bundle &rarr; cinema-qa" data-catlabel="3D &amp; Cinema" data-notes="Layer 03 Host Pass-Through Shuttle frame captured from docs/agents-cinema.html with Three.js PBR materials, counterfactual drawer, and single window.renderAt(t) bus." data-demo="agents-cinema.html" data-demolabel="3D Cinema Atlas">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/00_agents_cinema_3d.jpg" width="1400" height="875" alt="Layer 03 Host Pass-Through Shuttle in the 3D Cinema Atlas" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 00</span><span>world-media · cinema-qa</span></div>
+            <h3 class="plate-title">Evolution of Agentic Systems</h3>
+            <p class="plate-note">15 playable 3D worlds across 14 causal layers with +32/+16 deg orbit QA.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="product" data-num="18" data-title="Operate Mode: Invoice Discrepancy Workbench" data-cmd="pitch-worlds --mode operate &rarr; dom-audit --responsive --a11y" data-catlabel="Product &amp; Web" data-notes="Two layout treatments over identical PO-88210 line items (+$1,420.00 variance), plus pending, HTTP 503 failure, and recovered ERP sync states verified at 1440px, 768px, and 390px." data-demo="demos/invoice-discrepancy-operate.html" data-demolabel="Operate Workbench">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/18_operate_invoice_discrepancy.jpg" width="1400" height="815" alt="Operate Mode invoice discrepancy Treatment A, Treatment B, and mobile proof sheet" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 18</span><span>pitch-worlds · dom-audit</span></div>
+            <h3 class="plate-title">Invoice Discrepancy Workbench</h3>
+            <p class="plate-note">Split Ledger vs. Exception Triage and HTTP 503 recovery flow.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="spec" data-num="19" data-title="Project Spec &amp; Fresh-Reviewer Review Loop" data-cmd="spec draft &rarr; spec validate &rarr; review pack &rarr; merge &rarr; resolve" data-catlabel="Spec &amp; Review (v7.4.0)" data-notes="Tide Line 1080x1350 poster spec validated with 0 errors, followed by deterministic FIX_MEASURED rejection, 5-reviewer A1:H8 findings, kept deliberate break, and 2-round convergence." data-demo="demos/spec-review-loop.html" data-demolabel="Spec &amp; Review Loop">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/19_spec_review_loop.jpg" width="1400" height="815" alt="Project Spec and Fresh-Reviewer Review Loop proof sheet" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 19</span><span>spec · review loop</span></div>
+            <h3 class="plate-title">Project Spec &amp; Review Loop</h3>
+            <p class="plate-note">Measured gate + 5 isolated reviewers + 2 clean convergence rounds.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="product" data-num="20" data-title="Read Mode &amp; Scoped Editorial Series Studio" data-cmd="revise --asset cover &rarr; pixel-diff &rarr; accept-revision" data-catlabel="Product &amp; Web" data-notes="65ch editorial passage synchronized with live Notan polarity and Delta E optical figure, demonstrating scoped token updates across Estuary and Channel with 0.00% protected drift." data-demo="demos/scoped-editorial-series.html" data-demolabel="Scoped Series Studio">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/20_scoped_editorial_series.jpg" width="1400" height="815" alt="Read Mode Scoped Editorial Series Studio composite proof sheet" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 20</span><span>revise · pixel-diff</span></div>
+            <h3 class="plate-title">Scoped Editorial Series Studio</h3>
+            <p class="plate-note">65ch reading width, Notan figure, and regional locks across issues.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="product" data-num="17" data-title="Image-First Web Transmutation (Watercolor Atlas)" data-cmd="dream-web &rarr; transmute-web &rarr; dom-audit --responsive --a11y" data-catlabel="Product &amp; Web" data-notes="Three full-page NB3 studies distilled into 15.42:1 WCAG AA tokens, objectBoundingBox SVG masks, and adjacent notch cards tested across 1440px, 768px, and 390px." data-demo="watercolor-run-atlas.html" data-demolabel="Watercolor Atlas">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/17_image_first_web_transmutation.jpg" width="1400" height="815" alt="Dream to Decompose to Live Responsive DOM transmutation proof sheet" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 17</span><span>dream-web · transmute-web</span></div>
+            <h3 class="plate-title">Image-First Web Transmutation</h3>
+            <p class="plate-note">Three non-box web studies transmuted to WCAG AA SVG and DOM.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="3d" data-num="01" data-title="Three.js x Nano Banana 3 Bridges &amp; Keynote" data-cmd="three-stage · clay-bake · deck" data-catlabel="3D &amp; Cinema" data-notes="Real-time PMREM IBL lighting, GLSL silk refraction, 10.75s clay-bake camera-projected UV prism, and five-slide ELK/Notan keynote deck." data-demo="demos/three-stage-275d.html" data-demolabel="2.75D Stage">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/01_threejs_nb3_bridges.jpg" width="1400" height="1055" alt="Four-panel proof of three-stage 2.75D, clay-bake, projected UV prism, and keynote wall" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 01</span><span>three-stage · clay-bake</span></div>
+            <h3 class="plate-title">Three.js &amp; NB3 Stage Bridges</h3>
+            <p class="plate-note">PMREM environment lighting, clay-bake prism, and keynote wall.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="02" data-title="Optical Pass &amp; Geometry-Locked Re-Bake" data-cmd="decompose &rarr; sandwich --optical-pass &rarr; rebake --regions" data-catlabel="Darkroom &amp; Perception" data-notes="Moved chrome sphere (+155px) re-baked with contact shadow, mirror reflection, and amber vase bounce light; protected pixels verified against source." data-demo="demos/optical-darkroom.html" data-demolabel="Darkroom Studio">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/02_obsessive_optical_pass_rebake.jpg" width="1400" height="925" alt="Optical pass normal-map warp and physics re-bake comparison" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 02</span><span>sandwich · rebake</span></div>
+            <h3 class="plate-title">Optical Pass &amp; Re-Bake</h3>
+            <p class="plate-note">Silk normal warp and light transport recomputed after object move.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="03" data-title="Layer Decomposition, Editable SVG &amp; Doodle Edit" data-cmd="decompose · svg-layer · shoot --mask" data-catlabel="Darkroom &amp; Perception" data-notes="Single-call background de-occlusion plus RGBA foreground layers, live SVG text/filters with stripped external @imports, and doodle-guided cobalt sphere swap." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/03_nb3_decompose_svg_softmask.jpg" width="1400" height="1138" alt="Layer decomposition, editable SVG layering, and doodle edit results" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 03</span><span>decompose · svg-layer</span></div>
+            <h3 class="plate-title">Decompose, Editable SVG &amp; Doodle</h3>
+            <p class="plate-note">Translucent RGBA extraction, named SVG layers, and localized edits.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="04" data-title="Nano Banana 3 vs 2.1 Six-Case Benchmark" data-cmd="grade-ab · read-proof" data-catlabel="Darkroom &amp; Perception" data-notes="Controlled A/B evaluations across interleaved typography, specular caustics, orthographic cutaways, and multi-plane editorial hierarchy." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/04_nb3_vs_nb21_benchmark.jpg" width="1400" height="1009" alt="Six controlled A/B visual tests comparing NB3 and NB2.1" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 04</span><span>grade-ab · benchmark</span></div>
+            <h3 class="plate-title">NB3 vs. NB2.1 Six-Case A/B</h3>
+            <p class="plate-note">Interleaved typography, caustics, and orthographic cutaways.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="05" data-title="Native Transparent RGBA Cutout Fidelity" data-cmd="decompose --background transparent · matte" data-catlabel="Darkroom &amp; Perception" data-notes="Direct transparent RGBA asset extraction preserving ~0.3% anti-aliased optical edge fidelity without backdrop color spill." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/05_nb3_native_rgba_features.jpg" width="1400" height="786" alt="Native transparent RGBA alpha cutout fidelity test" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 05</span><span>matte · RGBA</span></div>
+            <h3 class="plate-title">Native RGBA Cutout Features</h3>
+            <p class="plate-note">Clean 0.3% anti-aliased foreground edges with zero backdrop spill.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="spec" data-num="06" data-title="Visual Genome Forks &amp; Sealed Blind Pin-Up" data-cmd="genome evolve · precompute · blind-lint · comp-sheet --blind" data-catlabel="Spec &amp; Review (v7.4.0)" data-notes="Three orthogonal forks under attention budget B=3.0, precomputed with ELK, Culori, apca-w3, OpenType, and d3-contour, sealed anonymously as X, Y, Z." data-demo="demos/blind-pinup-arena.html" data-demolabel="Blind Pin-Up Arena">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/06_visual_genome_blind_pinup.jpg" width="1400" height="655" alt="Sealed blind pin-up comparing Candidate X, Candidate Y, and Candidate Z" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 06</span><span>genome · blind-pack</span></div>
+            <h3 class="plate-title">Visual Genome Blind Pin-Up</h3>
+            <p class="plate-note">Exploit, Crossbreed, and Rule-Break forks sealed as X, Y, and Z.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="editorial" data-num="07" data-title="MUSE Eight-Plate Editorial Series" data-cmd="dna extract &rarr; shoot --preset editorial &rarr; diversity-check" data-catlabel="Editorial &amp; Covers" data-notes="Eight coordinated plates spanning dark and light value polarities with interleaved display serif typography and translucent silk drapery." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/07_muse_8plate_editorial_series.jpg" width="1400" height="958" alt="MUSE eight-plate editorial series spanning light and dark polarities" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 07</span><span>diversity-check · shoot</span></div>
+            <h3 class="plate-title">MUSE Eight-Plate Series</h3>
+            <p class="plate-note">Balanced light and dark value polarities with silk depth overlap.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="3d" data-num="08" data-title="MUSE 3D Exhibition Keyframes" data-cmd="three-stage · cinema-qa" data-catlabel="3D &amp; Cinema" data-notes="Three-quarter parallax and camera orbit frames translating the MUSE editorial series into spatial exhibition rooms." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/08_muse_3d_exhibition_keyframes.jpg" width="1400" height="607" alt="MUSE 3D exhibition spatial gallery keyframes" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 08</span><span>cinema · spatial</span></div>
+            <h3 class="plate-title">MUSE 3D Exhibition Keyframes</h3>
+            <p class="plate-note">Editorial plates staged across three-dimensional room planes.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="editorial" data-num="09" data-title="Collide 3x3 Polar Contact Sheet" data-cmd="collide --n 9 &rarr; crop-cell --cell 5" data-catlabel="Editorial &amp; Covers" data-notes="Nine combinatorial aesthetic recipes colliding Swiss grids, botanical woodcut, architectural monochrome, and refractive prisms before promoting one tile." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/09_collide_3x3_polar_contact_sheet.jpg" width="896" height="1200" alt="3x3 polar combinatorial contact sheet of nine poster concepts" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 09</span><span>collide · crop-cell</span></div>
+            <h3 class="plate-title">Collide 3x3 Polar Contact Sheet</h3>
+            <p class="plate-note">Nine opposing aesthetic collisions explored before choosing one cell.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="editorial" data-num="10" data-title="JUICE Chromatic Cover Proof" data-cmd="pixel-audit --preset chromatic-poster" data-catlabel="Editorial &amp; Covers" data-notes="Cobalt and blood-orange two-hue dyad verified for figure-ground separation Delta E >= 40, interleaved serif masthead, and caustic drip shadow." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/10_master_cover_juice.jpg" width="1045" height="1400" alt="JUICE editorial cover with cobalt backdrop and blood orange specular caustics" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 10</span><span>pixel-audit · chromatic</span></div>
+            <h3 class="plate-title">JUICE Cover Proof</h3>
+            <p class="plate-note">Two-hue cobalt/orange dyad with caustic light and Delta E &gt;= 40.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="editorial" data-num="11" data-title="CRUSH Chromatic Cover Proof" data-cmd="pixel-audit --preset chromatic-poster" data-catlabel="Editorial &amp; Covers" data-notes="Sister chromatic cover proof pairing bold typographic scale with tactile specular highlights and calibrated margin ink legibility." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/11_master_cover_crush.jpg" width="1045" height="1400" alt="CRUSH editorial cover proof with calibrated two-hue palette" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 11</span><span>pixel-audit · chromatic</span></div>
+            <h3 class="plate-title">CRUSH Cover Proof</h3>
+            <p class="plate-note">Matched two-hue cover proof tested against chromatic-poster bounds.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="editorial" data-num="12" data-title="Living Darkroom Six-Plate Series" data-cmd="dna extract &rarr; shoot --session series.json" data-catlabel="Editorial &amp; Covers" data-notes="Six cohesive physical darkroom and material stills generated under one distilled World DNA chord across varying glass, ice, stone, and fabric subjects." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/12_living_darkroom_6plate_series.jpg" width="1400" height="1234" alt="Living Darkroom six-plate series across salt flat, glass flasks, ice, and fabric" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 12</span><span>dna · shoot</span></div>
+            <h3 class="plate-title">Living Darkroom Six-Plate Series</h3>
+            <p class="plate-note">Cohesive multi-subject material stills anchored by one World DNA.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="editorial" data-num="13" data-title="Atelier Material-Culture Graft (Rangefinder)" data-cmd="dna extract &rarr; shoot --preset atelier-world" data-catlabel="Editorial &amp; Covers" data-notes="2K plate (1530x2720) grafting Huichol glass beadwork onto a machined brass rangefinder over travertine stone, approved at Delta E = 52.6." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/13_atelier_beaded_rangefinder.jpg" width="787" height="1400" alt="Brass rangefinder camera with beaded leatherette on travertine stone plinth" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 13</span><span>shoot --preset atelier</span></div>
+            <h3 class="plate-title">Atelier Beaded Rangefinder</h3>
+            <p class="plate-note">2K tactile still gated against atelier-world taste manifold (Delta E 52.6).</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="14" data-title="Provencal Plein-Air Oil Anachronism" data-cmd="shoot --preset atelier-world · taste score" data-catlabel="Darkroom &amp; Perception" data-notes="Impasto oil landscape graft holding high subject-ground luminance contrast (Delta E = 72.5) with explicit brush relief." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/14_provencal_oil_anachronism.jpg" width="787" height="1400" alt="Provencal plein-air oil anachronism plate at Delta E 72.5" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 14</span><span>shoot · taste</span></div>
+            <h3 class="plate-title">Provencal Oil Anachronism</h3>
+            <p class="plate-note">Thick-impasto study verified at Delta E = 72.5 against T+ anchors.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="15" data-title="Pixel-Aligned Surface Normals Map" data-cmd="perceive rangefinder.jpg --mode normals" data-catlabel="Darkroom &amp; Perception" data-notes="Lossless tangent-space surface normals inferred directly from Plate 13 at full 1530x2720 alignment, capturing individual beads and brass knurling." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/15_nb3_perceive_3d_normals.jpg" width="787" height="1400" alt="Pixel-aligned surface normal map of beaded rangefinder camera" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 15</span><span>perceive --mode normals</span></div>
+            <h3 class="plate-title">Perceived 3D Surface Normals</h3>
+            <p class="plate-note">Pixel-aligned normal map preserving fine brass knurling and bead relief.</p>
+          </button>
+        </article>
+
+        <article class="plate-card" data-category="darkroom" data-num="16" data-title="Referring Segmentation Mask for Protected Regions" data-cmd="perceive rangefinder.jpg --mode segment --regions-out regions.json" data-catlabel="Darkroom &amp; Perception" data-notes="Binary referring segmentation mask isolating the camera silhouette ([239, 1071, 1299, 1914]) to lock geometry during subsequent rebake passes." data-demo="" data-demolabel="">
+          <button type="button" class="plate-trigger">
+            <div class="plate-mat"><img src="assets/plates/16_nb3_perceive_segment_mask.png" width="787" height="1400" alt="White binary segmentation mask isolating camera silhouette on black" loading="lazy" /></div>
+            <div class="plate-head"><span>PLATE 16</span><span>perceive --mode segment</span></div>
+            <h3 class="plate-title">Protected Segmentation Mask</h3>
+            <p class="plate-note">Auto-derived regions.json bounding box [239, 1071, 1299, 1914].</p>
+          </button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Native Modal Lightbox for Proof Plates -->
+  <dialog id="plate-lightbox" class="lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <div>
+          <span class="mono" style="font-size:12px;color:var(--ink-muted);" id="lightbox-index">Plate 00</span>
+          <h2 id="lightbox-title">Studio Proof Plate</h2>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="btn-secondary" autofocus>Close</button>
+        </form>
+      </div>
+      <div class="lightbox-body">
+        <div class="lightbox-img-wrap">
+          <img id="lightbox-img" src="assets/plates/00_agents_cinema_3d.jpg" alt="Selected studio proof plate" />
+        </div>
+        <div class="lightbox-info">
+          <dl class="lightbox-kv">
+            <div>
+              <dt>Category</dt>
+              <dd id="lightbox-category">3D &amp; Cinema</dd>
+            </div>
+            <div>
+              <dt>Command Lineage</dt>
+              <dd class="mono" id="lightbox-cmd">world-media &rarr; cinema-bundle</dd>
+            </div>
+            <div>
+              <dt>Measured Evidence &amp; Notes</dt>
+              <dd id="lightbox-notes">Captured frame details.</dd>
+            </div>
+          </dl>
+          <a href="agents-cinema.html" id="lightbox-demo-link" class="btn-primary" style="margin-block-start:auto;">Open Interactive Demo &rarr;</a>
+        </div>
+      </div>
+      <div class="lightbox-foot">
+        <span class="mono" style="font-size:12px;color:var(--ink-muted);">Use ArrowLeft / ArrowRight to browse or Esc to close</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-secondary" id="lightbox-prev">Previous</button>
+          <button type="button" class="btn-secondary" id="lightbox-next">Next</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Section 5: Five Skills & Interactive CLI Reference -->
+  <section class="band" id="skills" aria-labelledby="skills-heading">
+    <div class="container">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">Architecture &amp; Command Surface</p>
+          <h2 id="skills-heading">Five skills, 50 local-first CLI commands</h2>
+          <p class="section-sub">
+            The CLI requires only Python 3.12+ and Pillow for local measurement, genome evolution, contrast checks, and spec/review management; Playwright and Node add browser audits and 3D bundling.
+          </p>
+        </div>
+      </div>
+
+      <div class="skills-ledger" aria-label="Bundled agent skills">
+        <div class="skill-row">
+          <div class="skill-name">dstack</div>
+          <div>Direct, compare, validate project specs, run five-reviewer loops, and apply regional token revisions.</div>
+          <div class="skill-deps">requires: visual-essay</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">visual-essay-studio</div>
+          <div>Produce interactive 2D or 3D playable essays across the 4-Axis Operator Grammar and verify clock playback.</div>
+          <div class="skill-deps">requires: dstack, visual-essay</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">visual-essay</div>
+          <div>Define and validate aesthetics.md, design.md, motion.md, and taste.md project specifications.</div>
+          <div class="skill-deps">core spec format</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">essay-gemini-art-director</div>
+          <div>Direct Nano Banana 3 cutouts, PBR material maps, Gemini Omni video loops, and -20 LUFS Lyria audio stems.</div>
+          <div class="skill-deps">requires: dstack, visual-essay-studio</div>
+        </div>
+        <div class="skill-row">
+          <div class="skill-name">essay-tactic-composer</div>
+          <div>Query 12 verified interactive tactics, 10 public-domain archives, and graft callouts onto one shared clock.</div>
+          <div class="skill-deps">requires: visual-essay-studio</div>
+        </div>
+      </div>
+
+      <div class="cli-explorer" aria-labelledby="cli-heading">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin-block-end:14px;">
+          <h3 id="cli-heading">Interactive CLI Command Explorer</h3>
+          <span class="mono" style="font-size:12.5px;color:var(--ink-muted);">exit 0 pass · exit 1 check fail · exit 2 input error</span>
+        </div>
+
+        <div class="cli-tabs" role="tablist" aria-label="CLI command groups">
+          <button type="button" class="cli-tab" role="tab" data-cli-group="direction" aria-selected="true">Direction (10)</button>
+          <button type="button" class="cli-tab" role="tab" data-cli-group="review" aria-selected="false">Review (12)</button>
+          <button type="button" class="cli-tab" role="tab" data-cli-group="checks" aria-selected="false">Checks (9)</button>
+          <button type="button" class="cli-tab" role="tab" data-cli-group="darkroom" aria-selected="false">Darkroom (11)</button>
+          <button type="button" class="cli-tab" role="tab" data-cli-group="stage" aria-selected="false">Stage (8)</button>
+        </div>
+
+        <div class="cli-cmd-grid" id="cli-cmd-grid"></div>
+        <pre class="code-block" role="region" aria-label="Example CLI invocation" tabindex="0"><code id="cli-example-code"></code></pre>
+      </div>
+
+      <div class="medium-split-grid">
+        <div class="split-box">
+          <h3>Keep exact data in code</h3>
+          <p>
+            Labels, numbers, interactive controls, Three.js geometry, and playback timing live in semantic HTML, SVG, WebGL, and JSON data so values never hallucinate and responsive breakpoints adapt from 1440px to 390px.
+          </p>
+        </div>
+        <div class="split-box">
+          <h3>Use generative media for texture and light</h3>
+          <p>
+            Optional Google endpoints (--backend gemini) synthesize paper substrates, 360-degree lighting domes, Sobel normal/depth maps, masked atmospheric video, and editable RGBA cutouts gated by pixel-audit.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Install & Quick Start -->
+  <section class="band" id="install" aria-labelledby="install-heading">
+    <div class="container">
+      <div class="band-head">
+        <div>
+          <p class="eyebrow">Setup &amp; Portability</p>
+          <h2 id="install-heading">Install into Antigravity, Codex, Claude Code, or Cursor</h2>
+          <p class="section-sub">
+            The installer resolves skill dependencies from skill.toml, replaces managed skill folders safely, preserves user-authored skills, and caches locked JavaScript runtime modules outside skill directories.
+          </p>
+        </div>
+      </div>
+
+      <div class="install-box">
+        <div class="cli-tabs" role="tablist" aria-label="Installation target">
+          <button type="button" class="cli-tab" role="tab" data-install-tab="antigravity" aria-selected="true">Antigravity App &amp; CLI</button>
+          <button type="button" class="cli-tab" role="tab" data-install-tab="workspace" aria-selected="false">Project Workspace</button>
+          <button type="button" class="cli-tab" role="tab" data-install-tab="agents" aria-selected="false">Codex / Claude / Cursor</button>
+          <button type="button" class="cli-tab" role="tab" data-install-tab="offline" aria-selected="false">Try CLI Offline</button>
+        </div>
+
+        <div class="code-panel-head">
+          <strong id="install-panel-title">Install all 5 skills + JS layout/3D runtime for Antigravity App &amp; CLI</strong>
+          <button type="button" class="copy-btn" id="copy-install-code">Copy snippet</button>
+        </div>
+        <pre class="code-block" role="region" aria-labelledby="install-panel-title" tabindex="0"><code id="install-code"></code></pre>
+      </div>
+
+      <div class="req-grid">
+        <div class="req-card">
+          <strong>Core CLI</strong>
+          <span>Python 3.12+ and Pillow. Runs offline by default across spec, review, contrast, and genome commands.</span>
+        </div>
+        <div class="req-card">
+          <strong>Browser Audits &amp; Pin-Ups</strong>
+          <span>Playwright and Chromium for dom-audit --responsive --a11y, blind pin-ups, and WebGL cinema-qa.</span>
+        </div>
+        <div class="req-card">
+          <strong>Layout &amp; 3D Bundling</strong>
+          <span>Node 22+ and ./install.sh --with-runtime for ELK, Culori, apca-w3, OpenType, and Three.js bundles.</span>
+        </div>
+        <div class="req-card">
+          <strong>1P Google Media (Optional)</strong>
+          <span>Enabled only when passing --backend gemini or --gemini-model with credentials configured.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <div class="container colophon-grid">
+    <div>
+      <p class="eyebrow">Dogfooded Design Verification</p>
+      <h2>Built and audited with dstack v7.4.0</h2>
+      <p class="section-sub">
+        This page and the three v7.4.0 interactive showcases use one shared token block (&lt;style id="dstack-tokens"&gt;), pass 3-width dom-audit across 1440px, 768px, and 390px, and load zero external CDN scripts or fonts.
+      </p>
+      <ul class="footer-links" aria-label="Repository and documentation links">
+        <li><a href="DESIGN.md" class="inline-link">Portable DESIGN.md tokens</a></li>
+        <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/showcases/README.md" class="inline-link">Studio gallery Markdown</a></li>
+        <li><a href="https://github.com/vamsiramakrishnan/dstack" class="inline-link">MIT License · GitHub</a></li>
+      </ul>
+    </div>
+
+    <div class="receipt-chips" aria-label="Measured verification receipts">
+      <div class="receipt-cell">
+        <span>Ink on Rag Paper</span>
+        <strong>15.80 : 1 (WCAG AAA)</strong>
+      </div>
+      <div class="receipt-cell">
+        <span>Cobalt CTA on Paper</span>
+        <strong>7.28 : 1 (WCAG AAA)</strong>
+      </div>
+      <div class="receipt-cell">
+        <span>Stage Ink on Darkroom</span>
+        <strong>16.36 : 1 (WCAG AAA)</strong>
+      </div>
+      <div class="receipt-cell">
+        <span>3-Width DOM + A11y</span>
+        <strong>0 overflows · 0 overlaps</strong>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="scripts/dstack-site.js"></script>
 </body>
 </html>

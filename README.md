@@ -155,7 +155,7 @@ The unit tests check behaviour. The [design outcome benchmark](benchmarks/design
 
 ## Gallery
 
-Captured runs of layered illustration, interactive 3D, editorial covers and a blind pin-up: **[open the studio gallery](showcases/README.md)**, or the **[live playable 3D atlas](https://vamsiramakrishnan.github.io/dstack/agents-cinema.html)**.
+Browse all 10 live interactive showcases and 21 captured proof plates on the **[dstack Studio Website](https://vamsiramakrishnan.github.io/dstack/)**, inspect the **[local showcase gallery](showcases/README.md)**, or jump straight into the **[playable 3D atlas](https://vamsiramakrishnan.github.io/dstack/agents-cinema.html)**, **[Operate workbench](https://vamsiramakrishnan.github.io/dstack/demos/invoice-discrepancy-operate.html)**, and **[Spec & Review loop](https://vamsiramakrishnan.github.io/dstack/demos/spec-review-loop.html)**.
 
 ![Three.js and Nano Banana 3 bridge](showcases/images/01_threejs_nb3_bridges.jpg)
 

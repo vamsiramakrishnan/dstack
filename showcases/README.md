@@ -1,6 +1,6 @@
 # Studio gallery
 
-Captured runs of the dstack skills. Each entry names the commands it exercised. Scores and measurements belong to that individual study, not to the tools in general. The interactive pages in [`interactive/`](interactive/) are self-contained HTML files that load nothing from a CDN, so you can open them straight from a checkout.
+Captured runs of the dstack skills. Browse the unified **[dstack Studio Website](https://vamsiramakrishnan.github.io/dstack/)** or open any self-contained HTML demo directly from [`interactive/`](interactive/). Each entry names the commands it exercised; scores and measurements belong to that individual study, not to the tools in general. All interactive pages load nothing from a CDN, so you can open them straight from a checkout.
 
 ## The Evolution of Agentic Systems: a playable 3D atlas
 
@@ -9,6 +9,36 @@ Captured runs of the dstack skills. Each entry names the commands it exercised. 
 A 15-world 3D presentation that walks through 14 causal layers, from autoregressive LLMs through tool calling, MCP, agent frameworks, sandboxed micro-VMs and harnesses, to fleets of harnesses and memory. Viewers can orbit each world, dolly from macro to wide (`0.4×` to `2.35×`), open spatial callouts and toggle counterfactuals to see what each layer changed. Materials and 360° backdrops are Nano Banana 3 PBR maps; portals use Gemini Omni video; the soundscape is a looping Lyria stem at `-20 LUFS`.
 
 [Open the live atlas](https://vamsiramakrishnan.github.io/dstack/agents-cinema.html) · [source](../docs/agents-cinema.html)
+
+## Project Spec & Fresh-Reviewer Review Loop (v7.4.0)
+
+`spec draft` · `spec validate` · `review pack` · `review merge` · `review resolve`
+
+An interactive walkthrough of v7.4.0's brief-specific specification and fresh-context reviewer convergence loop on the `Tide Line — Coastal Almanac` (`1080×1350`) poster. Step across `FIX_MEASURED`, `RESOLVE` (inspection on an `8×8` `A1:H8` grid with `fix` vs. `keep` quoted `user_words`), `PACK`, and two-round `CONVERGED` with blind first-vs-last comparison.
+
+[Open live demo](https://vamsiramakrishnan.github.io/dstack/demos/spec-review-loop.html) · Interactive: [`spec_review_loop.html`](interactive/spec_review_loop.html)
+
+![Project Spec and Fresh-Reviewer Loop](images/19_spec_review_loop.jpg)
+
+## Operate Mode: Invoice Discrepancy Workbench
+
+`pitch-worlds --mode operate` · `dom-audit --responsive --a11y`
+
+Realizes the README quick-start brief (`Nordic Brass Foundry AB`, `INV-2026-4418 / PO-88210`, `+$1,420.00` unit price variance on Line 02) across two layout treatments (`Split Ledger` vs. `Exception Triage`) over identical supplier records, plus an interactive pending, simulated `HTTP 503` failure, and lossless retry state machine.
+
+[Open live demo](https://vamsiramakrishnan.github.io/dstack/demos/invoice-discrepancy-operate.html) · Interactive: [`invoice_discrepancy_operate.html`](interactive/invoice_discrepancy_operate.html)
+
+![Operate Mode Invoice Discrepancy Workbench](images/18_operate_invoice_discrepancy.jpg)
+
+## Read Mode & Scoped Editorial Series Studio
+
+`revise` · `pixel-diff` · `accept-revision` · `undo-revision`
+
+Pairs a `65ch` editorial reading passage on figure-ground contrast and Notan massing with a live optical instrument (`[G]` Notan proof, value polarity, accent share) and multi-issue scoped token mutations across `Estuary` and `Channel` (`examples/scoped-revision`) with `0.00%` drift outside target bounding boxes.
+
+[Open live demo](https://vamsiramakrishnan.github.io/dstack/demos/scoped-editorial-series.html) · Interactive: [`scoped_editorial_series.html`](interactive/scoped_editorial_series.html)
+
+![Read Mode Scoped Editorial Series Studio](images/20_scoped_editorial_series.jpg)
 
 ## Saturday Morning Run: image-first web transmutation
 
