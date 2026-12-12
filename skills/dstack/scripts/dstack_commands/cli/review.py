@@ -410,12 +410,23 @@ def _add_review(sub: Any) -> None:
         ),
     )
 
+    p_plant = verb(
+        "bench-plant", "Make copies of the last reviewed render with one known defect each, to test the reviewers."
+    )
+    p_plant.add_argument("--out", required=True, metavar="DIR", help="Empty folder for the copies and manifest.json.")
+    p_score = verb("bench-score", "Report which planted defects the gate or the reviewers caught.")
+    p_score.add_argument("--manifest", required=True, metavar="FILE", help="The manifest.json bench-plant wrote.")
+
 
 def _run_review(args: argparse.Namespace) -> int | None:
-    from .. import review_loop
+    from .. import review_bench, review_loop
 
     verb = args.review_cmd
-    if verb == "pack":
+    if verb == "bench-plant":
+        result, code = review_bench.bench_plant(args.project, args.out, target=args.target)
+    elif verb == "bench-score":
+        result, code = review_bench.bench_score(args.project, args.manifest)
+    elif verb == "pack":
         result, code = review_loop.review_pack(
             args.project,
             args.render,
