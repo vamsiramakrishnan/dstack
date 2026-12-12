@@ -211,6 +211,12 @@ class TestHelpZeroSideEffects(unittest.TestCase):
             ["cinema-qa", "--help"],
             ["dream-web", "--help"],
             ["transmute-web", "--help"],
+            ["review", "--help"],
+            ["review", "pack", "--help"],
+            ["review", "merge", "--help"],
+            ["review", "resolve", "--help"],
+            ["review", "status", "--help"],
+            ["review", "spec", "--help"],
         ]
         for args in help_invocations:
             with tempfile.TemporaryDirectory() as tmp:

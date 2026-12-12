@@ -1879,7 +1879,7 @@ def validate_decisions(decisions: Any, findings: Mapping[str, Any]) -> dict[str,
                 finding["id"], f"This {finding['severity']} finding has no decision. Add fix, keep or ask.", RULE_BROKEN
             )
     purpose = record.get(PURPOSE_ID)
-    if match is None and doc["lenses"]["cold"] == "completed" and "purpose_match" not in decisions:
+    if match is None and doc["lenses"]["cold"] == "completed" and decisions.get("purpose_match") is None:
         problem(
             None,
             "'purpose_match' is missing. Compare the cold readers' gist with essay.brief and set it to true or false.",
