@@ -115,6 +115,27 @@ class SpecDraftAndCheckTests(unittest.TestCase):
         self.assertTrue(all({"value", "bound", "assert"} <= set(f) for f in off["failures"]))
         self.assertIn("T10", off["eye_rules"])
 
+    def test_a_spec_with_a_required_file_missing_is_not_approved(self) -> None:
+        _approve(self.project)
+        self.assertTrue(spec_validate(self.project)["approved"])
+        self.assertEqual(spec_validate(self.project)["missing"], [], "motion.md is optional for a still")
+        (self.project / "taste.md").unlink()
+        status = spec_validate(self.project)
+        self.assertEqual((status["approved"], status["missing"]), (False, ["taste.md"]))
+        check = spec_check(self.project, [str(self.refs["a"])])
+        self.assertEqual((check["approved"], check["missing"]), (False, ["taste.md"]))
+        routed = spec_route(
+            {"route": "SHIP_APPROVED", "tier0_pass": True}, {**check, "failures": [], "failed_rules": []}
+        )
+        self.assertEqual(routed["route"], "HUMAN_TASTE_PINUP")
+        self.assertIn("taste.md", routed["reason"])
+
+    def test_the_stage_question_says_what_the_scene_asks_for(self) -> None:
+        _approve(self.project)
+        question = spec_check(self.project, [str(self.refs["a"])])["eye_rules"]["D10"]
+        self.assertIn("Scene S1 has", question)
+        self.assertIn("title, date", question)
+
     def test_jury_routes_by_the_spec(self) -> None:
         code, off = _cli("jury", str(self.refs["off"]), "--spec", str(self.project), "--backend", "local")
         self.assertEqual((code, off["route"]), (1, "REVISE_TO_SPEC"))

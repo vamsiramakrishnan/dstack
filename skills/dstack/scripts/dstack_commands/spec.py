@@ -19,6 +19,9 @@ from typing import Any
 
 SKILLS_DIR = Path(__file__).resolve().parents[3]
 TOKEN_REF = re.compile(r"`([a-z][a-z0-9]*(?:\.[A-Za-z0-9_-]+)+)`")
+GROUP_REF = re.compile(r"`([a-z][a-z0-9]*(?:\.[A-Za-z0-9_-]+)*)\.\*`")
+STAGE_RULE = "D10"
+REQUIRED_FILES = ("aesthetics.md", "design.md", "taste.md")  # motion.md is only needed for a piece that moves
 
 
 def essay_script() -> Path:
@@ -112,6 +115,7 @@ def open_items(spec: dict[str, Any]) -> dict[str, Any]:
     """What still stands between the spec and approval."""
     return {
         "drafts": sorted(f"{kind}.md" for kind, status in spec["files"].items() if status != "approved"),
+        "missing": sorted(n for n in map(_file_name, spec.get("missing") or []) if n in REQUIRED_FILES),
         "placeholders": [t["name"] for t in spec["tokens"] if t["placeholder"]],
         "unconfirmed": [t["name"] for t in spec["tokens"] if t["src"] == "agent"]
         + [r["id"] for r in spec["rules"] if r["src"] == "agent"],
@@ -121,17 +125,25 @@ def open_items(spec: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _file_name(name: str) -> str:
+    return name if name.endswith(".md") else f"{name}.md"
+
+
+def is_approved(items: dict[str, Any]) -> bool:
+    """Whether the whole spec is approved: no required file is missing, none is a draft, none has an error."""
+    return not items["missing"] and not items["drafts"] and not items["errors"]
+
+
 def spec_validate(project: str | Path) -> dict[str, Any]:
     spec = load_spec(project)
     items = open_items(spec)
-    approved = not items["drafts"] and not items["errors"]
+    approved = is_approved(items)
     return {
         "ok": not items["errors"],
         "command": "spec validate",
         "project": str(Path(project).resolve()),
         "approved": approved,
         "files": spec["files"],
-        "missing": spec["missing"],
         "rules": {
             check: sum(r["check"] == check for r in spec["rules"]) for check in ("spec", "code", "measure", "eye")
         },
@@ -146,6 +158,8 @@ def fill_tokens(spec: dict[str, Any], text: str) -> str:
     """The text with each `token.name` it cites written as ``token.name (value)``.
 
     A name that has no row, or whose row is still a placeholder, is written without its value.
+    A group such as `color.*` is followed by every filled token of that group with its value,
+    so a reader who is asked to hold a still to the group can see what the group holds.
     """
     values = {t["name"]: t["raw"] for t in spec["tokens"] if not t["placeholder"]}
 
@@ -153,7 +167,12 @@ def fill_tokens(spec: dict[str, Any], text: str) -> str:
         name = match.group(1)
         return f"{name} ({values[name]})" if name in values else name
 
-    return TOKEN_REF.sub(fill, text)
+    def fill_group(match: re.Match[str]) -> str:
+        prefix = match.group(1) + "."
+        members = [f"{name} {raw}" for name, raw in values.items() if name.startswith(prefix)]
+        return f"{prefix}* ({', '.join(members)})" if members else match.group(0)
+
+    return TOKEN_REF.sub(fill, GROUP_REF.sub(fill_group, text))
 
 
 def eye_rule_texts(spec: dict[str, Any]) -> dict[str, str]:
@@ -161,9 +180,49 @@ def eye_rule_texts(spec: dict[str, Any]) -> dict[str, str]:
     return {r["id"]: fill_tokens(spec, r["text"]) for r in spec["rules"] if r["check"] == "eye"}
 
 
-def eye_questions(spec: dict[str, Any]) -> dict[str, str]:
-    """Each eye rule as a yes/no question, with the tokens it names replaced by their values."""
-    return {rule: f"Does this image follow the rule: {text}" for rule, text in eye_rule_texts(spec).items()}
+def spec_scenes(spec: dict[str, Any]) -> list[str]:
+    """The scene ids the spec has rows for, in file order."""
+    seen: list[str] = []
+    for token in spec["tokens"]:
+        parts = token["name"].split(".")
+        if parts[0] == "scene" and len(parts) == 3 and parts[1] not in seen:
+            seen.append(parts[1])
+    return seen
+
+
+def _stage_of(spec: dict[str, Any], scene: str) -> str:
+    """What one scene row asks a still to show, as one sentence a reviewer can check."""
+    values = {t["name"]: t["raw"] for t in spec["tokens"] if not t["placeholder"]}
+    parts = [
+        f"{label}: {values[f'scene.{scene}.{key}'].rstrip('.')}"
+        for key, label in (("direction", "stage direction"), ("text", "text"), ("objects", "objects"))
+        if f"scene.{scene}.{key}" in values
+    ]
+    return f"Scene {scene} " + ("has " + "; ".join(parts) if parts else "has no filled row") + "."
+
+
+def eye_questions(spec: dict[str, Any], scenes: list[str] | None = None) -> dict[str, str]:
+    """Each eye rule as a yes/no question, with the tokens it names replaced by their values.
+
+    With ``scenes`` (the scenes of the stills under review), a rule scoped to other scenes is
+    left out. The stage rule cites no token, so its question carries the stage direction, text
+    and objects of each scene under review (every scene of the spec when none is given).
+    """
+    known = spec_scenes(spec)
+    shown = [s for s in known if s in scenes] if scenes else known
+    texts = eye_rule_texts(spec)
+    out: dict[str, str] = {}
+    for rule in spec["rules"]:
+        if rule["check"] != "eye":
+            continue
+        scope = rule.get("scope")
+        if scenes and scope and not set(scope) & set(scenes):
+            continue
+        question = f"Does this image follow the rule: {texts[rule['id']]}"
+        if rule["id"] == STAGE_RULE and shown:
+            question += " " + " ".join(_stage_of(spec, scene) for scene in shown)
+        out[rule["id"]] = question
+    return out
 
 
 def spec_check(project: str | Path, images: list[str]) -> dict[str, Any]:
@@ -188,8 +247,9 @@ def spec_check(project: str | Path, images: list[str]) -> dict[str, Any]:
         "ok": not failures and not items["errors"],
         "command": "spec check",
         "project": str(root.resolve()),
-        "approved": not items["drafts"] and not items["errors"],
+        "approved": is_approved(items),
         "drafts": items["drafts"],
+        "missing": items["missing"],
         "errors": items["errors"],
         "measure": {
             "passed": sum(r["ok"] is True for r in measured["results"]),
@@ -199,7 +259,7 @@ def spec_check(project: str | Path, images: list[str]) -> dict[str, Any]:
         },
         "failures": failures,
         "failed_rules": sorted({f["id"] for f in failures}),
-        "eye_rules": eye_questions(spec),
+        "eye_rules": eye_questions(spec, sorted({s["scene"] for s in measured["stills"] if s.get("scene")})),
         "stills": measured["stills"],
     }
 
@@ -236,8 +296,11 @@ def spec_route(
         )
     elif not check["approved"]:
         route = "HUMAN_TASTE_PINUP"
-        verb = "is" if len(check["drafts"]) == 1 else "are"
-        reason = f"The measured rules pass, but {', '.join(check['drafts'])} {verb} not approved; the user decides."
+        open_files = [*check["drafts"], *check.get("missing", [])]
+        verb = "is" if len(open_files) == 1 else "are"
+        reason = f"The measured rules pass, but {', '.join(open_files)} {verb} not approved; the user decides."
+        if check.get("missing"):
+            reason += f" Not written yet: {', '.join(check['missing'])}."
     elif eye and eye_answers:
         missing = [i for i in eye if i not in eye_answers]
         unsure = [i for i, a in eye_answers.items() if a["confidence"] < low_conf]

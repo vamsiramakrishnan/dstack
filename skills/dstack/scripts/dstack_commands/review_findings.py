@@ -527,8 +527,9 @@ def first_read(readers: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -
     reader may point at one cell inside a large declared element, so a small ``first`` inside
     a large focal region matches. The other way round does not: a ``first`` that holds the
     whole focal region and covers more than twice as many cells is a larger thing the
-    declared element only sits inside. A ``first`` wider than 16 cells matches nothing. The
-    read passes at 2 matches.
+    declared element only sits inside. A ``first`` wider than 16 cells matches nothing, unless
+    the focal region is itself large: then it matches when it is at most twice the focal
+    region's size. The read passes at 2 matches.
 
     Returns::
 
@@ -548,8 +549,13 @@ def first_read(readers: Sequence[Mapping[str, Any]], facts: Mapping[str, Any]) -
     for pid, reply in _replies(rows, "cold"):
         too_wide = first_too_wide(reply)
         cells = reply["first"]["cells"]
+        # A wide first read singles nothing out, unless the declared element is itself that large:
+        # then it is held to the same size test as any other read (see _swallows).
+        singled = not too_wide or (
+            focal not in (None, ABSENT) and cells_count(cells) <= FIRST_READ_GUARD * cells_count(focal)
+        )
         matched = (
-            focal not in (None, ABSENT) and not too_wide and regions_match(cells, focal) and not _swallows(cells, focal)
+            focal not in (None, ABSENT) and singled and regions_match(cells, focal) and not _swallows(cells, focal)
         )
         reads.append(
             {
@@ -1294,12 +1300,27 @@ def _decided_match(
     for entry in rounds:
         for old in entry["doc"]["findings"]:
             kind = entry["kinds"].get(old["id"])
-            if kind not in ("keep", "fix") or not _same_issue(old, finding):
+            same = _same_issue(old, finding) or (kind == "keep" and _same_place_renamed(old, finding))
+            if kind not in ("keep", "fix") or not same:
                 continue
             if kind == "keep" and not _keep_covers(old, finding, old["id"] in entry["words"]):
                 continue
             return kind, entry["round"], old
     return None
+
+
+def _same_place_renamed(old: Mapping[str, Any], finding: Mapping[str, Any]) -> bool:
+    """Whether a finding is a kept one raised again at the same place under the catch-all class, or the reverse.
+
+    One reader calls two shapes that meet a touch; the next files the same meeting under the
+    catch-all class. The place is the same, so a keep of the first covers the second. Only the catch-all class is matched this way: two named classes at one place
+    (a touch and a text touch, say) are two issues.
+    """
+    if "other-break" not in (old["class"], finding["class"]) or old["class"] == finding["class"]:
+        return False
+    if old["key"]["type"] != "cells" or finding["key"]["type"] != "cells":
+        return False
+    return regions_match(old["key"]["value"], finding["key"]["value"], size_guard=True)
 
 
 def _keep_covers(old: Mapping[str, Any], finding: Mapping[str, Any], user_words: bool) -> bool:

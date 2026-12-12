@@ -745,14 +745,14 @@ class ReviewPacketUnitTests(_TempFolder):
                 "- intent.outside: tide tables: one column of times, set flush left",
                 "",
                 "## Project rules",
-                "- A10: Take every fill, line and type colour from `color.*`.",
+                "- A10: Take every fill, line and type colour from color.* (color.field #0b41c2, color.accent #fc4109).",
                 "- A40: Don't introduce a colour that has no token. Add the token first.",
                 "",
             ]
         )
         self.assertEqual(rp.build_brief_md(SPEC, "S1"), expected)
         text = rp.build_brief_md(SPEC, "S1")
-        for hidden in ("a visitor who should come", "0.66..0.82", "#0b41c2", "D10", "T10", "T70", "A70", "A41"):
+        for hidden in ("a visitor who should come", "0.66..0.82", "D10", "T10", "T70", "A70", "A41"):
             self.assertNotIn(hidden, text)
         self.assertEqual(rp.project_rules(SPEC, "S1"), {k: eye_rule_texts(SPEC)[k] for k in ("A10", "A40")})
         self.assertEqual(list(rp.project_rules(_spec(scene_S2_text="x"), "S2")), ["A10", "A40", "A41"])
@@ -853,8 +853,26 @@ class ReviewPacketUnitTests(_TempFolder):
             texts["T10"],
             "Make intent.first (the tide line across the lower third) the first thing a viewer notices in each still.",
         )
-        self.assertEqual(texts["A10"], "Take every fill, line and type colour from `color.*`.")
-        self.assertEqual(eye_questions(SPEC), {k: f"Does this image follow the rule: {v}" for k, v in texts.items()})
+        # A group is followed by what it holds, so a reader can hold a still to it.
+        self.assertEqual(
+            texts["A10"],
+            "Take every fill, line and type colour from color.* (color.field #0b41c2, color.accent #fc4109).",
+        )
+        questions = eye_questions(SPEC)
+        stage = questions.pop("D10")
+        self.assertEqual(
+            questions, {k: f"Does this image follow the rule: {v}" for k, v in texts.items() if k != "D10"}
+        )
+        # The stage rule cites no token, so its question carries what the scene row asks for.
+        self.assertTrue(stage.startswith(f"Does this image follow the rule: {texts['D10']} Scene S1 has "))
+        for part in ("The tide line crosses the poster at the horizon", "TIDE LINE", "wall, floor, dot"):
+            self.assertIn(part, stage)
+        # A rule scoped to another scene is not asked of a still of this one.
+        two = _spec(scene_S2_text="x")
+        self.assertIn("A41", eye_questions(two))
+        self.assertIn("A41", eye_questions(two, ["S2"]))
+        self.assertNotIn("A41", eye_questions(two, ["S1"]))
+        self.assertNotIn("Scene S2", eye_questions(two, ["S1"])["D10"])
         draft = _spec(intent_first=None)
         self.assertEqual(
             eye_rule_texts(draft)["T10"], "Make intent.first the first thing a viewer notices in each still."
@@ -2380,6 +2398,31 @@ class FindingsDerivationTests(_TempFolder):
             _record(good, 1, earlier=[_decided(record)])
 
     # --- what the reviews of the loop found -------------------------------------------------
+
+    def test_a_wide_first_read_matches_a_declared_element_that_is_itself_large(self) -> None:
+        # A hero that fills most of the frame: readers who point at all of it did single it out.
+        hero = {"first": {"name": "the fruit", "cells": "B2:G6"}}
+        record = _record(_readers(cold=(hero, hero, hero), brief={"first_element": {"cells": "B2:G5"}}))
+        self.assertEqual([entry["first_too_wide"] for entry in record["first_read"]["reads"]], [True, True, True])
+        self.assertEqual((record["first_read"]["matched"], record["eye_results"]["T10"]), (3, "pass"))
+        # The whole frame is still nothing singled out, even beside a large element.
+        frame = {"first": {"name": "everything", "cells": "A1:H8"}}
+        record = _record(_readers(cold=(frame, frame, frame), brief={"first_element": {"cells": "B2:G5"}}))
+        self.assertEqual((record["first_read"]["matched"], record["eye_results"]["T10"]), (0, "fail"))
+
+    def test_a_keep_covers_the_same_place_raised_under_the_catch_all_class(self) -> None:
+        touch = {"touches": [{"a": "dot", "b": "frame", "cells": "H6", "both_text": "no"}]}
+        first = _record(_readers(structure=touch, brief={"broken": {"declared": "B6:G6", "others": []}}))
+        (found,) = first["findings"]
+        self.assertEqual(found["class"], "touch")
+        kept = _decided(first, **{found["id"].replace(".", "_"): KEEP})
+        again = {"broken": {"declared": "B6:G6", "others": [{"what": "dot cut by the frame", "cells": "H6"}]}}
+        second = _record(_readers(brief=again), 2, earlier=[kept])
+        (finding,) = second["findings"]
+        self.assertEqual((finding["class"], finding["status"], finding["ref"]), ("other-break", "settled", found["id"]))
+        # At another place it is a new finding.
+        away = {"broken": {"declared": "B6:G6", "others": [{"what": "rule cut short", "cells": "A1"}]}}
+        self.assertEqual(_record(_readers(brief=away), 2, earlier=[kept])["findings"][0]["status"], "new")
 
     def test_first_read_does_not_match_a_region_that_swallows_the_focal_one(self) -> None:
         wide = {"first": {"name": "the whole band", "cells": "A5:H5"}}
