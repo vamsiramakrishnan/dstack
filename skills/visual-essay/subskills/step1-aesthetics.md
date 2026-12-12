@@ -2,7 +2,7 @@
 
 `aesthetics.md` owns **only the look**: `color`, `type`, `material`, `surface`, `shadow`, `light`, `space`, `radius`. It reads **no other file**, so one approved `aesthetics.md` can be reused directly across multiple essays!
 
-1. Measure reference images first (`essay.mjs observe <image>` or `vstudio essay observe <image>`) with zero adjectives.
+1. Measure reference images first. `essay.mjs draft <image...> --brief "<the user's words>"` writes draft `aesthetics.md`, `design.md` and `taste.md` from them in one step, with every measured value cited; `essay.mjs observe <image>` (or `vstudio essay observe <image>`) prints the facts for one image. Use zero adjectives.
 2. Author `aesthetics.md` using the strict `resources/FORMAT.md` grammar below (`A10..A39` Do, `A40..A69` Don't, `A70..A99` Constraints). Remove every `>` line and replace all `human-md.ai` example rows before approval.
 3. Validate mechanically via `node scripts/essay.mjs validate .` (or `vstudio essay validate .`), then **STOP and wait for user approval** (`status: approved`, zero `agent` sources `A01`).
 

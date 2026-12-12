@@ -25,6 +25,8 @@ Start
                                  stages: ${ORDER.map((s) => `${s} (${STAGES[s].gates === 'block' ? 'gates block' : 'gates inform'})`).join(', ')}
 
 Write the spec
+  draft <image ...> --brief "<request>" [--size WxH] [--title t] [--force]
+                                 measure the references and write draft aesthetics.md, design.md and taste.md
   observe <image> [--label n]    measure a reference image: colours, shares, lightness, horizontal lines
   validate [--strict] [--json]   report every defect as file:line code message
   explain <code>                 say what a diagnostic code means (example: explain R06)
@@ -41,7 +43,7 @@ Build against it
   compile [--out src]            write src/tokens.js, src/tokens.css, src/variants.js and .essay/*.json
   lint [--src src]               run every code rule on the parsed source       needs @babel/parser
   capture [--url U] [--headed]   stills at ?p= per scene and viewport, plus run metrics   needs playwright, pngjs
-  measure [png ...] [--variants] run every measure rule on stills in review/; --variants adds each variant's stills   needs pngjs
+  measure [png ...] [--variants] [--json]   run every measure rule on stills in review/; --variants adds each variant's stills   needs pngjs
   review-packet [--scene S1] [--motion]   reviewer prompt with the eye rules to judge
   review-verify [file]           check a verdict: complete, every eye rule passes, reviewer prefers B
   gate [--full] [--block] [--strict]   validate + lint (+ measure and verdicts); exit 1 on failure once the stage blocks
@@ -167,6 +169,16 @@ async function main() {
     return out('\nNext: npm i --save-exact three && npm i -D vite @babel/parser pngjs jpeg-js playwright && npx playwright install chromium\nThen run `essay.mjs stage` to see what the current stage asks for.\nHook commands use a path relative to the project root. If the hooks do not fire, run init again with --absolute-hooks.');
   }
 
+  if (cmd === 'draft') {
+    const { draft, formatDraft } = await import('./lib/draft.mjs');
+    const files = rest.slice(1).map((f) => path.resolve(f));
+    const r = await draft(root, files, { brief: flags.brief, size: flags.size, title: flags.title, force: !!flags.force });
+    out(flags.json ? JSON.stringify(r, null, 2) : formatDraft(r));
+    if (r.error) { process.exitCode = 2; return; }
+    if (r.written.length) logEvent(root, { event: 'draft', files: r.written, references: files.length });
+    return;
+  }
+
   if (cmd === 'observe') {
     if (!rest[1]) { out('usage: essay.mjs observe <reference.png|jpg> [--label name]'); process.exitCode = 2; return; }
     const { observe, formatObserve } = await import('./lib/observe.mjs');
@@ -206,7 +218,13 @@ async function main() {
 
   switch (cmd) {
     case 'validate': {
-      if (flags.json) out(JSON.stringify({ hash: model.hash, stage, diagnostics: diags }, null, 2));
+      if (flags.json) {
+        // Other tools (dstack's jury) read the rules, tokens and approval state from here instead of parsing the files.
+        const files = Object.fromEntries(Object.entries(model.files).map(([k, f]) => [k, f.parsed.front.status || null]));
+        const tokens = [...model.tokens.values()].map((t) => ({ name: t.name, raw: t.raw, src: t.src, file: t.file, placeholder: !!t.placeholder }));
+        const rules = model.rules.map((r) => ({ id: r.id, file: r.file, part: r.part, check: r.check, src: r.src, text: r.text, scope: r.scope || null }));
+        out(JSON.stringify({ hash: model.hash, stage, files, missing: model.missing, tokens, rules, diagnostics: diags }, null, 2));
+      }
       else { if (diags.length) out(formatDiags(diags)); out(summary(model, diags).text); }
       process.exitCode = errors.length ? 1 : 0;
       return;
@@ -285,7 +303,7 @@ async function main() {
     case 'measure': {
       const { measure, formatMeasure } = await import('./lib/measure.mjs');
       const r = await measure(root, model, rest.slice(1), { variants: !!flags.variants });
-      out(formatMeasure(r));
+      out(flags.json ? JSON.stringify(r, null, 2) : formatMeasure(r));
       if (r.skipped) { process.exitCode = 2; return; }
       // A comparison of variants is not a result for the base look: it is neither saved nor counted against a rule.
       if (!flags.variants) save('last-measure.json', { at: new Date().toISOString(), hash: model.hash, ...r });
