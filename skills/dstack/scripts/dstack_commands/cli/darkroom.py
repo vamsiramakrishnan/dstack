@@ -21,6 +21,7 @@ from ..sandwich import (
     _SANDWICH_TYPE_LAYOUTS,
     build_hybrid_sandwich,
 )
+from ..spec import spec_check, spec_route
 from ._registry import Command
 
 
@@ -468,9 +469,15 @@ def _add_jury(sub: Any) -> None:
         default=0.60,
         help="Low confidence threshold yielding to HUMAN_TASTE_PINUP (default: 0.60).",
     )
+    p_jury.add_argument(
+        "--spec",
+        help="Project directory with aesthetics.md, design.md and taste.md (see `spec draft`). Judges the render "
+        "against that spec: measured rules, approval, then eye rules. The built-in colour heuristics become advice.",
+    )
 
 
 def _run_jury(args: argparse.Namespace) -> int | None:
+    check = spec_check(args.spec, [args.image]) if getattr(args, "spec", None) else None
     genome_obj = None
     if getattr(args, "genome", None):
         gp = Path(args.genome)
@@ -486,7 +493,10 @@ def _run_jury(args: argparse.Namespace) -> int | None:
         backend=args.backend,
         high_conf=args.high_conf,
         low_conf=args.low_conf,
+        spec_questions=check["eye_rules"] if check else None,
     )
+    if check is not None:
+        result = spec_route(result, check, result.get("spec_answers") or None, low_conf=args.low_conf)
     return emit(result)
 
 

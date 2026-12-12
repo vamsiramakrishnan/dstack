@@ -871,8 +871,13 @@ def calibrate_jury(
     backend: str = "auto",
     high_conf: float = 0.85,
     low_conf: float = 0.60,
+    spec_questions: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Run closed-ended calibrated quality & taste questions and emit a confidence-gated studio route."""
+    """Run closed-ended calibrated quality & taste questions and emit a confidence-gated studio route.
+
+    ``spec_questions`` maps a project spec's eye-rule IDs to yes/no questions. A live backend answers
+    them alongside its own questions and returns them under ``spec_answers``; the local backend cannot.
+    """
     import dstack_cli
 
     src = Path(image_path)
@@ -908,6 +913,10 @@ def calibrate_jury(
         raw, mime = _image_bytes_and_mime(src)
         b64 = base64.b64encode(raw).decode("ascii")
         questions = _build_jury_questions(preset, genome)
+        spec_keys = {f"spec_{rule_id}": rule_id for rule_id in (spec_questions or {})}
+        for key, rule_id in spec_keys.items():
+            questions[key] = {"type": "noul", "instructions": spec_questions[rule_id]}
+        spec_raw: dict[str, dict[str, float]] = {}
         answers_raw: dict[str, dict[str, float]] | None = None
         usage_out: dict[str, Any] = {}
         try:
@@ -925,6 +934,11 @@ def calibrate_jury(
             answers_raw = {
                 k: {"noul": float(dec_resp.answers[k].noul), "confidence": float(dec_resp.answers[k].confidence)}
                 for k in ("t0_legibility", "clean_calm_ground", "chromatic_discipline", "no_slop_clutter", "optical_cohesion")
+            }
+            spec_raw = {
+                k: {"noul": float(dec_resp.answers[k].noul), "confidence": float(dec_resp.answers[k].confidence)}
+                for k in spec_keys
+                if k in dec_resp.answers
             }
             if getattr(dec_resp, "usage", None) is not None:
                 usage_out = {
@@ -955,6 +969,11 @@ def calibrate_jury(
                     answers_raw = {
                         k: {"noul": float(ans_map[k]["noul"]), "confidence": float(ans_map[k]["confidence"])}
                         for k in ("t0_legibility", "clean_calm_ground", "chromatic_discipline", "no_slop_clutter", "optical_cohesion")
+                    }
+                    spec_raw = {
+                        k: {"noul": float(ans_map[k]["noul"]), "confidence": float(ans_map[k]["confidence"])}
+                        for k in spec_keys
+                        if k in ans_map
                     }
                     usage_out = data.get("usage", {}) or {}
                 except Exception as exc:
@@ -1014,6 +1033,13 @@ def calibrate_jury(
                 "route": route,
                 "reason": reason,
                 "usage": usage_out,
+                "spec_answers": {
+                    spec_keys[k]: {
+                        "p_yes": round(max(0.01, min(0.99, v["noul"])), 3),
+                        "confidence": round(max(0.05, min(0.99, v["confidence"])), 3),
+                    }
+                    for k, v in spec_raw.items()
+                },
                 "tier0_pass": audit["tier0_pass"],
                 "tier1_pass": audit["tier1_pass"],
                 "taste": taste_summary,

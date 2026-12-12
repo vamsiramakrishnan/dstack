@@ -64,6 +64,7 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 
 ## Common workflows
 
+- **A spec for each brief.** `spec draft <project> ref.png … --brief "<the request>"` measures the brief's reference images into draft `aesthetics.md`, `design.md` and `taste.md`; the user supplies the four intent rows and approves. `jury render.png --spec <project>` then judges every render against that spec, not a generic style. See [Project spec](skills/dstack/references/project-spec.md).
 - **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
 - **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
 - **Photographic series.** Distill reference boards with `dna extract`, explore compositions with `collide --mode world`, shoot a series with `shoot --dna … --ref material:… --session …`, and get normals, depth or region masks from `perceive`. See [Living Darkroom](skills/dstack/references/living-darkroom.md).

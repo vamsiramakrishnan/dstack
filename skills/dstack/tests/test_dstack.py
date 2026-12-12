@@ -91,7 +91,7 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("name: dstack", fm)
         self.assertIn("license: MIT", fm)
         self.assertIn("compatibility:", fm)
-        self.assertRegex(fm, r'version:\s*["\']?7\.3\.0["\']?')
+        self.assertRegex(fm, r'version:\s*["\']?7\.4\.0["\']?')
         self.assertRegex(fm, r'author:\s*["\']?visual-essay-studio["\']?')
 
         desc_match = re.search(

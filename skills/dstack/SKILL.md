@@ -3,9 +3,9 @@ name: dstack
 description: 'Use when directing a product UI, editorial cover, playable 3D presentation, keynote or visual essay in Antigravity. Turn a brief or existing design into alternative directions, synthesize 1P world media, compare rendered evidence, and apply scoped revisions. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 7.3.0
+    version: 7.4.0
 license: MIT
-compatibility: "Python >=3.12 and Pillow. Visual capture and WebGL Orbit-Proof QA use Playwright and Chromium. Advanced layout and 3D bundling use Node >=20 and installed JS dependencies. Live 1P Google model calls (--backend gemini or --gemini-model) require an available endpoint and spend allowance."
+compatibility: "Python >=3.12 and Pillow. Visual capture and WebGL Orbit-Proof QA use Playwright and Chromium. Project specs (`spec`, `jury --spec`), advanced layout and 3D bundling use Node >=20; the spec tools come from the visual-essay skill installed alongside. Live 1P Google model calls (--backend gemini or --gemini-model) require an available endpoint and spend allowance."
 ---
 
 # dstack
@@ -25,8 +25,9 @@ Start with the audience, their task or question, and what they should see change
 
 1. **Propose.** Name the claim, interaction or brand element that must survive (`concept-check --technical`, `ladder-check`). If the premise is unclear, use `reframe + sharpen` or `subject-epistemology`. For an open brief or a web layout, show two or three labelled alternatives that treat the same facts differently (`pitch-worlds`, `dream-web`, `genome evolve`). To ground a series in reference images, run `dna extract`, then `collide --mode world`.
 2. **Choose.** Compare structure, crop, mechanism or reading order side by side (`comp-sheet`, `blind-pack`, `read-proof`). Record the choice, the reason, the region and the scope (one `asset` or the whole `series`). Ask for more evidence before turning one local rejection into a global preference.
-3. **Build.** Render the chosen proof at delivery size. Turn a chosen web study into tokens, masks and a DOM scaffold with `transmute-web`, or bind design tokens (`<style id="dstack-tokens">`) to source components, lighting or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). When an input drives the story, let the reader change it and see the consequence computed from the same data.
-4. **Revise.** Save the render as an Antigravity image artifact or a pin-up (`comp-sheet --manifest`) to collect regional comments. Create a hash-checked candidate with `revise` (`perceive --mode segment` can draw the regions), compare it against protected neighbours (`rebake --regions`, `pixel-diff`), then `accept-revision` or `undo-revision`.
+3. **Ground.** Write the project's spec from the chosen direction and its reference images: `spec draft <project> <refs> --brief "<the user's words>"` measures the references into draft `aesthetics.md`, `design.md` and `taste.md`. Ask the user for the four `intent.*` rows, write the stage direction and type rows from the brief, and get each file approved. See [Project spec](references/project-spec.md).
+4. **Build.** Render the chosen proof at delivery size. Turn a chosen web study into tokens, masks and a DOM scaffold with `transmute-web`, or bind design tokens (`<style id="dstack-tokens">`) to source components, lighting or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). When an input drives the story, let the reader change it and see the consequence computed from the same data. Judge every render with `jury <render> --spec <project>`: it fails measured rules with their values and lists the eye rules a reviewer must judge.
+5. **Revise.** Save the render as an Antigravity image artifact or a pin-up (`comp-sheet --manifest`) to collect regional comments. Create a hash-checked candidate with `revise` (`perceive --mode segment` can draw the regions), compare it against protected neighbours (`rebake --regions`, `pixel-diff`), then `accept-revision` or `undo-revision`. Log each rejection in the user's words in `taste.md` and propose one rule from it; add the rule only when the user agrees.
 
 ## Code versus generated media
 
@@ -50,6 +51,7 @@ For presentations, explainers and visual essays, prefer a playable 3D world the 
 | Lock the causal writing, pitch directions, ask a cold reader about a frame | [Concept-first direction](references/concept-first.md) |
 | Choose surface controls (`operate`, `read`, `persuade`, `experience`) or audit an app | [Product modes and steering](references/product-modes-and-steering.md) |
 | Dream full-page web studies (`dream-web`) and turn one into accessible SVG and DOM (`transmute-web`) | [Image-first web](references/image-first-web.md) |
+| Write this brief's look, structure and judgement from its references, then judge renders against it (`spec`, `jury --spec`) | [Project spec](references/project-spec.md) |
 | Apply a regional change to editable HTML tokens (`dstack-tokens`) or a series | [Scoped revisions](references/scoped-revisions.md) |
 | Playable 3D worlds, gestures, spatial callouts, `world-media`, interventions | [Cinema presentations](references/cinema-presentations.md) |
 | Compare directions blind, or fan out independent layers (`plane-swarm`) | [Blind proof and compositing playbooks](references/playbooks.md) |
@@ -64,7 +66,7 @@ Run `python3 scripts/dstack_cli.py --help` from the installed skill, and `<comma
 
 | Group | Commands |
 |---|---|
-| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md` |
+| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md`, `spec` |
 | Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique` (`--unslop`), `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision` |
 | Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit --responsive --a11y`, `gate-render`, `md-ast`, `precompute` |
 | Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna extract`, `shoot`, `perceive` |
