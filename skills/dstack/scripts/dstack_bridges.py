@@ -29,31 +29,14 @@ from typing import Any
 
 import dstack_darkroom
 import dstack_tooling
+from dstack_bundle import bundle_js
 from PIL import Image, ImageFilter
-
-_RUNTIME_CACHE_DIR = Path.home() / ".cache" / "dstack-runtime"
-_THREE_MOD_CANDIDATES = (
-    _RUNTIME_CACHE_DIR / "node_modules" / "three" / "build" / "three.module.min.js",
-    _RUNTIME_CACHE_DIR / "node_modules" / "three" / "build" / "three.module.js",
-    Path(__file__).resolve().parent.parent / "runtime" / "node_modules" / "three" / "build" / "three.module.min.js",
-)
 
 
 def _load_three_module_data_uri() -> str:
-    """Resolve cached offline three.module.min.js into a zero-CDN importmap data URI."""
-    # Ensure runtime cache is synced if needed
-    try:
-        dstack_tooling._ensure_runtime_ready()
-    except Exception:
-        pass
-    for cand in _THREE_MOD_CANDIDATES:
-        if cand.is_file():
-            b64 = base64.b64encode(cand.read_bytes()).decode("ascii")
-            return f"data:text/javascript;base64,{b64}"
-    raise FileNotFoundError(
-        "Offline Three.js module not found in ~/.cache/dstack-runtime/node_modules/three/build/. "
-        "Run `dstack_cli.py precompute --help` or install runtime dependencies first."
-    )
+    """Resolve all Three.js imports before encoding the module in the offline import map."""
+    module = bundle_js('export * from "three";', format="esm")
+    return "data:text/javascript;base64," + base64.b64encode(module.encode("utf-8")).decode("ascii")
 
 
 def _encode_image_uri(
@@ -191,7 +174,7 @@ def build_three_stage(
                 layer_payload["roughness_uri"] = _encode_png_uri(Path(rel["roughness_path"]), max_dim=320)
             stage_layers.append(layer_payload)
 
-    layers_json = json.dumps(stage_layers)
+    layers_json = json.dumps(stage_layers).replace("<", r"\u003c")
     title_esc = html.escape(title, quote=True)
     subtitle_esc = html.escape(subtitle, quote=True)
     importmap_json = json.dumps({"imports": {"three": three_uri}})
@@ -419,7 +402,7 @@ def build_three_stage(
     renderer.toneMappingExposure = 1.04;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x14161a);

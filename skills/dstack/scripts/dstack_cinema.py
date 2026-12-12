@@ -16,12 +16,14 @@ Powers gesture-explorable, playable multi-world 3D presentations and visual essa
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from pathlib import Path
 from typing import Any
 
 import dstack_darkroom
+from dstack_bundle import bundle_js
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -29,38 +31,8 @@ RUNTIME_DIR = SKILL_DIR / "runtime"
 DEFAULT_MANIFOLD_PATH = SKILL_DIR / "data" / "default_taste_manifold.json"
 
 
-def _find_three_module_min() -> Path:
-    """Locate offline cached three.module.min.js without writing inside skill dir."""
-    candidates = [
-        Path.home() / ".cache" / "dstack-runtime" / "node_modules" / "three" / "build" / "three.module.min.js",
-        RUNTIME_DIR / "node_modules" / "three" / "build" / "three.module.min.js",
-    ]
-    for p in candidates:
-        if p.is_file():
-            return p
-    raise FileNotFoundError(
-        "Cached three.module.min.js not found. Install offline JS runtime into ~/.cache/dstack-runtime/ first."
-    )
-
-
-def _wrap_three_as_iife(three_esm_source: str) -> str:
-    """Convert Three.js ESM `export{a as Foo,...};` tail into a CSP-safe inline `const THREE = (()=>{...})();`."""
-    m = re.search(r"export\s*\{([^}]+)\}\s*;?\s*$", three_esm_source)
-    if not m:
-        raise ValueError("Could not locate trailing ESM export block in three.module.min.js")
-    exports_body = m.group(1)
-    pairs: list[str] = []
-    for raw_item in exports_body.split(","):
-        item = raw_item.strip()
-        if not item:
-            continue
-        if " as " in item:
-            local_name, pub_name = [part.strip() for part in item.split(" as ", 1)]
-            pairs.append(f"{pub_name}:{local_name}")
-        else:
-            pairs.append(f"{item}:{item}")
-    prefix = three_esm_source[: m.start()]
-    return f"const THREE = (function(){{\n{prefix}\nreturn {{{','.join(pairs)}}};\n}})();"
+def _inline_script(source: str) -> str:
+    return re.sub(r"</(?=script\b)", r"<\\/", source, flags=re.IGNORECASE)
 
 
 _DEFAULT_SCENE_TEMPLATE = """// World {num:02d}: {title}
@@ -240,10 +212,9 @@ def cinema_bundle(
             manifest_title = str(json.loads(mpath.read_text(encoding="utf-8")).get("title") or "")
         except Exception:
             manifest_title = None
-    doc_title = manifest_title or proj.name
+    doc_title = html.escape(manifest_title or proj.name)
 
-    three_path = _find_three_module_min()
-    three_iife = _wrap_three_as_iife(three_path.read_text(encoding="utf-8"))
+    three_iife = bundle_js('import * as THREE from "three"; window.THREE = THREE;')
     foley_src = (RUNTIME_DIR / "cinema_foley.js").read_text(encoding="utf-8")
     engine_src = (RUNTIME_DIR / "cinema_engine.js").read_text(encoding="utf-8")
 
@@ -251,14 +222,13 @@ def cinema_bundle(
     has_media_bundle = media_js_path.is_file()
     media_script_block = ""
     if has_media_bundle:
-        raw_media = media_js_path.read_text(encoding="utf-8").replace("</script>", "<\\/script>")
+        raw_media = _inline_script(media_js_path.read_text(encoding="utf-8"))
         media_script_block = f"<script>\n{raw_media}\n</script>\n"
 
     scene_chunks: list[str] = []
     for sf in scene_files:
-        raw = sf.read_text(encoding="utf-8")
-        safe = raw.replace("</script>", "<\\/script>")
-        scene_chunks.append(f"// === {sf.name} ===\n{safe}\n")
+        safe = _inline_script(sf.read_text(encoding="utf-8"))
+        scene_chunks.append(f"// === {json.dumps(sf.name)} ===\n{safe}\n")
 
     default_tokens: dict[str, str] = {
         "--world-fov-scale": "1",

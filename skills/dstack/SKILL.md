@@ -54,6 +54,7 @@ For presentations, explainers and visual essays, prefer a playable 3D world the 
 | Write this brief's look, structure and judgement from its references, then judge renders against it (`spec`, `jury --spec`) | [Project spec](references/project-spec.md) |
 | Review a render with fresh-context reviewers until two clean rounds (`review`), and a spec before approval (`review spec`) | [Review loop](references/review-loop.md) |
 | Apply a regional change to editable HTML tokens (`dstack-tokens`) or a series | [Scoped revisions](references/scoped-revisions.md) |
+| Scroll an article with several live 3D figures or compare mechanisms on one input | [PortalGL figures](references/portal-figures.md) |
 | Playable 3D worlds, gestures, spatial callouts, `world-media`, interventions | [Cinema presentations](references/cinema-presentations.md) |
 | Compare directions blind, or fan out independent layers (`plane-swarm`) | [Blind proof and compositing playbooks](references/playbooks.md) |
 | Layers, alpha, `dna extract`, `shoot`, `perceive`, protected `rebake`, `taste` and `jury` | [Living Darkroom](references/living-darkroom.md) |
@@ -71,7 +72,7 @@ Run `python3 scripts/dstack_cli.py --help` from the installed skill, and `<comma
 | Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique` (`--unslop`), `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision`, `review` |
 | Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit --responsive --a11y`, `gate-render`, `md-ast`, `precompute` |
 | Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna extract`, `shoot`, `perceive` |
-| Stage | `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
+| Stage | `portal-bundle`, `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
 
 ## Handing off to /pstack
 

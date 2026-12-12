@@ -824,7 +824,7 @@
     renderer.toneMappingExposure = worldTokens.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
 
     let W = window.innerWidth;
     let H = window.innerHeight;
