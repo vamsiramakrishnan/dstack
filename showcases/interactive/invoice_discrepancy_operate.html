@@ -209,7 +209,7 @@
     background: var(--accent-vermilion);
     color: var(--paper-elevated);
   }
-  .status-tag[data-state="recovered"] {
+  .status-tag:is([data-state="posted"], [data-state="recovered"]) {
     border-color: var(--accent-spruce);
     background: var(--accent-spruce);
     color: var(--paper-elevated);
@@ -295,7 +295,7 @@
     border-color: var(--accent-vermilion);
     background: var(--paper-elevated);
   }
-  .banner[data-kind="recovered"] {
+  .banner:is([data-kind="posted"], [data-kind="recovered"]) {
     border-color: var(--accent-spruce);
     background: var(--paper-elevated);
   }
@@ -305,7 +305,7 @@
     font-weight: 700;
   }
   .banner[data-kind="failed"] .banner-title { color: var(--accent-vermilion); }
-  .banner[data-kind="recovered"] .banner-title { color: var(--accent-spruce); }
+  .banner:is([data-kind="posted"], [data-kind="recovered"]) .banner-title { color: var(--accent-spruce); }
   .banner[data-kind="pending"] .banner-title { color: var(--accent-cobalt); }
   .banner-copy {
     margin: 0;
@@ -328,7 +328,16 @@
   .variance-diagram svg {
     display: block;
     inline-size: 100%;
-    block-size: auto;
+    block-size: 20px;
+    margin-block: 8px;
+    border-radius: 2px;
+  }
+  .variance-labels {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 13px;
   }
   .table-scroll {
     max-inline-size: 100%;
@@ -363,6 +372,7 @@
     background: var(--paper-ground);
   }
   .num { text-align: end; white-space: nowrap; }
+  td[data-col="Detail"] { overflow-wrap: anywhere; }
   tr.row-mismatch { background: var(--stone-mat); }
   tr.row-matched[data-collapsed="true"] { display: none; }
   .cell-flag {
@@ -559,10 +569,8 @@
     background: var(--stage-ground);
     border-color: var(--stage-ground);
   }
-  .btn-primary:disabled {
-    opacity: 0.6;
-    cursor: wait;
-  }
+  button:disabled { cursor: default; }
+  .btn-stack button:disabled { opacity: 0.65; }
   .btn-secondary {
     border: 1px solid var(--hairline-rule);
     background: var(--paper-ground);
@@ -593,7 +601,7 @@
       padding: 2px 0;
       text-align: start;
     }
-    .ledger-table td.num { text-align: start; }
+    .ledger-table td.num { text-align: start; white-space: normal; }
     .ledger-table td::before {
       content: attr(data-col) ": ";
       font-size: 12px;
@@ -668,7 +676,7 @@
     </div>
     <div class="doc-cell">
       <span class="doc-label">Net Discrepancy</span>
-      <span class="doc-val delta mono">+$1,420.00 (+5.55%)</span>
+      <span class="doc-val delta mono">+$1,420.00 (+4.79%)</span>
     </div>
   </section>
 
@@ -710,16 +718,15 @@
       </div>
 
       <div class="variance-diagram">
-        <svg viewBox="0 0 680 88" role="img" aria-label="PO total $29,620 compared against billed total $31,040 showing a $1,420 price variance on Line 02">
-          <text x="0" y="16" fill="#14171C" font-size="12" font-family="ui-monospace, monospace" font-weight="700">PO BASELINE ($29,620.00)</text>
-          <text x="680" y="16" text-anchor="end" fill="#B23A24" font-size="12" font-family="ui-monospace, monospace" font-weight="700">BILLED $31,040.00 (+$1,420.00)</text>
-          <rect x="0" y="28" width="612" height="20" fill="#1B5E4B" rx="2"/>
-          <rect x="614" y="28" width="66" height="20" fill="#B23A24" rx="2"/>
-          <text x="10" y="42" fill="#FBF9F4" font-size="11" font-family="ui-monospace, monospace">MATCHED + PO BASE (95.4%)</text>
-          <text x="647" y="42" text-anchor="middle" fill="#FBF9F4" font-size="11" font-family="ui-monospace, monospace">+$1,420</text>
-          <line x1="613" y1="22" x2="613" y2="54" stroke="#14171C" stroke-width="1.5"/>
-          <text x="0" y="76" fill="#525760" font-size="12" font-family="-apple-system, sans-serif">3 of 4 lines match ($4,020.00); entire $1,420.00 variance isolated to Line 02 Brass Sheet.</text>
+        <div class="variance-labels mono">
+          <strong>PO $29,620.00</strong>
+          <strong>Billed $31,040.00</strong>
+        </div>
+        <svg viewBox="0 0 31040 1" preserveAspectRatio="none" role="img" aria-label="The invoice includes $29,620 authorized and $1,420 over the PO.">
+          <rect width="29620" height="1" fill="var(--accent-spruce)"/>
+          <rect x="29620" width="1420" height="1" fill="var(--accent-vermilion)"/>
         </svg>
+        <p class="panel-sub">Three lines match ($4,020.00). Line 02 accounts for the full <strong style="color:var(--accent-vermilion)">+$1,420.00</strong> difference.</p>
       </div>
 
       <div class="matched-toggle-bar" id="matched-toggle-bar">
@@ -820,11 +827,11 @@
 
         <div class="field-wrap">
           <label class="field-label" for="buyer-note">Buyer audit note (preserved on retry)</label>
-          <textarea id="buyer-note">Verified Mill Cert #MB-884; copper-zinc index moved +5.6% prior to vessel dispatch.</textarea>
+          <textarea id="buyer-note">Verified Mill Cert #MB-884 for the +5.55% adjustment on Line 02.</textarea>
         </div>
 
         <button type="button" class="sim-switch" id="fail-toggle" role="switch" aria-checked="false">
-          <span>Simulate ERP sync failure (HTTP 503)</span>
+          <span>Simulate one ERP sync failure (HTTP 503)</span>
           <span class="switch-state mono" id="fail-toggle-state">OFF</span>
         </button>
 
@@ -927,6 +934,7 @@
   function syncChoiceUI() {
     choiceBtns.forEach(function (b) {
       b.setAttribute("aria-checked", String(b.dataset.choice === selectedChoice));
+      b.tabIndex = b.dataset.choice === selectedChoice ? 0 : -1;
     });
   }
 
@@ -952,35 +960,35 @@
   }
 
   function selectedResolutionLabel() {
-    if (selectedChoice === "credit") return "Credit memo requested ($1,420.00)";
-    if (selectedChoice === "hold") return "Invoice placed on audit hold";
-    return "Variance approved & released ($31,040.00)";
+    if (selectedChoice === "credit") return "Credit memo request ($1,420.00)";
+    if (selectedChoice === "hold") return "Invoice audit hold";
+    return "Variance approval and release ($31,040.00)";
   }
 
   function setStatus(nextState, title, copy, buttons) {
     state = nextState;
+    var locked = state !== "review";
+    buyerNote.readOnly = locked;
+    choiceBtns.concat([submitBtn, testFailBtn, failToggle]).forEach(function (btn) {
+      btn.disabled = locked;
+    });
     statusBadge.setAttribute("data-state", nextState);
     bannerActions.innerHTML = "";
     if (nextState === "review") {
       statusBadge.textContent = "Pending Buyer Decision";
       banner.classList.remove("visible");
-      submitBtn.disabled = false;
       return;
     }
     banner.setAttribute("data-kind", nextState);
     banner.classList.add("visible");
     bannerTitle.textContent = title;
     bannerCopy.textContent = copy;
-    if (nextState === "pending") {
-      statusBadge.textContent = "Syncing with ERP";
-      submitBtn.disabled = true;
-    } else if (nextState === "failed") {
-      statusBadge.textContent = "Sync Failed (503)";
-      submitBtn.disabled = false;
-    } else if (nextState === "recovered") {
-      statusBadge.textContent = "Recovered & Posted";
-      submitBtn.disabled = false;
-    }
+    statusBadge.textContent = {
+      pending: "Syncing with ERP",
+      failed: "Sync Failed (503)",
+      posted: "Posted",
+      recovered: "Recovered & Posted"
+    }[nextState];
     (buttons || []).forEach(function (cfg) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -989,71 +997,66 @@
       btn.addEventListener("click", cfg.onClick);
       bannerActions.appendChild(btn);
     });
+    if (bannerActions.firstElementChild) bannerActions.firstElementChild.focus();
   }
 
-  function executeSync(forceRetryRecovery) {
-    if (pendingTimer) clearTimeout(pendingTimer);
-    var shouldFail = !forceRetryRecovery && simulateFail;
-    var label = selectedResolutionLabel();
-    var noteText = buyerNote.value.trim();
+  function editDecision() {
+    setStatus("review");
+    choiceBtns.find(function (b) { return b.dataset.choice === selectedChoice; }).focus();
+  }
+
+  function executeSync(retry) {
+    if (state !== (retry ? "failed" : "review")) return;
+    var decision = retry || { label: selectedResolutionLabel(), note: buyerNote.value };
+    var shouldFail = !retry && simulateFail;
+    var label = decision.label;
 
     setStatus(
       "pending",
-      forceRetryRecovery ? "Retrying ERP Gateway Sync..." : "Posting Resolution to ERP...",
-      "Transmitting decision (" + label + ") for INV-2026-4418."
+      retry ? "Retrying ERP Gateway Sync..." : "Posting Resolution to ERP...",
+      "Sending the selected decision for INV-2026-4418."
     );
-    addLog("PENDING", (forceRetryRecovery ? "Retry initiated: " : "Submitting: ") + label);
+    addLog("PENDING", (retry ? "Retry initiated: " : "Submitting: ") + label);
 
     pendingTimer = setTimeout(function () {
+      pendingTimer = null;
       if (shouldFail) {
+        simulateFail = false;
+        syncFailSwitchUI();
         setStatus(
           "failed",
-          "ERP Gateway Timeout (HTTP 503) — Ledger Untouched",
-          "Your selected resolution and buyer note (\"" + (noteText.slice(0, 64) || "none") + "\") were preserved locally. Retry once the gateway clears.",
+          "ERP unavailable (HTTP 503) · Nothing posted",
+          label + ". Your decision and note are saved locally. Retry or edit before submitting again.",
           [
-            {
-              label: "Retry ERP Sync",
-              primary: true,
-              onClick: function () {
-                simulateFail = false;
-                syncFailSwitchUI();
-                executeSync(true);
-              }
-            },
-            {
-              label: "Edit Decision",
-              primary: false,
-              onClick: function () {
-                setStatus("review");
-                var activeBtn = choiceBtns.find(function (b) { return b.dataset.choice === selectedChoice; });
-                if (activeBtn) activeBtn.focus();
-              }
-            }
+            { label: "Retry ERP Sync", primary: true, onClick: function () { executeSync(decision); } },
+            { label: "Edit Decision", onClick: editDecision }
           ]
         );
         addLog("FAILED_503", "ERP gateway returned HTTP 503; buyer state preserved for retry.");
       } else {
         setStatus(
-          "recovered",
-          "Recovered & Posted · Receipt #ERP-90412",
+          retry ? "recovered" : "posted",
+          (retry ? "Recovered & Posted" : "Posted") + " · Receipt #ERP-90412",
           label + " committed to AP ledger for Nordic Brass Foundry AB (INV-2026-4418 / PO-88210).",
-          [
-            {
-              label: "Re-open for new scenario",
-              primary: false,
-              onClick: function () { setStatus("review"); }
-            }
-          ]
+          [{ label: "Re-open for new scenario", onClick: editDecision }]
         );
-        addLog("RECOVERED", "Posted cleanly under Receipt #ERP-90412 (" + label + ").");
+        addLog(retry ? "RECOVERED" : "POSTED", "Receipt #ERP-90412 (" + label + "). Buyer note: " + (decision.note || "none"));
       }
     }, 320);
   }
 
-  choiceBtns.forEach(function (b) {
+  choiceBtns.forEach(function (b, index) {
     b.addEventListener("click", function () {
       selectedChoice = b.dataset.choice;
       syncChoiceUI();
+    });
+    b.addEventListener("keydown", function (event) {
+      var step = {ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1}[event.key];
+      if (!step || b.disabled) return;
+      event.preventDefault();
+      var next = choiceBtns[(index + step + choiceBtns.length) % choiceBtns.length];
+      next.click();
+      next.focus();
     });
   });
 
@@ -1079,18 +1082,19 @@
   });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    executeSync(false);
+    executeSync();
   });
   testFailBtn.addEventListener("click", function () {
     simulateFail = true;
     syncFailSwitchUI();
-    executeSync(false);
+    executeSync();
   });
   resetBtn.addEventListener("click", function () {
     if (pendingTimer) clearTimeout(pendingTimer);
+    pendingTimer = null;
     simulateFail = false;
     selectedChoice = "approve";
-    buyerNote.value = "Verified Mill Cert #MB-884; copper-zinc index moved +5.6% prior to vessel dispatch.";
+    buyerNote.value = buyerNote.defaultValue;
     syncChoiceUI();
     syncFailSwitchUI();
     setStatus("review");

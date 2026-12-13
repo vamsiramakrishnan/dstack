@@ -67,17 +67,20 @@ To capture offline WebGL reference directions for a blind pin-up (`comp-sheet --
 
 ## Automated critique-to-patch loop
 
-When a Playwright render diverges from its visual canon (lighting exposure, surface grain, depth-plate placement, or postprocessing bloom), run `critique-patch` (`--backend auto|local|gemini`, defaulting to `auto` with `--model gemini-4-neon` over `v1beta/interactions`; pass `--backend local` for offline heuristics) to emit strictly validated executable edits (`token_patch` on `tokens.json` / `<style id="dstack-tokens">`, unique verbatim `code_hunk` replacements on editable files, and `media_regen` asset prompts) plus a unified `.patch` diff, then apply atomically behind a bundle + QA rollback gate:
+Compare a rendered frame with a reference, inspect the proposed edits, then rebuild the deck and run QA. Run these commands from the installed dstack skill directory. The default critic runs locally and uses the first reference for its exposure and grain estimates.
 
 ```bash
-python3 scripts/dstack_cli.py critique-patch <render.png> <project-dir> \
-  --ref <canon.png> --backend gemini --model gemini-4-neon \
+python3 scripts/dstack_cli.py critique-patch render.png project \
+  --ref canon.png --target-file tokens.json --target-file scenes/intro.js \
   --out-json patch.json --out-patch fix.patch
-
-python3 scripts/dstack_cli.py apply-patch patch.json <project-dir> \
-  --verify-html <out.html> --qa-dir <qa-out>
+python3 scripts/dstack_cli.py apply-patch patch.json project --dry-run
+python3 scripts/dstack_cli.py apply-patch patch.json project \
+  --verify-html output/deck.html --qa-dir qa
 ```
 
-Every `code_hunk` is verified verbatim and unique in memory before any write, `observations` are checked against `lint-critique --unslop`, paths escaping `<project-dir>` are rejected, `--dry-run` previews unified diffs without touching disk, `--run-media-regen` re-synthesizes targeted world media assets, and any bundle or `cinema-qa` regression restores `<project-dir>/.dstack_patch_backups/<timestamp>/` automatically unless `--no-rollback` is set.
+- **Review the diff.** A `token_patch` records the current value of a token in JSON or `<style id="dstack-tokens">`. Each `code_hunk` must match exactly once. The command validates the whole list before it writes. If a token or snippet has changed, rerun the critique. If any edits fail validation, the check returns `REJECTED_PARTIAL` or `REJECTED_ALL` and the report cannot be applied. Review `rejected_patches` and `critique_lint` before retrying.
+- **Choose what to share.** `--backend gemini` sends the render, reference images, measurements and selected source excerpts to Gemini. `--backend auto` can do the same when a key is present. Repeat `--target-file` to limit the editable source files. Without it, dstack selects `tokens.json`, the shared model in `<project>/scene-common.js` and up to six scene files. If none exist, it selects small HTML files.
+- **Regenerate media explicitly.** The report lists deferred `media_regen` edits under `pending_media`. To include them, add `--run-media-regen` to the preview and apply commands. This updates `media_spec.json` and rebuilds the kit locally. Use `--media-backend gemini` for a live build. Switching backends can regenerate the entire kit.
+- **Verify before delivery.** `--verify-html` rebuilds the deck. Add `--qa-dir` to run browser QA. On write, generation, build or QA failure, dstack restores prior files and removes new generated files. The QA evidence and a unique backup under `project/.dstack_patch_backups/` remain available. Check `rollback_errors` if restoration fails. `--no-rollback` keeps edits after a build or QA failure.
 
-
+Use one writer at a time for the project and output directories. Each source file is replaced individually. If the process stops abruptly, use the backup directory for recovery.

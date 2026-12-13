@@ -22,7 +22,7 @@ from ..sandwich import (
     build_hybrid_sandwich,
 )
 from ..spec import spec_check, spec_route
-from ._registry import Command
+from ._registry import Command, add_backend
 
 
 def _add_matte(sub: Any) -> None:
@@ -255,7 +255,7 @@ def _add_decompose(sub: Any) -> None:
     p_dec.add_argument(
         "--model", default="gemini-nano-banana-3", help="Gemini model ID (default: gemini-nano-banana-3)."
     )
-    p_dec.add_argument("--backend", choices=["auto", "local", "gemini"], default="auto", help="Decomposition backend.")
+    add_backend(p_dec)
 
 
 def _run_decompose(args: argparse.Namespace) -> int | None:
@@ -273,7 +273,7 @@ def _run_decompose(args: argparse.Namespace) -> int | None:
 def _add_svg_layer(sub: Any) -> None:
     p_svgl = sub.add_parser(
         "svg-layer",
-        help="Generate an editable layered SVG + preview PNG via Nano Banana 3 generation_config.image_config.task='svg_layering'.",
+        help="Generate a layered SVG and a PNG preview using a live Gemini request.",
     )
     p_svgl.add_argument(
         "--prompt", required=True, help="Design prompt describing the editable layered SVG composition."
@@ -310,7 +310,7 @@ def _run_svg_layer(args: argparse.Namespace) -> int | None:
 def _add_rebake(sub: Any) -> None:
     p_reb = sub.add_parser(
         "rebake",
-        help="Final-stage geometry-locked light/reflection Round-Trip Physics Re-Bake via Nano Banana 3 + pixel-diff & jury gate.",
+        help="Relight an image using a live Gemini request, then check pixel changes and jury scores.",
     )
     p_reb.add_argument(
         "composite", help="Path to assembled composite image needing final optical light/shadow marriage."
@@ -343,9 +343,7 @@ def _add_rebake(sub: Any) -> None:
         help="Jury audit preset (default: editorial).",
     )
     p_reb.add_argument("--heatmap", default=None, help="Optional output path for CIE76 pixel-diff heatmap PNG.")
-    p_reb.add_argument(
-        "--jury-backend", choices=["auto", "local", "gemini"], default="auto", help="Before/after jury backend."
-    )
+    add_backend(p_reb, "--jury-backend")
 
 
 def _run_rebake(args: argparse.Namespace) -> int | None:
@@ -386,12 +384,7 @@ def _add_taste(sub: Any) -> None:
     )
     p_tadd.add_argument("--label", help="Optional short anchor label (defaults to image stem).")
     p_tadd.add_argument("--notes", default="", help="Optional craft rationale note.")
-    p_tadd.add_argument(
-        "--backend",
-        choices=["auto", "local", "gemini"],
-        default="auto",
-        help="Embedding backend: auto (default), local (64-dim Perceptual Craft Vector), or gemini (gemini-embedding-2).",
-    )
+    add_backend(p_tadd)
 
     p_tscore = taste_sub.add_parser(
         "score", help="Score a candidate plate against T+ attraction, T- slop, and H novelty."
@@ -401,14 +394,14 @@ def _add_taste(sub: Any) -> None:
     p_tscore.add_argument(
         "--alpha-history", type=float, default=0.25, help="History similarity penalty weight (default: 0.25)."
     )
-    p_tscore.add_argument("--backend", choices=["auto", "local", "gemini"], default="auto", help="Embedding backend.")
+    add_backend(p_tscore)
 
     p_tant = taste_sub.add_parser(
         "antipode", help="Compute an antipode vector jumping out of T- slop and portfolio ruts."
     )
     p_tant.add_argument("--anchor-a", help="Optional first positive anchor label/id.")
     p_tant.add_argument("--anchor-b", help="Optional second positive anchor label/id.")
-    p_tant.add_argument("--backend", choices=["auto", "local", "gemini"], default="auto", help="Embedding backend.")
+    add_backend(p_tant)
 
 
 def _run_taste(args: argparse.Namespace) -> int | None:
@@ -461,7 +454,7 @@ def _add_jury(sub: Any) -> None:
         default="editorial",
         help="Perceptual audit preset (default: editorial).",
     )
-    p_jury.add_argument("--backend", choices=["auto", "local", "gemini"], default="auto", help="Jury backend.")
+    add_backend(p_jury)
     p_jury.add_argument("--high-conf", type=float, default=0.85, help="High confidence threshold (default: 0.85).")
     p_jury.add_argument(
         "--low-conf",

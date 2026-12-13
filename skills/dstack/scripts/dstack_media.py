@@ -26,11 +26,13 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import wave
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -59,7 +61,8 @@ def _resolve_vstudio_sdk_dir() -> Path | None:
 
 
 def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def _extract_usage(interaction: Any) -> dict[str, Any]:
@@ -640,9 +643,10 @@ def generate_nb3_image(
             raise ValueError("mask_path requires at least one base image reference.")
 
     text_prompt = prompt
-    explicit_roles = [f"Image {idx}={role}" for idx, (role, _) in enumerate(resolved_refs, start=1) if role != "reference"]
-    if explicit_roles and "[role=" not in text_prompt and "IMAGE " not in text_prompt:
-        text_prompt = f"[Reference roles: {', '.join(explicit_roles)}]\n{text_prompt}"
+    for idx, (role, _) in enumerate(resolved_refs, start=1):
+        marker = f"Image {idx} [role={role}]"
+        if role != "reference" and marker not in text_prompt:
+            text_prompt += f"\n{marker} — use only the {role} cue from this image."
 
     if resolved_refs or mask_path is not None:
         inputs_payload: Any = []
@@ -765,12 +769,12 @@ def generate_nb3_image(
     raise RuntimeError(f"Nano Banana generation failed: {last_err}")
 
 
-def make_equirect_seamless(img_path: str | Path) -> None:
+def make_equirect_seamless(img_path: str | Path, *, quality: int = 88) -> None:
     """Smoothstep-blend left/right horizontal wrap margin of a cyclorama so 360-degree orbit has zero seam or band."""
     p = Path(img_path)
     im = Image.open(p).convert("RGB")
     w, h = im.size
-    blend_w = max(24, w // 7)
+    blend_w = min(max(1, w // 2), max(24, w // 7))
     px_src = im.load()
     shifted = im.copy()
     px_dst = shifted.load()
@@ -787,7 +791,7 @@ def make_equirect_seamless(img_path: str | Path) -> None:
             px_dst[rx, y] = tuple(int(round(mid[c] * (1.0 - s) + r_rgb[c] * s)) for c in range(3))
     ext = p.suffix.lower()
     fmt = "WEBP" if ext == ".webp" else ("JPEG" if ext in (".jpg", ".jpeg") else "PNG")
-    shifted.save(p, format=fmt, quality=88 if fmt == "WEBP" else 84)
+    shifted.save(p, format=fmt, quality=quality if fmt == "WEBP" else 84)
 
 
 def make_tile_seamless(img_path: str | Path) -> None:
@@ -842,17 +846,97 @@ def make_tile_seamless(img_path: str | Path) -> None:
     pass2.save(p, format=fmt, **save_kw)
 
 
-def generate_omni_loop(
+def _video_entry(name: str, raw: str | dict[str, Any]) -> dict[str, Any]:
+    """A bare prompt remains an atmospheric loop. A shot needs a readable change of state."""
+    spec = {"prompt": raw} if isinstance(raw, str) else raw
+    mode = spec.get("mode", "loop")
+    duration = spec.get("duration_sec", 4)
+    fields = ("opening", "action", "ending", "camera", "continuity")
+    label = f"videos.{name}"
+    if type(duration) is not int or not 3 <= duration <= 8:
+        raise ValueError(f"{label}.duration_sec must be a whole number of seconds from 3 to 8.")
+    prompt = spec.get("prompt", "")
+    if not isinstance(prompt, str):
+        raise ValueError(f"{label}.prompt must be text.")
+    if mode == "loop":
+        if any(field in spec for field in (*fields, "hold_sec")):
+            raise ValueError(f"{label} needs mode 'shot' to preserve the opening and ending.")
+        if not prompt.strip():
+            raise ValueError(f"{label} needs a prompt for the loop.")
+        return {"mode": "loop", "prompt": prompt.strip(), "duration_sec": duration}
+    if mode != "shot":
+        raise ValueError(f"{label}.mode must be 'shot' or 'loop'.")
+    for field in fields:
+        if not isinstance(spec.get(field), str) or not spec[field].strip():
+            raise ValueError(f"{label}.{field} must describe the shot.")
+    if spec["opening"].strip() == spec["ending"].strip():
+        raise ValueError(f"{label} needs a visible change between opening and ending.")
+    hold = spec.get("hold_sec", 1)
+    if type(hold) not in (int, float) or not math.isfinite(hold) or hold <= 0 or not float(hold * 20).is_integer():
+        raise ValueError(f"{label}.hold_sec must be positive in 0.05 second steps at 20 fps.")
+    direction = (
+        f"One continuous {duration}-second shot for silent viewing.{(' ' + prompt.strip()) if prompt.strip() else ''}\n"
+        f"Opening frame: {spec['opening'].strip()}\n"
+        f"Action: {spec['action'].strip()}\n"
+        f"Final frame: {spec['ending'].strip()}\n"
+        f"Camera: {spec['camera'].strip()}\n"
+        f"Continuity: {spec['continuity'].strip()}\n"
+        "Make the change legible without captions or dialogue. Settle on the final composition. "
+        f"Leave the {hold:g}-second hold to the editor. No loop, dissolve, reset or fade to black."
+    )
+    return {"mode": "shot", "prompt": direction, "duration_sec": duration, "hold_sec": hold}
+
+
+def _encode_shot(inputs: list[str], output: Path, width: int, duration: int, hold: float) -> None:
+    # Preserve the opening frame. Pad with the last frame after the action, never a piece of the opening.
+    frames = duration * 20
+    vf = (
+        f"scale={width}:-2:flags=lanczos,setpts=PTS-STARTPTS,fps=20,trim=end_frame={frames},"
+        f"tpad=stop_mode=clone:stop=-1,trim=end_frame={frames + round(hold * 20)}"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", *inputs, "-vf", vf, "-an",
+            "-c:v", "libvpx-vp9", "-b:v", "260k", "-crf", "36", str(output),
+        ],
+        capture_output=True,
+        check=True,
+    )
+
+
+def _local_shot(path: Path, duration: int, hold: float) -> dict[str, Any]:
+    """A timing proof moves a playhead through the take, then stops for the hold."""
+    source = (
+        f"color=c=0x171b21:s=448x252:r=20:d={duration}[base];"
+        f"color=c=0xffc168:s=4x252:r=20:d={duration}[marker];"
+        f"[base][marker]overlay=x='(W-w)*t/({duration}-0.05)':y=0"
+    )
+    _encode_shot(["-f", "lavfi", "-i", source], path, 448, duration, hold)
+    return {
+        "ok": True,
+        "backend": "local",
+        "provider": "ffmpeg-timing-proof",
+        "timing_only": True,
+        "path": str(path),
+        "bytes": path.stat().st_size,
+        "sha256": _sha256_file(path),
+    }
+
+
+def generate_omni_video(
     prompt: str,
     out_webm: str | Path,
     *,
     duration_sec: int = 4,
     width: int = 480,
+    hold_sec: float | None = None,
 ) -> dict[str, Any]:
-    """Generate an organic ambient clip with Gemini Omni 1.2 Flash (v1beta) and crossfade-loop it seamlessly into compact WebM."""
+    """Request one clip. A final hold selects a one-way shot, otherwise crossfade an atmospheric loop."""
     out_p = Path(out_webm)
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    raw_mp4 = out_p.with_suffix(".raw.mp4")
+    duration_sec = max(3, min(8, int(duration_sec)))
+    if not shutil.which("ffmpeg"):
+        raise ValueError("Video encoding requires FFmpeg with the libvpx-vp9 encoder.")
 
     client = _get_genai_client(timeout_sec=420, api_version="v1beta")
     interaction = client.interactions.create(
@@ -862,7 +946,7 @@ def generate_omni_loop(
             "type": "video",
             "delivery": "uri",
             "aspect_ratio": "16:9",
-            "duration": f"{max(3, min(8, int(duration_sec)))}s",
+            "duration": f"{duration_sec}s",
             "resolution": "360p",
         },
     )
@@ -876,13 +960,41 @@ def generate_omni_loop(
                     vid_uri = vid_uri or getattr(part, "uri", None)
                     vid_data = vid_data or getattr(part, "data", None)
     if vid_data:
-        raw_mp4.write_bytes(base64.b64decode(vid_data) if isinstance(vid_data, str) else bytes(vid_data))
+        video_bytes = base64.b64decode(vid_data) if isinstance(vid_data, str) else bytes(vid_data)
     elif vid_uri:
         video_bytes = client.files.download(file=vid_uri)
-        raw_mp4.write_bytes(video_bytes)
     else:
         raise RuntimeError("No output_video returned from gemini-omni-1.2-flash")
 
+    with tempfile.TemporaryDirectory(dir=out_p.parent) as scratch:
+        raw_mp4 = Path(scratch) / "source.mp4"
+        raw_mp4.write_bytes(video_bytes)
+        encoded = Path(scratch) / "clip.webm"
+        if hold_sec is None:
+            _encode_loop(raw_mp4, encoded, width, duration_sec)
+        else:
+            _encode_shot(["-i", str(raw_mp4)], encoded, width, duration_sec, hold_sec)
+        encoded.replace(out_p)
+    return {
+        "ok": True,
+        "backend": "gemini",
+        "provider": "gemini-developer-api",
+        "model": "gemini-omni-1.2-flash",
+        "usage": _extract_usage(interaction),
+        "path": str(out_p),
+        "bytes": out_p.stat().st_size,
+        "sha256": _sha256_file(out_p),
+    }
+
+
+def generate_omni_loop(
+    prompt: str, out_webm: str | Path, *, duration_sec: int = 4, width: int = 480
+) -> dict[str, Any]:
+    """Keep the existing ambient loop API."""
+    return generate_omni_video(prompt, out_webm, duration_sec=duration_sec, width=width)
+
+
+def _encode_loop(raw_mp4: Path, out_p: Path, width: int, duration_sec: int) -> None:
     xfade_d = 1.0
     body_d = max(2.0, float(duration_sec) - xfade_d)
     vf = (
@@ -910,17 +1022,6 @@ def generate_omni_loop(
             check=True,
             capture_output=True,
         )
-    raw_mp4.unlink(missing_ok=True)
-    return {
-        "ok": True,
-        "backend": "gemini",
-        "provider": "gemini-developer-api",
-        "model": "gemini-omni-1.2-flash",
-        "usage": _extract_usage(interaction),
-        "path": str(out_p),
-        "bytes": out_p.stat().st_size,
-        "sha256": _sha256_file(out_p),
-    }
 
 
 def generate_lyria_loop(
@@ -1039,17 +1140,8 @@ def generate_lyria_loop(
     }
 
 
-def _generate_plate_cutout(
-    name: str,
-    entry: dict[str, Any],
-    plate_path: Path,
-    plates_relief_dir: Path,
-    *,
-    perception: bool = False,
-) -> dict[str, Any]:
-    """Generate a transparent RGBA NB3 relief plate (with opaque fallback keying) + normal/depth/ao/roughness maps."""
-    import dstack_darkroom
-
+def _generate_plate_cutout(entry: dict[str, Any], plate_path: Path) -> dict[str, Any]:
+    """Generate a transparent RGBA NB3 relief plate with opaque fallback keying."""
     target_size = entry["size"] or (512, 680)
     aspect = entry["aspect_ratio"] or "3:4"
     refs = entry["ref_images"]
@@ -1085,34 +1177,83 @@ def _generate_plate_cutout(
             raise
 
     res["chroma_keyed"] = _ensure_rgba_cutout(plate_path)
-    relief = dstack_darkroom.extract_relief_maps(
-        plate_path,
-        plates_relief_dir,
-        prefix=name,
-        strength=entry["relief_strength"],
-        backend="gemini" if perception else "local",
-        image_size="1K" if max(target_size) <= 1280 else "2K",
-        thinking_level="medium",
-    )
+    res["bytes"] = plate_path.stat().st_size
+    res["sha256"] = _sha256_file(plate_path)
     res["has_alpha"] = True
-    res["size"] = relief["size"]
-    res["normal_path"] = relief["normal_path"]
-    res["depth_path"] = relief["depth_path"]
-    res["roughness_path"] = relief["roughness_path"]
-    res["ao_path"] = relief.get("ao_path")
-    res["relief_backend"] = relief.get("backend")
-    res["relief_energy"] = relief["relief_energy"]
     return res
 
 
-def _img_matches_size(path: Path, expected: tuple[int, int] | None) -> bool:
-    if not expected or not path.is_file():
-        return path.is_file()
-    try:
-        with Image.open(path) as im:
-            return im.size == tuple(expected)
-    except Exception:
-        return False
+def _input_hash(*values: Any) -> str:
+    encoded = json.dumps(values, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _matches(path: Path, digest: str | None) -> bool:
+    return bool(digest and path.is_file() and _sha256_file(path) == digest)
+
+
+def _build_world_pbr(
+    swatches: dict[str, Any],
+    directory: Path,
+    previous: dict[str, Any],
+    *,
+    size: int,
+    perception: bool,
+    sdk: bool,
+) -> tuple[dict[str, Any], dict[str, dict[str, Path]]]:
+    """Bind the bundle to this build's map set, even when older PNG and WebP variants coexist."""
+    provider = (
+        "gemini-nb3-perception" if perception else ("visual_essay_sdk.materials" if sdk else "pillow-sobel-fallback")
+    )
+    kinds = ("albedo", "normal", "roughness", "ao", "depth") if perception else ("albedo", "normal", "roughness")
+    paths = {
+        name: {
+            kind: directory / f"{name}_{kind}.{'png' if perception and kind != 'albedo' else 'webp'}" for kind in kinds
+        }
+        for name in swatches
+    }
+    if not paths:
+        return {}, {}
+
+    # Perception is billable per swatch. Rebuild only changed or damaged sets.
+    receipts = previous.get("receipts", {})
+    pending = []
+    for name, maps in paths.items():
+        prior = receipts.get(name, {})
+        if (
+            previous.get("provider") != provider
+            or previous.get("size") != size
+            or prior.get("swatch") != swatches[name]["sha256"]
+            or not all(_matches(path, prior.get(kind)) for kind, path in maps.items())
+        ):
+            pending.append(swatches[name]["path"])
+    if not pending and set(receipts) == set(paths):
+        return previous, paths
+
+    if perception:
+        manifest = _build_pbr_from_perception(sorted(pending), directory, size=size)
+        for name in paths.keys() - manifest["materials"].keys():
+            manifest["materials"][name] = previous["materials"][name]
+    else:
+        files = sorted(entry["path"] for entry in swatches.values())
+        if sdk:
+            from visual_essay_sdk import materials as vs_materials
+
+            manifest = vs_materials.batch_build_pbr(files, directory, size=size, normal_strength=2.5, fmt="webp")
+            manifest["provider"] = provider
+            for maps in paths.values():
+                for path in maps.values():
+                    with Image.open(path) as im:
+                        im.load()
+                        im.save(path, format="WEBP", quality=76)
+        else:
+            manifest = _fallback_build_pbr(files, directory, size=size)
+    manifest["size"] = size
+    manifest["receipts"] = {
+        name: {"swatch": swatches[name]["sha256"], **{kind: _sha256_file(path) for kind, path in maps.items()}}
+        for name, maps in paths.items()
+    }
+    return manifest, paths
 
 
 def build_world_media_kit(
@@ -1125,6 +1266,8 @@ def build_world_media_kit(
     """Build a self-contained or external-asset PBR + Cyclorama + Relief Plate + Video + Audio world media kit."""
     import dstack_darkroom
 
+    if not isinstance(spec, dict):
+        raise ValueError("world-media requires a JSON object.")
     if backend not in ("local", "gemini"):
         raise ValueError(f"Unsupported world-media backend {backend!r}; choose 'local' or 'gemini'.")
 
@@ -1133,10 +1276,12 @@ def build_world_media_kit(
     bundle_mode = str(spec.get("bundle_mode") or "inline").strip().lower()
     if bundle_mode not in ("inline", "assets"):
         raise ValueError(f"Unsupported bundle_mode {bundle_mode!r}; choose 'inline' or 'assets'.")
-    pbr_size = int(spec.get("pbr_size") or 256)
+    pbr_size = int(spec.get("pbr_size", 256))
     pbr_perception = bool(spec.get("pbr_perception", False)) and backend == "gemini"
     plate_perception = bool(spec.get("plate_perception", False)) and backend == "gemini"
-    dome_quality = int(spec.get("dome_quality") or 88)
+    dome_quality = int(spec.get("dome_quality", 88))
+    if pbr_size < 1 or not 0 <= dome_quality <= 100:
+        raise ValueError("pbr_size must be positive and dome_quality must be between 0 and 100.")
 
     proj = Path(project_dir).resolve()
     assets_dir = proj / "assets"
@@ -1168,296 +1313,230 @@ def build_world_media_kit(
         "vstudio_sdk_resolved": vstudio_sdk is not None,
         "project_dir": str(proj),
         "pbr": {},
+        "swatches": {},
         "domes": {},
         "plates": {},
         "videos": {},
         "audio": {},
     }
 
-    bible_prompt = spec.get("style_bible_prompt") or (
-        "Architectural physical-computing atelier style bible: honed warm Jura limestone, "
-        "quarter-sawn steamed beechwood, brushed horological brass, bead-blasted charcoal aluminum, "
-        "and 300gsm cold-press cotton rag paper under raking north-window daylight. No text."
-    )
+    bible_prompt = str(spec.get("style_bible_prompt") or "").strip()
     bible_path = assets_dir / "style_bible.jpg"
-    if not force and prev_manifest.get("style_bible") and bible_path.is_file() and bible_path.stat().st_size > 512:
-        report["style_bible"] = {**prev_manifest["style_bible"], "cached": True}
-    elif backend == "local":
+    live = backend == "gemini"
+    swatch_size = max(512, pbr_size) if live else 256
+    image_defaults = {
+        "swatches": ("1:1", (swatch_size, swatch_size)),
+        "domes": ("16:9", (1024, 512) if live else (640, 360)),
+        "plates": ("3:4", (512, 680) if live else (384, 512)),
+    }
+    targets = {
+        "swatches": (swatches_dir, ".png"),
+        "domes": (domes_dir, ".webp"),
+        "plates": (plates_dir, ".png"),
+        "videos": (video_dir, ".webm"),
+        "audio": (audio_dir, ".mp3"),
+    }
+    entries: dict[str, dict[str, Any]] = {}
+    for category in targets:
+        requests = spec.get(category, {})
+        if not isinstance(requests, dict):
+            raise ValueError(f"{category} must map asset names to prompts.")
+        entries[category] = {}
+        for name, raw in requests.items():
+            if not isinstance(name, str) or not name.strip() or "/" in name or "\\" in name or name in (".", ".."):
+                raise ValueError(f"Invalid {category} asset name: {name!r}. Expected one file stem.")
+            if not isinstance(raw, (str, dict)):
+                raise ValueError(f"Expected a prompt or object for {category}.{name}.")
+            if category in image_defaults:
+                aspect, size = image_defaults[category]
+                entry = _parse_media_entry(raw, default_aspect=aspect, default_size=size)
+                if min(entry["size"]) < 1:
+                    raise ValueError(f"Invalid image size for {category}.{name}.")
+            elif category == "videos":
+                entry = _video_entry(name, raw)
+            else:
+                entry = {"prompt": raw if isinstance(raw, str) else str(raw.get("prompt") or "")}
+            if live and entry.get("ref_images"):
+                # Check reference bytes before issuing any billable calls. Replacing a
+                # file in place must change the recipe even if the pathname is stable.
+                refs = entry["ref_images"]
+                if not isinstance(refs, (list, tuple)) or len(refs) > 14:
+                    raise ValueError(f"{category}.{name}.ref_images must contain at most 14 references.")
+                entry["ref_sha256"] = []
+                for ref in refs:
+                    if isinstance(ref, (list, tuple)) and len(ref) == 2:
+                        ref = ref[1]
+                    if not isinstance(ref, (str, Path)):
+                        raise ValueError(f"Expected a path or [role, path] in {category}.{name}.ref_images.")
+                    entry["ref_sha256"].append(_sha256_file(Path(ref)))
+            entries[category][name] = entry
+
+    bible_hash = _input_hash(backend, bible_prompt)
+    prior_bible = prev_manifest.get("style_bible", {})
+    if live and not bible_prompt:
+        # Do not pay for a style board or condition new swatches on a previous project's aesthetic.
+        report["style_bible"] = {"skipped": True}
+    elif prior_bible.get("input_sha256") == bible_hash and _matches(bible_path, prior_bible.get("sha256")):
+        report["style_bible"] = {**prior_bible, "path": str(bible_path), "cached": True}
+    elif live:
+        try:
+            report["style_bible"] = generate_nb3_image(
+                bible_prompt, bible_path, aspect_ratio="16:9", resize_to=(1024, 576), fmt="JPEG", quality=85
+            )
+        except Exception as exc:
+            return {**report, "ok": False, "errors": [f"style_bible failed: {exc}"]}
+    else:
         report["style_bible"] = synthesize_local_image(
             "style_bible", bible_prompt, bible_path, size=(640, 360), fmt="JPEG", quality=84
         )
-    else:
-        report["style_bible"] = generate_nb3_image(
-            bible_prompt, bible_path, aspect_ratio="16:9", resize_to=(1024, 576), fmt="JPEG", quality=85
-        )
+    report["style_bible"]["input_sha256"] = bible_hash
 
-    swatch_specs: dict[str, Any] = spec.get("swatches", {})
-    dome_specs: dict[str, Any] = spec.get("domes", {})
-    plate_specs: dict[str, Any] = spec.get("plates", {})
-    video_specs: dict[str, Any] = spec.get("videos", {})
-    audio_specs: dict[str, Any] = spec.get("audio", {})
+    def build_asset(category: str, name: str, entry: dict[str, Any]) -> dict[str, Any]:
+        folder, suffix = targets[category]
+        path = folder / f"{name}{suffix}"
+        prompt = entry["prompt"]
+        previous = (prev_manifest.get(category) or {}).get(name, {})
+        dependency = None
+        if category == "swatches" and live and bible_prompt and not entry["ref_images"]:
+            dependency = report["style_bible"]["sha256"]
+        elif category == "domes":
+            dependency = dome_quality
+        key = _input_hash(backend, category, name, entry, dependency)
+        cached_path = path
+        if category == "audio" and not live and previous.get("mime") == "audio/wav":
+            cached_path = path.with_suffix(".wav")
+        if previous.get("input_sha256") == key and _matches(cached_path, previous.get("sha256")):
+            return {**previous, "path": str(cached_path), "cached": True}
 
-    swatch_files: list[str] = []
-    if backend == "local":
-        for name, raw_sw in swatch_specs.items():
-            s_entry = _parse_media_entry(raw_sw, default_aspect="1:1", default_size=(256, 256))
-            sw_p = swatches_dir / f"{name}.png"
-            if not force and sw_p.is_file() and prev_manifest and _img_matches_size(sw_p, s_entry["size"]):
-                swatch_files.append(str(sw_p))
-            else:
-                res = synthesize_local_image(name, s_entry["prompt"], sw_p, size=s_entry["size"] or (256, 256), fmt="PNG")
-                swatch_files.append(res["path"])
-
-        for name, raw_dm in dome_specs.items():
-            d_entry = _parse_media_entry(raw_dm, default_aspect="16:9", default_size=(640, 360))
-            dm_p = domes_dir / f"{name}.webp"
-            prev_dm = (prev_manifest.get("domes") or {}).get(name) or {}
-            if not force and dm_p.is_file() and prev_dm.get("seamless_v2") and _img_matches_size(dm_p, d_entry["size"]):
-                report["domes"][name] = prev_dm
-            else:
-                res = synthesize_local_image(name, d_entry["prompt"], dm_p, size=d_entry["size"] or (640, 360), fmt="WEBP", quality=dome_quality)
-                make_equirect_seamless(dm_p)
-                res["seamless_v2"] = True
-                res["bytes"] = dm_p.stat().st_size
-                res["sha256"] = _sha256_file(dm_p)
-                report["domes"][name] = res
-
-        for name, raw_pl in plate_specs.items():
-            p_entry = _parse_media_entry(raw_pl, default_aspect="3:4", default_size=(384, 512))
-            pl_p = plates_dir / f"{name}.png"
-            prev_pl = (prev_manifest.get("plates") or {}).get(name) or {}
-            if (
-                not force
-                and pl_p.is_file()
-                and prev_pl.get("ok")
-                and _img_matches_size(pl_p, p_entry["size"])
-                and Path(str(prev_pl.get("normal_path") or "")).is_file()
-                and Path(str(prev_pl.get("depth_path") or "")).is_file()
-            ):
-                report["plates"][name] = prev_pl
-            else:
-                res = synthesize_local_plate(name, p_entry["prompt"], pl_p, size=p_entry["size"] or (384, 512))
-                relief = dstack_darkroom.extract_relief_maps(
-                    pl_p,
-                    plates_relief_dir,
-                    prefix=name,
-                    strength=p_entry["relief_strength"],
-                    backend="local",
+        if category == "videos":
+            duration = entry["duration_sec"]
+            if entry["mode"] == "shot":
+                hold = entry["hold_sec"]
+                res = (
+                    generate_omni_video(prompt, path, duration_sec=duration, width=448, hold_sec=hold)
+                    if live
+                    else _local_shot(path, duration, hold)
                 )
-                res["size"] = relief["size"]
-                res["normal_path"] = relief["normal_path"]
-                res["depth_path"] = relief["depth_path"]
-                res["roughness_path"] = relief["roughness_path"]
-                res["ao_path"] = relief.get("ao_path")
-                res["relief_backend"] = relief.get("backend")
-                res["relief_energy"] = relief["relief_energy"]
-                report["plates"][name] = res
-
-        for name, vid_prompt in video_specs.items():
-            vp = video_dir / f"{name}.webm"
-            prev_vid = (prev_manifest.get("videos") or {}).get(name) or {}
-            if not force and vp.is_file() and prev_vid.get("ok"):
-                report["videos"][name] = prev_vid
+                res.update(direction=prompt, duration_sec=duration, hold_sec=hold)
             else:
-                report["videos"][name] = synthesize_local_video_loop(name, vid_prompt, vp)
-
-        for name, aud_prompt in audio_specs.items():
-            ap = audio_dir / f"{name}.mp3"
-            prev_aud = (prev_manifest.get("audio") or {}).get(name) or {}
-            prev_path = Path(prev_aud["path"]) if prev_aud.get("path") else ap
-            if not force and prev_aud.get("ok") and prev_path.is_file():
-                report["audio"][name] = prev_aud
-            else:
-                report["audio"][name] = synthesize_local_audio_loop(name, aud_prompt, ap, loop_sec=4.0)
-    else:
-        futures: dict[Any, tuple[str, str]] = {}
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            default_sw_sz = (max(512, pbr_size), max(512, pbr_size))
-            for name, raw_sw in swatch_specs.items():
-                s_entry = _parse_media_entry(raw_sw, default_aspect="1:1", default_size=default_sw_sz)
-                sw_sz = s_entry["size"] or default_sw_sz
-                sw_p = swatches_dir / f"{name}.png"
-                if not force and prev_manifest and sw_p.is_file() and sw_p.stat().st_size > 1024 and _img_matches_size(sw_p, sw_sz):
-                    swatch_files.append(str(sw_p))
-                    continue
-                full_p = (
-                    f"Flat, shadow-free, straight-down orthographic macro material texture swatch: {s_entry['prompt']}. "
-                    "Uniform overcast studio illumination, zero directional cast shadows, zero specular glare, "
-                    "100% seamless edge-to-edge surface grain, zero perspective, zero text, zero objects."
+                res = (
+                    generate_omni_loop(prompt, path, duration_sec=duration, width=448)
+                    if live
+                    else synthesize_local_video_loop(name, prompt, path)
                 )
-                futures[pool.submit(
-                    generate_nb3_image,
-                    full_p,
-                    sw_p,
-                    aspect_ratio=s_entry["aspect_ratio"] or "1:1",
-                    ref_image_path=None if s_entry["ref_images"] else bible_path,
-                    ref_images=s_entry["ref_images"],
-                    resize_to=sw_sz,
-                    image_size="2K" if max(sw_sz) >= 1024 else "1K",
-                    fmt="PNG",
-                )] = ("swatch", name)
-
-            for name, raw_dm in dome_specs.items():
-                d_entry = _parse_media_entry(raw_dm, default_aspect="16:9", default_size=(1024, 512))
-                dm_sz = d_entry["size"] or (1024, 512)
-                dm_p = domes_dir / f"{name}.webp"
-                prev_dm = (prev_manifest.get("domes") or {}).get(name) or {}
-                if not force and dm_p.is_file() and prev_dm.get("seamless_v2") and _img_matches_size(dm_p, dm_sz):
-                    report["domes"][name] = prev_dm
-                    continue
-                futures[pool.submit(
-                    generate_nb3_image,
-                    d_entry["prompt"],
-                    dm_p,
-                    aspect_ratio=d_entry["aspect_ratio"] or "16:9",
-                    ref_images=d_entry["ref_images"],
-                    resize_to=dm_sz,
-                    image_size="2K" if max(dm_sz) > 1024 else "1K",
+            res["mode"] = entry["mode"]
+        elif category == "audio":
+            res = (
+                generate_lyria_loop(prompt, path, loop_sec=18.0)
+                if live
+                else synthesize_local_audio_loop(name, prompt, path)
+            )
+        elif category == "plates":
+            if live:
+                res = _generate_plate_cutout(entry, path)
+            else:
+                res = synthesize_local_plate(name, prompt, path, size=entry["size"])
+        elif category == "domes":
+            if live:
+                res = generate_nb3_image(
+                    prompt,
+                    path,
+                    aspect_ratio=entry["aspect_ratio"],
+                    ref_images=entry["ref_images"],
+                    resize_to=entry["size"],
+                    image_size="2K" if max(entry["size"]) > 1024 else "1K",
                     fmt="WEBP",
                     quality=dome_quality,
-                )] = ("dome", name)
-
-            for name, raw_pl in plate_specs.items():
-                p_entry = _parse_media_entry(raw_pl, default_aspect="3:4", default_size=(512, 680))
-                pl_sz = p_entry["size"] or (512, 680)
-                pl_p = plates_dir / f"{name}.png"
-                prev_pl = (prev_manifest.get("plates") or {}).get(name) or {}
-                relief_ok = (not plate_perception) or (
-                    prev_pl.get("relief_backend") == "gemini-nano-banana-3"
-                    and Path(str(prev_pl.get("ao_path") or "")).is_file()
                 )
-                if (
-                    not force
-                    and pl_p.is_file()
-                    and pl_p.stat().st_size > 1024
-                    and prev_pl.get("ok")
-                    and _img_matches_size(pl_p, pl_sz)
-                    and Path(str(prev_pl.get("normal_path") or "")).is_file()
-                    and Path(str(prev_pl.get("depth_path") or "")).is_file()
-                    and relief_ok
-                ):
-                    report["plates"][name] = prev_pl
-                    continue
-                futures[pool.submit(
-                    _generate_plate_cutout,
-                    name,
-                    p_entry,
-                    pl_p,
-                    plates_relief_dir,
-                    perception=plate_perception,
-                )] = ("plate", name)
-
-            for name, vid_prompt in video_specs.items():
-                vp = video_dir / f"{name}.webm"
-                prev_vid = (prev_manifest.get("videos") or {}).get(name) or {}
-                if not force and vp.is_file() and vp.stat().st_size > 1024 and prev_vid.get("ok"):
-                    report["videos"][name] = prev_vid
-                    continue
-                futures[pool.submit(
-                    generate_omni_loop,
-                    vid_prompt,
-                    vp,
-                    duration_sec=4,
-                    width=448,
-                )] = ("video", name)
-
-            for name, aud_prompt in audio_specs.items():
-                ap = audio_dir / f"{name}.mp3"
-                prev_aud = (prev_manifest.get("audio") or {}).get(name) or {}
-                if not force and ap.is_file() and ap.stat().st_size >= 16384 and prev_aud.get("ok"):
-                    report["audio"][name] = prev_aud
-                    continue
-                futures[pool.submit(
-                    generate_lyria_loop,
-                    aud_prompt,
-                    ap,
-                    loop_sec=18.0,
-                )] = ("audio", name)
-
-            for fut in as_completed(futures):
-                kind, name = futures[fut]
-                try:
-                    res = fut.result()
-                    if kind == "swatch":
-                        swatch_files.append(res["path"])
-                    elif kind == "dome":
-                        make_equirect_seamless(res["path"])
-                        res["seamless_v2"] = True
-                        res["bytes"] = Path(res["path"]).stat().st_size
-                        res["sha256"] = _sha256_file(Path(res["path"]))
-                        report["domes"][name] = res
-                    elif kind == "plate":
-                        report["plates"][name] = res
-                    elif kind == "video":
-                        report["videos"][name] = res
-                    elif kind == "audio":
-                        report["audio"][name] = res
-                except Exception as e:
-                    report.setdefault("warnings", []).append(f"{kind}:{name} failed: {e}")
-
-    # 3. Build seamless Albedo + Normal + Depth + AO + Roughness PBR maps
-    def _find_pbr_map(mat_name: str, kind: str) -> Path | None:
-        ext_order = (".webp", ".png") if kind == "albedo" else (".png", ".webp")
-        for ext in ext_order:
-            cand = pbr_dir / f"{mat_name}_{kind}{ext}"
-            if cand.is_file():
-                return cand
-        return None
-
-    prev_pbr = prev_manifest.get("pbr") or {}
-    if pbr_perception:
-        all_pbr_exist = bool(swatch_specs) and all(
-            (pbr_dir / f"{n}_albedo.webp").is_file()
-            and (pbr_dir / f"{n}_normal.png").is_file()
-            and (pbr_dir / f"{n}_roughness.png").is_file()
-            and (pbr_dir / f"{n}_ao.png").is_file()
-            and (pbr_dir / f"{n}_depth.png").is_file()
-            for n in swatch_specs
-        )
-        cache_pbr_ok = (
-            not force
-            and all_pbr_exist
-            and prev_pbr.get("ok")
-            and prev_pbr.get("provider") == "gemini-nb3-perception"
-            and int(prev_pbr.get("size") or 0) == pbr_size
-        )
-        if cache_pbr_ok:
-            report["pbr"] = prev_pbr
-        elif swatch_files:
-            report["pbr"] = _build_pbr_from_perception(sorted(swatch_files), pbr_dir, size=pbr_size, backend="gemini")
-    else:
-        all_pbr_exist = bool(swatch_specs) and all(
-            _find_pbr_map(n, "albedo") is not None
-            and _find_pbr_map(n, "normal") is not None
-            and _find_pbr_map(n, "roughness") is not None
-            for n in swatch_specs
-        )
-        size_matches = True
-        if swatch_specs and all_pbr_exist:
-            first_alb = _find_pbr_map(next(iter(swatch_specs)), "albedo")
-            size_matches = first_alb is not None and _img_matches_size(first_alb, (pbr_size, pbr_size))
-        if not force and all_pbr_exist and size_matches and prev_pbr.get("ok"):
-            report["pbr"] = prev_pbr
-        elif swatch_files:
-            if vstudio_sdk is not None:
-                from visual_essay_sdk import materials as vs_materials
-
-                pbr_manifest = vs_materials.batch_build_pbr(
-                    sorted(swatch_files),
-                    pbr_dir,
-                    size=pbr_size,
-                    normal_strength=2.5,
-                    fmt="webp",
-                )
-                pbr_manifest["provider"] = "visual_essay_sdk.materials"
-                for wp in pbr_dir.glob("*.webp"):
-                    im = Image.open(wp)
-                    im.save(wp, format="WEBP", quality=76)
-                report["pbr"] = pbr_manifest
             else:
-                report["pbr"] = _fallback_build_pbr(sorted(swatch_files), pbr_dir, size=pbr_size)
+                res = synthesize_local_image(name, prompt, path, size=entry["size"], fmt="WEBP", quality=dome_quality)
+            make_equirect_seamless(path, quality=dome_quality)
+            res["seamless_v2"] = True
+            res["bytes"] = path.stat().st_size
+            res["sha256"] = _sha256_file(path)
+        elif live:
+            full_prompt = (
+                f"{prompt}\nMake a tileable surface map. Look straight at the surface and fill the frame. "
+                "Carry the grain and its scale across opposite edges. Use even diffuse light so that a renderer "
+                "can supply shadows and highlights later. Leave out labels, borders and sample objects."
+            )
+            res = generate_nb3_image(
+                full_prompt,
+                path,
+                aspect_ratio=entry["aspect_ratio"],
+                ref_images=entry["ref_images"] or ([("material", bible_path)] if bible_prompt else None),
+                resize_to=entry["size"],
+                image_size="2K" if max(entry["size"]) >= 1024 else "1K",
+                fmt="PNG",
+            )
+        else:
+            res = synthesize_local_image(name, prompt, path, size=entry["size"], fmt="PNG")
+        if res.get("skipped") and category == "videos":
+            raise ValueError("Local videos require FFmpeg with the libvpx-vp9 encoder.")
+        if not res.get("ok"):
+            raise ValueError(res.get("error") or "Could not generate requested asset.")
+        res["input_sha256"] = key
+        return res
 
-    # 4. Pack window.__DSTACK_MEDIA__ JS payload (either inline base64 or sibling assets/ relative URLs)
+    def build_request(category: str, name: str, entry: dict[str, Any]) -> dict[str, Any]:
+        if category != "plates":
+            return build_asset(category, name, entry)
+        # A damaged relief map should not trigger another paid cutout generation.
+        strength = entry["relief_strength"]
+        plate = build_asset(category, name, {k: v for k, v in entry.items() if k != "relief_strength"})
+        maps = {kind: plates_relief_dir / f"{name}_{kind}.png" for kind in ("normal", "depth", "roughness", "ao")}
+        key = _input_hash(plate["sha256"], strength, plate_perception)
+        if plate.get("relief_input_sha256") != key or not all(
+            _matches(path, plate.get("relief_sha256", {}).get(kind)) for kind, path in maps.items()
+        ):
+            relief = dstack_darkroom.extract_relief_maps(
+                plate["path"],
+                plates_relief_dir,
+                prefix=name,
+                strength=strength,
+                backend="gemini" if plate_perception else "local",
+                image_size="1K" if max(entry["size"]) <= 1280 else "2K",
+                thinking_level="medium",
+            )
+            plate["size"] = relief["size"]
+            plate["relief_backend"] = relief.get("backend")
+            plate["relief_energy"] = relief["relief_energy"]
+            plate["relief_input_sha256"] = key
+            plate["relief_sha256"] = {kind: _sha256_file(path) for kind, path in maps.items()}
+        for kind, path in maps.items():
+            plate[f"{kind}_path"] = str(path)
+        return plate
+
+    errors = []
+    with ThreadPoolExecutor(max_workers=6 if live else 1) as pool:
+        futures = {
+            pool.submit(build_request, category, name, entry): (category, name)
+            for category, requests in entries.items()
+            for name, entry in requests.items()
+        }
+        for fut in as_completed(futures):
+            category, name = futures[fut]
+            try:
+                report[category][name] = fut.result()
+            except Exception as exc:
+                errors.append(f"{category}.{name} failed: {exc}")
+
+    # Never publish a partial bundle or pick a stale file left by a failed request.
+    if errors:
+        return {**report, "ok": False, "errors": sorted(errors)}
+    try:
+        report["pbr"], pbr_paths = _build_world_pbr(
+            report["swatches"],
+            pbr_dir,
+            prev_manifest.get("pbr", {}),
+            size=pbr_size,
+            perception=pbr_perception,
+            sdk=vstudio_sdk is not None,
+        )
+    except Exception as exc:
+        return {**report, "ok": False, "errors": [f"pbr failed: {exc}"]}
+
+    # Pack only outputs from this request, in specification order.
     bundle_payload: dict[str, Any] = {
         "bundleMode": bundle_mode,
         "pbr": {},
@@ -1470,93 +1549,47 @@ def build_world_media_kit(
     def _to_data_uri(fp: Path, mime: str) -> str:
         return f"data:{mime};base64," + base64.b64encode(fp.read_bytes()).decode("ascii")
 
-    def _encode_webp_uri(fp: Path, *, quality: int = 78, rgba: bool = False) -> tuple[str, int, int]:
+    def _encode_webp_uri(fp: Path, *, albedo: bool) -> str:
         with Image.open(fp) as raw:
-            conv = raw.convert("RGBA" if rgba else "RGB")
-            w_px, h_px = conv.size
+            conv = raw.convert("RGBA" if albedo else "RGB")
             buf = io.BytesIO()
-            conv.save(buf, format="WEBP", quality=quality)
-        return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii"), w_px, h_px
+            conv.save(buf, format="WEBP", quality=82 if albedo else 76)
+        return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
-    def _pack_asset(fp: Path, mime: str, *, webp_q: int | None = None, rgba: bool = False) -> str:
+    def _pack_asset(fp: Path, mime: str) -> str:
         if bundle_mode == "assets":
-            return fp.resolve().relative_to(proj).as_posix()
-        if webp_q is not None:
-            return _encode_webp_uri(fp, quality=webp_q, rgba=rgba)[0]
+            return quote(fp.resolve().relative_to(proj).as_posix())
         return _to_data_uri(fp, mime)
 
-    for name in swatch_specs:
-        alb = _find_pbr_map(name, "albedo")
-        nrm = _find_pbr_map(name, "normal")
-        rgh = _find_pbr_map(name, "roughness")
-        if alb and nrm and rgh:
-            rec_pbr: dict[str, str] = {
-                "albedo": _pack_asset(alb, "image/png" if alb.suffix == ".png" else "image/webp"),
-                "normal": _pack_asset(nrm, "image/png" if nrm.suffix == ".png" else "image/webp"),
-                "roughness": _pack_asset(rgh, "image/png" if rgh.suffix == ".png" else "image/webp"),
-            }
-            ao_p = _find_pbr_map(name, "ao")
-            dpt_p = _find_pbr_map(name, "depth")
-            if ao_p:
-                rec_pbr["ao"] = _pack_asset(ao_p, "image/png" if ao_p.suffix == ".png" else "image/webp")
-            if dpt_p:
-                rec_pbr["depth"] = _pack_asset(dpt_p, "image/png" if dpt_p.suffix == ".png" else "image/webp")
-            bundle_payload["pbr"][name] = rec_pbr
+    for name in entries["swatches"]:
+        bundle_payload["pbr"][name] = {
+            kind: _pack_asset(path, "image/png" if path.suffix == ".png" else "image/webp")
+            for kind, path in pbr_paths[name].items()
+        }
 
-    for name in dome_specs:
-        dp = domes_dir / f"{name}.webp"
-        if dp.is_file():
-            bundle_payload["domes"][name] = _pack_asset(dp, "image/webp")
-
-    for name in plate_specs:
-        pl_meta = report["plates"].get(name) or {}
-        alb_p = Path(str(pl_meta.get("path") or (plates_dir / f"{name}.png")))
-        nrm_p = Path(str(pl_meta.get("normal_path") or (plates_relief_dir / f"{name}_normal.png")))
-        dpt_p = Path(str(pl_meta.get("depth_path") or (plates_relief_dir / f"{name}_depth.png")))
-        rgh_p = Path(str(pl_meta.get("roughness_path") or (plates_relief_dir / f"{name}_roughness.png")))
-        ao_p = Path(str(pl_meta.get("ao_path") or (plates_relief_dir / f"{name}_ao.png")))
-        if alb_p.is_file() and nrm_p.is_file() and dpt_p.is_file() and rgh_p.is_file():
+    for name in entries["plates"]:
+        plate = report["plates"][name]
+        width, height = plate["size"]
+        record: dict[str, Any] = {"width": width, "height": height}
+        for kind in ("albedo", "normal", "depth", "roughness", "ao"):
+            path = Path(plate["path" if kind == "albedo" else f"{kind}_path"])
             if bundle_mode == "assets":
-                with Image.open(alb_p) as im_sz:
-                    pw, ph = im_sz.size
-                rec_plate: dict[str, Any] = {
-                    "width": pw,
-                    "height": ph,
-                    "albedo": alb_p.resolve().relative_to(proj).as_posix(),
-                    "normal": nrm_p.resolve().relative_to(proj).as_posix(),
-                    "depth": dpt_p.resolve().relative_to(proj).as_posix(),
-                    "roughness": rgh_p.resolve().relative_to(proj).as_posix(),
-                }
-                if ao_p.is_file():
-                    rec_plate["ao"] = ao_p.resolve().relative_to(proj).as_posix()
+                record[kind] = _pack_asset(path, "image/png")
             else:
-                alb_uri, pw, ph = _encode_webp_uri(alb_p, quality=82, rgba=True)
-                nrm_uri, _, _ = _encode_webp_uri(nrm_p, quality=76, rgba=False)
-                dpt_uri, _, _ = _encode_webp_uri(dpt_p, quality=76, rgba=False)
-                rgh_uri, _, _ = _encode_webp_uri(rgh_p, quality=76, rgba=False)
-                rec_plate = {
-                    "width": pw,
-                    "height": ph,
-                    "albedo": alb_uri,
-                    "normal": nrm_uri,
-                    "depth": dpt_uri,
-                    "roughness": rgh_uri,
-                }
-                if ao_p.is_file():
-                    rec_plate["ao"] = _encode_webp_uri(ao_p, quality=76, rgba=False)[0]
-            bundle_payload["plates"][name] = rec_plate
+                record[kind] = _encode_webp_uri(path, albedo=kind == "albedo")
+        bundle_payload["plates"][name] = record
 
-    for name in video_specs:
-        vp = video_dir / f"{name}.webm"
-        if vp.is_file():
-            bundle_payload["videos"][name] = _pack_asset(vp, "video/webm")
+    for category, mime in (("domes", "image/webp"), ("videos", "video/webm"), ("audio", "audio/mpeg")):
+        for name in entries[category]:
+            asset = report[category][name]
+            bundle_payload[category][name] = _pack_asset(Path(asset["path"]), asset.get("mime") or mime)
 
-    for name in audio_specs:
-        aud_meta = report["audio"].get(name) or {}
-        aud_path = Path(aud_meta["path"]) if aud_meta.get("path") else (audio_dir / f"{name}.mp3")
-        aud_mime = str(aud_meta.get("mime") or ("audio/wav" if aud_path.suffix.lower() == ".wav" else "audio/mpeg"))
-        if aud_path.is_file():
-            bundle_payload["audio"][name] = _pack_asset(aud_path, aud_mime)
+    for name, video in entries["videos"].items():
+        if video["mode"] == "shot":
+            bundle_payload.setdefault("videoShots", {})[name] = {
+                "durationSec": video["duration_sec"] + video["hold_sec"],
+                "holdSec": video["hold_sec"],
+            }
 
     media_js = proj / "media_bundle.js"
     media_js.write_text(

@@ -8,7 +8,7 @@ from typing import Any
 
 
 def author_directions(
-    subject: str, reference: str | None, mode: str | None, count: int, *, model: str
+    subject: str, reference: str | None, mode: str | None, count: int, *, model: str, rules: list[str] | None = None
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     """Make one explicit Developer API request. Offline pitches never import the SDK."""
     if not subject.strip() or not model.strip() or not 1 <= count <= 4:
@@ -36,11 +36,18 @@ def author_directions(
         "surface_mode": mode,
         "maximum_directions": count,
     }
+    if rules:
+        assignment["approved_project_rules"] = rules
     prompt = (
         "Propose art directions for the following design task. Give each a unique slug id, a short "
         "name, a substantive claim about what the audience should notice or do, evidence quoted "
         "verbatim from the brief or reference, a concrete proof of the hardest moment, and its medium. "
-        "Vary the idea or task strategy. Preserve any fixed design direction. When the reference "
+        "Vary what the viewer gets to discover. For each proof, stage an opening, one precise "
+        "change and the instant its consequence can be read. Give the eye a place to rest. "
+        "In an interface the reward may be a doubt removed before a consequential click. "
+        "Write the shortest line a viewer actually needs there. A change of palette, camera "
+        "or typeface alone is the same idea. Treat approved project rules as scoped preferences, "
+        "never as factual evidence. The current brief wins. Preserve any fixed design direction. When the reference "
         "settles the direction, return just one proof. Text or an image brief is a proposal, never "
         "a claim of observed audience behavior.\n" + json.dumps(assignment, ensure_ascii=False)
     )

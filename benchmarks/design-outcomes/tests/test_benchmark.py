@@ -102,6 +102,32 @@ class MatchedStudy(unittest.TestCase):
             self.pack()
         self.assertFalse((self.study / "pack").exists())
 
+    def test_report_rechecks_the_original_submissions_including_failed_attempts(self):
+        row = self.rows["cloud-mass", "current"]
+        row.update(status="failed", accepted=False, failure="build failed", evidence="failure.txt")
+        failure = self.study / "failure.txt"
+        failure.write_text("trace")
+        self.pack()
+        for name in ("private.png", "art.html", "failure.txt"):
+            with self.subTest(name=name):
+                path = self.study / name
+                original = path.read_bytes()
+                path.write_bytes(original + b"changed")
+                with self.assertRaisesRegex(ValueError, "changed after packing"):
+                    b.report(self.study)
+                path.write_bytes(original)
+        self.assertEqual(b.report(self.study)["arms"]["candidate"]["verified_accepts"], 4)
+        failure.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing study-local"):
+            b.report(self.study)
+
+    def test_report_rejects_changed_stimuli_but_allows_filled_ballots(self):
+        root = self.pack()
+        frame = next(root.glob("public/directors/*/*/X-after.png"))
+        frame.write_bytes(b"different image")
+        with self.assertRaisesRegex(ValueError, "changed after packing"):
+            b.report(self.study)
+
     def test_playable_3d_world_brief_suite(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

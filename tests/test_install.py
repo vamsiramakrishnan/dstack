@@ -72,6 +72,47 @@ class InstallerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(selected.is_file())
 
+    def test_custom_dependency_blocks_the_entire_update_before_installing_runtime(self):
+        self.install("--only", "dstack")
+        dest = self.home / ".gemini/config/skills"
+        notes = dest / "dstack/notes"
+        notes.write_text("old install")
+        custom = dest / "visual-essay/SKILL.md"
+        # A document can mention the bundled metadata in its body.
+        content = "---\nname: visual-essay\n---\nExample:\n    author: visual-essay-studio\n"
+        custom.write_text(content)
+        npm = self.project / "npm"
+        npm.write_text('#!/bin/sh\ntouch "$HOME/npm-called"\nexit 1\n')
+        npm.chmod(0o755)
+        result = self.install("--only", "dstack", "--with-runtime", check=False,
+                              env={"PATH": f"{self.project}{os.pathsep}{os.environ['PATH']}"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(custom.parent), result.stderr)
+        self.assertFalse((self.home / "npm-called").exists())
+        self.assertEqual(custom.read_text(), content)
+        self.assertEqual(notes.read_text(), "old install")
+
+    def test_target_preserves_unmanaged_entries(self):
+        for kind in ("file", "directory", "symlink", "dangling", "linked-skill-file"):
+            with self.subTest(kind=kind):
+                dest = self.project / kind
+                dest.mkdir()
+                entry = dest / "dstack"
+                if kind == "file":
+                    entry.write_text("local")
+                elif kind in ("symlink", "dangling"):
+                    entry.symlink_to(ROOT / "skills/dstack" if kind == "symlink" else dest / "missing")
+                else:
+                    entry.mkdir()
+                    if kind == "linked-skill-file":
+                        (entry / "SKILL.md").symlink_to(ROOT / "skills/dstack/SKILL.md")
+                inode = entry.lstat().st_ino
+                result = self.install("--target", str(dest), "--only", "dstack", check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(str(entry), result.stderr)
+                self.assertEqual(entry.lstat().st_ino, inode)
+                self.assertFalse((dest / "visual-essay").exists())
+
     def test_failed_runtime_install_keeps_previous_skills_and_runtime(self):
         dest = self.project / "custom"
         self.install("--target", str(dest), "--only", "dstack")

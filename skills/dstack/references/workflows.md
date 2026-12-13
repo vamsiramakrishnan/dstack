@@ -18,6 +18,10 @@ When a direction is given, make the proof directly. When a consequential decisio
 
 Run `pitch-worlds SUBJECT --mode MODE` for local proof assignments. Supply a source excerpt via `--reference TEXT`. These assignments tell the author what a proof should demonstrate. Antigravity or a designer can author concrete directions as a JSON array with `id`, `name`, `claim`, `evidence` and `proof` in each entry. Quote `evidence` verbatim from the brief or reference. Give each direction a distinct claim and testable proof. Pass the file to `pitch-worlds SUBJECT --directions FILE`, with the same reference and mode, and save its JSON. `genome evolve --subject SUBJECT --directions FILE` accepts the saved board. Render the alternatives before requesting a visual preference.
 
+For an open `operate` brief, compare two ways to make the same decision. One keeps evidence and controls beside the affected fields. The other opens a detail pane to inspect the proposed change before confirming. Keep the record, type, colors and failure identical. In each version ask the operator to complete the task, explain a failure and recover with the keyboard. Record where they hesitate or commit the wrong change. A supplied reference still produces one aligned study.
+
+For a quantitative explanation, check the exact clause selected for the scale study. If several quantities compete, supply an authored direction with the decisive quote and show how the other quantities bear on it.
+
 Use Antigravity's built-in agent to draft directions in the current session. For independent studies a native fork or explicitly requested swarm can render disjoint candidates. All authors receive the same brief, facts, protected elements and budget. Keep the identity key out of the blind review. Record both ties and losses.
 
 ## Return a region comment to source

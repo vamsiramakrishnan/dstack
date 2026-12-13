@@ -70,6 +70,8 @@ When improving an **existing repository or page** (rather than starting greenfie
 
 ## 4. 3-Width Responsive + Automated Accessibility Gate
 
+`dom-audit` and `gate-render` wait for page load, fonts and layout. For asynchronous work, set `window.__DSTACK_READY__ = false` before the load event, then set it to `true` after the final draw. If the signal stays pending for 15 seconds the audit reports a page error and keeps a diagnostic screenshot.
+
 Pass `--responsive` and `--a11y` to either `dom-audit` or `gate-render`:
 
 ```bash

@@ -86,8 +86,7 @@ class ReaderTests(unittest.TestCase):
             raise unittest.SkipTest("Install a Playwright Chromium or set DSTACK_TEST_CHROMIUM")
         cls.browser = cls.driver.chromium.launch(
             executable_path=executable,
-            args=["--no-zygote", "--in-process-gpu", "--use-gl=angle",
-                  "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+            args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         cls.addClassCleanup(cls.browser.close)
 

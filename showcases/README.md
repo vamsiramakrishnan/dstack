@@ -24,7 +24,7 @@ An interactive walkthrough of v7.4.0's brief-specific specification and fresh-co
 
 `pitch-worlds --mode operate` · `dom-audit --responsive --a11y`
 
-Realizes the README quick-start brief (`Nordic Brass Foundry AB`, `INV-2026-4418 / PO-88210`, `+$1,420.00` unit price variance on Line 02) across two layout treatments (`Split Ledger` vs. `Exception Triage`) over identical supplier records, plus an interactive pending, simulated `HTTP 503` failure, and lossless retry state machine.
+Compare the full ledger and exception triage for Nordic Brass Foundry AB. The supplier billed $3.55 more per kilogram on 400 kg of brass. That adds $1,420 to the order. Line 02 is 5.55% over its agreed price and the invoice is 4.79% above the $29,620 order. Choose a resolution with the arrow keys, enter a note, simulate a 503 and retry. The same decision and note appear on the receipt.
 
 [Open live demo](https://vamsiramakrishnan.github.io/dstack/demos/invoice-discrepancy-operate.html) · Interactive: [`invoice_discrepancy_operate.html`](interactive/invoice_discrepancy_operate.html)
 

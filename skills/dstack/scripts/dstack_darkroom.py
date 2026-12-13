@@ -529,7 +529,7 @@ def _image_bytes_and_mime(src: Path) -> tuple[bytes, str]:
     return buf.getvalue(), "image/png"
 
 
-def _embed_image(image_path: str | Path, *, backend: str = "auto") -> tuple[list[float], str, dict[str, float]]:
+def _embed_image(image_path: str | Path, *, backend: str = "local") -> tuple[list[float], str, dict[str, float]]:
     src = Path(image_path)
     if not src.is_file():
         raise FileNotFoundError(f"Image not found: {src}")
@@ -601,7 +601,7 @@ def taste_add(
     pole: str = "positive",
     label: str | None = None,
     notes: str = "",
-    backend: str = "auto",
+    backend: str = "local",
 ) -> dict[str, Any]:
     """Add an image anchor to the Taste Manifold under pole positive (T+), negative (T-), or history (H)."""
     if pole not in ("positive", "negative", "history"):
@@ -661,7 +661,7 @@ def taste_score(
     *,
     lambda_slop: float = 0.85,
     alpha_history: float = 0.25,
-    backend: str = "auto",
+    backend: str = "local",
 ) -> dict[str, Any]:
     """Score a candidate plate against T+ canon attraction, T- slop repulsion, and portfolio H novelty."""
     mpath = Path(manifold_path)
@@ -749,7 +749,7 @@ def taste_antipode(
     *,
     anchor_a: str | None = None,
     anchor_b: str | None = None,
-    backend: str = "auto",
+    backend: str = "local",
 ) -> dict[str, Any]:
     """Compute a generative antipode vector jumping out of portfolio ruts & T- slop basins."""
     del backend  # Stored manifold already holds aligned vectors
@@ -902,7 +902,7 @@ def calibrate_jury(
     taste_result: dict[str, Any] | None = None,
     preset: str = "editorial",
     genome: dict[str, Any] | None = None,
-    backend: str = "auto",
+    backend: str = "local",
     high_conf: float = 0.85,
     low_conf: float = 0.60,
     spec_questions: dict[str, str] | None = None,
@@ -1355,7 +1355,7 @@ def decompose_layers(
     model: str = _NB3_DEFAULT_MODEL,
     prefix: str | None = None,
     prompt: str = "Decompose the layers in this image.",
-    backend: str = "auto",
+    backend: str = "local",
 ) -> dict[str, Any]:
     """Decompose a flat raster plate into ordered RGBA layers + alpha bbox manifest.
 
@@ -1646,7 +1646,7 @@ def rebake_physics(
     preset: str = "editorial",
     diff_heatmap_out: str | Path | None = None,
     regions_path: str | Path | None = None,
-    jury_backend: str = "auto",
+    jury_backend: str = "local",
 ) -> dict[str, Any]:
     """Final-stage Light-and-Reflection-Only Round-Trip Physics Re-Bake via Nano Banana 3.
 

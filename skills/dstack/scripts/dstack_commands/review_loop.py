@@ -41,7 +41,7 @@ from . import review_findings as rf
 from . import review_packets as rp
 from .audit import pixel_audit
 from .compare import pixel_diff
-from .spec import load_spec, open_items, spec_check
+from .spec import is_approved, load_spec, open_items, spec_check
 
 SCHEMA = 1
 LOG_NAME = "log.jsonl"
@@ -730,7 +730,7 @@ def _read_json(path: Path, what: str | None = None) -> Any:
         raise ValueError(f"{what} is not valid JSON: {path}" if what else f"{path} is not valid JSON.") from exc
 
 
-def _effective(ctx: _Loop, events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, Any], tuple[bool, bool]]:
+def _effective(ctx: _Loop, events: Sequence[Mapping[str, Any]]) -> tuple[dict[str, Any], tuple[bool, bool, bool]]:
     """The state every verb reports: ``loop_state``, then what the files on disk add to it.
 
     Returns the state and ``(stale_render, stale_spec, render_missing)``. Three things are added:
@@ -786,9 +786,10 @@ def _same_spec_files(project: Path, pack: Mapping[str, Any]) -> bool:
 
 
 def _spec_hash_now(project: Path) -> str | None:
-    """The hash of the spec on disk, or None when the spec tools cannot give one."""
+    """The approved spec hash. An empty motion.md hashes like an absent one but fails validation."""
     try:
-        digest = load_spec(project)["hash"]
+        spec = load_spec(project)
+        digest = spec["hash"] if is_approved(open_items(spec)) else None
     except Exception:  # no Node, no spec, or a spec that cannot be read: nothing to compare with
         return None
     return digest if isinstance(digest, str) and digest else None
@@ -937,11 +938,11 @@ def _spec_read_holds(folder: Path, result: Mapping[str, Any]) -> bool:
 # ---------------------------------------------------------------------------------------------
 
 
-def _sanitised(source: Path) -> bytes:
+def _sanitised(source: Path, data: bytes | None = None) -> bytes:
     from dstack_reader import _rendered_png
 
     try:
-        return _rendered_png(source)
+        return _rendered_png(source if data is None else io.BytesIO(data))
     except ValueError:
         raise
     except Exception as exc:  # Pillow raises several kinds of error for a file it cannot read
@@ -1110,8 +1111,10 @@ def review_pack(
     if cap is not None and (not _is_int(cap) or not MIN_CAP <= cap <= MAX_CAP):
         raise ValueError(f"--cap is a whole number from {MIN_CAP} to {MAX_CAP}.")
     root = _packet_root(packet_root)
-    source_sha = _sha(source.read_bytes())
-    png = _sanitised(source)
+    # A renderer can replace the file between hashing and decoding.
+    data = source.read_bytes()
+    source_sha = _sha(data)
+    png = _sanitised(source, data)
     ctx.dir.mkdir(parents=True, exist_ok=True)
     with _locked(ctx.dir):
         try:
@@ -1202,12 +1205,13 @@ def _pack(
     if name == "ASK" and state["reasons"] != ["spec"]:
         return refuse(name, f"The loop waits for the user: {state['reason']}", reasons=state["reasons"])
 
+    spec_files = _spec_file_hashes(ctx.project)
     spec = load_spec(ctx.project)
     items = open_items(spec)
-    if items["errors"] or items["drafts"]:
+    if not is_approved(items):
         return refuse(
             "SPEC_NOT_APPROVED",
-            "The project spec has errors or a file that the user has not approved. A round needs an approved spec.",
+            "The project spec has missing files, errors or unapproved drafts. A round needs an approved spec.",
             open_items=items,
         )
     scenes = rp.scene_ids(spec)
@@ -1315,6 +1319,8 @@ def _pack(
                 return refuse("NO_CHANGE", no_change)
         tier0 = [v for v in pixel_audit(temp_png)["violations"] if v.get("tier") == "T0"]
         check = spec_check(ctx.project, [str(temp_png)])
+        if _spec_file_hashes(ctx.project) != spec_files:
+            raise ValueError("The spec changed during measurement. Run `review pack` again.")
         still = check["stills"][0]
         if still["scene"] != scene_id or still["variant"] is not None:
             raise ValueError(
@@ -1385,7 +1391,7 @@ def _pack(
         round=round_no,
         source={"path": str(source), "sha256": source_sha},
         png={"file": f"{folder.name}/{scene_id}.png", "sha256": png_sha, "width": width, "height": height},
-        spec={"hash": spec_hash, "files": _spec_file_hashes(ctx.project), "snapshot": snapshot},
+        spec={"hash": spec_hash, "files": spec_files, "snapshot": snapshot},
         gate={"tier0_pass": True, "measure": check["measure"]},
         diff_prev=diff,
         packets=built,
@@ -1785,8 +1791,7 @@ def _staleness(ctx: _Loop, events: Sequence[Mapping[str, Any]], state: Mapping[s
 
     These are the tests ``review pack`` applies, so the two verbs agree. A render file whose
     bytes changed is stale only when its pixels did (the copy without metadata has another
-    hash). Spec files whose bytes changed are stale only when the spec's own hash did; that
-    needs the spec tools, and without them a changed file counts as a changed spec.
+    hash). Changed spec files need to validate against the same approved spec hash.
     """
     pack = _last_pack(events)
     if pack is None:
@@ -1794,16 +1799,20 @@ def _staleness(ctx: _Loop, events: Sequence[Mapping[str, Any]], state: Mapping[s
     source = Path(pack["source"]["path"])
     missing = not source.is_file()
     stale_render = False
-    if not missing and _sha(source.read_bytes()) != pack["source"]["sha256"]:
+    if not missing:
         try:
-            stale_render = _sha(_sanitised(source)) != pack["png"]["sha256"]
+            data = source.read_bytes()
+            if _sha(data) != pack["source"]["sha256"]:
+                stale_render = _sha(_sanitised(source, data)) != pack["png"]["sha256"]
         except (ValueError, OSError):
             stale_render = True
-    stale_spec = not _same_spec_files(ctx.project, pack)
-    if stale_spec:
-        stale_spec = _spec_hash_now(ctx.project) != pack["spec"]["hash"]
-    elif state["spec_hash"] != pack["spec"]["hash"]:
-        stale_spec = True  # the user agreed to a changed spec after that round; the files then went back
+    # Older versions could open a round with a required file missing.
+    recorded = pack["spec"]
+    stale_spec = (
+        any(recorded["files"].get(name) is None for name in rp.SPEC_FILES)
+        or state["spec_hash"] != recorded["hash"]
+        or (not _same_spec_files(ctx.project, pack) and _spec_hash_now(ctx.project) != recorded["hash"])
+    )
     return stale_render, stale_spec, missing
 
 
@@ -2095,7 +2104,8 @@ def review_spec(
     command = "review spec"
     spec = load_spec(ctx.project)
     base = {"command": command, "target": ctx.target, "dir": str(ctx.dir)}
-    errors = open_items(spec)["errors"]
+    items = open_items(spec)
+    errors = [*items["errors"], *(f"Missing required file: {name}" for name in items["missing"])]
     if errors:
         after = {"action": "SPEC_ERRORS", "argv": ["spec", "validate", str(ctx.project)], "needs_render": False}
         return {"ok": False, **base, "state": "SPEC_ERRORS", "errors": errors, "next": after}, 1

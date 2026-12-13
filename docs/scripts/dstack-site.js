@@ -152,7 +152,6 @@
 
   function renderLightboxAt(card) {
     if (!card) return;
-    var trigger = card.querySelector(".plate-trigger");
     var img = card.querySelector("img");
     var list = visiblePlateCards();
     var pos = list.indexOf(card);
@@ -173,10 +172,7 @@
       lbDemo.textContent = "Open " + (card.dataset.demolabel || "Interactive Demo") + " \u2192";
     } else {
       lbDemo.hidden = true;
-    }
-
-    if (trigger) {
-      trigger.dataset.lastOpened = "true";
+      lbDemo.removeAttribute("href");
     }
   }
 
@@ -242,16 +238,12 @@
    * ------------------------------------------------------------------ */
   var CLI_GROUPS = {
     direction: {
-      example: [
-        "$ python3 dstack_cli.py pitch-worlds \"Resolve invoice discrepancy\" --mode operate --count 2",
-        "$ python3 dstack_cli.py spec draft ./tide-line ref1.png ref2.jpg --brief \"Coastal almanac poster\" --size 1080x1350",
-        "$ python3 dstack_cli.py spec validate ./tide-line"
-      ].join("\n"),
+      example: "pitch-worlds \"Resolve an invoice price discrepancy\" --mode operate --count 2",
       commands: [
         { name: "spec", desc: "Draft aesthetics.md, design.md, taste.md from measured references, validate rules, and check renders (v7.4.0)." },
         { name: "concept-check", desc: "Verify Stage 0 concept and causal mechanism clauses while rejecting unprompted stock defaults." },
         { name: "ladder-check", desc: "Validate multi-layer causal evolution ladders (Layer k solves X \u2192 mechanism \u2192 Layer k+1 problem)." },
-        { name: "pitch-worlds", desc: "Draft 2 to 4 structurally different directions grounded in the brief (--mode operate|read|persuade|experience)." },
+        { name: "pitch-worlds", desc: "Draft 1 to 4 structurally different directions grounded in the brief (--mode operate|read|persuade|experience)." },
         { name: "dream-web", desc: "Synthesize full-page non-box web studies (watercolor, monograph, vellum) before writing CSS." },
         { name: "transmute-web", desc: "Extract WCAG 2.1 AA CSS custom properties, organic SVG masks, and zero-CDN DOM scaffold." },
         { name: "genome", desc: "Validate 6-gene Visual Genomes (B=3.0) or evolve 3 orthogonal Exploit / Crossbreed / Transgression forks." },
@@ -261,13 +253,9 @@
       ]
     },
     review: {
-      example: [
-        "$ python3 dstack_cli.py review status ./tide-line",
-        "$ python3 dstack_cli.py review pack ./tide-line render.png",
-        "$ python3 dstack_cli.py review merge ./tide-line && python3 dstack_cli.py review resolve ./tide-line --decisions decisions.json"
-      ].join("\n"),
+      example: "revise --manifest skills/dstack/examples/scoped-revision/project.json --asset cover --verdict skills/dstack/examples/scoped-revision/verdict.json --out-dir build/review",
       commands: [
-        { name: "review", desc: "Run fresh-context 5-reviewer loops (pack, merge, resolve, status, spec) until two clean rounds, plus bench-plant/bench-score defect checks (v7.4.0)." },
+        { name: "review", desc: "Prepare five packets per round, merge reviewer replies, and track findings until two clean rounds. Your agent starts the reviewers." },
         { name: "comp-sheet", desc: "Compile a zero-CDN interactive Comp-Sheet Arena HTML pin-up (--manifest or --blind)." },
         { name: "blind-pack", desc: "Seal 2 to 6 candidate renders into leak-free anonymous CANDIDATE X..U sheets with separated key." },
         { name: "blind-lint", desc: "Scan prompts, filenames, and reviewer packets for blinding leaks and contamination terms." },
@@ -276,17 +264,13 @@
         { name: "lint-critique", desc: "Reject empty aesthetic adjectives and AI slop filler phrases (--unslop) in critique text." },
         { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." },
         { name: "ledger", desc: "Append hypotheses, diagnose habit streaks, and export pstack TSV decision trails." },
-        { name: "revise / accept / undo", desc: "Apply hash-verified regional edits to <style id=\"dstack-tokens\"> across series and promote or roll back." },
+        { name: "revise / accept-revision / undo-revision", desc: "Apply hash-verified regional edits to <style id=\"dstack-tokens\"> across series and promote or roll back." },
         { name: "critique-patch", desc: "Critique renders against canon references (gemini-4-neon or --backend local) and emit validated JSON + unified .patch diffs (v7.5.0)." },
         { name: "apply-patch", desc: "Atomically apply validated token_patch, verbatim code_hunk, and media_regen edits behind a cinema-bundle/QA rollback gate (v7.5.0)." }
       ]
     },
     checks: {
-      example: [
-        "$ python3 dstack_cli.py contrast \"#0E44B8\" \"#F4F0E8\"",
-        "$ python3 dstack_cli.py dom-audit docs/index.html --responsive --a11y --out-png audit.png",
-        "$ python3 dstack_cli.py pixel-diff before.png after.png --expect-change"
-      ].join("\n"),
+      example: "contrast \"#0E44B8\" \"#F4F0E8\"",
       commands: [
         { name: "dom-audit", desc: "Sweep 1440x900, 768x1024, and 390x844 in Playwright Chromium for 0 overflow, 0 rbush text overlaps, and a11y." },
         { name: "contrast", desc: "Measure exact WCAG 2.1 luminance ratio, CIE76 Lab Delta E, AA/AAA pass flags, and auto-suggested fg hex." },
@@ -300,13 +284,9 @@
       ]
     },
     darkroom: {
-      example: [
-        "$ python3 dstack_cli.py dna extract plate_a.jpg plate_b.jpg --out world_dna.json",
-        "$ python3 dstack_cli.py perceive camera.jpg --mode normals --out-dir ./maps --backend local",
-        "$ python3 dstack_cli.py jury render.png --spec ./tide-line --backend local"
-      ].join("\n"),
+      example: "dna extract docs/assets/plates/10_master_cover_juice.jpg docs/assets/plates/11_master_cover_crush.jpg --out build/world-dna.json --backend local",
       commands: [
-        { name: "dna extract", desc: "Distill repeatable World DNA (Lab HEX chords, lighting, grain invariants) from reference boards." },
+        { name: "dna", desc: "Distill repeatable World DNA (Lab HEX chords, lighting, grain invariants) from reference boards." },
         { name: "shoot", desc: "Run multi-reference & multi-turn Nano Banana 3 studio shoots gated by pixel-audit and taste." },
         { name: "perceive", desc: "Extract pixel-aligned normals, metric depth, or referring segmentation masks into regions.json." },
         { name: "decompose", desc: "Split flat editorial plates into de-occluded background + native RGBA foreground layers." },
@@ -318,11 +298,7 @@
       ]
     },
     stage: {
-      example: [
-        "$ python3 dstack_cli.py portal-bundle skills/dstack/examples/gears --out working-parts.html",
-        "$ python3 dstack_cli.py world-media ./world --spec media.json --backend local",
-        "$ python3 dstack_cli.py cinema-bundle ./deck --out dist.html && python3 dstack_cli.py cinema-qa dist.html --out-dir ./qa"
-      ].join("\n"),
+      example: "portal-bundle skills/dstack/examples/gears --out build/working-parts.html",
       commands: [
         { name: "portal-bundle", desc: "Bundle an HTML article and scroll-aligned Three.js PortalGL figures sharing one WebGL canvas." },
         { name: "world-media", desc: "Synthesize 1K perception PBR + crevice AO, 2K 360 domes, RGBA depth plates, Omni video, and -20 LUFS Lyria audio (--backend local|gemini, inline or bundle_mode: assets)." },
@@ -336,7 +312,7 @@
     }
   };
 
-  var cliTabs = Array.from(document.querySelectorAll(".cli-tab"));
+  var cliTabs = Array.from(document.querySelectorAll("[data-cli-group]"));
   var cliCmdGrid = document.getElementById("cli-cmd-grid");
   var cliExampleCode = document.getElementById("cli-example-code");
 
@@ -358,7 +334,7 @@
       box.appendChild(pEl);
       cliCmdGrid.appendChild(box);
     });
-    cliExampleCode.textContent = group.example;
+    cliExampleCode.textContent = "python3 skills/dstack/scripts/dstack_cli.py " + group.example;
   }
 
   cliTabs.forEach(function (tab) {
@@ -389,17 +365,20 @@
         "# Automatically installs required sibling `visual-essay` into .agents/skills/"
       ].join("\n")
     },
-    agents: {
-      title: "Install for Codex, Claude Code, Cursor, or a custom directory",
-      code: [
-        "./install.sh --target codex",
-        "./install.sh --target claude",
-        "./install.sh --target cursor",
-        "./install.sh --target /path/to/custom/skills"
-      ].join("\n")
+    codex: {
+      title: "Install for Codex from the repository root",
+      code: "./install.sh --target codex"
+    },
+    claude: {
+      title: "Install for Claude Code from the repository root",
+      code: "./install.sh --target claude"
+    },
+    cursor: {
+      title: "Install for Cursor from the repository root",
+      code: "./install.sh --target cursor"
     },
     offline: {
-      title: "Try the v7.5.0 CLI locally with zero API calls",
+      title: "Try the CLI from the repository root without model calls",
       code: [
         "python3 -m venv .venv && . .venv/bin/activate",
         "python -m pip install Pillow",
@@ -431,32 +410,28 @@
   });
   renderInstallTab("antigravity");
 
-  function wireCopyButton(btnId, getTextFn) {
+  function wireCopyButton(btnId, codeId) {
     var btn = document.getElementById(btnId);
-    if (!btn) return;
-    btn.addEventListener("click", function () {
-      var orig = btn.dataset.origLabel || btn.textContent;
-      btn.dataset.origLabel = orig;
-      var txt = getTextFn();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(function () {
-          btn.textContent = "Copied";
-          setTimeout(function () { btn.textContent = orig; }, 1600);
-        }).catch(function () {
-          btn.textContent = "Ready";
-        });
-      } else {
+    var code = document.getElementById(codeId);
+    var label = btn.textContent;
+    var timer;
+    btn.setAttribute("aria-live", "polite");
+    btn.addEventListener("click", async function () {
+      clearTimeout(timer);
+      var text = code.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
         btn.textContent = "Copied";
-        setTimeout(function () { btn.textContent = orig; }, 1600);
+      } catch {
+        // Clipboard access can be unavailable in local previews or denied by the browser.
+        window.getSelection().selectAllChildren(code);
+        btn.textContent = "Copy manually";
       }
+      timer = setTimeout(function () { btn.textContent = label; }, 2000);
     });
   }
 
-  wireCopyButton("copy-hero-cmd", function () {
-    var el = document.getElementById("hero-cmd-text");
-    return el ? el.textContent.trim() : "./install.sh --with-runtime";
-  });
-  wireCopyButton("copy-install-code", function () {
-    return installCode ? installCode.textContent : "";
-  });
+  wireCopyButton("copy-hero-cmd", "hero-cmd-text");
+  wireCopyButton("copy-cli-example", "cli-example-code");
+  wireCopyButton("copy-install-code", "install-code");
 })();

@@ -813,6 +813,19 @@ class ReviewPacketUnitTests(_TempFolder):
         for word in (*rp.EXTRA_KINDS, rp.ABSENT, rp.NOT_VISIBLE, rp.NONE_FOUND, rp.NO_JOB):
             self.assertIn(f"`{word}`", brief)
 
+    def test_cold_packets_ask_for_perception_without_suggesting_the_intended_feeling(self) -> None:
+        altered = _spec(essay_brief="Convey relief", intent_motif="a celebratory ribbon", intent_first="amber badge")
+        for instance in "abc":
+            original = self.build("cold", instance)
+            packet = self.build("cold", instance, spec=altered)
+            self.assertEqual(packet["files"], original["files"])
+            prompt = (Path(packet["dir"]) / "prompt.md").read_text(encoding="utf-8")
+            self.assertNotRegex(prompt.lower(), r"relief|ribbon|badge|delight|surprise|bland")
+            self.assertLess(prompt.index("`first`"), prompt.index("`gist`"))
+            self.assertLess(prompt.index("`gist`"), prompt.index("Part 2."))
+        informed = self.build("brief", spec=altered)
+        self.assertIn("Convey relief", (Path(informed["dir"]) / "brief.md").read_text(encoding="utf-8"))
+
     def test_printed_reply_shapes_are_the_shapes_that_are_checked(self) -> None:
         for lens in ("cold", "structure", "spec-read"):
             self.assertEqual(_last_json_block(rp.lens_text(lens)), rp.reply_shape(lens, {}), lens)
@@ -3573,6 +3586,35 @@ class ReviewPackTests(_LoopDriver):
         self.assertIn("intent.first", out["open_items"]["placeholders"])
         self.assertFalse((self.loop / rl.LOG_NAME).exists(), "a refusal writes nothing")
 
+    def test_pack_refuses_each_missing_required_file_before_measurement(self) -> None:
+        for name in rp.SPEC_FILES:
+            with self.subTest(name=name):
+                path = self.project / name
+                original = path.read_bytes()
+                path.unlink()
+                try:
+                    code, out = self.pack()
+                    self.assertEqual((code, out.get("reason")), (1, "SPEC_NOT_APPROVED"))
+                    self.assertEqual(out["open_items"]["missing"], [name])
+                    self.assertFalse((self.loop / rl.LOG_NAME).exists())
+                    code, out = self.cli("spec")
+                    self.assertEqual((code, out.get("state")), (1, "SPEC_ERRORS"))
+                    self.assertIn(name, " ".join(out["errors"]))
+                finally:
+                    path.write_bytes(original)
+
+    def test_empty_optional_spec_does_not_inherit_convergence(self) -> None:
+        self.clean_round()
+        self.clean_round()
+        # The parser hashes an empty file and an absent file identically.
+        motion = self.project / "motion.md"
+        motion.touch()
+        code, status = self.status()
+        self.assertEqual((code, status["state"], status["stale_spec"]), (1, "PACK", True))
+        self.assertEqual(self.pack()[1]["reason"], "SPEC_NOT_APPROVED")
+        motion.unlink()
+        self.assertEqual(self.status()[1]["state"], "CONVERGED")
+
     def test_pack_after_fix_with_same_bytes_is_no_change(self) -> None:
         merged = self.merged_round(structure=TOUCH)
         self.assertEqual((merged["blocking"], merged["clean"]), (1, False))
@@ -3778,6 +3820,70 @@ class ReviewPackTests(_LoopDriver):
         self.assertTrue(out["errors"])
         self.assertFalse(self.loop.exists())
 
+    def test_challenge_adoption_requires_two_clean_rounds_on_the_first_candidate_frame(self) -> None:
+        primary = self.render_path
+        secondary = _poster(self.tmp / "detail-S1.png", title=(60, 300))
+        code, pair = self.cli(
+            "challenge",
+            "--mode",
+            "read",
+            "--question",
+            "What catches your eye on this event poster?",
+            "--change",
+            "Keep the title clear of the tide marker.",
+            "--baseline",
+            _poster(self.tmp / "base.png", title=(300, 610)),
+            "--candidate",
+            primary,
+            "--baseline",
+            _poster(self.tmp / "base-detail.png", title=(300, 590)),
+            "--candidate",
+            secondary,
+        )
+        self.assertEqual(code, 0, pair)
+        for folder in map(Path, pair["packets"]):
+            # Identify the preferred poster from the public proof without reading the key.
+            choice = "X" if (folder / "X-1.png").read_bytes() == rl._sanitised(primary) else "Y"
+            reply = {
+                "packet": folder.name,
+                "prefer": choice,
+                "frame": 1,
+                "first": {label: "orange dot" if label == choice else "dark bar" for label in "XY"},
+                "moment": "The dot stands alone above the shore.",
+                "rescue": "Keep the lower title alignment.",
+                "revise": "Move the title closer to the horizon.",
+                "blocked": "none",
+                "reason": "The marker is easier to find.",
+            }
+            (folder / "reply.json").write_text(json.dumps(reply), encoding="utf-8")
+
+        rule = "Keep the title clear of the tide marker."
+        words = "Yes, use that for the rest of the series."
+        args = ("verdict", pair["challenge"], "--adopt", rule, "--user-words", words)
+        memory = self.project / ".essay" / "language" / "read.json"
+
+        def refused(state: str) -> None:
+            code, out = self.cli(*args)
+            self.assertEqual((code, out["decision"], out["review"], out["current_proof"]), (1, "KEEP", state, False))
+            self.assertFalse(memory.exists())
+
+        refused("NO_LOOP")
+        self.render_path = secondary
+        self.clean_round()
+        self.clean_round()
+        refused("CONVERGED")
+        self.render_path = primary
+        self.clean_round()
+        refused("PACK")
+        self.clean_round()
+        code, out = self.cli(*args)
+        self.assertEqual((code, out["review"], out["current_proof"]), (0, "CONVERGED", True))
+        self.assertEqual(Path(out["adopted"]), memory)
+        self.assertEqual(
+            json.loads(memory.read_bytes()),
+            [{"challenge": pair["challenge"], "target": self.target, "rule": rule, "user_words": words}],
+        )
+
     def test_pack_after_converged_with_new_render_opens_a_round(self) -> None:
         self.clean_round()
         self.clean_round()
@@ -3896,6 +4002,57 @@ class ReviewCliTests(_LoopDriver, _TempFolder):
         self.spec = copy.deepcopy(SPEC)
         text = (self.project / "taste.md").read_text(encoding="utf-8")
         (self.project / "taste.md").write_text(text[: text.index("\nedit ")], encoding="utf-8")
+
+    def test_a_quiet_task_can_pass_and_a_competing_ornament_can_block(self) -> None:
+        # Scripted observations exercise the packet-to-report path, not reviewer accuracy.
+        self.spec = _spec(
+            essay_brief="Locate the invoice price discrepancy.",
+            scene_S1_direction="Show the invoice and order prices together.",
+            scene_S1_text="prices, action",
+            scene_S1_objects="bracket",
+            intent_first="the two prices",
+            intent_motif="a bracket connecting the prices",
+            intent_broken=None,
+            intent_outside=None,
+        )
+        prices = {"name": "aligned price pair", "cells": "C4:E4"}
+        action = {"name": "Correct price", "cells": "F5"}
+        cold = {
+            "gist": "A quiet invoice check for a buyer",
+            "first": prices,
+            "thumb_text": [],
+            "order": [action],
+            "audience": "buyer",
+            "action": "correct the invoice price",
+            "things": [{"name": "bracket", "cells": "C4", "job": "separates_or_groups"}],
+            "text": [{"string": "$31 $37", "cells": "C4:E4"}, {"string": "Correct price", "cells": "F5"}],
+        }
+        brief = {
+            "first_element": {"cells": prices["cells"]},
+            "required": {"t1": "C4:E4", "t2": "F5", "o1": "C4"},
+            "motif": [{"cells": "C4", "job": "joins the two prices for comparison"}],
+            "swap": [],
+        }
+        structure = {"thumb_first": prices, "ranks": [{"rank": 1, **prices}]}
+        merged = self.merged_round(cold=cold, structure=structure, brief=brief)
+        self.assertTrue(merged["clean"])
+        report = Path(merged["report"]).read_text(encoding="utf-8")
+        for observation in (cold["gist"], prices["name"], action["name"], cold["action"]):
+            self.assertIn(observation, report)
+
+        self.target = "other"
+        self.other_render()
+        burst = {"name": "bright burst", "cells": "G2"}
+        cold.update(first=burst, order=[prices], action="cannot tell")
+        structure.update(thumb_first=burst, ranks=[{"rank": 1, **burst}, {"rank": 2, **prices}])
+        brief["extra"] = [{**burst, "kind": "ornament"}]
+        merged = self.merged_round(cold=cold, structure=structure, brief=brief)
+        self.assertFalse(merged["clean"])
+        findings = json.loads(Path(merged["findings"]).read_text(encoding="utf-8"))["findings"]
+        (miss,) = _by_class(findings, "first-read-miss")
+        self.assertEqual((miss["cells"], miss["blocking"]), ("G2", True))
+        fix = {"decision": "fix", "cells": "G2", "change": "Remove the burst and keep the price bracket."}
+        self.assertEqual(self.resolve({miss["id"]: fix})[1]["next"]["needs_render"], True)
 
     def test_merge_with_missing_reply_exits_1_and_writes_nothing(self) -> None:
         packed = self._fake_round()
@@ -4602,6 +4759,45 @@ class ReviewCliTests(_LoopDriver, _TempFolder):
         code, status = self.status()
         self.assertEqual((code, status["state"], status["stale_spec"]), (0, "CONVERGED", False))
         self.assertEqual(self.pack()[1]["reason"], "CONVERGED")
+
+    def test_an_old_round_packed_without_taste_cannot_pass_status(self) -> None:
+        # Recreate the record an older CLI wrote when the required file was missing.
+        (self.project / "taste.md").unlink()
+        self.clean_round()
+        self.clean_round()
+        code, status = self.status()
+        self.assertEqual((code, status["state"], status["stale_spec"]), (1, "PACK", True))
+        self.assertFalse(status["human_gate"]["spec"]["approved"])
+
+    def test_pack_never_attaches_new_spec_files_to_an_old_measurement(self) -> None:
+        def edited(project: Any, images: list[str]) -> dict[str, Any]:
+            result = self._spec_check(project, images)
+            self.change_spec()
+            return result
+
+        with patch.object(rl, "spec_check", edited):
+            code, out = self.pack()
+        self.assertEqual(code, 2)
+        self.assertIn("spec changed", out["error"])
+        self.assertFalse((self.loop / rl.LOG_NAME).exists())
+        self.assertFalse((self.loop / "round-01").exists())
+        self.assertEqual(self.pack()[1]["spec_hash"], self.spec["hash"])
+
+    def test_render_digest_and_review_pixels_come_from_one_read(self) -> None:
+        read = Path.read_bytes
+        expected = rl._sanitised(self.render_path)
+
+        def replace_after_read(path: Path) -> bytes:
+            data = read(path)
+            if path == self.render_path and data == self.render:
+                self.other_render()
+            return data
+
+        with patch.object(Path, "read_bytes", replace_after_read):
+            self.assertEqual(self.pack()[0], 0)
+        self.assertEqual(self.last_pack()["source"]["sha256"], hashlib.sha256(self.render).hexdigest())
+        self.assertEqual((self.round_dir() / "S1.png").read_bytes(), expected)
+        self.assertTrue(self.status()[1]["stale_render"])
 
     def test_the_same_decisions_again_are_a_step_that_worked_in_any_state(self) -> None:
         self._fake_round()

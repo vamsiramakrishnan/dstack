@@ -1,12 +1,36 @@
-# dstack — Visual Genome, Offline Library Runtime & Native Subagent Architecture
+# Choose a visual mechanism and test the result
 
-`dstack` turns aesthetic evolution, Markdown-to-Visual compilation (`md2vis`), and library-backed HTML/SVG/WebGL synthesis into a strictly separated engineering pipeline using Antigravity's native environment (`define_subagent` / `invoke_subagent`) plus offline deterministic JS libraries: **never** does an agent eyeball coordinates, and **never** does a coding subagent infer subjective taste.
+Decide what a viewer should be able to infer. Build the smallest pair of proofs that disagree about how to show it. Hold the text, quantities, type and palette still while the visual operation changes. Ask a new viewer to predict, decide or recover before explaining the design.
 
----
+## Plan the comparison
 
-## 1. Five Perceptual Gate Regimes (Physics & Signal Budgets, Not Styles)
+```bash
+brief='A shelf supports at most 15 kg. Two crates each weigh 9 kg. Show whether both fit.'
+python3 scripts/dstack_cli.py pitch-worlds "$brief" --mode read --count 2 > board.json
+python3 scripts/dstack_cli.py genome evolve --subject "$brief" --directions board.json --out forks.json
+```
 
-Rather than storing 50 brittle house styles, `pixel-audit --preset` validates signal budgets across **5 orthogonal gate regimes**:
+A shelf and two crates give the reader a question they can settle by looking. In one treatment, stack the two demands against the 15 kg line. In the other, align separate views of one crate and two crates on the same scale. Hide the result. Can the reader identify the 3 kg excess and explain why the second crate crosses the line? If both work, see which still reads at phone width.
+
+A local board proposes a mechanism from the relationships in the brief. It keeps the exact `evidence` and, when separate, a `constraint` from the brief. Review those quotes first. The text matcher can miss an implied condition or group unrelated numbers. An agent or designer can supply better [authored directions](concept-first.md) through `--directions`. A given reference gets one aligned study.
+
+| Evidence | Two studies to compare | What a viewer should be able to do |
+|---|---|---|
+| A repeated unit and a variable count | Group the units into a whole or overlay one changed input on the original | Reconstruct the total or predict what changes while one condition stays fixed |
+| A limit and competing demands | Mark the gap against the boundary or align alternative states | State the margin and distinguish current conditions from proposed ones |
+| A starting value and a rate | Trace one interval on a clock or change one input and rewind | Predict the next value and distinguish the rate from the running total |
+| An action on a record | Act beside the affected field or inspect the change before confirming | Complete the same task and recover from the same failure using the keyboard |
+| A poster or a cover | Let the spacing carry the idea or crop on a defining contour | Find the date at ticket size and name the detail that survives |
+| A photographic portfolio | Reveal a surface with light or change the crop | Describe the material with the caption hidden |
+| A short film | Keep the camera still or match an action across a cut | Watch muted and name the moment that changes the meaning |
+
+The local options are exercises. Write the actual treatment before making the piece. For a poster about silence, where does the line break? For a ceramicist's portfolio, which pinhole breaks the reflection? If the exercise conflicts with the brief, write the direction yourself and pass it in `--directions`. A single-take film can compare framings inside the take.
+
+Use each direction's `viewer_test` on the render. For an article, go to phone width and cover the explanation. For a decision slide, ask for the decision after one look. For an interactive piece, let the visitor act and reset the scene without coaching. Record the first wrong inference, where it happened and the change that resolved it.
+
+## Pixel audit presets
+
+A preset supplies starting thresholds for `pixel-audit`. Use the project's approved spec to judge the result.
 
 | Regime (`--preset`) | `min_calm` | `max_accent` (`C* > 38`) | `max_hue_clusters` | `min_fg_de` | Domain Fit |
 |---|---:|---:|---:|---:|---|
@@ -16,28 +40,15 @@ Rather than storing 50 brittle house styles, `pixel-audit --preset` validates si
 | **`dense-instrument`** | `0.28` | `0.08` | `3` (semantic) | `24.0` | Architecture schematics, `design.md` cutaways, ELK DAGs, cartography |
 | **`atelier-world`** | `0.32` | `0.35` | `2` | `32.0` | Tactile craft objects, sunlit architectural plates, plein-air painting, wordless world series |
 
----
+## Compile the choice
 
-## 2. Six-Gene Visual Genome & Attention Budget (`B = 3.0`)
+`genome list-atoms` lists the available layouts (`G`), typography (`T`), color (`C`), surfaces (`S`), visual operations (`O`) and contrasts (`X`). The default `md-visual` compiler binds each local proof to its operation. Reordering the board or changing the random seed preserves that choice. In a paired study, vary layout and operation together and keep the other four axes fixed.
 
-Every visual artifact decomposes into six atomic genes (`dstack_cli.py genome list-atoms`):
+An authored direction with explicit `genes` keeps them after validation. For other authored directions, reference studies and explicit `poster` or `world` modes, the compiler ranks compatible reference genomes using the evidence, proof and medium. A seed breaks ties. Author the genes explicitly when the brief fixes a visual choice.
 
-- **`G` (Spatial Cage):** `swiss-3col-margin`, `full-bleed-axial`, `void-80-20`, `diptych-50-50`, `axonometric-cutaway`, `plinth-profile-stage`, `telephoto-monolith-elevation`
-- **`T` (Typography Temperament):** `tight-neogrotesk`, `didone-14-1`, `tabular-mono`, `vertical-brutalist`, `hand-brushed-counterpoint`, `wordless-plate` (`0.00` energy)
-- **`C` (Chromatic Strategy):** `achromatic-plus-1-accent`, `single-wedge-duotone`, `fixed-6-ink-algorithmic`, `warm-platinum-mono`, `semantic-3-role`, `mineral-pigment-dyad`
-- **`S` (Surface / Print Tooth):** `cotton-rag-fiber`, `risograph-fold-crease`, `cmyk-4angle-halftone`, `silver-gelatin-grain`, `clinical-zero-grain`, `artisan-inlay-craft`, `raw-mineral-limewash`, `plein-air-oil-impasto`, `matte-gouache-tempera`, `35mm-hard-daylight`
-- **`O` (Hero Optical Operator):** `z-sandwich-type-behind`, `razor-slit-over-degraded`, `quantized-pixel-kinetic`, `step-repeat-echo`, `translucent-veil-refraction`, `interlaced-bezier-knot`, `exploded-plane-cutaway`, `contour-phase-terrain`, `material-culture-graft`, `deadpan-anachronism`, `scale-figure-monolith`, `carved-geological-frame`
-- **`X` (Tension Law):** `rigid-cage-vs-wild-center`, `sharp-vs-destroyed`, `flat-ink-vs-macro-photo`, `micro-vs-monumental-15-1`, `silence-vs-voltage`, `craft-vs-industrial-form`, `historical-medium-vs-modern-subject`, `hard-sunlight-vs-matte-mineral`
+`genome validate` checks compatibility and adds the six axis costs against a default budget of 3.0. A single Tier 1 override needs a rule, flag and compensation note and costs 0.20. Tier 0 requirements still apply. The budget is a planning heuristic. Validate the actual result with the viewer task and an independent review.
 
-### Non-Sloppy Constraints (`validate_genome`)
-1. **Compatibility & Polar Tension Graph:** Blocks muddy clashes (e.g. `hand-brushed-counterpoint` × `exploded-plane-cutaway`, `clinical-zero-grain` × `artisan-inlay-craft`) and rewards proven polar collisions (`swiss-3col-margin` × `razor-slit-over-degraded`, `plinth-profile-stage` × `material-culture-graft`, `plein-air-oil-impasto` × `deadpan-anachronism`).
-2. **Balanced Attention Budget (`B = 3.0` default):** Total gene energy must satisfy `total_energy <= budget`. Spending high voltage on chroma (`C`) or kinetic operators (`O`) forces tightening orthogonal axes (`G`, `T`, `S`). Using `wordless-plate` (`0.00`) frees budget for dense physical craft (`artisan-inlay-craft` × `material-culture-graft`).
-3. **Compensated Tier 1 Transgression (`<= 1` break):** A genome may break **at most one Tier 1** rule (`T1-*`) by declaring `{rule, override_flag, compensation_note}` (`+0.20` budget surcharge). **Tier 0 (`T0-*`) breaks are strictly illegal and rejected immediately.**
-4. **Compile the direction into a working genome.** `genome evolve --directions board.json` preserves each direction's claim, exact evidence quote and proof (`--mode md-visual|poster|world`). Explicit genes are validated as supplied. Without explicit genes, the compiler ranks eligible reference genomes using the brief, proof and medium. The seed breaks ties. An open brief receives up to three working proofs by default. A recovery workflow or a locked reference can use fewer. Two operational states can share typography, color and composition. Review the results in a blind pin-up when there is a meaningful choice.
-
----
-
-## 3. Offline Deterministic Library Runtime (`runtime/lib_bridge.mjs`)
+## Offline runtime (`runtime/lib_bridge.mjs`)
 
 Synced automatically to `~/.cache/dstack-runtime/` (zero external CDN URLs at render time):
 
@@ -52,7 +63,7 @@ Synced automatically to `~/.cache/dstack-runtime/` (zero external CDN URLs at re
 
 ---
 
-## 4. Antigravity Native Subagent Workflow & Strict Taste Separation
+## Review roles
 
 Use Antigravity's native subagents (`define_subagent` + `invoke_subagent`) to split mechanical AST/code/repair execution cleanly from perceptual taste:
 

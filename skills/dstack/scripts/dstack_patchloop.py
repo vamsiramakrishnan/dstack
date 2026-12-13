@@ -7,6 +7,8 @@ import io
 import json
 import os
 import re
+import shutil
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -57,19 +59,41 @@ def _resolve_target_files(project_root: Path, target_files: tuple[str, ...] | li
                 out.append(p)
         return out
 
-    tokens_json = project_root / "tokens.json"
-    if tokens_json.is_file():
-        out.append(tokens_json)
+    for shared in (project_root / "tokens.json", project_root / "scene-common.js"):
+        if shared.is_file():
+            out.append(_resolve_safe_path(project_root, shared))
     scenes_dir = project_root / "scenes"
     if scenes_dir.is_dir():
         for sp in sorted(scenes_dir.glob("*.js"))[:6]:
             if sp.is_file() and sp not in out:
-                out.append(sp)
+                out.append(_resolve_safe_path(project_root, sp))
     if not out:
         for hp in sorted(project_root.glob("*.html")):
             if hp.is_file() and hp.stat().st_size <= 512_000:
-                out.append(hp)
+                out.append(_resolve_safe_path(project_root, hp))
     return out
+
+
+def _check_outputs(inputs: set[Path], *outputs: str | Path | None) -> None:
+    """Never replace a source, another output or an alias of either."""
+    for candidate in outputs:
+        if candidate is None:
+            continue
+        path = Path(candidate).resolve()
+        if path in inputs or (path.exists() and (not path.is_file() or path.stat().st_nlink > 1)):
+            raise ValueError(f"Output must be a separate file: {candidate}")
+        inputs.add(path)
+
+
+def _file_diff(name: str, original: str, updated: str) -> str:
+    lines = difflib.unified_diff(
+        original.splitlines(keepends=True),
+        updated.splitlines(keepends=True),
+        fromfile=f"a/{name}",
+        tofile=f"b/{name}",
+    )
+    # difflib otherwise joins the final deletion and addition on the same line.
+    return "".join(line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n" for line in lines)
 
 
 def _encode_image_part(path: Path, *, max_dim: int = 1024) -> dict[str, Any]:
@@ -102,34 +126,36 @@ def _strip_json_fences(raw_text: str) -> str:
     return txt.strip()
 
 
-def _apply_token_to_buffer(text: str, path: Path, token: str, new_value: str) -> str:
+def _apply_token_to_buffer(text: str, path: Path, token: str, new_value: str) -> tuple[str, str]:
     if not _TOKEN_NAME_RE.fullmatch(token):
         raise ValueError(f"Invalid CSS custom property name: {token!r}")
     val = str(new_value).strip()
-    if not val or re.search(r"\b(?:var|url)\s*\(|/\*|<|!|;", val, re.I):
+    if not val or re.search(r"\b(?:var|url)\s*\(|/\*|[{}<!;]", val, re.I):
         raise ValueError(f"Token '{token}' new_value must be a safe literal value, got {new_value!r}")
 
     if path.suffix.lower() == ".json":
         data = json.loads(text)
         if not isinstance(data, dict) or token not in data:
             raise ValueError(f"Token '{token}' is not declared in {path.name}")
-        if str(data[token]).strip() == val:
+        old = str(data[token]).strip()
+        if old == val:
             raise ValueError(f"Token '{token}' already equals {val!r} (no-op)")
         data[token] = val
-        return json.dumps(data, indent=2) + "\n"
+        return old, json.dumps(data, indent=2) + "\n"
 
     match = _STYLE_BLOCK_RE.search(text)
     if not match:
         raise ValueError(f"No <style id='dstack-tokens'> :root block found in {path.name}")
     body = match.group(3)
-    decl_re = re.compile(rf"(^\s*{re.escape(token)}\s*:\s*)([^;{{}}]+?)(\s*;)", re.M)
-    m_tok = decl_re.search(body)
-    if not m_tok:
-        raise ValueError(f"Token '{token}' not found inside <style id='dstack-tokens'> in {path.name}")
-    if m_tok.group(2).strip() == val:
+    matches = list(re.finditer(rf"(?:^|;)\s*{re.escape(token)}\s*:\s*([^;{{}}]+?)(?=\s*(?:;|$))", body))
+    if len(matches) != 1:
+        raise ValueError(f"Expected one declaration of '{token}' in {path.name}, found {len(matches)}")
+    m_tok = matches[0]
+    old = m_tok.group(1).strip()
+    if old == val:
         raise ValueError(f"Token '{token}' already equals {val!r} (no-op)")
-    new_body = body[:m_tok.start(2)] + val + body[m_tok.end(2):]
-    return text[:match.start(3)] + new_body + text[match.end(3):]
+    new_body = body[:m_tok.start(1)] + val + body[m_tok.end(1):]
+    return old, text[:match.start(3)] + new_body + text[match.end(3):]
 
 
 def _validate_and_preview_patches(
@@ -138,14 +164,17 @@ def _validate_and_preview_patches(
     *,
     max_patches: int = 4,
     strict_code: bool = False,
+    allowed_files: set[Path] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[Path, tuple[str, str]], str]:
     validated: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
     buffers: dict[Path, tuple[str, str]] = {}
 
     def _get_buf(p: Path) -> str:
+        if allowed_files is not None and p not in allowed_files:
+            raise ValueError(f"File outside the selected critique targets: {p.relative_to(project_root)}")
         if p not in buffers:
-            orig = p.read_text(encoding="utf-8")
+            orig = p.read_bytes().decode("utf-8")
             buffers[p] = (orig, orig)
         return buffers[p][1]
 
@@ -158,6 +187,8 @@ def _validate_and_preview_patches(
             rejected.append({"index": idx, "patch": raw, "reason": f"Exceeded max_patches={max_patches}"})
             continue
         if not isinstance(raw, dict):
+            if strict_code:
+                raise ValueError(f"Patch item {idx} is not a JSON object")
             rejected.append({"index": idx, "patch": raw, "reason": "Patch item is not a JSON object"})
             continue
 
@@ -171,13 +202,15 @@ def _validate_and_preview_patches(
                 token = str(raw.get("token") or "").strip()
                 new_val = str(raw.get("new_value") if raw.get("new_value") is not None else "")
                 cur_text = _get_buf(target)
-                updated_text = _apply_token_to_buffer(cur_text, target, token, new_val)
+                old, updated_text = _apply_token_to_buffer(cur_text, target, token, new_val)
+                if raw.get("old_value") is not None and str(raw["old_value"]).strip() != old:
+                    raise ValueError(f"Stale old_value for '{token}' in {rel}: found {old!r}")
                 _set_buf(target, updated_text)
                 validated.append({
                     "kind": "token_patch",
                     "file": target.relative_to(project_root).as_posix(),
                     "token": token,
-                    "old_value": str(raw.get("old_value") or ""),
+                    "old_value": old,
                     "new_value": new_val.strip(),
                     "rationale": str(raw.get("rationale") or "").strip(),
                     "expected_metric_delta": str(raw.get("expected_metric_delta") or "").strip(),
@@ -196,11 +229,11 @@ def _validate_and_preview_patches(
                 if old_snip == new_snip:
                     raise ValueError("code_hunk old_snippet equals new_snippet (no-op)")
                 cur_text = _get_buf(target)
-                hits = cur_text.count(old_snip)
-                if hits == 0:
+                start = cur_text.find(old_snip)
+                if start < 0:
                     raise ValueError("old_snippet not found verbatim (0 matches)")
-                if hits > 1:
-                    raise ValueError(f"old_snippet ambiguous ({hits} matches); include more surrounding context")
+                if cur_text.find(old_snip, start + 1) >= 0:
+                    raise ValueError("old_snippet ambiguous; include more surrounding context")
                 _set_buf(target, cur_text.replace(old_snip, new_snip, 1))
                 validated.append({
                     "kind": "code_hunk",
@@ -218,6 +251,8 @@ def _validate_and_preview_patches(
                     raise ValueError(f"Unsupported asset_kind {akind!r}; choose plate, dome, or swatch")
                 if not aname or not aprompt:
                     raise ValueError("media_regen requires non-empty asset_name and prompt")
+                if aname in {".", ".."} or any(c in aname for c in ("/", "\\", "\0")):
+                    raise ValueError("media_regen asset_name must be a single file name")
                 validated.append({
                     "kind": "media_regen",
                     "asset_kind": akind,
@@ -239,14 +274,7 @@ def _validate_and_preview_patches(
         if orig == updated:
             continue
         rel_posix = path.relative_to(project_root).as_posix()
-        diff_chunks.extend(
-            difflib.unified_diff(
-                orig.splitlines(keepends=True),
-                updated.splitlines(keepends=True),
-                fromfile=f"a/{rel_posix}",
-                tofile=f"b/{rel_posix}",
-            )
-        )
+        diff_chunks.append(_file_diff(rel_posix, orig, updated))
     return validated, rejected, buffers, "".join(diff_chunks)
 
 
@@ -273,7 +301,7 @@ def _call_gemini_patch_critic(
     files_bundle: list[str] = []
     for fp in file_paths:
         rel = fp.relative_to(project_root).as_posix()
-        raw = fp.read_text(encoding="utf-8")
+        raw = fp.read_bytes().decode("utf-8")
         if len(raw) > 22_000:
             raw = raw[:22_000] + "\n/* ... truncated ... */\n"
         files_bundle.append(f"=== FILE: {rel} ===\n{raw}\n=== END FILE: {rel} ===")
@@ -463,7 +491,7 @@ def _build_local_patch_proposals(
             break
         if jp.suffix.lower() != ".js":
             continue
-        js_txt = jp.read_text(encoding="utf-8")
+        js_txt = jp.read_bytes().decode("utf-8")
         gm = re.search(r"([ \t]*grain:\s*)([0-9]+(?:\.[0-9]+)?)(,?)", js_txt)
         if gm and float(render_audit["bg_grain_std"]) + 0.4 < target_grain:
             cur_g = float(gm.group(2))
@@ -497,7 +525,7 @@ def critique_patch(
     target_files: tuple[str, ...] | list[str] = (),
     out_json: str | Path | None = None,
     out_patch: str | Path | None = None,
-    backend: str = "auto",
+    backend: str = "local",
     model: str = "gemini-4-neon",
     preset: str = "editorial",
     max_patches: int = 4,
@@ -506,6 +534,8 @@ def critique_patch(
     """Critique a rendered frame against reference canons and emit validated, executable patches."""
     if backend not in ("auto", "local", "gemini"):
         raise ValueError(f"Unsupported backend {backend!r}; choose 'auto', 'local', or 'gemini'.")
+    if max_patches < 1:
+        raise ValueError("max_patches must be positive")
 
     rpath = Path(render_path).resolve()
     if not rpath.is_file():
@@ -523,7 +553,8 @@ def critique_patch(
 
     resolved_targets = _resolve_target_files(proj, target_files)
     if not resolved_targets:
-        raise ValueError(f"No editable target files found in {proj} (expected tokens.json, scenes/*.js, or HTML).")
+        raise ValueError(f"No editable target files found in {proj} (expected tokens.json, scene-common.js, scenes/*.js, or HTML).")
+    _check_outputs({rpath, *ref_paths, *resolved_targets}, out_json, out_patch)
 
     render_audit = pixel_audit(rpath, preset=preset)
     ref_audits = [{"path": str(rp), "name": rp.name, "audit": pixel_audit(rp, preset=preset)} for rp in ref_paths]
@@ -557,9 +588,14 @@ def critique_patch(
         )
 
     raw_obs = [str(x).strip() for x in (raw_out.get("observations") or []) if str(x).strip()]
-    raw_patches = list(raw_out.get("patches") or [])
+    raw_patches = raw_out.get("patches")
+    if not isinstance(raw_patches, list):
+        raise ValueError("Critic response must contain a patches list")
+    expected = "PATCH" if raw_patches else "PASS"
+    if str(raw_out.get("verdict", expected)).upper() != expected:
+        raise ValueError("Critic verdict contradicts its patches list")
     validated, rejected, _buffers, unified_diff = _validate_and_preview_patches(
-        proj, raw_patches, max_patches=max_patches
+        proj, raw_patches, max_patches=max_patches, allowed_files=set(resolved_targets)
     )
 
     critique_lines = list(raw_obs) + [
@@ -569,14 +605,12 @@ def critique_patch(
     critique_text = "\n".join(line for line in critique_lines if line)
     critique_lint = lint_critique(critique_text or "PASS: pixel metrics aligned", unslop=True)
 
-    verdict = str(raw_out.get("verdict") or ("PATCH" if validated else "PASS")).upper()
-    if not validated and raw_patches and rejected:
-        verdict = "REJECTED_ALL"
-    elif not validated:
-        verdict = "PASS"
+    verdict = expected
+    if rejected:
+        verdict = "REJECTED_PARTIAL" if validated else "REJECTED_ALL"
 
     result: dict[str, Any] = {
-        "ok": True,
+        "ok": not rejected,
         "command": "critique-patch",
         "backend": chosen_backend,
         "model": raw_out.get("model", model),
@@ -609,6 +643,89 @@ def critique_patch(
     return result
 
 
+def _replace_text(path: Path, text: str) -> None:
+    """Replace one existing source file without clobbering a sibling .tmp file or its permissions."""
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        tmp = Path(temp.name)
+    try:
+        tmp.write_bytes(text.encode("utf-8"))
+        shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+class _PatchBackup:
+    """Remember existing files and absent outputs separately, including generated assets."""
+
+    def __init__(self, project: Path):
+        root = project / ".dstack_patch_backups"
+        if root.is_symlink():
+            raise ValueError(f"Backup directory cannot be a symbolic link: {root}")
+        root.mkdir(exist_ok=True)
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ-")
+        self.directory = Path(tempfile.mkdtemp(dir=root, prefix=stamp))
+        self.project = project
+        self.saved: dict[Path, Path | None] = {}
+        self.media_assets: Path | None = None
+
+    def save(self, path: Path, output_root: Path | None = None) -> None:
+        if path in self.saved:
+            return
+        if path.is_symlink() or path.resolve() != path:
+            raise ValueError(f"Cannot back up a linked output: {path}")
+        if not path.exists():
+            self.saved[path] = None
+            return
+        if output_root is None:
+            backup = self.directory / "project" / path.relative_to(self.project)
+        else:
+            backup = self.directory / "output" / path.relative_to(output_root)
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, backup)
+        self.saved[path] = backup
+
+    def save_media(self) -> None:
+        self.save(self.project / "media_bundle.js")
+        assets = self.project / "assets"
+        if assets.is_symlink():
+            raise ValueError(f"Cannot regenerate linked assets: {assets}")
+        for path in assets.rglob("*"):
+            if path.is_symlink() or path.is_file():
+                self.save(path)
+        # Only mark the snapshot complete once all originals are safely on disk.
+        self.media_assets = assets
+
+    def save_bundle(self, html: Path) -> None:
+        self.save(html, html.parent)
+        assets = self.project / "assets"
+        dest = html.parent / "assets"
+        if dest == assets or not assets.is_dir():
+            return
+        if dest.is_relative_to(assets):
+            raise ValueError("Cannot copy bundled assets inside the source assets directory")
+        for source in assets.rglob("*"):
+            if source.is_file():
+                self.save(dest / source.relative_to(assets), html.parent)
+
+    def restore(self) -> list[str]:
+        errors = []
+        if self.media_assets is not None:
+            # The generator chooses its filenames. Remove files created since its snapshot.
+            for path in self.media_assets.rglob("*"):
+                if path.is_file():
+                    self.saved.setdefault(path, None)
+        for path, backup in reversed(self.saved.items()):
+            try:
+                if backup is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    shutil.copy2(backup, path)
+            except OSError as exc:
+                errors.append(f"{path}: {exc}")
+        return errors
+
+
 def apply_patch(
     patch_json_path: str | Path,
     project_dir: str | Path,
@@ -617,10 +734,10 @@ def apply_patch(
     verify_html: str | Path | None = None,
     qa_dir: str | Path | None = None,
     run_media_regen: bool = False,
-    media_backend: str = "gemini",
+    media_backend: str = "local",
     rollback_on_fail: bool = True,
 ) -> dict[str, Any]:
-    """Validate and atomically apply a critique-patch JSON to project_dir, with optional re-bundle + QA rollback gate."""
+    """Validate all edits before writing and restore prior files on failure."""
     pj = Path(patch_json_path).resolve()
     if not pj.is_file():
         raise FileNotFoundError(f"Patch JSON not found: {pj}")
@@ -633,135 +750,128 @@ def apply_patch(
     if not isinstance(raw_patches, list):
         raise ValueError(f"{pj} must contain a patch object with a 'patches' list.")
 
-    if not raw_patches:
-        return {
-            "ok": True,
-            "command": "apply-patch",
-            "project_dir": str(proj),
-            "dry_run": dry_run,
-            "applied_count": 0,
-            "changed_files": [],
-            "media_regenerated": [],
-            "unified_diff": "",
-            "rolled_back": False,
-        }
-
-    # Strict pre-flight validation of every single patch in memory before writing anything.
-    try:
-        validated, _rejected, buffers, unified_diff = _validate_and_preview_patches(
-            proj, raw_patches, max_patches=max(len(raw_patches), 1), strict_code=True
-        )
-    except Exception as exc:
-        return {
-            "ok": False,
-            "command": "apply-patch",
-            "project_dir": str(proj),
-            "dry_run": dry_run,
-            "applied_count": 0,
-            "changed_files": [],
-            "unified_diff": "",
-            "rolled_back": False,
-            "error": str(exc),
-        }
-
-    changed_paths = [p for p, (orig, new) in buffers.items() if orig != new]
-    changed_rel = [p.relative_to(proj).as_posix() for p in sorted(changed_paths)]
-
-    if dry_run:
-        return {
-            "ok": True,
-            "command": "apply-patch",
-            "project_dir": str(proj),
-            "dry_run": True,
-            "applied_count": len(validated),
-            "changed_files": changed_rel,
-            "media_regenerated": [],
-            "unified_diff": unified_diff,
-            "rolled_back": False,
-        }
-
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    backup_dir = proj / ".dstack_patch_backups" / stamp
-    backup_dir.mkdir(parents=True, exist_ok=True)
-    saved_backups: list[tuple[Path, Path]] = []
-    for cp in changed_paths:
-        rel_p = cp.relative_to(proj)
-        bk_p = backup_dir / rel_p
-        bk_p.parent.mkdir(parents=True, exist_ok=True)
-        bk_p.write_bytes(cp.read_bytes())
-        saved_backups.append((cp, bk_p))
-
-    html_out_path = Path(verify_html).resolve() if verify_html is not None else None
-    html_backup_path: Path | None = None
-    if html_out_path is not None and html_out_path.is_file():
-        html_backup_path = backup_dir / "__verify_html_backup__.html"
-        html_backup_path.write_bytes(html_out_path.read_bytes())
-
-    for cp in changed_paths:
-        _, updated_text = buffers[cp]
-        tmp_cp = cp.with_suffix(cp.suffix + ".tmp")
-        tmp_cp.write_text(updated_text, encoding="utf-8")
-        os.replace(tmp_cp, cp)
-
-    media_regenerated: list[dict[str, str]] = []
-    media_regen_patches = [p for p in validated if p.get("kind") == "media_regen"]
-    spec_path = proj / "media_spec.json"
-    if run_media_regen and media_regen_patches and spec_path.is_file():
-        import dstack_media
-
-        spec_bk = backup_dir / "media_spec.json"
-        spec_bk.write_bytes(spec_path.read_bytes())
-        saved_backups.append((spec_path, spec_bk))
-
-        spec_obj = json.loads(spec_path.read_text(encoding="utf-8"))
-        for mp in media_regen_patches:
-            section = _ASSET_KIND_MAP[mp["asset_kind"]]
-            sec_dict = spec_obj.setdefault(section, {})
-            aname = mp["asset_name"]
-            if isinstance(sec_dict.get(aname), dict):
-                sec_dict[aname]["prompt"] = mp["prompt"]
-            else:
-                sec_dict[aname] = mp["prompt"]
-            media_regenerated.append({"section": section, "name": aname})
-        spec_path.write_text(json.dumps(spec_obj, indent=2), encoding="utf-8")
-        dstack_media.build_world_media_kit(proj, spec_obj, backend=media_backend, force=False)
-
-    verify_info: dict[str, Any] = {}
-    verify_failed_reason: str | None = None
-    if html_out_path is not None:
-        try:
-            import dstack_cinema
-
-            b_res = dstack_cinema.cinema_bundle(proj, html_out_path)
-            verify_info["bundle"] = b_res
-            if qa_dir is not None:
-                qa_res = dstack_cinema.cinema_qa(html_out_path, Path(qa_dir).resolve())
-                verify_info["qa"] = qa_res
-                if not qa_res.get("ok"):
-                    verify_failed_reason = f"cinema-qa failed: flat_frames={qa_res.get('flat_frames')}, console_errors={qa_res.get('console_errors')}, page_errors={qa_res.get('page_errors')}"
-        except Exception as exc:
-            verify_failed_reason = f"Verification raised: {exc}"
-
-    rolled_back = False
-    if verify_failed_reason and rollback_on_fail:
-        for orig_p, bk_p in saved_backups:
-            if bk_p.is_file():
-                orig_p.write_bytes(bk_p.read_bytes())
-        if html_out_path is not None and html_backup_path is not None and html_backup_path.is_file():
-            html_out_path.write_bytes(html_backup_path.read_bytes())
-        rolled_back = True
-
-    return {
-        "ok": verify_failed_reason is None,
+    result: dict[str, Any] = {
+        "ok": False,
         "command": "apply-patch",
         "project_dir": str(proj),
-        "dry_run": False,
-        "applied_count": len(validated),
-        "changed_files": changed_rel,
-        "media_regenerated": media_regenerated,
-        "unified_diff": unified_diff,
-        "backup_dir": str(backup_dir),
-        "verification": verify_info,
-        "rolled_back": rolled_back,
-        **({"error": verify_failed_reason} if verify_failed_reason else {}),
+        "dry_run": dry_run,
+        "applied_count": 0,
+        "changed_files": [],
+        "media_regenerated": [],
+        "pending_media": [],
+        "unified_diff": "",
+        "rolled_back": False,
+    }
+    html = Path(verify_html).resolve() if verify_html is not None else None
+    try:
+        if qa_dir is not None and html is None:
+            raise ValueError("--qa-dir requires --verify-html")
+        allowed = None
+        if isinstance(payload, dict):
+            if payload.get("ok") is False or payload.get("rejected_patches") or payload.get("verdict") in {
+                "REJECTED_ALL", "REJECTED_PARTIAL"
+            }:
+                raise ValueError("Cannot apply a rejected critique")
+            if "target_files" in payload:
+                if not isinstance(payload["target_files"], list):
+                    raise ValueError("target_files must be a list")
+                allowed = {_resolve_safe_path(proj, name) for name in payload["target_files"]}
+        validated, _, buffers, diff = _validate_and_preview_patches(
+            proj, raw_patches, max_patches=len(raw_patches), strict_code=True, allowed_files=allowed
+        )
+        media = [p for p in validated if p["kind"] == "media_regen"]
+        targets = [{"section": _ASSET_KIND_MAP[p["asset_kind"]], "name": p["asset_name"]} for p in media]
+        regenerate = run_media_regen and bool(media)
+        if regenerate:
+            spec_path = _resolve_safe_path(proj, "media_spec.json")
+            if spec_path in buffers:
+                raise ValueError("Cannot edit media_spec.json directly and regenerate media in the same patch")
+            original = spec_path.read_bytes().decode("utf-8")
+            spec = json.loads(original)
+            if not isinstance(spec, dict):
+                raise ValueError("media_spec.json must be an object")
+            for patch, target in zip(media, targets, strict=True):
+                section = spec.setdefault(target["section"], {})
+                name = target["name"]
+                if isinstance(section.get(name), dict):
+                    section[name]["prompt"] = patch["prompt"]
+                else:
+                    section[name] = patch["prompt"]
+            updated = json.dumps(spec, indent=2) + "\n"
+            buffers[spec_path] = (original, updated)
+            diff += _file_diff("media_spec.json", original, updated)
+        else:
+            result["pending_media"] = targets
+        if html is not None:
+            _check_outputs({pj, *buffers, *(allowed or ())}, html)
+            if html.suffix.lower() not in {".html", ".htm"} or html.is_relative_to(proj / "assets"):
+                raise ValueError("--verify-html must name an HTML file outside project assets")
+            if qa_dir is not None:
+                qa_path = Path(qa_dir).resolve()
+                if qa_path == html or (qa_path.exists() and not qa_path.is_dir()):
+                    raise ValueError("--qa-dir must name a separate directory")
+    except Exception as exc:
+        return {**result, "error": str(exc)}
+
+    changes = {path: new for path, (old, new) in buffers.items() if old != new}
+    files = sorted(path.relative_to(proj).as_posix() for path in changes)
+    count = len(validated) - len(result["pending_media"])
+    result["unified_diff"] = diff
+    if dry_run or not count:
+        return {**result, "ok": True, "applied_count": count, "changed_files": files}
+
+    verification: dict[str, Any] = {}
+    result["verification"] = verification
+    phase = "backup"
+    try:
+        backup = _PatchBackup(proj)
+        result["backup_dir"] = str(backup.directory)
+        for path in changes:
+            backup.save(path)
+        if regenerate:
+            backup.save_media()
+        phase = "source update"
+        for path, new in changes.items():
+            _replace_text(path, new)
+
+        if regenerate:
+            import dstack_media
+
+            phase = "media regeneration"
+            report = dstack_media.build_world_media_kit(proj, spec, backend=media_backend, force=False)
+            if not report.get("ok"):
+                raise ValueError(report.get("error") or report.get("errors") or "world-media failed")
+        if html is not None:
+            import dstack_cinema
+
+            phase = "bundle backup"
+            backup.save_bundle(html)
+            phase = "cinema-bundle"
+            bundle = dstack_cinema.cinema_bundle(proj, html)
+            verification["bundle"] = bundle
+            if not bundle.get("ok"):
+                raise ValueError(bundle.get("error") or "bundle failed")
+            if qa_dir is not None:
+                phase = "cinema-qa"
+                qa = dstack_cinema.cinema_qa(html, Path(qa_dir).resolve())
+                verification["qa"] = qa
+                if not qa.get("ok"):
+                    raise ValueError(qa.get("error") or "review the verification.qa report")
+    except Exception as exc:
+        result["error"] = f"{phase} failed: {exc}"
+        if phase == "backup":
+            return result
+        if rollback_on_fail or phase not in {"cinema-bundle", "cinema-qa"}:
+            failures = backup.restore()
+            result["rolled_back"] = not failures
+            if failures:
+                result["rollback_errors"] = failures
+            return result
+
+    return {
+        **result,
+        "ok": "error" not in result,
+        "applied_count": count,
+        "changed_files": files,
+        "media_regenerated": targets if regenerate else [],
     }

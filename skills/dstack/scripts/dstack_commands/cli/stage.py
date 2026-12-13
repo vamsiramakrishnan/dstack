@@ -10,7 +10,7 @@ import dstack_bridges
 import dstack_cinema
 
 from ..common import _load_json_file, _parse_csv_list, emit
-from ._registry import Command
+from ._registry import Command, add_backend
 
 
 def _add_three_stage(sub: Any) -> None:
@@ -112,7 +112,7 @@ def _add_clay_bake(sub: Any) -> None:
         "--clay-image", default=None, help="Optional custom Three.js clay render image (skips headless capture)."
     )
     p_cb.add_argument("--angle-deg", type=float, default=18.0, help="Camera azimuth angle in degrees (default: 18.0).")
-    p_cb.add_argument("--backend", choices=["auto", "local", "gemini"], default="auto", help="Materialization backend.")
+    add_backend(p_cb)
     p_cb.add_argument(
         "--model", default="gemini-nano-banana-3", help="Gemini model ID (default: gemini-nano-banana-3)."
     )
@@ -135,7 +135,7 @@ def _run_clay_bake(args: argparse.Namespace) -> int | None:
 def _add_world_media(sub: Any) -> None:
     p_wm = sub.add_parser(
         "world-media",
-        help="Generate world media kit for playable 3D worlds (offline deterministic local default, or 1P Gemini Nano Banana 3 PBR/domes + Omni 1.2 Flash video loops + Lyria looping audio).",
+        help="Build materials, domes, video shots, ambient loops and sound. Local shots preview timing. Use --backend gemini for live generation.",
     )
     p_wm.add_argument("project_dir", help="Target 3D world project directory.")
     p_wm.add_argument(
@@ -180,7 +180,7 @@ def _run_portal_bundle(args: argparse.Namespace) -> int | None:
 def _add_cinema_scaffold(sub: Any) -> None:
     p_cs = sub.add_parser(
         "cinema-scaffold",
-        help="Scaffold a modular Zero-Chrome 3D Cinema presentation project (scenes/01_*.js .. NN_*.js) for parallel per-scene authoring.",
+        help="Create an editable Three.js project with a shared model and three shots of Newton’s cradle.",
     )
     p_cs.add_argument("out_dir", help="Target directory for the modular 3D cinema project.")
     p_cs.add_argument("--title", default="Untitled 3D Cinema Keynote", help="Presentation title.")
