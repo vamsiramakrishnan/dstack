@@ -18,12 +18,12 @@ import http.server
 import json
 import math
 import shutil
-import socketserver
 import subprocess
 import tempfile
 import threading
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, unquote
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DSTACK_ROOT = SCRIPT_DIR.parent
@@ -408,12 +408,13 @@ def precompute_library_data(
 def _make_runtime_handler(root_dir: Path, runtime_dir: Path):
     class DualRootHandler(http.server.SimpleHTTPRequestHandler):
         def translate_path(self, req_path: str) -> str:
-            clean = req_path.split("?", 1)[0].split("#", 1)[0]
+            clean = unquote(req_path.split("?", 1)[0].split("#", 1)[0])
             if clean.startswith("/runtime/"):
-                rel = clean[len("/runtime/"):].lstrip("/")
-                return str((runtime_dir / rel).resolve())
-            rel = clean.lstrip("/")
-            return str((root_dir / rel).resolve())
+                base, rel = runtime_dir, clean[len("/runtime/"):]
+            else:
+                base, rel = root_dir, clean
+            target = (base / rel.lstrip("/")).resolve()
+            return str(target) if target.is_relative_to(base.resolve()) else ""
 
         def log_message(self, format: str, *args: Any) -> None:
             return
@@ -640,6 +641,20 @@ def _check_rbush_overlaps(boxes: list[dict[str, Any]]) -> dict[str, Any]:
         boxes_tmp.unlink(missing_ok=True)
 
 
+_READY_TIMEOUT_MS = 15_000
+
+
+def _wait_for_render(page) -> None:
+    """Wait for an opted-in renderer, otherwise settle fonts and layout after load."""
+    # Some bundles only assign the flag after an asynchronous first draw.
+    uses_signal = page.evaluate("""() => '__DSTACK_READY__' in window ||
+        Array.from(document.scripts).some(s => !s.src && s.textContent.includes('__DSTACK_READY__'))""")
+    if uses_signal:
+        page.wait_for_function("window.__DSTACK_READY__ === true", timeout=_READY_TIMEOUT_MS)
+    page.wait_for_function("document.fonts.status === 'loaded'", timeout=_READY_TIMEOUT_MS)
+    page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
+
+
 def run_dom_audit(
     html_path: str | Path,
     *,
@@ -650,6 +665,7 @@ def run_dom_audit(
     check_a11y: bool = False,
 ) -> dict[str, Any]:
     """Render HTML via Playwright, collect leaf text boxes, check rbush 0-overlaps, overflow, optional 3-width responsive sweep, and a11y."""
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout
     from playwright.sync_api import sync_playwright
 
     hp = Path(html_path).resolve()
@@ -657,7 +673,7 @@ def run_dom_audit(
         raise FileNotFoundError(f"HTML file not found: {hp}")
 
     root = Path(serve_root).resolve() if serve_root else hp.parent
-    rel_url = hp.relative_to(root).as_posix()
+    rel_url = quote(hp.relative_to(root).as_posix())
 
     vw, vh = int(viewport[0]), int(viewport[1])
     png_path = Path(out_png) if out_png else hp.with_suffix(".png")
@@ -665,7 +681,7 @@ def run_dom_audit(
 
     rt_dir = get_runtime_dir()
     handler = _make_runtime_handler(root, rt_dir)
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = httpd.server_address[1]
     srv = threading.Thread(target=httpd.serve_forever, daemon=True)
     srv.start()
@@ -699,9 +715,9 @@ def run_dom_audit(
 
                 page.goto(f"http://127.0.0.1:{port}/{rel_url}", wait_until="load", timeout=45000)
                 try:
-                    page.wait_for_function("window.__DSTACK_READY__ === true", timeout=15000)
-                except Exception:
-                    page.wait_for_timeout(600)
+                    _wait_for_render(page)
+                except PlaywrightTimeout:
+                    p_errors.append("Render timed out waiting for window.__DSTACK_READY__ or document fonts.")
 
                 stats = page.evaluate(_DOM_EVAL_JS, [cur_w, cur_h, bool(check_a11y), allow_vertical_scroll])
 
@@ -753,6 +769,8 @@ def run_dom_audit(
             browser.close()
     finally:
         httpd.shutdown()
+        httpd.server_close()
+        srv.join()
 
     primary = sweep_reports[0]
     overall_ok = all(r["ok"] for r in sweep_reports)
@@ -804,7 +822,7 @@ def gate_render(
     *,
     manifold_path: str | Path | None = None,
     viewport: tuple[int, int] = (1200, 1600),
-    backend: str = "auto",
+    backend: str = "local",
     responsive: bool = False,
     check_a11y: bool = False,
 ) -> dict[str, Any]:
