@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageStat
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import dstack_cinema
@@ -42,6 +42,30 @@ def cradle(tmp_path_factory):
 
 def frame(page):
     return Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+
+
+def test_fade_preserves_the_rendered_color_at_both_cuts(browser, cradle):
+    page = browser.new_page(viewport={"width": 640, "height": 400}, offline=True)
+    page.goto(cradle + "?freeze=1&hud=0")
+    page.wait_for_function("window.__DSTACK_READY__")
+
+    def capture(expression):
+        page.evaluate(expression)
+        return frame(page)
+
+    def compare(actual, expected):
+        # Compare the entire displayed image. A linear offscreen buffer used to
+        # flash the background and lose over 20 levels per RGB channel at t=0.
+        assert max(ImageStat.Stat(ImageChops.difference(actual, expected)).mean) < 1
+
+    for width, height in ((640, 400), (390, 620)):
+        page.set_viewport_size({"width": width, "height": height})
+        a = capture("deck.seek(0, 1, 1, 2.2, false)")
+        b = capture("deck.seek(1, 0, 0.6, 0.8, false)")
+        compare(capture("deck.transitionAt(0, 1, 0)"), a)
+        compare(capture("deck.transitionAt(0, 1, 0.5)"), Image.blend(a, b, 0.5))
+        compare(capture("deck.transitionAt(0, 1, 1)"), b)
+    page.close()
 
 
 def test_cradle_contact_and_release_reverse_exactly(browser, cradle):

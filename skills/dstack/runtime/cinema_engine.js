@@ -865,16 +865,6 @@
     let H = window.innerHeight;
     let DPR = Math.min(2, window.devicePixelRatio || 1);
 
-    function makeRT() {
-      return new THREE.WebGLRenderTarget(Math.max(2, Math.floor(W * DPR)), Math.max(2, Math.floor(H * DPR)), {
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-        type: THREE.UnsignedByteType,
-      });
-    }
-    let rtA = makeRT();
-    let rtB = makeRT();
-
     /* -----------------------------------------------------------------------
      * 1P Google Generative Media Registry (`window.__DSTACK_MEDIA__`)
      * Nano Banana 3 PBR Triplets + 360° Cyclorama Domes + Gemini Omni 1.2 Flash Videos
@@ -2075,8 +2065,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const postMat = new THREE.ShaderMaterial({
       uniforms: {
-        uFrom: { value: rtA.texture },
-        uTo: { value: rtB.texture },
+        uFrom: { value: null },
+        uTo: { value: null },
         uProgress: { value: 0 },
         uKind: { value: 0 },
         uRes: { value: new THREE.Vector2(W, H) },
@@ -2087,6 +2077,23 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       depthWrite: false,
     });
     postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+    // Rendering directly to an offscreen target skips AgX, sRGB output and the
+    // scene's composer. Mix the same finished pixels a viewer sees on either
+    // side of the cut. Both GPU snapshots and the mix run in one animation frame.
+    function transitionInput(uniform, entry, dt) {
+      renderer.setRenderTarget(null);
+      entry.inst.render(renderer, entry.state, dt);
+      const { width, height } = canvas;
+      let frame = uniform.value;
+      if (!frame || frame.image.width !== width || frame.image.height !== height) {
+        if (frame) frame.dispose();
+        frame = new THREE.FramebufferTexture(width, height);
+        frame.minFilter = frame.magFilter = THREE.LinearFilter;
+        uniform.value = frame;
+      }
+      renderer.copyFramebufferToTexture(frame);
+    }
 
     /* -----------------------------------------------------------------------
      * Universal 3D Exploration Rig (Orbit + Dolly Zoom + Pan + Focus-Dolly)
@@ -3120,8 +3127,6 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       DPR = Math.min(2, window.devicePixelRatio || 1);
       renderer.setPixelRatio(DPR);
       renderer.setSize(W, H, false);
-      rtA.setSize(Math.max(2, Math.floor(W * DPR)), Math.max(2, Math.floor(H * DPR)));
-      rtB.setSize(Math.max(2, Math.floor(W * DPR)), Math.max(2, Math.floor(H * DPR)));
       postMat.uniforms.uRes.value.set(W, H);
       for (const ov of activeOverlays) ov.resize();
       for (const e of entries) {
@@ -3912,10 +3917,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         syncDiegeticProps(fromE, dt, false);
         syncDiegeticProps(toE, dt, false);
 
-        renderer.setRenderTarget(rtA);
-        fromE.inst.render(renderer, fromE.state, stepDt);
-        renderer.setRenderTarget(rtB);
-        toE.inst.render(renderer, toE.state, stepDt);
+        transitionInput(postMat.uniforms.uFrom, fromE, stepDt);
+        transitionInput(postMat.uniforms.uTo, toE, stepDt);
 
         renderer.setRenderTarget(null);
         postMat.uniforms.uProgress.value = helpers.easeInOutCubic(trans.progress);
@@ -4211,10 +4214,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         toE.state.beatT = 0.6;
         toE.state.sceneT = 0.8;
         const kindName = toE.def.enterWith || 'fade';
-        renderer.setRenderTarget(rtA);
-        fromE.inst.render(renderer, fromE.state, 0);
-        renderer.setRenderTarget(rtB);
-        toE.inst.render(renderer, toE.state, 0);
+        transitionInput(postMat.uniforms.uFrom, fromE, 0);
+        transitionInput(postMat.uniforms.uTo, toE, 0);
         renderer.setRenderTarget(null);
         postMat.uniforms.uProgress.value = Number(progress);
         postMat.uniforms.uKind.value = KIND_MAP[kindName] !== undefined ? KIND_MAP[kindName] : 0;
