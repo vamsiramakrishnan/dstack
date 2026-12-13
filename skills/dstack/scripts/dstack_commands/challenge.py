@@ -154,6 +154,7 @@ def verdict(project, token, *, target="main", final=False, adopt=None, user_word
         {"prefer": replies[0]["prefer"], "prefer_swapped": replies[1]["prefer"]}, state["packets"][0]["key"]
     )
     veto = any(r["blocked"] in ("candidate", "both") for r in replies)
+    baseline_blocked = any(r["blocked"] in ("baseline", "both") for r in replies)
     decision = "REVERT" if veto else grade["decision"]
     won = decision == "KEEP"
     result = {
@@ -162,6 +163,7 @@ def verdict(project, token, *, target="main", final=False, adopt=None, user_word
         "preferred": grade["decision"],
         "ok": won,
         "candidate_blocked": veto,
+        "baseline_blocked": baseline_blocked,
         "change": state["change"],
         "order_disagreement": bool(grade["summary"]["order_flips"]),
         "readers": replies,
@@ -169,6 +171,8 @@ def verdict(project, token, *, target="main", final=False, adopt=None, user_word
         if won
         else "Keep the original. Test one specific revision from the replies or stop.",
     }
+    if not won and baseline_blocked:
+        result["next"] = "Neither version has cleared review. Repair the reported defects before delivery."
     if final or adopt is not None:
         status, _ = loop.review_status(project, target=target)
         current = (

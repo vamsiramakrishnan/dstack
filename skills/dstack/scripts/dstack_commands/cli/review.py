@@ -343,11 +343,12 @@ def _add_review(sub: Any) -> None:
         "review",
         help="Run fresh reviewers over a render, round by round, until a stated stop rule.",
         description=(
-            "The review loop. `pack` measures a render and builds one packet per reviewer; the harness starts "
-            "the reviewers and saves their replies; `merge` turns the replies into findings; `resolve` records "
-            "a decision on each finding or the user's answer to a stop; `status` says what to do next. "
+            "Use `challenge` to compare two versions in opposite orders and `verdict` to read both votes. "
+            "For the spec review, `pack` measures a render and builds one packet per reviewer. The harness starts "
+            "the reviewers and saves their replies. `merge` turns the replies into findings. `resolve` records "
+            "a decision on each finding or the user's answer to a stop. `status` says what to do next. "
             "`spec` has two readers describe the image the spec calls for, before any render exists. "
-            "Each verb prints one JSON object. Read `state` in it, not only the exit code."
+            "Each verb prints one JSON object. Check `ok` and the suggested next step."
         ),
     )
     verbs = p_review.add_subparsers(dest="review_cmd", required=True, metavar="<verb>")

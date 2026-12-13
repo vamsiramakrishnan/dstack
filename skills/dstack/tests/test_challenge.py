@@ -85,6 +85,8 @@ def test_only_consistent_preference_can_advance(pair, votes, blocked, expected, 
     assert verdict["decision"] == expected
     assert verdict["ok"] is (expected == "KEEP")
     assert verdict["order_disagreement"] is split
+    if blocked == "both":
+        assert verdict["baseline_blocked"] and "Neither" in verdict["next"]
     assert c.recall(pair, "read") == []
 
 
