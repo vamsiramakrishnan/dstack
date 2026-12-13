@@ -20,6 +20,11 @@ A local board proposes a mechanism from the relationships in the brief. It keeps
 | A limit and competing demands | Mark the gap against the boundary or align alternative states | State the margin and distinguish current conditions from proposed ones |
 | A starting value and a rate | Trace one interval on a clock or change one input and rewind | Predict the next value and distinguish the rate from the running total |
 | An action on a record | Act beside the affected field or inspect the change before confirming | Complete the same task and recover from the same failure using the keyboard |
+| A poster or a cover | Let the spacing carry the idea or crop on a defining contour | Find the date at ticket size and name the detail that survives |
+| A photographic portfolio | Reveal a surface with light or change the crop | Describe the material with the caption hidden |
+| A short film | Keep the camera still or match an action across a cut | Watch muted and name the moment that changes the meaning |
+
+The local options are exercises. Write the actual treatment before making the piece. For a poster about silence, where does the line break? For a ceramicist's portfolio, which pinhole breaks the reflection? If the exercise conflicts with the brief, write the direction yourself and pass it in `--directions`. A single-take film can compare framings inside the take.
 
 Use each direction's `viewer_test` on the render. For an article, go to phone width and cover the explanation. For a decision slide, ask for the decision after one look. For an interactive piece, let the visitor act and reset the scene without coaching. Record the first wrong inference, where it happened and the change that resolved it.
 

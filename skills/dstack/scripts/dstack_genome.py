@@ -19,6 +19,11 @@ TRANSGRESSION_SURCHARGE = 0.20
 # The geometry follows the operation being illustrated. Keep the surrounding
 # typography and palette constant within a comparison.
 _FIGURE_LAYOUTS = {
+    "type-rhythm": ("swiss-3col-margin", 0.40, "Set the rhythm with spacing"),
+    "frame-edge": ("full-bleed-axial", 0.35, "Crop on a defining contour"),
+    "surface-light": ("void-80-20", 0.45, "Locate a surface detail by its light"),
+    "locked-take": ("full-bleed-axial", 0.35, "Hold the viewpoint through the change"),
+    "match-cut": ("diptych-50-50", 0.45, "Register the action across a cut"),
     "unit-to-whole": ("swiss-3col-margin", 0.45, "Group counted units into a whole"),
     "threshold-gap": ("full-bleed-axial", 0.35, "Measure the gap to a shared boundary"),
     "time-trace": ("full-bleed-axial", 0.55, "Trace a changing value on one clock"),

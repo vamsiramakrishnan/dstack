@@ -14,6 +14,37 @@ from dstack_product import check_causal_ladder, check_visual_concept, pitch_visu
 
 
 class DirectionTests(unittest.TestCase):
+    def test_expressive_briefs_start_with_the_medium_and_keep_the_whole_brief(self):
+        briefs = [
+            ("A poster for a concert built around a minute of silence. Keep 6 names legible.",
+             ["type-rhythm", "frame-edge"]),
+            ("A portfolio for a ceramicist. The pinholes in the blue glaze are the subject.",
+             ["surface-light", "frame-edge"]),
+            ("A 6 second silent film. The tide erases a footprint. A single stone stays in place.",
+             ["locked-take", "match-cut"]),
+        ]
+        for brief, operations in briefs:
+            board = pitch_visual_worlds(brief, mode="persuade", count=2)
+            self.assertEqual([w["interaction"] for w in board["worlds"]], operations)
+            forks = spawn_three_forks(brief, directions=board)["forks"]
+            self.assertEqual([fork["genes"]["O"] for fork in forks], operations)
+            for fork in forks:
+                self.assertEqual(fork["direction"]["evidence"], brief)
+                self.assertTrue(fork["validation"]["ok"])
+                self.assertNotIn("ask for the decision", fork["direction"]["viewer_test"])
+
+    def test_form_never_displaces_an_explicit_relationship_or_a_lock(self):
+        brief = "Poster showing which vessels exceed a maximum of 50 ml."
+        self.assertEqual(pitch_visual_worlds(brief)["worlds"][0]["interaction"], "threshold-gap")
+        self.assertEqual(pitch_visual_worlds("An interactive essay on fog")["surface_mode"], "experience")
+        self.assertEqual(pitch_visual_worlds("A film about the tide", reference="Use this one shot.")["world_count"], 1)
+        for prompt, forbidden in (
+            ("A poster without lettering", "type-rhythm"),
+            ("A single-shot film. Show a change of light.", "match-cut"),
+            ("The portfolio holds 300 shares", "surface-light"),
+        ):
+            self.assertNotIn(forbidden, {w["interaction"] for w in pitch_visual_worlds(prompt)["worlds"]})
+
     def test_briefs_change_the_proofs_and_the_working_genomes(self):
         science = "Why a cloud weighs half a million kilograms"
         task = "Repair a failed accounts-payable match"

@@ -1010,9 +1010,9 @@ def pitch_visual_worlds(
     if mode is None:
         # Infer a task only from an actionable brief. A story about a dashboard
         # can explicitly choose its surface mode with --mode.
-        if re.search(r"\b(?:explorable|visitor|playable|orbit)\b", brief, re.I):
+        if re.search(r"\b(?:explorable|visitor|playable|orbit|interactive essay)\b", brief, re.I):
             mode = "experience"
-        elif re.search(r"\b(?:reader|article|longform)\b", brief, re.I):
+        elif re.search(r"\b(?:reader|article|longform|essay)\b", brief, re.I):
             mode = "read"
         elif re.search(r"\b(?:repair|resolve|approve|reconcile|retry|recover|triage|workflow|form|operator)\b", brief, re.I):
             mode = "operate"
@@ -1067,6 +1067,8 @@ def pitch_visual_worlds(
         "world_count": len(worlds),
         "worlds": worlds,
         "mandatory_workflow": (
+            "For local assignments, write the exact line, gesture or composition the subject calls for first. "
+            "Replace any generic exercise that misses the brief with an authored direction. "
             "Render the cheapest proof that tests each claim. Inspect the rendered result. "
             "Carry the selected evidence, references and decisions into production."
         ),
@@ -1075,7 +1077,41 @@ def pitch_visual_worlds(
 
 # The same visual operation can answer different questions on different surfaces.
 # Each entry supplies a claim, staging instructions, medium and observable viewer task.
+_CRAFT = {
+    "type-rhythm": (
+        "Set the pace in type", "Can the words carry the event's character?",
+        "Set the supplied words at a steady interval. Change one gap or line break where the meaning turns. "
+        "Keep the essential information readable at the smallest size.",
+        "typographic study", "Read it aloud. Where did the spacing change the pace? Find the practical details at a glance.",
+    ),
+    "frame-edge": (
+        "Let the edge finish the picture", "How little of the subject can we show and still recognise it?",
+        "Move in until one unmistakable contour crosses the edge. Leave a quiet field opposite it. "
+        "Choose the crop again at the narrowest size so the same detail survives.",
+        "crop study", "What did the viewer recognise first? What did they imagine outside the frame?",
+    ),
+    "surface-light": (
+        "Reveal the surface", "Which mark makes this particular object recognisable?",
+        "Choose one detail from the brief that light can reveal. Show where the light catches, where it breaks "
+        "and where it falls away. Keep enough of the surrounding form to locate the mark.",
+        "material study", "Cover the caption. Can the viewer describe the surface and point to what gave it away?",
+    ),
+    "locked-take": (
+        "Wait for the change", "Can a viewer see the event unfold in one take?",
+        "Give the eye a fixed landmark. Let the action enter, change one relationship and leave. "
+        "Keep the camera still long enough for the viewer to notice what remains.",
+        "continuous shot", "Watch muted. Which instant changed the meaning of the opening image?",
+    ),
+    "match-cut": (
+        "Cut on a shared shape", "Can the viewer follow the change across a cut?",
+        "Establish the whole scene. Cut closer on a shape or movement that carries across both shots. "
+        "Preserve screen direction. End on the detail that gives the opening a second meaning.",
+        "matched shots", "Pause on either side of the cut. Where did the eye land, and what new fact came into view?",
+    ),
+}
+
 _STUDIES = {
+    **_CRAFT,
     "unit-to-whole": (
         "Build the whole from one unit", "Can the audience reconstruct the magnitude?",
         "Isolate one unit. Repeat its outline in counted groups. Leave the first unit in view and label the count or ratio at the join.",
@@ -1155,6 +1191,20 @@ def _study_plan(brief: str, clauses: list[str], mode: str) -> tuple[list[str], s
         order.append("registered-difference")
     if causal:
         order.append("follow-the-mark")
+    # A running time or the number of names on a bill need not be the subject.
+    # Only suggest a medium study when the brief has no stronger relationship.
+    if not order and not (control and mode == "experience"):
+        if re.search(r"\b(?:film|video|storyboard|cinematic sequence)\b", brief, re.I):
+            continuous = re.search(r"\b(?:uncut|no cuts?|without (?:a )?cuts?|(?:single|one|continuous)[ -](?:shot|take))\b", brief, re.I)
+            return ["locked-take", "frame-edge" if continuous else "match-cut"], brief, ""
+        if re.search(r"\b(?:poster|book cover|typography|type specimen|album cover)\b", brief, re.I):
+            if not re.search(r"\b(?:(?:no|without) (?:text|type|lettering|words)|text[- ]free|wordless)\b", brief, re.I):
+                return ["type-rhythm", "frame-edge"], brief, ""
+            return ["frame-edge", "surface-light"], brief, ""
+        if re.search(r"\b(?:photograph|photography|portrait|still life|product shot)\b", brief, re.I) or (
+            not measured and re.search(r"\bportfolio\b", brief, re.I)
+        ):
+            return ["surface-light", "frame-edge"], brief, ""
     if control and mode == "experience":
         order.append("change-one-input")
     if measured:
@@ -1218,6 +1268,8 @@ def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]
             result[-1]["interaction"] = key
         if reference:
             result[-1]["viewer_test"] = "Compare the same region at delivery size. Identify any change outside the brief."
+        elif key in _CRAFT:
+            result[-1]["viewer_test"] = _CRAFT[key][-1]
         elif mode == "operate":
             result[-1]["viewer_test"] = (
                 "Use the keyboard to complete the task and recover from the same failure. "
