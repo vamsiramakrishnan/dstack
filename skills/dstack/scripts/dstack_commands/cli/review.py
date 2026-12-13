@@ -12,7 +12,7 @@ from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
 from ..ledger import ledger_add, ledger_diagnose, ledger_export_tsv, ledger_stats
-from ._registry import Command
+from ._registry import Command, add_backend
 
 
 def _add_comp_sheet(sub: Any) -> None:
@@ -473,7 +473,7 @@ def _add_critique_patch(sub: Any) -> None:
     )
     p.add_argument("--out-json", help="Output path for validated critique-patch JSON.")
     p.add_argument("--out-patch", help="Output path for unified diff .patch file.")
-    p.add_argument("--backend", choices=("auto", "local", "gemini"), default="auto", help="Critic backend.")
+    add_backend(p)
     p.add_argument(
         "--model", default="gemini-4-neon", help="Gemini model ID when backend is gemini (default: gemini-4-neon)."
     )
@@ -513,7 +513,12 @@ def _add_apply_patch(sub: Any) -> None:
     p.add_argument("--verify-html", help="Re-bundle self-contained HTML after patching and rollback on failure.")
     p.add_argument("--qa-dir", help="Run cinema-qa into this folder after bundling; rollback if QA fails.")
     p.add_argument("--run-media-regen", action="store_true", help="Regenerate assets for media_regen patches.")
-    p.add_argument("--media-backend", choices=("local", "gemini"), default="gemini", help="Backend for media_regen.")
+    p.add_argument(
+        "--media-backend",
+        choices=("local", "gemini"),
+        default="local",
+        help="Regenerate locally by default. Gemini can make paid calls for the full media spec.",
+    )
     p.add_argument("--no-rollback", action="store_true", help="Keep edits even if verification fails.")
 
 

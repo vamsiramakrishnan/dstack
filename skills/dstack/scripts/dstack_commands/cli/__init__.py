@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         code = args.handler(args)
-    except (FileNotFoundError, ValueError, json.JSONDecodeError, OSError) as exc:
+    except (ValueError, OSError, RuntimeError) as exc:
         return _fail(str(exc))
     if code is None:  # a nested subcommand the handler does not know
         return _fail(f"Unknown command: {args.command}")

@@ -81,6 +81,6 @@ Pass on the causal claim, the candidate renders, the reason and scope of the des
 
 ## Gotchas
 
-- `world-media`, `dream-web`, `transmute-web`, `read-proof`, `rebake`, `dna extract`, `shoot`, `perceive` and `relief` default to `--backend local`. `taste`, `jury` and `critique-patch` default to `auto`, which calls a live model when credentials exist, so pass `--backend local` for offline runs.
+- Selectable backends default to local. `--backend gemini`, `--backend auto`, `--gemini-model` and `--media-backend gemini` can incur charges. `svg-layer` and `rebake` require live generation. `--jury-backend local` only controls scoring. Confirm the budget before a live call.
 - Whenever a live Gemini endpoint is used, record the provider, model and usage.
 - Before delivery, look at the default view, the `+32°/+16°` orbited view and the mobile render with `view_file`.

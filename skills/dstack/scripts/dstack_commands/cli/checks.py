@@ -12,7 +12,7 @@ from ..audit import AUDIT_PRESETS, contrast_check, pixel_audit
 from ..common import emit
 from ..compare import pixel_diff
 from ..framing import crop_cell, safe_zone
-from ._registry import Command
+from ._registry import Command, add_backend
 
 
 def _add_contrast(sub: Any) -> None:
@@ -294,9 +294,7 @@ def _add_gate_render(sub: Any) -> None:
     p_gate.add_argument("--out-png", required=True, help="Screenshot PNG output path.")
     p_gate.add_argument("--manifold", default=None, help="Optional taste manifold JSON.")
     p_gate.add_argument("--viewport", default="1200x1600", help="Viewport WxH (default: 1200x1600).")
-    p_gate.add_argument(
-        "--backend", choices=["auto", "local", "gemini"], default="auto", help="Darkroom scoring backend."
-    )
+    add_backend(p_gate)
     p_gate.add_argument("--responsive", action="store_true", help="Enable 3-width responsive sweep (1440/768/390).")
     p_gate.add_argument("--a11y", action="store_true", help="Enable automated DOM accessibility gating.")
 

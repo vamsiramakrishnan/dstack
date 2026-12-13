@@ -1,6 +1,6 @@
 # dstack v5.0.0 — The Bidirectional Living Darkroom (Nano Banana 3 Optical Stack)
 
-Use the darkroom when a photographic subject needs a new background, a different light or an adjustment to a specific part of a composition. Work on the layers while composition is fluid. Reserve the final model edit for a selected frame.
+Use the darkroom when a photograph needs a new background, lighting or a regional edit. `decompose` creates a two-layer estimate locally by default. The Gemini example below sends the source image to a live model. `svg-layer` and `rebake` also require live generation. Confirm the budget before running them.
 
 1. **Separate the layers.** Use `decompose`, `matte` or `svg-layer` to extract editable parts. Inspect registration before placing them.
 2. **Composite the frame.** Use `relief` and `sandwich --optical-pass` to align material, alpha and light. Keep type and factual marks editable in source.
@@ -14,7 +14,7 @@ You do not need a synthetic `#000000` studio backdrop to build an optically coup
 
 1. **Single-Call Layer Decomposition (`dstack_cli.py decompose`):**
    ```bash
-   scripts/dstack_cli.py decompose hero_plate.jpg --out-dir layers/ --prefix hero
+   python3 scripts/dstack_cli.py decompose hero_plate.jpg --out-dir layers/ --prefix hero --backend gemini
    ```
    - Calls `gemini-nano-banana-3` with `"Decompose the layers in this image."` (`response_format={"type": "image", "mime_type": "image/png"}`), returning `L00` (de-occluded hole-free RGB background) + `L01..LNN` (real 4-channel `RGBA` foreground planes, including translucent silk/glass alpha) and `layers_manifest.json` recording `mode`, `size`, `transparent_pct`, and `alpha_bbox_norm`.
    - **Registration Drift Guardrail:** NB 3 decomposition can subtly re-center isolated props on the canvas. Always check `alpha_bbox_norm` in `layers_manifest.json`; when strict 1:1 studio pixel registration is required, shoot text-free on `#000000`/`#FFFFFF` and key via `dstack_cli.py matte`.

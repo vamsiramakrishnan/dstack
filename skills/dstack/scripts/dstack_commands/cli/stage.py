@@ -10,7 +10,7 @@ import dstack_bridges
 import dstack_cinema
 
 from ..common import _load_json_file, _parse_csv_list, emit
-from ._registry import Command
+from ._registry import Command, add_backend
 
 
 def _add_three_stage(sub: Any) -> None:
@@ -112,7 +112,7 @@ def _add_clay_bake(sub: Any) -> None:
         "--clay-image", default=None, help="Optional custom Three.js clay render image (skips headless capture)."
     )
     p_cb.add_argument("--angle-deg", type=float, default=18.0, help="Camera azimuth angle in degrees (default: 18.0).")
-    p_cb.add_argument("--backend", choices=["auto", "local", "gemini"], default="auto", help="Materialization backend.")
+    add_backend(p_cb)
     p_cb.add_argument(
         "--model", default="gemini-nano-banana-3", help="Gemini model ID (default: gemini-nano-banana-3)."
     )

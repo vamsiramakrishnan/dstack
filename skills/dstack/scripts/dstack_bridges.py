@@ -2113,7 +2113,7 @@ def run_clay_bake(
     style_bible: str | Path | None = None,
     clay_image: str | Path | None = None,
     angle_deg: float = 18.0,
-    backend: str = "auto",
+    backend: str = "local",
     model: str = "gemini-nano-banana-3",
 ) -> dict[str, Any]:
     """Bridge 3: Capture Three.js Clay + Depth -> Materialize via NB3 (or local) -> Camera-Projected 3D Viewer."""

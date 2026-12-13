@@ -11,3 +11,13 @@ class Command(NamedTuple):
     names: tuple[str, ...]
     add: Callable[[Any], None]
     run: Callable[[argparse.Namespace], int | None]
+
+
+def add_backend(parser: argparse.ArgumentParser, option: str = "--backend") -> None:
+    """Use a live model only when the caller requests one."""
+    parser.add_argument(
+        option,
+        choices=("local", "gemini", "auto"),
+        default="local",
+        help="Local by default. Gemini uses a live model. Auto can call Gemini when credentials are present.",
+    )

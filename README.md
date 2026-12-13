@@ -18,7 +18,7 @@ Open a conversation in Antigravity and invoke `/dstack`:
 
 > A buyer needs to resolve an invoice price discrepancy. Use the existing fields. Show two ways to present the mismatch and the action that releases the invoice. Keep the supplier, amounts and invoice number identical.
 
-The first review shows the same task in two small working treatments. Pick the one where the user finds the discrepancy and the next action. Zoom in on spacing, type, imagery or motion only when it affects that choice. If you already have a direction, ask for a first render in it.
+Try the [invoice workbench](https://vamsiramakrishnan.github.io/dstack/demos/invoice-discrepancy-operate.html). Switch between the full ledger and exception triage. Find the line that accounts for the $1,420 difference, enter a buyer note, simulate a failed submission and retry it. The test of either design is whether you can finish the same task and keep your work.
 
 | What you are making | Inspect first | Proof before delivery |
 |---|---|---|
@@ -50,7 +50,9 @@ python "$cli" pitch-worlds "$brief" --mode operate --count 2 > directions.json
 python "$cli" genome evolve --subject "$brief" --directions directions.json --out forks.json
 ```
 
-Pass `--directions FILE` to validate directions your team or agent wrote, and `--reference TEXT` to ground a direction in an existing design. `--gemini-model MODEL` asks a live Gemini model to write the directions; the output records which path was used.
+Inspect `forks.json`. One proposal puts evidence and a release action on the affected record. The other opens a detail pane to inspect the change before confirming. Use the same invoice, prices, failure and retry in each render.
+
+Pass `--directions FILE` to validate directions your team wrote, or `--reference TEXT` to preserve a chosen treatment. `--gemini-model MODEL` makes a live request to author the directions and records the provider and model.
 
 Every command prints JSON and exits `0` on success, `1` when a check fails and `2` on a usage or input error. `python "$cli" --help` lists them by group:
 
@@ -68,8 +70,8 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 - **A review loop with fresh reviewers.** `review pack <project> render.png` measures a render against the spec and builds one packet per reviewer; your harness starts a new reviewer for each and saves its reply. `review merge` turns the replies into findings, `review resolve` records a fix, a keep or a question for each, and `review status` says what is next. The loop stops after two clean rounds on the same image, or asks the user. See [Review loop](skills/dstack/references/review-loop.md).
 - **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
 - **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
-- **Executable critique-to-patch loop.** `critique-patch` (defaults to `gemini-4-neon` over `v1beta/interactions` or `--backend local`) critiques a render against canon references into validated `token_patch`, verbatim `code_hunk`, and `media_regen` edits plus a `.patch` diff, then `apply-patch` applies them atomically behind a `cinema-bundle` + `cinema-qa` rollback gate. See [Scoped revisions](skills/dstack/references/scoped-revisions.md#automated-critique-to-patch-loop).
-- **Photorealistic & diegetic 3D worlds.** `world-media` (`bundle_mode: "assets"`, 1K perception PBR + crevice `_ao` maps, 2K equirectangular dome HDR IBL, RGBA depth cutout plates) pairs with Three.js r187 `AgXToneMapping`/`GTAOPass`/`BokehPass` optics and wordless `ui: "diegetic"` exploration (`registerInteractive` and `createDiegeticSwitch`). See [Cinema presentations](skills/dstack/references/cinema-presentations.md).
+- **Review and apply edits.** `critique-patch` proposes changes to tokens, source or media. Inspect the diff with `apply-patch --dry-run`. Stale or rejected edits block the whole patch. Add `--verify-html output/deck.html --qa-dir qa` to rebuild and test the deck. A failed check restores the previous files by default. See [Scoped revisions](skills/dstack/references/scoped-revisions.md#automated-critique-to-patch-loop).
+- **Playable 3D worlds.** `world-media` prepares materials, backgrounds, cutouts and sound. `cinema-bundle` builds the deck. Use `cinema-qa` to check decoded textures and compare the same beat from two camera positions. Rebuild existing decks to pick up runtime fixes. See [Cinema presentations](skills/dstack/references/cinema-presentations.md).
 - **Photographic series.** Distill reference boards with `dna extract`, explore compositions with `collide --mode world`, shoot a series with `shoot --dna … --ref material:… --session …`, and get normals, depth or region masks from `perceive`. See [Living Darkroom](skills/dstack/references/living-darkroom.md).
 - **Image-first web pages.** `dream-web` renders full-page studies of a brief before any HTML is written; `transmute-web` turns the chosen study into WCAG AA tokens, organic SVG masks and a live DOM scaffold. See [Image-first web](skills/dstack/references/image-first-web.md) and the [live example](https://vamsiramakrishnan.github.io/dstack/watercolor-run-atlas.html).
 - **Live 3D figures in an article.** Run `python skills/dstack/scripts/dstack_cli.py portal-bundle skills/dstack/examples/gears --out working-parts.html` after installing with `--with-runtime`. Turn a gear and compare two gear trains with the same input. Three figures share one canvas and stay aligned as the article scrolls. See [PortalGL figures](skills/dstack/references/portal-figures.md).
@@ -82,13 +84,15 @@ More: [Antigravity and Google model workflows](skills/dstack/references/workflow
 | Task | Command |
 |---|---|
 | Install all five skills for the Antigravity App and CLI | `./install.sh` |
-| Update the core skill only | `./install.sh --only dstack` |
+| Update the core skill and its required `visual-essay` dependency | `./install.sh --only dstack` |
 | Install one skill with the siblings it needs | `./install.sh --only essay-gemini-art-director` |
 | Install into a project | From the project directory: `/path/to/dstack/install.sh --target workspace --only dstack` |
 | Install for another agent or into a directory | `./install.sh --target codex`, `--target claude`, `--target cursor` or `--target /path/to/skills` |
 | Also install the locked Node packages for layout and 3D | `./install.sh --only dstack --with-runtime` |
 
-The default destination is `~/.gemini/config/skills`, shared by the Antigravity App and CLI; project installs go to `.agents/skills`. Re-run the installer from the revision you want. It replaces the selected skill directories (and their required siblings), so keep project assets outside installed skills. A custom skill with the same name is preserved and reported. If you previously installed into `~/.gemini/skills`, the installer links those copies to the shared location. In Antigravity, `/skills` shows the active source and `/skills reload` refreshes the CLI list. [Antigravity discovery paths](https://antigravity.google/docs/customization-discovery/)
+Antigravity App and CLI share `~/.gemini/config/skills`. Project installs go to `.agents/skills`. The installer replaces selected skills and their required siblings. It recognizes earlier dstack installs by the name and author in the `SKILL.md` header. Keep local edits and assets outside those directories. A name collision with a custom skill, file or symlink stops the update. Move that entry aside or choose another `--target`.
+
+For earlier installs in `~/.gemini/skills`, the default installer links recognized copies to the shared location. In Antigravity, `/skills` shows the active source and `/skills reload` refreshes the CLI list. [Antigravity discovery paths](https://antigravity.google/docs/customization-discovery/)
 
 Set `DSTACK_SKILLS_DIR` to the folder containing the installed skills when sibling skills need to find each other in a project or custom install.
 
@@ -99,10 +103,14 @@ Set `DSTACK_SKILLS_DIR` to the folder containing the installed skills when sibli
 | Core CLI | Python 3.12+ and Pillow |
 | Browser captures, `dom-audit`, `cinema-qa`, blind pin-ups | Playwright and Chromium: `python -m pip install playwright && python -m playwright install chromium` |
 | Layout precompute and 3D bundling | Node 22 and `./install.sh --with-runtime` (installs into `~/.cache/dstack-runtime`) |
-| MP4 export | FFmpeg |
-| Live Google models | An enabled endpoint and credentials, used only with `--backend gemini` or `--gemini-model` |
+| MP4 export and local video loops | FFmpeg with the appropriate encoder, including `libvpx-vp9` for local WebM loops |
+| Live Google models | An enabled endpoint and credentials. Install `google-genai` for `pitch-worlds --gemini-model`. |
 
-Commands that can call a model default to `--backend local`, except `taste`, `jury` and `critique-patch`, whose `auto` default uses a live backend when credentials exist; pass `--backend local` for offline runs. A Google subscription in the host and a Developer API key have separate credentials and billing. Record the backend and usage of every live comparison.
+### Choosing when to call a model
+
+Commands with a choice of backends now default to local processing, even when credentials are present. For scripts that previously relied on automatic selection, pass `--backend auto` where supported. It can send images or source excerpts to Gemini. Use `--backend gemini` to request a live run explicitly. For patch media use `--run-media-regen --media-backend gemini`. **The first live rebuild of an older media kit can regenerate all assets** because earlier manifests lack input hashes.
+
+`rebake` and `svg-layer` always require a live generation request. `rebake --jury-backend local` only selects how to score the result. Host subscriptions and Developer API use have separate billing. Agree on the budget first and record the backend and usage.
 
 ## Repository layout
 
