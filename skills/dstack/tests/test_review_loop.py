@@ -5467,7 +5467,7 @@ class ReviewDocumentTests(unittest.TestCase):
         skill = (REFERENCES.parent / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("`review pack`, `merge`, `resolve`, `status` ([Review loop](references/review-loop.md))", skill)
         self.assertIn("(`review spec`) | [Review loop](references/review-loop.md) |", skill)
-        self.assertRegex(skill, r"\| Review \|.*`undo-revision`, `review` \|")
+        self.assertRegex(skill, r"\| Review \|.*`undo-revision`, `review`(?:,\s*`[^`]+`)*\s*\|")
         readme = (REPO / "README.md").read_text(encoding="utf-8")
         self.assertIn("- **A review loop with fresh reviewers.**", readme)
         self.assertIn("(skills/dstack/references/review-loop.md)", readme)

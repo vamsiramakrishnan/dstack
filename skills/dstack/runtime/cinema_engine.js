@@ -149,6 +149,21 @@
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
 
+    const addons = global.THREE_ADDONS;
+    if (preset === 'atelier' && addons && addons.RoomEnvironment) {
+      const envRoom = new addons.RoomEnvironment();
+      envRoom.traverse((obj) => {
+        if (obj.isLight) obj.intensity *= 0.06;
+        if (obj.material && obj.material.emissiveIntensity) {
+          obj.material.emissiveIntensity *= 0.06;
+        }
+      });
+      const rt = pmrem.fromScene(envRoom, 0.04);
+      if (envRoom.dispose) envRoom.dispose();
+      pmrem.dispose();
+      return rt.texture;
+    }
+
     const envScene = new THREE.Scene();
     const presets = {
       daylight: {
@@ -233,7 +248,7 @@
    * full-bleed deadpan white presentation slide (`state.bg` or `selectionBox`)!
    * Full headline/sub/bridge live dynamically on 3D-projected Spatial Pop-Up Pins!
    * ------------------------------------------------------------------------- */
-  function createOverlay(THREE, getViewport, initialOpts = {}, isWhisperModeFn = null) {
+  function createOverlay(THREE, getViewport, initialOpts = {}, isWhisperModeFn = null, isSilentModeFn = null) {
     const cvs = document.createElement('canvas');
     const ctx = cvs.getContext('2d');
     const tex = new THREE.CanvasTexture(cvs);
@@ -339,10 +354,11 @@
       const targetW = Math.min(2560, Math.round(vw * scale));
       const targetH = Math.min(2560, Math.round(vh * scale));
 
-      const whisper = Boolean(isWhisperModeFn && isWhisperModeFn() && !isFullSlide());
+      const silent = Boolean(isSilentModeFn && isSilentModeFn() && !isFullSlide());
+      const whisper = !silent && Boolean(isWhisperModeFn && isWhisperModeFn() && !isFullSlide());
 
       const key = [
-        targetW, targetH, whisper ? 'W1' : 'W0',
+        targetW, targetH, silent ? 'S1' : 'S0', whisper ? 'W1' : 'W0',
         state.kicker, state.text, state.sub, state.bridge, state.page,
         state.color, state.kickerColor, state.subColor, state.bridgeColor, state.pageColor,
         state.align, state.valign,
@@ -366,6 +382,11 @@
       if (state.bg) {
         ctx.fillStyle = state.bg;
         ctx.fillRect(0, 0, targetW, targetH);
+      }
+
+      if (silent) {
+        tex.needsUpdate = true;
+        return;
       }
 
       const s = targetW / vw;
@@ -782,9 +803,20 @@
     };
 
     const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+    const uiMode = String(params.get('ui') || (options && options.uiMode) || 'pins').toLowerCase();
+    const isDiegetic = uiMode === 'diegetic' || uiMode === 'silent';
     const reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const staticOverlayOnly = params.get('static_overlay') === '1';
     const hideChromeForCapture = params.get('hud') === '0';
+    if (isDiegetic) document.body.classList.add('ui-diegetic');
+    let reticleEl = document.getElementById('diegetic-reticle');
+    if (isDiegetic && !reticleEl) {
+      reticleEl = document.createElement('div');
+      reticleEl.id = 'diegetic-reticle';
+      reticleEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(reticleEl);
+    }
+    if (hideChromeForCapture && reticleEl) reticleEl.style.display = 'none';
     const oParts = (params.get('orbit') || '').split(',').map(Number);
     const qaOrbitState = {
       yaw: Number.isFinite(oParts[0]) ? oParts[0] : 0,
@@ -820,11 +852,14 @@
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
     });
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.AgXToneMapping !== undefined ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = worldTokens.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    if ('transmissionResolutionScale' in renderer) {
+      renderer.transmissionResolutionScale = 0.5;
+    }
 
     let W = window.innerWidth;
     let H = window.innerHeight;
@@ -849,26 +884,64 @@
     const pbrBaseCache = {};
     const pbrClonePool = [];
     const domeTexCache = {};
+    const plateTexCache = {};
     const omniVideoCache = {};
     const pendingImageLoads = [];
+    let activeImageLoads = 0;
     let pbrBoundCount = 0;
+    let pbrAoBoundCount = 0;
     let omniActiveCount = 0;
+    let pendingRedraw = false;
+    let transitionFrameShown = false;
+
+    function schedulePausedRedraw() {
+      if (pendingRedraw || activeImageLoads > 0 || transitionFrameShown || !global.__DSTACK_READY__) return;
+      if (!(paused || qaHold)) return;
+      pendingRedraw = true;
+      Promise.resolve().then(() => {
+        if (!pendingRedraw) return;
+        pendingRedraw = false;
+        const cur = entries[curIdx];
+        if (cur && cur.inst && renderer) {
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0);
+        }
+      });
+    }
 
     function trackImageLoad(img, tex) {
+      activeImageLoads += 1;
       const p = new Promise((resolve) => {
         const done = () => {
+          activeImageLoads = Math.max(0, activeImageLoads - 1);
           tex.needsUpdate = true;
+          schedulePausedRedraw();
           resolve();
         };
+        const finishLoad = () => {
+          if (typeof img.decode === 'function') {
+            img.decode().then(done, done);
+          } else {
+            done();
+          }
+        };
         if (img.complete && img.naturalWidth > 0) {
-          done();
+          finishLoad();
         } else {
-          img.addEventListener('load', done, { once: true });
-          img.addEventListener('error', () => resolve(), { once: true });
+          img.addEventListener('load', finishLoad, { once: true });
+          img.addEventListener('error', () => {
+            activeImageLoads = Math.max(0, activeImageLoads - 1);
+            schedulePausedRedraw();
+            resolve();
+          }, { once: true });
         }
       });
       pendingImageLoads.push(p);
     }
+
+    const maxTexAnisotropy = (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function')
+      ? Math.min(16, Math.max(4, renderer.capabilities.getMaxAnisotropy()))
+      : 8;
 
     function loadDataUriTexture(uri, isSrgb = true, repeatX = 1, repeatY = 1) {
       if (!uri) return null;
@@ -878,7 +951,8 @@
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(repeatX, repeatY);
-      tex.anisotropy = 8;
+      tex.anisotropy = maxTexAnisotropy;
+      tex.channel = 0;
       img.src = uri;
       trackImageLoad(img, tex);
       sharedTexSet.add(tex);
@@ -893,6 +967,8 @@
           albedo: loadDataUriTexture(entry.albedo, true, 2, 2),
           normal: loadDataUriTexture(entry.normal, false, 2, 2),
           roughness: loadDataUriTexture(entry.roughness, false, 2, 2),
+          ao: entry.ao ? loadDataUriTexture(entry.ao, false, 2, 2) : null,
+          depth: entry.depth ? loadDataUriTexture(entry.depth, false, 2, 2) : null,
         };
       }
       return pbrBaseCache[name];
@@ -905,14 +981,17 @@
         return base;
       }
       const cloneTex = (src, srgb) => {
+        if (!src) return null;
         const t = src.clone();
         t.image = src.image;
         t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         t.wrapS = THREE.RepeatWrapping;
         t.wrapT = THREE.RepeatWrapping;
         t.repeat.set(repeatX, repeatY);
+        t.anisotropy = maxTexAnisotropy;
+        t.channel = 0;
         if (src.image && src.image.complete && src.image.naturalWidth > 0) t.needsUpdate = true;
-        else {
+        else if (src.image) {
           src.image.addEventListener('load', () => { t.needsUpdate = true; }, { once: true });
         }
         sharedTexSet.add(t);
@@ -923,6 +1002,59 @@
         albedo: cloneTex(base.albedo, true),
         normal: cloneTex(base.normal, false),
         roughness: cloneTex(base.roughness, false),
+        ao: cloneTex(base.ao, false),
+        depth: cloneTex(base.depth, false),
+      };
+    }
+
+    function attachMacroBreakupShader(material) {
+      if (!material || material.userData.__hasMacroBreakup) return;
+      material.userData.__hasMacroBreakup = true;
+      material.customProgramCacheKey = () => 'dstack-macro-breakup-v1';
+      material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nvarying vec3 vDstackWorldPos;'
+          )
+          .replace(
+            '#include <worldpos_vertex>',
+            'vDstackWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <worldpos_vertex>'
+          );
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+varying vec3 vDstackWorldPos;
+float dstackHash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float dstackValueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = dstackHash21(i);
+  float b = dstackHash21(i + vec2(1.0, 0.0));
+  float c = dstackHash21(i + vec2(0.0, 1.0));
+  float d = dstackHash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}`
+          )
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+float dMacroA = dstackValueNoise(vDstackWorldPos.xz * 0.36);
+float dMacroB = dstackValueNoise(vDstackWorldPos.xz * 1.25 + 17.3);
+float dMacroMix = dMacroA * 0.65 + dMacroB * 0.35;
+diffuseColor.rgb *= mix(0.86, 1.12, dMacroMix);`
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz * 0.62 + 5.1) - 0.5) * 0.14, 0.08, 1.0);`
+          );
       };
     }
 
@@ -941,6 +1073,19 @@
       material.normalScale = new THREE.Vector2(nScale, nScale);
       if (!material.roughnessMap && opts.useRoughness !== false) {
         material.roughnessMap = maps.roughness;
+      }
+      if (maps.ao && opts.useAo !== false && !material.aoMap) {
+        material.aoMap = maps.ao;
+        material.aoMapIntensity = opts.aoIntensity !== undefined ? Number(opts.aoIntensity) : 0.85;
+        pbrAoBoundCount += 1;
+      }
+      if (maps.depth && opts.displacementScale && !material.displacementMap) {
+        material.displacementMap = maps.depth;
+        material.displacementScale = Number(opts.displacementScale);
+        material.displacementBias = Number(opts.displacementBias !== undefined ? opts.displacementBias : (-opts.displacementScale * 0.45));
+      }
+      if (opts.macroBreakup) {
+        attachMacroBreakupShader(material);
       }
       material.userData = Object.assign({}, material.userData, { pbrMaterial: name, baseNormalScale: rawScale });
       material.needsUpdate = true;
@@ -1044,6 +1189,35 @@
         domeTexCache[name] = tex;
       }
       return domeTexCache[name];
+    }
+
+    function getPlateTextures(name) {
+      if (!name || !mediaBundle.plates || !mediaBundle.plates[name]) return null;
+      if (!plateTexCache[name]) {
+        const entry = mediaBundle.plates[name];
+        const loadClamp = (uri, isSrgb) => {
+          const t = loadDataUriTexture(uri, isSrgb, 1, 1);
+          if (t) {
+            t.wrapS = THREE.ClampToEdgeWrapping;
+            t.wrapT = THREE.ClampToEdgeWrapping;
+            t.minFilter = THREE.LinearMipmapLinearFilter;
+            t.magFilter = THREE.LinearFilter;
+          }
+          return t;
+        };
+        const aoTex = entry.ao ? loadClamp(entry.ao, false) : null;
+        if (aoTex && 'channel' in aoTex) aoTex.channel = 0;
+        plateTexCache[name] = {
+          width: Number(entry.width) || 512,
+          height: Number(entry.height) || 680,
+          albedo: loadClamp(entry.albedo, true),
+          normal: loadClamp(entry.normal, false),
+          depth: loadClamp(entry.depth, false),
+          roughness: loadClamp(entry.roughness, false),
+          ao: aoTex,
+        };
+      }
+      return plateTexCache[name];
     }
 
     function createOmniVideoTexture(name = 'optical_caustics') {
@@ -1157,6 +1331,7 @@
 
     // Cached Procedural Studio/Daylight HDR Environment Maps
     const envCache = {};
+    const domeEnvCache = {};
     let creatingEntry = null;
     function getEnvMap(preset = 'daylight') {
       if (!envCache[preset]) {
@@ -1164,6 +1339,140 @@
         sharedTexSet.add(envCache[preset]);
       }
       return envCache[preset];
+    }
+
+    function setWorldEnvironmentFromDome(scene, domeName, opts = {}) {
+      if (!scene || !domeName) return null;
+      const domeTex = getDomeTexture(domeName);
+      if (!domeTex) return null;
+      const hdrBoost = Number(opts.hdrBoost !== undefined ? opts.hdrBoost : 1.65);
+      const groundTintHex = opts.groundTint !== undefined ? opts.groundTint : 0x5c5347;
+      const groundMix = Number(opts.groundMix !== undefined ? opts.groundMix : 0.28);
+      const envIntensity = opts.envIntensity !== undefined ? Number(opts.envIntensity) : null;
+      const key = `${domeName}|${hdrBoost.toFixed(2)}|${groundTintHex}|${groundMix.toFixed(2)}`;
+
+      const bakeEnv = () => {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        const sphereGeom = new THREE.SphereGeometry(12, 48, 24);
+        const gtCol = new THREE.Color(groundTintHex);
+        const sphereMat = new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          toneMapped: false,
+          uniforms: {
+            uDome: { value: domeTex },
+            uHdrBoost: { value: hdrBoost },
+            uGroundTint: { value: new THREE.Vector3(gtCol.r, gtCol.g, gtCol.b) },
+            uGroundMix: { value: groundMix },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vDir;
+            void main() {
+              vUv = uv;
+              vDir = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D uDome;
+            uniform float uHdrBoost;
+            uniform vec3 uGroundTint;
+            uniform float uGroundMix;
+            varying vec2 vUv;
+            varying vec3 vDir;
+            void main() {
+              vec3 lin = texture2D(uDome, vUv).rgb;
+              float lum = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+              float hi = smoothstep(0.42, 0.98, lum);
+              vec3 col = lin * (1.0 + uHdrBoost * pow(hi, 1.4));
+              float gW = clamp((-vDir.y) * 1.45, 0.0, 1.0) * uGroundMix;
+              col = mix(col, uGroundTint, gW);
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `,
+        });
+        const envMesh = new THREE.Mesh(sphereGeom, sphereMat);
+        envScene.add(envMesh);
+        const rt = pmrem.fromScene(envScene, 0.035);
+        sphereGeom.dispose();
+        sphereMat.dispose();
+        pmrem.dispose();
+        return rt;
+      };
+
+      const applyToScene = (tex) => {
+        if (!tex) return;
+        scene.environment = tex;
+        if (envIntensity !== null && 'environmentIntensity' in scene) {
+          scene.environmentIntensity = envIntensity * worldTokens.envIntensity;
+        }
+      };
+
+      let cached = domeEnvCache[key];
+      const runBake = () => {
+        domeTex.needsUpdate = true;
+        const oldRt = cached.rt;
+        cached.rt = bakeEnv();
+        sharedTexSet.add(cached.rt.texture);
+        cached.listeners.forEach((fn) => fn(cached.rt.texture));
+        if (oldRt) {
+          sharedTexSet.delete(oldRt.texture);
+          oldRt.dispose();
+        }
+        schedulePausedRedraw();
+      };
+
+      const img = domeTex.image;
+      const imgReady = Boolean(
+        img &&
+        ((img.complete !== false && (img.naturalWidth || img.width || 0) > 0) || img.data)
+      );
+      if (!cached) {
+        cached = { rt: null, listeners: new Set([applyToScene]) };
+        domeEnvCache[key] = cached;
+        if (imgReady) {
+          runBake();
+        } else if (img && typeof img.addEventListener === 'function') {
+          activeImageLoads += 1;
+          const bakePromise = new Promise((resolve) => {
+            const onReady = () => {
+              activeImageLoads = Math.max(0, activeImageLoads - 1);
+              try { runBake(); } finally { resolve(); }
+            };
+            const finishLoad = () => {
+              if (typeof img.decode === 'function') {
+                img.decode().then(onReady, onReady);
+              } else {
+                onReady();
+              }
+            };
+            if (img.complete && (img.naturalWidth || img.width || 0) > 0) {
+              finishLoad();
+            } else {
+              img.addEventListener('load', finishLoad, { once: true });
+              img.addEventListener('error', () => {
+                activeImageLoads = Math.max(0, activeImageLoads - 1);
+                schedulePausedRedraw();
+                resolve();
+              }, { once: true });
+            }
+          });
+          pendingImageLoads.push(bakePromise);
+        }
+      } else {
+        cached.listeners.add(applyToScene);
+        if (!cached.rt && imgReady) {
+          runBake();
+        }
+      }
+      if (cached.rt) {
+        applyToScene(cached.rt.texture);
+        return cached.rt.texture;
+      }
+      return null;
     }
 
     function setupPhysicalWorld(scene, opts = {}) {
@@ -1178,6 +1487,7 @@
         fogDensity = 0.0,
         envIntensity = 0.92,
         cyclorama = true,
+        domeEnv = null,
       } = opts;
       if (bg !== null && bg !== undefined) {
         scene.background = new THREE.Color(bg);
@@ -1185,6 +1495,11 @@
       scene.environment = getEnvMap(preset);
       if ('environmentIntensity' in scene) {
         scene.environmentIntensity = envIntensity * worldTokens.envIntensity;
+      }
+      if (domeEnv) {
+        const deCfg = typeof domeEnv === 'object' ? domeEnv : { dome: typeof domeEnv === 'string' ? domeEnv : (opts.dome || preset) };
+        const deName = deCfg.dome || opts.dome || preset;
+        setWorldEnvironmentFromDome(scene, deName, deCfg);
       }
       if (fogDensity > 0) {
         scene.fog = new THREE.FogExp2(fogColor !== null ? fogColor : bg, fogDensity);
@@ -1245,6 +1560,464 @@
       sun.shadow.radius = 2.5;
       if (creatingEntry) creatingEntry._lights.add(sun);
       return sun;
+    }
+
+    function registerInteractive(obj, opts = {}) {
+      const targetEntry = creatingEntry || entries[curIdx];
+      if (!obj || !targetEntry) return obj;
+      const id = String(opts.id || `int-${targetEntry._diegeticItems.size}`);
+      const kind = opts.kind || 'mechanism';
+      const sfx = opts.sfx || (kind === 'intervention' ? 'click' : 'chime');
+      const hoverScale = Number(opts.hoverScale || 1.0);
+      obj.userData.__diegeticId = id;
+      obj.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.__diegeticId = id;
+          if (!targetEntry._pickables.includes(child)) {
+            targetEntry._pickables.push(child);
+          }
+        }
+      });
+      targetEntry._diegeticItems.set(id, {
+        id,
+        obj,
+        kind,
+        onClick: typeof opts.onClick === 'function' ? opts.onClick : null,
+        sfx,
+        hoverScale,
+        baseScale: obj.scale.clone(),
+      });
+      return obj;
+    }
+
+    function createDiegeticSwitch(opts = {}) {
+      const targetEntry = creatingEntry || entries[curIdx];
+      const swId = String(opts.id || `diegetic-switch-${targetEntry ? targetEntry._diegeticSwitches.length : 0}`);
+      const isWarm = opts.style === 'warm';
+      const pos = Array.isArray(opts.position) ? opts.position : [2.4, 0.0, 1.8];
+      const rotY = Number(opts.rotationY || 0);
+      const scale = Number(opts.scale || 1.0);
+      const initialBroken = Boolean(targetEntry && targetEntry.state.intervention);
+
+      const g = new THREE.Group();
+      g.position.set(pos[0], pos[1], pos[2]);
+      g.rotation.y = rotY;
+      g.scale.setScalar(scale);
+
+      const plateMat = new THREE.MeshPhysicalMaterial({
+        color: isWarm ? 0x2c1b15 : 0x16181c,
+        roughness: 0.62,
+        metalness: 0.28,
+        clearcoat: 0.14,
+      });
+      applyPBR(plateMat, 'graphite', { repeat: 2, normalScale: 0.28 });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.34), plateMat);
+      plate.position.y = 0.0275;
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      g.add(plate);
+
+      const brassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd9b364,
+        roughness: 0.24,
+        metalness: 0.90,
+        clearcoat: 0.22,
+      });
+      applyPBR(brassMat, 'brass', { repeat: 2, normalScale: 0.30 });
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.21), brassMat);
+      bezel.position.y = 0.062;
+      bezel.castShadow = true;
+      bezel.receiveShadow = true;
+      g.add(bezel);
+
+      const paddle = new THREE.Group();
+      paddle.position.set(-0.04, 0.072, 0);
+      const initAngle = initialBroken ? -0.44 : 0.44;
+      paddle.rotation.z = initAngle;
+
+      const lever = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.20, 0.092), brassMat);
+      lever.position.y = 0.10;
+      lever.castShadow = true;
+      lever.receiveShadow = true;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.098, 18), brassMat);
+      cap.rotation.x = Math.PI * 0.5;
+      cap.position.y = 0.20;
+      cap.castShadow = true;
+      paddle.add(lever, cap);
+      g.add(paddle);
+
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.008, 8, 20), brassMat);
+      collar.rotation.x = Math.PI * 0.5;
+      collar.position.set(0.15, 0.074, 0);
+      g.add(collar);
+
+      const jewelMat = new THREE.MeshStandardMaterial({
+        color: initialBroken ? 0xff3b22 : 0xf4ead3,
+        emissive: initialBroken ? 0xff280e : 0x6e592d,
+        emissiveIntensity: initialBroken ? 1.35 : 0.45,
+        roughness: 0.22,
+        metalness: 0.14,
+      });
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.031, 16, 12), jewelMat);
+      jewel.position.set(0.15, 0.078, 0);
+      g.add(jewel);
+
+      const hitMat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.48, 0.58), hitMat);
+      hitMesh.position.y = 0.20;
+      hitMesh.castShadow = false;
+      hitMesh.receiveShadow = false;
+      hitMesh.userData.__isHotspotCollider = true;
+      g.add(hitMesh);
+
+      registerInteractive(g, { id: swId, kind: 'intervention', sfx: 'click' });
+      if (targetEntry) {
+        targetEntry._diegeticSwitches.push({ id: swId, group: g, paddle, jewelMat, angle: initAngle });
+      }
+      return g;
+    }
+
+    function createDepthPlate(name, opts = {}) {
+      const p = getPlateTextures(name);
+      const aspect = p ? (p.height / Math.max(1, p.width)) : 1.33;
+      const w = Number(opts.width || 1.6);
+      const h = Number(opts.height || (w * aspect));
+      const segX = Math.max(1, Number(opts.segmentsX || 80));
+      const segY = Math.max(1, Number(opts.segmentsY || 104));
+      const curve = Number(opts.curve !== undefined ? opts.curve : 0.12);
+      const dispScale = Number(opts.displacementScale !== undefined ? opts.displacementScale : 0.22);
+      const dispBias = Number(opts.displacementBias !== undefined ? opts.displacementBias : (-dispScale * 0.25));
+
+      const geom = new THREE.PlaneGeometry(w, h, segX, segY);
+      if (Math.abs(curve) > 0.0001) {
+        const posAttr = geom.attributes.position;
+        const halfW = Math.max(0.001, w * 0.5);
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i);
+          const nx = x / halfW;
+          posAttr.setZ(i, posAttr.getZ(i) + curve * (1.0 - nx * nx));
+        }
+        posAttr.needsUpdate = true;
+        geom.computeVertexNormals();
+      }
+
+      if (!p) {
+        const placeholder = new THREE.Mesh(
+          geom,
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+        );
+        placeholder.visible = false;
+        return placeholder;
+      }
+
+      const nScale = Number(opts.normalScale !== undefined ? opts.normalScale : 0.85) * worldTokens.pbrNormalScale;
+      const useTransparent = Boolean(opts.transparent);
+      const alphaTest = Number(opts.alphaTest !== undefined ? opts.alphaTest : (useTransparent ? 0.05 : 0.36));
+      const shadowAlphaTest = Number(opts.shadowAlphaTest !== undefined ? opts.shadowAlphaTest : 0.42);
+      const sideMode = opts.doubleSided === false ? THREE.FrontSide : THREE.DoubleSide;
+      const mat = new THREE.MeshStandardMaterial({
+        map: p.albedo,
+        normalMap: p.normal,
+        normalScale: new THREE.Vector2(nScale, nScale),
+        displacementMap: p.depth,
+        displacementScale: dispScale,
+        displacementBias: dispBias,
+        roughnessMap: p.roughness,
+        roughness: Number(opts.roughness !== undefined ? opts.roughness : 0.78),
+        metalness: Number(opts.metalness !== undefined ? opts.metalness : 0.05),
+        aoMap: p.ao || null,
+        aoMapIntensity: Number(opts.aoIntensity !== undefined ? opts.aoIntensity : 0.72),
+        alphaTest,
+        transparent: useTransparent,
+        opacity: Number(opts.opacity !== undefined ? opts.opacity : 1.0),
+        depthWrite: opts.depthWrite !== undefined ? Boolean(opts.depthWrite) : !useTransparent,
+        emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
+        emissiveIntensity: Number(opts.emissiveIntensity || 0.0),
+        toneMapped: opts.toneMapped !== false,
+        side: sideMode,
+      });
+      if (p.ao) pbrAoBoundCount += 1;
+
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.castShadow = opts.castShadow !== false;
+      mesh.receiveShadow = opts.receiveShadow !== false;
+      mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: p.albedo,
+        alphaTest: shadowAlphaTest,
+        displacementMap: p.depth,
+        displacementScale: dispScale,
+        displacementBias: dispBias,
+        blending: THREE.NoBlending,
+        side: sideMode,
+      });
+      mesh.userData.__isDepthPlate = name;
+      return mesh;
+    }
+
+    function createCinemaComposer(scene, camera, opts = {}) {
+      const addons = global.THREE_ADDONS;
+      if (!addons || !addons.EffectComposer || !addons.RenderPass || !addons.ShaderPass || !addons.OutputPass) {
+        return {
+          composer: null,
+          opticsPass: null,
+          bloomPass: null,
+          gtaoPass: null,
+          bokehPass: null,
+          render() { renderer.render(scene, camera); },
+          setSize() {},
+          dispose() {},
+        };
+      }
+      const composer = new addons.EffectComposer(renderer);
+      composer.addPass(new addons.RenderPass(scene, camera));
+
+      let gtaoPass = null;
+      if (opts.gtao && addons.GTAOPass) {
+        const gCfg = typeof opts.gtao === 'object' ? opts.gtao : {};
+        const halfRes = gCfg.halfRes !== false;
+        const gScale = halfRes ? 0.5 : 1.0;
+        const gw = Math.max(1, Math.round(W * DPR * gScale));
+        const gh = Math.max(1, Math.round(H * DPR * gScale));
+        gtaoPass = new addons.GTAOPass(scene, camera, gw, gh);
+        gtaoPass.output = (addons.GTAOPass.OUTPUT && addons.GTAOPass.OUTPUT.Default !== undefined)
+          ? addons.GTAOPass.OUTPUT.Default
+          : 0;
+        gtaoPass.blendIntensity = Number(gCfg.blendIntensity !== undefined ? gCfg.blendIntensity : 0.68);
+        gtaoPass.updateGtaoMaterial({
+          radius: Number(gCfg.radius !== undefined ? gCfg.radius : 0.32),
+          distanceExponent: Number(gCfg.distanceExponent !== undefined ? gCfg.distanceExponent : 1.6),
+          thickness: Number(gCfg.thickness !== undefined ? gCfg.thickness : 1.0),
+          scale: Number(gCfg.scale !== undefined ? gCfg.scale : 1.05),
+          samples: Number(gCfg.samples !== undefined ? gCfg.samples : 12),
+        });
+        const origSetSize = gtaoPass.setSize.bind(gtaoPass);
+        gtaoPass.setSize = (w, h) => {
+          origSetSize(Math.max(1, Math.round(w * gScale)), Math.max(1, Math.round(h * gScale)));
+        };
+        const origOverrideVis = gtaoPass._overrideVisibility.bind(gtaoPass);
+        gtaoPass._overrideVisibility = () => {
+          origOverrideVis();
+          scene.traverse((object) => {
+            if (!object.visible) return;
+            const ud = object.userData || {};
+            const mat = object.material;
+            const isAlphaOrBack = Boolean(
+              mat && !Array.isArray(mat) &&
+              (mat.isShadowMaterial || mat.transparent || (mat.alphaTest !== undefined && mat.alphaTest > 0.001) || mat.side === THREE.BackSide)
+            );
+            if (ud.__isDepthPlate || ud.__isHotspotCollider || ud.__isCyclorama || ud.skipGTAO || isAlphaOrBack) {
+              object.visible = false;
+              gtaoPass._visibilityCache.push(object);
+            }
+          });
+        };
+        composer.addPass(gtaoPass);
+      }
+
+      const bloomStrength = Number(opts.bloomStrength !== undefined ? opts.bloomStrength : 0.16);
+      const bloomRadius = Number(opts.bloomRadius !== undefined ? opts.bloomRadius : 0.35);
+      const bloomThreshold = Number(opts.bloomThreshold !== undefined ? opts.bloomThreshold : 1.45);
+      let bloomPass = null;
+      if (addons.UnrealBloomPass && bloomStrength > 0.001) {
+        bloomPass = new addons.UnrealBloomPass(new THREE.Vector2(W, H), bloomStrength, bloomRadius, bloomThreshold);
+        composer.addPass(bloomPass);
+      }
+
+      let bokehPass = null;
+      const dofTargetArr = (opts.dof && typeof opts.dof === 'object' && Array.isArray(opts.dof.target))
+        ? opts.dof.target
+        : null;
+      const dofTargetVec = dofTargetArr ? new THREE.Vector3(dofTargetArr[0], dofTargetArr[1], dofTargetArr[2]) : null;
+      const dofCamDir = new THREE.Vector3();
+      const dofDiff = new THREE.Vector3();
+      if (opts.dof && addons.BokehPass) {
+        const dCfg = typeof opts.dof === 'object' ? opts.dof : {};
+        bokehPass = new addons.BokehPass(scene, camera, {
+          focus: Number(dCfg.focus !== undefined ? dCfg.focus : 10.0),
+          aperture: Number(dCfg.aperture !== undefined ? dCfg.aperture : 0.00018),
+          maxblur: Number(dCfg.maxblur !== undefined ? dCfg.maxblur : 0.006),
+        });
+        bokehPass.render = function (rend, writeBuffer, readBuffer) {
+          const opaqueMeshes = [];
+          const plateMeshes = [];
+          const skipMeshes = [];
+          scene.traverse((obj) => {
+            if (!obj.visible) return;
+            if (obj.isLine || obj.isLine2 || obj.isPoints) {
+              skipMeshes.push(obj);
+              return;
+            }
+            if (!obj.isMesh) return;
+            const ud = obj.userData || {};
+            const mat = obj.material;
+            if (ud.__isHotspotCollider || ud.__isCyclorama || (mat && !Array.isArray(mat) && (mat.isShadowMaterial || (mat.transparent && mat.depthWrite === false)))) {
+              skipMeshes.push(obj);
+            } else if (ud.__isDepthPlate && obj.customDepthMaterial) {
+              plateMeshes.push([obj, mat]);
+            } else {
+              opaqueMeshes.push(obj);
+            }
+          });
+          for (let i = 0; i < plateMeshes.length; i++) plateMeshes[i][0].visible = false;
+          for (let i = 0; i < skipMeshes.length; i++) skipMeshes[i].visible = false;
+
+          rend.getClearColor(this._oldClearColor);
+          const oldClearAlpha = rend.getClearAlpha();
+          const oldAutoClear = rend.autoClear;
+          rend.autoClear = false;
+
+          this.scene.overrideMaterial = this._materialDepth;
+          rend.setClearColor(0xffffff);
+          rend.setClearAlpha(1.0);
+          rend.setRenderTarget(this._renderTargetDepth);
+          rend.clear();
+          rend.render(this.scene, this.camera);
+          this.scene.overrideMaterial = null;
+
+          if (plateMeshes.length > 0) {
+            const oldBg = this.scene.background;
+            this.scene.background = null;
+            for (let i = 0; i < opaqueMeshes.length; i++) opaqueMeshes[i].visible = false;
+            for (let i = 0; i < plateMeshes.length; i++) {
+              const pl = plateMeshes[i][0];
+              const origM = plateMeshes[i][1];
+              if (origM && pl.customDepthMaterial) pl.customDepthMaterial.side = origM.side;
+              pl.material = pl.customDepthMaterial;
+              pl.visible = true;
+            }
+            rend.render(this.scene, this.camera);
+            for (let i = 0; i < plateMeshes.length; i++) {
+              plateMeshes[i][0].material = plateMeshes[i][1];
+            }
+            for (let i = 0; i < opaqueMeshes.length; i++) opaqueMeshes[i].visible = true;
+            this.scene.background = oldBg;
+          } else {
+            for (let i = 0; i < plateMeshes.length; i++) plateMeshes[i][0].visible = true;
+          }
+          for (let i = 0; i < skipMeshes.length; i++) skipMeshes[i].visible = true;
+
+          this.uniforms['tColor'].value = readBuffer.texture;
+          this.uniforms['nearClip'].value = this.camera.near;
+          this.uniforms['farClip'].value = this.camera.far;
+          if (this.renderToScreen) {
+            rend.setRenderTarget(null);
+            this._fsQuad.render(rend);
+          } else {
+            rend.setRenderTarget(writeBuffer);
+            rend.clear();
+            this._fsQuad.render(rend);
+          }
+          rend.setClearColor(this._oldClearColor);
+          rend.setClearAlpha(oldClearAlpha);
+          rend.autoClear = oldAutoClear;
+        };
+        composer.addPass(bokehPass);
+      }
+
+      composer.addPass(new addons.OutputPass());
+
+      const CinemaOpticsShader = {
+        uniforms: {
+          tDiffuse: { value: null },
+          uTime: { value: 0 },
+          uVignette: { value: Number(opts.vignette !== undefined ? opts.vignette : 0.24) },
+          uChromatic: { value: Number(opts.chromatic !== undefined ? opts.chromatic : 0.0012) },
+          uGrain: { value: Number(opts.grain !== undefined ? opts.grain : 0.016) },
+          uWarmth: { value: Number(opts.warmth !== undefined ? opts.warmth : 0.018) },
+          uContrast: { value: Number(opts.contrast !== undefined ? opts.contrast : 1.0) },
+          uSaturation: { value: Number(opts.saturation !== undefined ? opts.saturation : 1.0) },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D tDiffuse;
+          uniform float uTime;
+          uniform float uVignette;
+          uniform float uChromatic;
+          uniform float uGrain;
+          uniform float uWarmth;
+          uniform float uContrast;
+          uniform float uSaturation;
+          varying vec2 vUv;
+          float hash12(vec2 p) {
+            vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+            p3 += dot(p3, p3.yzx + 33.33);
+            return fract((p3.x + p3.y) * p3.z);
+          }
+          void main() {
+            vec2 centered = vUv - 0.5;
+            float r2 = dot(centered, centered);
+            vec2 radial = centered * (r2 * uChromatic);
+            float cr = texture2D(tDiffuse, clamp(vUv + radial, 0.001, 0.999)).r;
+            float cg = texture2D(tDiffuse, vUv).g;
+            float cb = texture2D(tDiffuse, clamp(vUv - radial, 0.001, 0.999)).b;
+            float ca = texture2D(tDiffuse, vUv).a;
+            vec3 col = vec3(cr, cg, cb);
+            float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            col += vec3(uWarmth, uWarmth * 0.35, -uWarmth * 0.4) * smoothstep(0.45, 0.95, lum) * 0.35;
+            float satLum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            col = mix(vec3(satLum), col, uSaturation);
+            col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
+            float n = hash12(vUv * 1280.0 + vec2(fract(uTime * 13.7), fract(uTime * 7.3))) - 0.5;
+            col += n * uGrain;
+            float vig = 1.0 - smoothstep(0.26, 0.86, length(centered)) * uVignette;
+            col *= vig;
+            gl_FragColor = vec4(clamp(col, 0.0, 1.0), ca);
+          }
+        `,
+      };
+      const opticsPass = new addons.ShaderPass(CinemaOpticsShader);
+      composer.addPass(opticsPass);
+      composer.setPixelRatio(DPR);
+      composer.setSize(W, H);
+
+      const wrapper = {
+        composer,
+        opticsPass,
+        bloomPass,
+        gtaoPass,
+        bokehPass,
+        render(dt = 0.016) {
+          if (renderer.getRenderTarget() !== null) {
+            renderer.render(scene, camera);
+            return;
+          }
+          withCameraRig(scene, camera, () => {
+            opticsPass.uniforms.uTime.value = globalT;
+            if (bokehPass) {
+              const tgt = dofTargetVec || camera.__dstackHeroTarget;
+              if (tgt) {
+                camera.getWorldDirection(dofCamDir);
+                dofDiff.copy(tgt).sub(camera.position);
+                bokehPass.uniforms['focus'].value = Math.max(camera.near + 0.2, dofDiff.dot(dofCamDir));
+              }
+            }
+            composer.render(dt);
+          });
+        },
+        setSize(w, h) {
+          composer.setPixelRatio(DPR);
+          composer.setSize(w, h);
+          if (bloomPass && bloomPass.resolution) bloomPass.resolution.set(w, h);
+        },
+        dispose() {
+          if (gtaoPass && gtaoPass.dispose) gtaoPass.dispose();
+          if (bokehPass && bokehPass.dispose) bokehPass.dispose();
+          if (composer && composer.dispose) composer.dispose();
+        },
+      };
+      if (creatingEntry && creatingEntry._composers) creatingEntry._composers.add(wrapper);
+      return wrapper;
     }
 
     // Full-screen transition quad scene
@@ -1366,8 +2139,11 @@
     let qaHold = false;
     let globalT = 0;
     let frameCount = 0;
+    let entrySettleT = 0;
     let idleTimer = null;
     let activeWorldCamera = null;
+    let sceneWorldCamera = null;
+    const renderedWorldCamera = new THREE.PerspectiveCamera();
     let activeWorldScene = null;
     let activePinId = null;
     let pinDismissedManually = false;
@@ -1375,7 +2151,7 @@
     const activeOverlays = [];
 
     function isWhisperOverlayActive() {
-      if (staticOverlayOnly) return false;
+      if (isDiegetic || staticOverlayOnly) return false;
       const e = entries && entries[curIdx];
       if (!e) return false;
       return e.getHotspots().length > 0;
@@ -1389,12 +2165,19 @@
       getEnvMap,
       getPBR,
       applyPBR,
+      getDomeTexture,
+      getPlateTextures,
+      createDepthPlate,
+      createCinemaComposer,
       createOmniVideoTexture,
       createOmniPortal,
       setupPhysicalWorld,
+      setWorldEnvironmentFromDome,
       createSunLight,
+      registerInteractive,
+      createDiegeticSwitch,
       createOverlay: (o) => {
-        const ov = createOverlay(THREE, () => ({ w: W, h: H, dpr: DPR }), o, isWhisperOverlayActive);
+        const ov = createOverlay(THREE, () => ({ w: W, h: H, dpr: DPR }), o, isWhisperOverlayActive, () => isDiegetic);
         activeOverlays.push(ov);
         if (creatingEntry) creatingEntry._overlays.add(ov);
         return ov;
@@ -1409,11 +2192,13 @@
       lerp: (a, b, t) => a + (b - a) * t,
     };
 
-    // Intercept `renderer.render(scene, camera)` for active 3D world cameras so user orbit/zoom/pan/focus works uniformly
+    // Shared camera-rig & raycast-camera sync for both `renderer.render` and `createCinemaComposer`
     const origRendererRender = renderer.render.bind(renderer);
     const tmpHeroPos = new THREE.Vector3();
     const tmpTarget = new THREE.Vector3();
-    renderer.render = function (scene, camera) {
+    let inCameraRig = false;
+    function withCameraRig(scene, camera, drawFn) {
+      if (inCameraRig) return drawFn();
       if (
         scene &&
         camera &&
@@ -1424,7 +2209,7 @@
         const ownerEntry = entries.find((e) => e._scenes.has(scene));
         const isCurrentPrimary = ownerEntry && ownerEntry.idx === curIdx && !trans;
         if (isCurrentPrimary) {
-          activeWorldCamera = camera;
+          sceneWorldCamera = camera;
           activeWorldScene = scene;
         }
 
@@ -1443,7 +2228,22 @@
 
         // Only apply user interactive exploration to the active scene (or QA orbit to any rendered scene)
         const applyUser = Boolean(ownerEntry && ownerEntry.idx === curIdx);
-        const effYawDeg = (applyUser ? exploreSmooth.yaw : 0) + (qaOrbitState.active ? qaOrbitState.yaw : 0);
+        let entryYaw = 0;
+        if (
+          isDiegetic &&
+          applyUser &&
+          !trans &&
+          !qaHold &&
+          !paused &&
+          !reducedMotion &&
+          !qaOrbitState.active &&
+          !isUserExploring() &&
+          entrySettleT < 1.35
+        ) {
+          const u = helpers.easeOutCubic(entrySettleT / 1.35);
+          entryYaw = (1 - u) * -6.5;
+        }
+        const effYawDeg = (applyUser ? (exploreSmooth.yaw + entryYaw) : 0) + (qaOrbitState.active ? qaOrbitState.yaw : 0);
         const effPitchDeg = (applyUser ? exploreSmooth.pitch : 0) + (qaOrbitState.active ? qaOrbitState.pitch : 0);
         const effZoom = applyUser ? exploreSmooth.zoom : 1.0;
         const effFocus = applyUser ? exploreSmooth.focusBlend : 0;
@@ -1488,20 +2288,41 @@
           const cz = tmpTarget.z + radius * Math.cos(pitch) * Math.cos(yaw);
 
           camera.position.set(cx, cy, cz);
-          const origLook = THREE.PerspectiveCamera.prototype.lookAt;
-          // Call Object3D.lookAt directly without overwriting __dstackHeroTarget
           THREE.Object3D.prototype.lookAt.call(camera, tmpTarget.x, tmpTarget.y, tmpTarget.z);
           camera.updateMatrixWorld();
+          if (isCurrentPrimary) {
+            renderedWorldCamera.copy(camera);
+            renderedWorldCamera.updateMatrixWorld(true);
+            activeWorldCamera = renderedWorldCamera;
+          }
 
-          origRendererRender(scene, camera);
-
-          // Restore scene's own camera coordinates after render so incremental cameras never drift
-          camera.position.copy(tmpHeroPos);
-          THREE.Object3D.prototype.lookAt.call(camera, heroT.x, heroT.y, heroT.z);
-          return;
+          try {
+            inCameraRig = true;
+            return drawFn();
+          } finally {
+            inCameraRig = false;
+            // Restore scene's own camera coordinates after render so incremental cameras never drift
+            camera.position.copy(tmpHeroPos);
+            THREE.Object3D.prototype.lookAt.call(camera, heroT.x, heroT.y, heroT.z);
+            camera.updateMatrixWorld();
+          }
+        }
+        if (isCurrentPrimary) {
+          camera.updateMatrixWorld();
+          renderedWorldCamera.copy(camera);
+          renderedWorldCamera.updateMatrixWorld(true);
+          activeWorldCamera = renderedWorldCamera;
         }
       }
-      return origRendererRender(scene, camera);
+      try {
+        inCameraRig = true;
+        return drawFn();
+      } finally {
+        inCameraRig = false;
+      }
+    }
+    renderer.render = function (scene, camera) {
+      return withCameraRig(scene, camera, () => origRendererRender(scene, camera));
     };
 
     function disposeSceneGraph(sc) {
@@ -1582,13 +2403,15 @@
         depthWrite: false,
       });
 
-      for (const h of hotspots) {
-        const hit = new THREE.Mesh(new THREE.SphereGeometry(h.radius || 0.65, 12, 10), colliderMat);
-        hit.position.set(h.pos[0], h.pos[1], h.pos[2]);
-        hit.userData.__isHotspotCollider = true;
-        hit.userData.hotspotId = h.id;
-        firstScene.add(hit);
-        entry._pickables.push(hit);
+      if (!isDiegetic || entry._diegeticItems.size === 0) {
+        for (const h of hotspots) {
+          const hit = new THREE.Mesh(new THREE.SphereGeometry(h.radius || 0.65, 12, 10), colliderMat);
+          hit.position.set(h.pos[0], h.pos[1], h.pos[2]);
+          hit.userData.__isHotspotCollider = true;
+          hit.userData.hotspotId = h.id;
+          firstScene.add(hit);
+          entry._pickables.push(hit);
+        }
       }
 
       // Add a subtle, tactile physical 3D Causal Exit Portal plinth on scenes 0..N-2 so users can click in 3D to fly to the next world!
@@ -1596,6 +2419,7 @@
         const pPos = Array.isArray(entry.def.portalPos)
           ? entry.def.portalPos
           : (entry._preset === 'sky' ? [3.2, 0.15, -1.6] : [3.45, 0.08, 1.85]);
+        entry._portalBaseY = pPos[1];
         const portalGroup = new THREE.Group();
         portalGroup.position.set(pPos[0], pPos[1], pPos[2]);
 
@@ -1625,6 +2449,8 @@
         portalGroup.add(arrowBlock);
 
         const portalHit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), colliderMat);
+        portalHit.castShadow = false;
+        portalHit.receiveShadow = false;
         portalHit.userData.__isHotspotCollider = true;
         portalHit.userData.isNextWorldPortal = true;
         portalGroup.add(portalHit);
@@ -1644,6 +2470,7 @@
         beat: 0,
         beatT: 0,
         sceneT: 0,
+        hoverId: null,
         pointer: { x: 0, y: 0 },
         orbit: sceneLegacyOrbitView,
         get isExploring() { return isUserExploring(); },
@@ -1673,7 +2500,11 @@
         _lights: new Set(),
         _overlays: new Set(),
         _cycloramas: new Set(),
+        _composers: new Set(),
         _pickables: [],
+        _diegeticItems: new Map(),
+        _diegeticSwitches: [],
+        _portalBaseY: 0.08,
         _portalMesh: null,
         getHotspots() {
           if (!cachedHotspots) cachedHotspots = resolveEntryHotspots(this);
@@ -1704,6 +2535,9 @@
             }
           }
           for (const sc of this._scenes) disposeSceneGraph(sc);
+          for (const comp of this._composers) {
+            if (comp && comp.dispose) comp.dispose();
+          }
           for (const ov of this._overlays) {
             if (ov.dispose) ov.dispose();
             const ix = activeOverlays.indexOf(ov);
@@ -1713,7 +2547,10 @@
           this._scenes.clear();
           this._overlays.clear();
           this._cycloramas.clear();
+          this._composers.clear();
           this._pickables = [];
+          this._diegeticItems.clear();
+          this._diegeticSwitches = [];
           this._portalMesh = null;
           this.inst = null;
         },
@@ -1728,7 +2565,7 @@
 
     function syncAmbientStemForEntry(entry) {
       if (!entry) return;
-      const stem = entry.def.audioStem || (entry._preset === 'sky' ? 'stratosphere_loop' : 'atelier_loop');
+      const stem = entry.def.audioStem || entry.def.ambientStem || (entry._preset === 'sky' ? 'stratosphere_loop' : 'atelier_loop');
       foley.setAmbientStem(stem);
     }
 
@@ -1844,6 +2681,12 @@
     }
 
     function rebuildSpatialPinsDOM() {
+      if (isDiegetic) {
+        pinDomSignature = 'diegetic';
+        pinsRoot.innerHTML = '';
+        pinRefs = null;
+        return;
+      }
       const cur = entries[curIdx];
       const spots = cur ? cur.getHotspots() : [];
       const sig = `${curIdx}|${activePinId || 'none'}|${pinDismissedManually ? 1 : 0}|${spots.map((s) => s.id).join(',')}`;
@@ -1955,7 +2798,7 @@
 
     function updateSpatialPinsProjection() {
       const cur = entries[curIdx];
-      if (!cur || !activeWorldCamera || trans || overlay || blackout || hideChromeForCapture || isAnyOverlayFullSlide(cur)) {
+      if (isDiegetic || !cur || !activeWorldCamera || trans || overlay || blackout || hideChromeForCapture || isAnyOverlayFullSlide(cur)) {
         pinsRoot.style.opacity = '0';
         pinsRoot.style.pointerEvents = 'none';
         return;
@@ -1994,7 +2837,7 @@
         const behind = projVec.z > 1.0;
         const halfPW = Math.min(W * 0.48, Math.max(74, ((pinRefs.portalBtn.offsetWidth || 180) * 0.5) + 14));
         const px = helpers.clamp((projVec.x * 0.5 + 0.5) * W, halfPW, Math.max(halfPW, W - halfPW));
-        const maxPy = (cur.def.intervention && px > W - 360) ? (H - 144) : (H - 82);
+        const maxPy = (cur.def.intervention && px > W - 360) ? (H - 204) : (H - 82);
         const py = helpers.clamp((-projVec.y * 0.5 + 0.5) * H, 48, Math.max(52, maxPy));
         pinRefs.portalBtn.style.opacity = behind ? '0' : '1';
         pinRefs.portalBtn.style.pointerEvents = behind ? 'none' : 'auto';
@@ -2095,9 +2938,61 @@
       const cur = entries[curIdx];
       if (!cur) return;
       dockRoot.style.display = 'flex';
-      const spots = cur.getHotspots();
       const aud = foley.audioStatus();
       const soundOn = aud.unlocked && !aud.muted;
+
+      if (isDiegetic) {
+        const dotsHtml = entries.map((e, i) => {
+          const active = i === curIdx;
+          return `<button type="button" class="dock-dot-btn${active ? ' is-active' : ''}" data-go="${i}" aria-label="World ${i + 1}: ${e.def.title}" aria-current="${active ? 'step' : 'false'}"><span class="dock-dot"></span></button>`;
+        }).join('');
+        dockRoot.innerHTML = `
+          <div class="dock-dots" role="tablist" aria-label="Worlds">${dotsHtml}</div>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button type="button" class="dock-icon" data-act="reset" aria-label="Reset view" title="Reset view [R]">&#8634;</button>
+          <button type="button" class="dock-icon${soundOn ? ' is-on' : ''}" data-act="sound" aria-label="Toggle sound" title="Sound [M]">${soundOn ? '&#9835;' : '&#9834;'}</button>
+          <button type="button" class="dock-icon${overlay === 'notes' ? ' is-on' : ''}" data-act="notes" aria-label="Field notes" title="Field notes [I]">i</button>
+        `;
+        dockRoot.querySelectorAll('[data-go]').forEach((b) => {
+          b.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const target = Number(b.dataset.go);
+            if (Number.isFinite(target) && target !== curIdx) {
+              foley.unlock();
+              resetExploration(false);
+              startTransition(target, 0);
+            }
+          });
+        });
+        dockRoot.querySelectorAll('[data-act]').forEach((b) => {
+          b.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const act = b.dataset.act;
+            if (act === 'reset') {
+              foley.unlock();
+              foley.beat('click');
+              resetExploration(false);
+            } else if (act === 'sound') {
+              if (!aud.unlocked) {
+                foley.setMuted(false);
+                foley.unlock();
+                syncAmbientStemForEntry(cur);
+                foley.beat('chime');
+              } else {
+                foley.setMuted(!foley.isMuted());
+              }
+              setTimeout(renderDock, 60);
+            } else if (act === 'notes') {
+              overlay = overlay === 'notes' ? null : 'notes';
+              renderUI();
+              renderDock();
+            }
+          });
+        });
+        return;
+      }
+
+      const spots = cur.getHotspots();
 
       const spotButtons = spots.map((sp, i) => {
         const active = !pinDismissedManually && sp.id === activePinId;
@@ -2170,7 +3065,18 @@
       postMat.uniforms.uRes.value.set(W, H);
       for (const ov of activeOverlays) ov.resize();
       for (const e of entries) {
+        if (e._composers) {
+          for (const comp of e._composers) {
+            if (comp && comp.setSize) comp.setSize(W, H);
+          }
+        }
         if (e.inst && e.inst.resize) e.inst.resize(W, H);
+      }
+      const cur = entries[curIdx];
+      if (cur && cur.inst && !trans && !blackout) {
+        renderer.setRenderTarget(null);
+        cur.inst.render(renderer, cur.state, 0);
+        updateSpatialPinsProjection();
       }
     }
     window.addEventListener('resize', handleResize);
@@ -2286,7 +3192,7 @@
       foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
       const cur = entries[curIdx];
       const control = cur && cur.def.intervention;
-      if (!overlay && control && !trans && !blackout && !hideChromeForCapture) {
+      if (!isDiegetic && !overlay && control && !trans && !blackout && !hideChromeForCapture) {
         const panel = document.createElement('div');
         panel.className = 'scene-intervention';
         const label = document.createElement('label');
@@ -2307,6 +3213,51 @@
         uiRoot.append(panel);
       }
       if (!overlay) return;
+      if (overlay === 'notes' && isDiegetic) {
+        const bDef = cur.state.beats[0] || {};
+        const el = document.createElement('aside');
+        el.className = 'field-notes';
+        el.setAttribute('role', 'region');
+        el.setAttribute('aria-label', cur.def.title);
+        const cfActive = Boolean(cur.state.play && cur.state.play.counterfactual);
+        const intActive = Boolean(cur.state.intervention);
+        el.innerHTML = `
+          <div class="fn-head">
+            <span class="fn-kicker">${String(curIdx + 1).padStart(2, '0')} / ${String(entries.length).padStart(2, '0')}</span>
+            <button type="button" class="fn-close" aria-label="Close field notes">&times;</button>
+          </div>
+          <h2 class="fn-title">${cur.def.title}</h2>
+          <p class="fn-body">${bDef.note || ''}</p>
+          <div class="fn-toggles">
+            <button type="button" class="fn-pill${cfActive ? ' is-on' : ''}" data-fn="cf">&#9889; Counterfactual</button>
+            ${control ? `<button type="button" class="fn-pill${intActive ? ' is-warn' : ''}" data-fn="int">${intActive ? 'Restore Law' : 'Break Law'}</button>` : ''}
+          </div>
+        `;
+        el.querySelector('.fn-close').addEventListener('click', () => {
+          overlay = null;
+          renderUI();
+          renderDock();
+        });
+        el.querySelector('[data-fn="cf"]').addEventListener('click', () => {
+          foley.unlock();
+          cur.state.play.counterfactual = !cur.state.play.counterfactual;
+          cur.state.play.pulse = 1.0;
+          foley.beat('snap');
+          renderUI();
+        });
+        const intBtn = el.querySelector('[data-fn="int"]');
+        if (intBtn) {
+          intBtn.addEventListener('click', () => {
+            foley.unlock();
+            cur.state.intervention = !cur.state.intervention;
+            syncDiegeticProps(cur, 0, false);
+            foley.beat(cur.state.intervention ? 'fault' : 'verify');
+            renderUI();
+          });
+        }
+        uiRoot.appendChild(el);
+        return;
+      }
       if (overlay === 'notes') {
         const bDef = cur.state.beats[cur.state.beat] || {};
         const elapsedS = Math.floor((performance.now() - startWall) / 1000);
@@ -2377,12 +3328,23 @@
       }
     }
 
+    let reticlePulseTimer = 0;
+    function pulseReticle() {
+      if (!isDiegetic || !reticleEl || hideChromeForCapture) return;
+      reticleEl.classList.add('is-pulse');
+      clearTimeout(reticlePulseTimer);
+      reticlePulseTimer = setTimeout(() => {
+        if (reticleEl) reticleEl.classList.remove('is-pulse');
+      }, 180);
+    }
+
     function resetIdle() {
       document.body.classList.remove('idle');
       clearTimeout(idleTimer);
+      const delayMs = isDiegetic ? 2400 : 3600;
       idleTimer = setTimeout(() => {
-        if (!overlay && pinDismissedManually) document.body.classList.add('idle');
-      }, 3600);
+        if (!overlay && (isDiegetic || pinDismissedManually)) document.body.classList.add('idle');
+      }, delayMs);
     }
 
     /* -----------------------------------------------------------------------
@@ -2406,16 +3368,55 @@
       const hits = raycaster.intersectObjects(cur._pickables, true);
       if (!hits.length) return null;
       const hitObj = hits[0].object;
-      if (checkOnly) return hitObj;
 
-      if (hitObj.userData.isNextWorldPortal && curIdx < entries.length - 1) {
+      let diegeticId = hitObj.userData && hitObj.userData.__diegeticId;
+      if (!diegeticId) {
+        let p = hitObj.parent;
+        while (p && !diegeticId) {
+          if (p.userData && p.userData.__diegeticId) diegeticId = p.userData.__diegeticId;
+          p = p.parent;
+        }
+      }
+
+      if (checkOnly) {
+        if (hitObj.userData && hitObj.userData.isNextWorldPortal) return { obj: hitObj, id: '__portal__' };
+        if (diegeticId) return { obj: hitObj, id: diegeticId };
+        if (hitObj.userData && hitObj.userData.hotspotId) return { obj: hitObj, id: hitObj.userData.hotspotId };
+        return null;
+      }
+
+      const pan = helpers.clamp((clientX / Math.max(1, W) - 0.5) * 1.4, -0.8, 0.8);
+      if (hitObj.userData && hitObj.userData.isNextWorldPortal && curIdx < entries.length - 1) {
+        pulseReticle();
         foley.unlock();
         foley.beat('portal', 0.4);
         resetExploration(false);
         startTransition(curIdx + 1, 0);
         return hitObj;
       }
-      if (hitObj.userData.hotspotId) {
+      if (diegeticId && cur._diegeticItems && cur._diegeticItems.has(diegeticId)) {
+        const item = cur._diegeticItems.get(diegeticId);
+        pulseReticle();
+        foley.unlock();
+        if (item.kind === 'intervention') {
+          cur.state.intervention = !cur.state.intervention;
+          syncDiegeticProps(cur, 0, false);
+          foley.beat(cur.state.intervention ? 'fault' : 'verify', pan);
+          if (overlay === 'notes') renderUI();
+        } else if (item.kind === 'counterfactual') {
+          cur.state.play.counterfactual = !cur.state.play.counterfactual;
+          cur.state.play.pulse = 1.0;
+          if (item.onClick) item.onClick(cur.state, helpers);
+          foley.beat(item.sfx || 'snap', pan);
+          if (overlay === 'notes') renderUI();
+        } else {
+          cur.state.play.pulse = 1.0;
+          if (item.onClick) item.onClick(cur.state, helpers);
+          foley.beat(item.sfx || 'chime', pan);
+        }
+        return hitObj;
+      }
+      if (hitObj.userData && hitObj.userData.hotspotId) {
         const sp = cur.getHotspots().find((s) => s.id === hitObj.userData.hotspotId);
         if (sp) {
           selectHotspot(cur, sp, true);
@@ -2427,8 +3428,15 @@
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    canvas.addEventListener('pointerleave', () => {
+      const cur = entries[curIdx];
+      if (cur) cur.state.hoverId = null;
+      if (reticleEl) reticleEl.classList.remove('is-hover');
+    });
+
     canvas.addEventListener('pointerdown', (e) => {
       if (overlay) return;
+      entrySettleT = 1.35;
       foley.unlock();
       syncAmbientStemForEntry(entries[curIdx]);
       resetIdle();
@@ -2468,9 +3476,19 @@
       resetIdle();
 
       if (!activePointers.has(e.pointerId)) {
+        const cur = entries[curIdx];
+        const hovered = (!overlay && !trans) ? raycastPlayAt(e.clientX, e.clientY, true) : null;
+        if (cur) cur.state.hoverId = hovered ? hovered.id : null;
         if (e.pointerType === 'mouse' && !overlay && !trans) {
-          const hovered = raycastPlayAt(e.clientX, e.clientY, true);
           canvas.style.cursor = hovered ? 'pointer' : 'grab';
+        }
+        if (isDiegetic && reticleEl && !hideChromeForCapture) {
+          if (hovered && e.pointerType === 'mouse') {
+            reticleEl.style.setProperty('--reticle-pos', `translate3d(${Math.round(e.clientX)}px, ${Math.round(e.clientY)}px, 0)`);
+            reticleEl.classList.add('is-hover');
+          } else {
+            reticleEl.classList.remove('is-hover');
+          }
         }
         return;
       }
@@ -2481,6 +3499,12 @@
       rec.x = e.clientX;
       rec.y = e.clientY;
       dragDistPx += Math.hypot(dx, dy);
+
+      if (dragDistPx > 6) {
+        const c = entries[curIdx];
+        if (c) c.state.hoverId = null;
+        if (reticleEl) reticleEl.classList.remove('is-hover');
+      }
 
       // If user drags on Scene 01 Beat 0 (the flat white PowerPoint slide), peel it immediately into 3D space!
       const cur = entries[curIdx];
@@ -2583,6 +3607,7 @@
     canvas.addEventListener('wheel', (e) => {
       if (overlay) return;
       e.preventDefault();
+      entrySettleT = 1.35;
       foley.unlock();
       syncAmbientStemForEntry(entries[curIdx]);
       resetIdle();
@@ -2614,15 +3639,44 @@
     window.addEventListener('keydown', (e) => {
       resetIdle();
       if (e.target.closest?.('.scene-intervention') && [' ', 'Enter'].includes(e.key)) return;
-      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
+      if (e.key === ' ' && isDiegetic) {
+        if (document.activeElement && document.activeElement !== document.body && document.activeElement !== canvas) {
+          return;
+        }
+        e.preventDefault();
+        const cur = entries[curIdx];
+        if (cur) {
+          foley.unlock();
+          cur.state.play.counterfactual = !cur.state.play.counterfactual;
+          cur.state.play.pulse = 1.0;
+          foley.beat('snap');
+          if (overlay === 'notes') renderUI();
+        }
+      } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') {
         if (document.activeElement && document.activeElement !== document.body && document.activeElement !== canvas && (e.key === 'Enter' || e.key === ' ')) {
           return;
         }
         e.preventDefault();
-        advance();
+        if (isDiegetic) {
+          if (curIdx < entries.length - 1) {
+            foley.unlock();
+            resetExploration(false);
+            startTransition(curIdx + 1, 0);
+          }
+        } else {
+          advance();
+        }
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') {
         e.preventDefault();
-        retreat();
+        if (isDiegetic) {
+          if (curIdx > 0) {
+            foley.unlock();
+            resetExploration(false);
+            startTransition(curIdx - 1, 0);
+          }
+        } else {
+          retreat();
+        }
       } else if (e.key === ']') {
         if (curIdx < entries.length - 1) startTransition(curIdx + 1, 0);
       } else if (e.key === '[') {
@@ -2640,15 +3694,27 @@
         startTransition(0, 0);
       } else if (e.key === 'End') {
         startTransition(entries.length - 1, 0);
-      } else if (e.key === 'n' || e.key === 'N') {
+      } else if (e.key === 'i' || e.key === 'I' || e.key === 'n' || e.key === 'N') {
         overlay = overlay === 'notes' ? null : 'notes';
         renderUI();
+        renderDock();
+      } else if (e.key === 'x' || e.key === 'X') {
+        const cur = entries[curIdx];
+        if (cur) {
+          foley.unlock();
+          cur.state.intervention = !cur.state.intervention;
+          syncDiegeticProps(cur, 0, false);
+          foley.beat(cur.state.intervention ? 'fault' : 'verify');
+          renderUI();
+        }
       } else if (e.key === 'l' || e.key === 'L') {
         overlay = overlay === 'ladder' ? null : 'ladder';
         renderUI();
+        renderDock();
       } else if (e.key === 'o' || e.key === 'O' || e.key === 'g' || e.key === 'G') {
         overlay = overlay === 'overview' ? null : 'overview';
         renderUI();
+        renderDock();
       } else if (e.key === '?' || e.key === 'h' || e.key === 'H') {
         overlay = overlay === 'help' ? null : 'help';
         renderUI();
@@ -2666,13 +3732,14 @@
         if (overlay) {
           overlay = null;
           renderUI();
+          renderDock();
         } else {
           pinDismissedManually = true;
           exploreTarget.focusBlend = 0;
           rebuildSpatialPinsDOM();
         }
         blackout = false;
-      } else if (/^[1-9]$/.test(e.key)) {
+      } else if (!isDiegetic && /^[1-9]$/.test(e.key)) {
         const idx = Number(e.key) - 1;
         const cur = entries[curIdx];
         const spots = cur ? cur.getHotspots() : [];
@@ -2696,6 +3763,7 @@
     syncAmbientStemForEntry(entries[curIdx]);
     syncDefaultPinForBeat(entries[curIdx]);
     renderDock();
+    if (isDiegetic) resetIdle();
 
     function stepExplorationSprings(dt) {
       const k = Math.min(1, dt * 10.5);
@@ -2714,9 +3782,45 @@
       foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
     }
 
-    function renderFrame(dt) {
+    function syncDiegeticProps(cur, dt, instant = false) {
+      if (!cur) return;
+      const kSw = instant ? 1 : Math.min(1, dt * 14);
+      if (cur._diegeticSwitches && cur._diegeticSwitches.length) {
+        for (const sw of cur._diegeticSwitches) {
+          const hovered = cur.state.hoverId === sw.id;
+          const targetAngle = (cur.state.intervention ? -0.44 : 0.44) + (hovered ? (cur.state.intervention ? 0.08 : -0.08) : 0);
+          sw.angle += (targetAngle - sw.angle) * kSw;
+          sw.paddle.rotation.z = sw.angle;
+          if (sw.jewelMat) {
+            if (cur.state.intervention) {
+              sw.jewelMat.color.setHex(0xff3b22);
+              sw.jewelMat.emissive.setHex(0xff280e);
+              sw.jewelMat.emissiveIntensity = hovered ? 1.7 : 1.35;
+            } else {
+              sw.jewelMat.color.setHex(0xf4ead3);
+              sw.jewelMat.emissive.setHex(0x6e592d);
+              sw.jewelMat.emissiveIntensity = hovered ? 0.9 : 0.45;
+            }
+          }
+        }
+      }
+      if (cur._diegeticItems && cur._diegeticItems.size) {
+        for (const item of cur._diegeticItems.values()) {
+          if (item.hoverScale > 1.0 && item.obj && item.baseScale) {
+            const targetMul = cur.state.hoverId === item.id ? item.hoverScale : 1.0;
+            item.obj.scale.x += (item.baseScale.x * targetMul - item.obj.scale.x) * kSw;
+            item.obj.scale.y += (item.baseScale.y * targetMul - item.obj.scale.y) * kSw;
+            item.obj.scale.z += (item.baseScale.z * targetMul - item.obj.scale.z) * kSw;
+          }
+        }
+      }
+    }
+
+    function renderFrame(dt, rawDt = dt) {
       stepExplorationSprings(dt);
+      const activeEntry = entries[curIdx];
       if (qaHold) {
+        syncDiegeticProps(activeEntry, dt, true);
         updateSpatialPinsProjection();
         return;
       }
@@ -2743,6 +3847,8 @@
         toE.state.sceneT += stepDt;
         toE.state.pointer.x = pointerSmooth.x;
         toE.state.pointer.y = pointerSmooth.y;
+        syncDiegeticProps(fromE, dt, false);
+        syncDiegeticProps(toE, dt, false);
 
         renderer.setRenderTarget(rtA);
         fromE.inst.render(renderer, fromE.state, stepDt);
@@ -2756,6 +3862,7 @@
 
         if (trans.progress >= 1) {
           trans = null;
+          entrySettleT = 0;
           renderUI();
           entries.forEach((e, i) => { if (Math.abs(i - curIdx) > 1) e.park(); });
           rebuildSpatialPinsDOM();
@@ -2766,11 +3873,22 @@
 
       const cur = entries[curIdx];
       cur.ensureInit();
+      if (isDiegetic && !paused && !qaHold && !isUserExploring() && entrySettleT < 1.35) {
+        entrySettleT = Math.min(1.35, entrySettleT + (rawDt || dt));
+      }
       if (cur.state.play && cur.state.play.pulse > 0) {
         cur.state.play.pulse = Math.max(0, cur.state.play.pulse - dt * 1.4);
       }
+      syncDiegeticProps(cur, dt, false);
       if (cur._portalMesh) {
-        cur._portalMesh.position.y = (Array.isArray(cur.def.portalPos) ? cur.def.portalPos[1] : (cur._preset === 'sky' ? 0.15 : 0.08)) + Math.sin(cur.state.sceneT * 2.2) * 0.018;
+        const baseY = cur._portalBaseY !== undefined
+          ? cur._portalBaseY
+          : (Array.isArray(cur.def.portalPos) ? cur.def.portalPos[1] : (cur._preset === 'sky' ? 0.15 : 0.08));
+        const hoveredPortal = cur.state.hoverId === '__portal__';
+        const bob = hoveredPortal
+          ? (0.045 + Math.sin(cur.state.sceneT * 5.0) * 0.012)
+          : Math.sin(cur.state.sceneT * 2.2) * 0.014;
+        cur._portalMesh.position.y = baseY + bob;
       }
 
       const bDef = cur.state.beats[cur.state.beat] || { dur: 3.2 };
@@ -2791,6 +3909,7 @@
       paused = true;
       overlay = null;
       blackout = false;
+      entrySettleT = 1.35;
       globalT = helpers.clamp(Number(tSec) || 0, 0, totalDurationSec);
       let seg = timelineSegments[timelineSegments.length - 1];
       for (let i = 0; i < timelineSegments.length; i++) {
@@ -2820,6 +3939,7 @@
       durationSec: totalDurationSec,
       resetExploration: () => { resetExploration(true); const cur = entries[curIdx]; cur.ensureInit(); cur.inst.render(renderer, cur.state, 0); updateSpatialPinsProjection(); },
       setExploration(patch = {}) {
+        entrySettleT = 1.35;
         if (patch.yaw !== undefined) exploreTarget.yaw = exploreSmooth.yaw = Number(patch.yaw) || 0;
         if (patch.pitch !== undefined) exploreTarget.pitch = exploreSmooth.pitch = Number(patch.pitch) || 0;
         if (patch.zoom !== undefined) exploreTarget.zoom = exploreSmooth.zoom = helpers.clamp(Number(patch.zoom) || 1, 0.40, 2.35);
@@ -2832,13 +3952,37 @@
         updateSpatialPinsProjection();
         return Object.assign({}, exploreSmooth);
       },
+      setIntervention(on) {
+        const cur = entries[curIdx];
+        if (!cur) return false;
+        cur.state.intervention = Boolean(on);
+        cur.ensureInit();
+        syncDiegeticProps(cur, 0, true);
+        renderer.setRenderTarget(null);
+        cur.inst.render(renderer, cur.state, 0);
+        if (overlay === 'notes') renderUI();
+        return cur.state.intervention;
+      },
+      toggleIntervention() {
+        const cur = entries[curIdx];
+        return api.setIntervention(!(cur && cur.state.intervention));
+      },
       triggerHotspot(idOrIdx) {
-        const wasQaHold = qaHold;
-        const wasPaused = paused;
         const cur = entries[curIdx];
         cur.ensureInit();
         const spots = cur.getHotspots();
         const sp = typeof idOrIdx === 'number' ? spots[idOrIdx] : spots.find((s) => s.id === idOrIdx);
+        if (isDiegetic) {
+          entrySettleT = 1.35;
+          cur.state.play.counterfactual = !cur.state.play.counterfactual;
+          cur.state.play.pulse = 1.0;
+          syncDiegeticProps(cur, 0, true);
+          renderer.setRenderTarget(null);
+          cur.inst.render(renderer, cur.state, 0.016);
+          return { id: sp ? sp.id : 'diegetic', title: sp ? sp.title : cur.def.title, activePinId: null };
+        }
+        const wasQaHold = qaHold;
+        const wasPaused = paused;
         if (!sp) return null;
         selectHotspot(cur, sp, true);
         if (wasQaHold) {
@@ -2859,8 +4003,8 @@
         worldTokens = readWorldTokens();
         global.__DSTACK_WORLD_FOV_SCALE__ = worldTokens.fovScale;
         renderer.toneMappingExposure = worldTokens.exposure;
-        if (activeWorldCamera && activeWorldCamera.updateProjectionMatrix) {
-          activeWorldCamera.updateProjectionMatrix();
+        if (sceneWorldCamera && sceneWorldCamera.updateProjectionMatrix) {
+          sceneWorldCamera.updateProjectionMatrix();
         }
         const cur = entries[curIdx];
         if (cur && cur.inst) {
@@ -2875,20 +4019,47 @@
         cur.ensureInit();
         return {
           engine: 'dstack-playable-world-v7.0',
+          uiMode,
+          toneMapping: renderer.toneMapping === THREE.AgXToneMapping ? 'AgX' : 'ACESFilmic',
+          hasGTAO: Boolean(global.THREE_ADDONS && global.THREE_ADDONS.GTAOPass),
+          hasBokeh: Boolean(global.THREE_ADDONS && global.THREE_ADDONS.BokehPass),
+          bundleMode: mediaBundle.bundleMode || 'inline',
           tokens: Object.assign({}, worldTokens),
           pbrMaterialsLoaded: Object.keys(mediaBundle.pbr || {}),
           pbrBoundMaterialCount: pbrBoundCount,
+          pbrAoBoundCount,
           cycloramaDomesLoaded: Object.keys(mediaBundle.domes || {}),
+          platesLoaded: Object.keys(mediaBundle.plates || {}),
+          hasPostProcessing: Boolean(global.THREE_ADDONS && global.THREE_ADDONS.EffectComposer),
           omniVideosLoaded: Object.keys(mediaBundle.videos || {}),
           omniActivePortals: omniActiveCount,
-          lyriaAudio: foley.audioStatus(),
           currentWorldHotspots: cur.getHotspots().length,
           totalHotspotsAcrossWorlds: entries.reduce((acc, e) => acc + e.getHotspots().length, 0),
+          diegeticInteractables: cur._diegeticItems ? cur._diegeticItems.size : 0,
+          lyriaAudio: foley.audioStatus(),
           exploration: Object.assign({}, exploreSmooth),
           activePinId,
         };
       },
       setPaused(on) { paused = Boolean(on); if (!paused) qaHold = false; },
+      whenReady(opts = {}) {
+        const flush = (prevLen) => {
+          const snap = pendingImageLoads.slice();
+          return Promise.all(snap).then(() => {
+            if (pendingImageLoads.length > snap.length && pendingImageLoads.length !== prevLen) {
+              return flush(pendingImageLoads.length);
+            }
+            const cur = entries[curIdx];
+            if (opts.render !== false && !transitionFrameShown && cur && cur.inst) {
+              pendingRedraw = false;
+              renderer.setRenderTarget(null);
+              cur.inst.render(renderer, cur.state, 0);
+            }
+            return true;
+          });
+        };
+        return flush(-1);
+      },
       manifest() {
         return entries.map((e) => ({
           id: e.def.id,
@@ -2918,9 +4089,11 @@
         };
       },
       seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4, showControls = true) {
+        transitionFrameShown = false;
         overlay = null;
         blackout = false;
         trans = null;
+        entrySettleT = 1.35;
         curIdx = Math.max(0, Math.min(entries.length - 1, Number(sceneIdx) || 0));
         const cur = entries[curIdx];
         cur.ensureInit();
@@ -2931,6 +4104,7 @@
         cur.state.pointer.y = 0;
         pinDismissedManually = false;
         syncDefaultPinForBeat(cur);
+        syncDiegeticProps(cur, 0, true);
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0);
         parkFarScenes(curIdx);
@@ -2949,6 +4123,7 @@
       },
       transitionAt(fromIdx, toIdx, progress = 0.5) {
         qaHold = true;
+        transitionFrameShown = true;
         overlay = null;
         blackout = false;
         pinsRoot.style.opacity = '0';
@@ -2958,6 +4133,8 @@
         const toE = entries[ti];
         fromE.ensureInit();
         toE.ensureInit();
+        syncDiegeticProps(fromE, 0, true);
+        syncDiegeticProps(toE, 0, true);
         fromE.state.beat = fromE.state.beats.length - 1;
         fromE.state.beatT = 1;
         fromE.state.sceneT = 2.2;
@@ -3083,9 +4260,10 @@
 
     let last = performance.now();
     function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const rawDt = Math.min(0.25, Math.max(0, (now - last) / 1000));
+      const dt = Math.min(0.05, rawDt);
       last = now;
-      renderFrame(dt);
+      renderFrame(dt, rawDt);
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);

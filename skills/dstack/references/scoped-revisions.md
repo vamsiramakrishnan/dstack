@@ -64,3 +64,20 @@ Self-contained 3D World bundles emitted by `cinema-bundle` include a canonical `
 - `typography`: `--pin-card-bg`, `--pin-card-ink`, `--pin-accent`, `--pin-title-size`
 
 To capture offline WebGL reference directions for a blind pin-up (`comp-sheet --manifest project.json --blind`), set `"webgl_proof": true` in `project.json` (with optional per-direction `"proof_hash": "agentic-loop-2"`). `dstack_pinup.py` renders each self-contained 3D world under the offline synthetic origin `https://proof.invalid/?freeze=1`, blocks any external network or relative-file leak, waits for `window.__DSTACK_READY__ === true` (after embedded PBR and cyclorama textures decode), and binds the contact sheet to `project_snapshot(manifest)` so `revise --scope series`, `accept-revision`, and `undo-revision` work identically across 2D editorial compositions and 3D world series.
+
+## Automated critique-to-patch loop
+
+When a Playwright render diverges from its visual canon (lighting exposure, surface grain, depth-plate placement, or postprocessing bloom), run `critique-patch` (`--backend auto|local|gemini`, defaulting to `auto` with `--model gemini-4-neon` over `v1beta/interactions`; pass `--backend local` for offline heuristics) to emit strictly validated executable edits (`token_patch` on `tokens.json` / `<style id="dstack-tokens">`, unique verbatim `code_hunk` replacements on editable files, and `media_regen` asset prompts) plus a unified `.patch` diff, then apply atomically behind a bundle + QA rollback gate:
+
+```bash
+python3 scripts/dstack_cli.py critique-patch <render.png> <project-dir> \
+  --ref <canon.png> --backend gemini --model gemini-4-neon \
+  --out-json patch.json --out-patch fix.patch
+
+python3 scripts/dstack_cli.py apply-patch patch.json <project-dir> \
+  --verify-html <out.html> --qa-dir <qa-out>
+```
+
+Every `code_hunk` is verified verbatim and unique in memory before any write, `observations` are checked against `lint-critique --unslop`, paths escaping `<project-dir>` are rejected, `--dry-run` previews unified diffs without touching disk, `--run-media-regen` re-synthesizes targeted world media assets, and any bundle or `cinema-qa` regression restores `<project-dir>/.dstack_patch_backups/<timestamp>/` automatically unless `--no-rollback` is set.
+
+

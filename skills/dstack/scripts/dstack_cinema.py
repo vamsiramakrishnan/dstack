@@ -19,6 +19,10 @@ from __future__ import annotations
 import html
 import json
 import re
+import shutil
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -206,15 +210,35 @@ def cinema_bundle(
         raise ValueError(f"No scene JS files found under {scenes_dir}")
 
     manifest_title = title
+    manifest_ui = "pins"
     mpath = proj / "manifest.json"
-    if manifest_title is None and mpath.is_file():
+    if mpath.is_file():
         try:
-            manifest_title = str(json.loads(mpath.read_text(encoding="utf-8")).get("title") or "")
+            manifest_data = json.loads(mpath.read_text(encoding="utf-8"))
+            if manifest_title is None:
+                manifest_title = str(manifest_data.get("title") or "")
+            raw_ui = str(manifest_data.get("ui") or "pins").strip().lower()
+            if raw_ui in ("pins", "diegetic", "silent"):
+                manifest_ui = raw_ui
         except Exception:
-            manifest_title = None
+            pass
     doc_title = html.escape(manifest_title or proj.name)
 
-    three_iife = bundle_js('import * as THREE from "three"; window.THREE = THREE;')
+    three_iife = bundle_js(
+        'import * as THREE from "three";\n'
+        'import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";\n'
+        'import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";\n'
+        'import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";\n'
+        'import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";\n'
+        'import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";\n'
+        'import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";\n'
+        'import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";\n'
+        'import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";\n'
+        'import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";\n'
+        'import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";\n'
+        'window.THREE = THREE;\n'
+        'window.THREE_ADDONS = { RoomEnvironment, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass, GTAOPass, BokehPass, SMAAPass, RoundedBoxGeometry };\n'
+    )
     foley_src = (RUNTIME_DIR / "cinema_foley.js").read_text(encoding="utf-8")
     engine_src = (RUNTIME_DIR / "cinema_engine.js").read_text(encoding="utf-8")
 
@@ -490,6 +514,98 @@ def cinema_bundle(
   .help {{ position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(68px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:8px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
   .help b {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }}
   .help span {{ color:var(--dim); }}
+
+  /* Diegetic / Silent Cinema Mode */
+  #diegetic-reticle {{
+    position:fixed; left:0; top:0; width:24px; height:24px; margin:-12px 0 0 -12px;
+    border-radius:50%; pointer-events:none; z-index:35; opacity:0;
+    border:1.5px solid rgba(255,252,245,0.92);
+    box-shadow:0 0 0 1px rgba(15,18,24,0.46), 0 0 12px rgba(255,252,245,0.22);
+    transform:var(--reticle-pos, translate3d(-99px,-99px,0)) scale(0.72);
+    transition:opacity 140ms ease-out, transform 140ms ease-out;
+  }}
+  #diegetic-reticle.is-hover {{ opacity:1; transform:var(--reticle-pos, translate3d(-99px,-99px,0)) scale(1); }}
+  #diegetic-reticle.is-pulse {{ opacity:1; transform:var(--reticle-pos, translate3d(-99px,-99px,0)) scale(1.38); }}
+
+  body.ui-diegetic.idle {{ cursor:auto; }}
+  body.ui-diegetic #spatial-pins {{ display:none; }}
+  body.ui-diegetic #world-dock {{
+    padding:4px 10px; gap:4px;
+    background:rgba(14,16,22,0.56);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.20);
+    box-shadow:0 6px 22px rgba(0,0,0,0.18);
+    transition:opacity 420ms ease;
+  }}
+  body.ui-diegetic.idle #world-dock {{ opacity:0.26; }}
+  body.ui-diegetic #world-dock:hover,
+  body.ui-diegetic #world-dock:focus-within {{ opacity:0.96; }}
+  .dock-dots {{ display:inline-flex; align-items:center; gap:2px; padding-right:2px; }}
+  .dock-dot-btn {{
+    all:unset; cursor:pointer; display:inline-grid; place-items:center;
+    min-inline-size:24px; min-block-size:26px; border-radius:999px;
+  }}
+  @media (pointer: coarse) {{
+    .dock-dot-btn {{ min-inline-size:36px; min-block-size:40px; }}
+  }}
+  .dock-dot {{
+    width:7px; height:7px; border-radius:999px;
+    background:rgba(255,255,255,0.42);
+    transition:width 220ms ease-out, background-color 180ms ease-out;
+  }}
+  .dock-dot-btn:hover .dock-dot {{ background:rgba(255,255,255,0.82); }}
+  .dock-dot-btn.is-active .dock-dot {{ width:18px; background:rgba(255,255,255,0.96); }}
+  .dock-sep {{
+    width:1px; height:14px; background:rgba(255,255,255,0.18); margin:0 2px;
+  }}
+  .dock-icon {{
+    border:none; background:transparent; color:rgba(255,255,255,0.78);
+    min-inline-size:26px; min-block-size:26px; padding:0 4px;
+    border-radius:999px; cursor:pointer;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:background-color 140ms ease-out, color 140ms ease-out, scale 140ms ease-out;
+  }}
+  @media (pointer: coarse) {{
+    .dock-icon {{ min-inline-size:40px; min-block-size:40px; }}
+  }}
+  .dock-icon:hover {{ background:rgba(255,255,255,0.14); color:#ffffff; }}
+  .dock-icon.is-on {{ background:rgba(255,255,255,0.22); color:#ffffff; }}
+
+  .field-notes {{
+    position:fixed; left:max(18px, env(safe-area-inset-left, 0px));
+    bottom:max(62px, calc(54px + env(safe-area-inset-bottom, 0px)));
+    max-width:min(348px, calc(100vw - 36px));
+    padding:14px 16px; border-radius:12px;
+    background:rgba(15,17,22,0.88);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:#f4f2ec; border:1px solid rgba(255,255,255,0.14);
+    box-shadow:0 16px 40px rgba(0,0,0,0.34);
+  }}
+  .fn-head {{
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;
+  }}
+  .fn-kicker {{
+    font:600 11px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    letter-spacing:0.06em; color:rgba(244,242,236,0.58);
+  }}
+  .fn-close {{
+    all:unset; cursor:pointer; width:24px; height:24px; border-radius:50%;
+    display:grid; place-items:center; color:rgba(244,242,236,0.68); font-size:16px;
+  }}
+  .fn-close:hover {{ background:rgba(255,255,255,0.12); color:#ffffff; }}
+  .fn-title {{ margin:0 0 6px; font-size:15px; line-height:1.25; font-weight:600; }}
+  .fn-body {{ margin:0; font-size:13px; line-height:1.45; color:rgba(244,242,236,0.82); text-wrap:pretty; }}
+  .fn-toggles {{ display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; }}
+  .fn-pill {{
+    border:1px solid rgba(255,255,255,0.18); border-radius:999px;
+    background:rgba(255,255,255,0.06); color:#f4f2ec;
+    padding:5px 10px; min-block-size:28px; cursor:pointer;
+    font:600 11px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+  }}
+  .fn-pill:hover {{ background:rgba(255,255,255,0.14); }}
+  .fn-pill.is-on {{ background:rgba(244,242,236,0.92); color:#121318; border-color:transparent; }}
+  .fn-pill.is-warn {{ background:rgba(235,64,42,0.88); color:#ffffff; border-color:transparent; }}
 </style>
 </head>
 <body>
@@ -511,7 +627,7 @@ def cinema_bundle(
 <script>
 window.__CINEMA_SCENES__ = [];
 {''.join(scene_chunks)}
-window.bootCinemaDeck(THREE, window.__CINEMA_SCENES__);
+window.bootCinemaDeck(THREE, window.__CINEMA_SCENES__, {{ uiMode: {json.dumps(manifest_ui)} }});
 </script>
 </body>
 </html>
@@ -519,6 +635,18 @@ window.bootCinemaDeck(THREE, window.__CINEMA_SCENES__);
     out_p = Path(out_html).resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_text(html_doc, encoding="utf-8")
+
+    src_assets = (proj / "assets")
+    has_assets_dir = src_assets.is_dir()
+    if has_assets_dir:
+        dst_assets = out_p.parent / "assets"
+        if src_assets.resolve() != dst_assets.resolve():
+            shutil.copytree(
+                src_assets,
+                dst_assets,
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns("swatches", "*.raw.*", "style_bible.jpg", "world_media_manifest.json"),
+            )
 
     has_external_cdn = bool(
         re.search(
@@ -535,9 +663,15 @@ window.bootCinemaDeck(THREE, window.__CINEMA_SCENES__);
         "scene_count": len(scene_files),
         "scenes": [f.name for f in scene_files],
         "has_media_bundle": has_media_bundle,
+        "has_assets_dir": has_assets_dir,
         "bytes": out_p.stat().st_size,
         "zero_cdn": not has_external_cdn,
     }
+
+
+class _QuietStaticHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
 
 
 def cinema_qa(
@@ -573,131 +707,144 @@ def cinema_qa(
     world_capabilities: dict[str, Any] = {}
     orbit_proofs: list[dict[str, Any]] = []
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            args=[
-                "--use-gl=angle",
-                "--use-angle=swiftshader",
-                "--enable-unsafe-swiftshader",
-                "--ignore-gpu-blocklist",
-                "--no-sandbox",
-            ]
-        )
-        page = browser.new_page(viewport={"width": vw, "height": vh}, device_scale_factor=1)
-        page.on("pageerror", lambda err: page_errors.append(str(err)))
-        page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+    httpd: ThreadingHTTPServer | None = None
+    base_url = f"file://{hp}"
+    if (hp.parent / "assets").is_dir():
+        handler = partial(_QuietStaticHandler, directory=str(hp.parent))
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base_url = f"http://127.0.0.1:{httpd.server_address[1]}/{hp.name}"
 
-        # Use ?freeze=1&hud=0 for clean Taste Manifold scoring on pure WebGL frames first
-        page.goto(f"file://{hp}?freeze=1&hud=0", wait_until="load", timeout=45000)
-        page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                args=[
+                    "--use-gl=angle",
+                    "--use-angle=swiftshader",
+                    "--enable-unsafe-swiftshader",
+                    "--ignore-gpu-blocklist",
+                    "--no-sandbox",
+                ]
+            )
+            page = browser.new_page(viewport={"width": vw, "height": vh}, device_scale_factor=1)
+            page.on("pageerror", lambda err: page_errors.append(str(err)))
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
 
-        cross_skill_bus = page.evaluate(
-            """() => ({
-              has_renderAt: typeof window.renderAt === 'function',
-              has_essay_bus: !!window.__essay && typeof window.__essay.seek === 'function',
-              has_setOrbit: !!window.__essay && typeof window.__essay.setOrbit === 'function',
-              essay_ready_attr: document.documentElement.dataset.essayReady === '1',
-              duration_sec: window.__essay ? window.__essay.durationSec : 0
-            })"""
-        )
+            # Use ?freeze=1&hud=0 for clean Taste Manifold scoring on pure WebGL frames first
+            page.goto(f"{base_url}?freeze=1&hud=0", wait_until="load", timeout=45000)
+            page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
 
-        manifest = page.evaluate("() => window.deck.manifest()")
-        for s in manifest:
-            s_idx = int(s["index"])
-            n_beats = int(s["beats"])
-            for b_idx in range(n_beats):
-                page.evaluate("([si, bi]) => { window.__essay.setOrbit(0, 0); window.deck.seek(si, bi, 1.0, 2.5); }", [s_idx, b_idx])
-                page.wait_for_timeout(60)
-                shot = out_p / f"s{s_idx:02d}_b{b_idx:02d}_{s['id']}.png"
-                page.screenshot(path=str(shot))
-                with Image.open(shot) as im:
-                    gray = im.convert("L")
-                    stat = ImageStat.Stat(gray)
-                    luma_std = round(stat.stddev[0], 2)
-                    luma_mean = round(stat.mean[0] / 255.0, 4)
+            cross_skill_bus = page.evaluate(
+                """() => ({
+                  has_renderAt: typeof window.renderAt === 'function',
+                  has_essay_bus: !!window.__essay && typeof window.__essay.seek === 'function',
+                  has_setOrbit: !!window.__essay && typeof window.__essay.setOrbit === 'function',
+                  essay_ready_attr: document.documentElement.dataset.essayReady === '1',
+                  duration_sec: window.__essay ? window.__essay.durationSec : 0
+                })"""
+            )
 
-                frame_rec: dict[str, Any] = {
-                    "kind": "beat",
-                    "scene_index": s_idx,
-                    "scene_id": s["id"],
-                    "beat": b_idx,
-                    "label": f"S{s_idx + 1:02d} B{b_idx + 1}/{n_beats} · {s['title']}",
-                    "path": str(shot),
-                    "luma_mean": luma_mean,
-                    "luma_std": luma_std,
-                    "non_flat": luma_std >= 2.0,
-                }
-                if use_manifold and resolved_manifold is not None:
-                    ts = dstack_darkroom.taste_score(resolved_manifold, shot, backend="local")
-                    frame_rec["taste_pull"] = ts["taste_pull"]
-                    frame_rec["in_slop_basin"] = bool(ts["in_slop_basin"])
-                    frame_rec["nearest_positive"] = ts["nearest_positive"]["label"]
-                    frame_rec["nearest_slop"] = ts["nearest_slop"]["label"]
-                frames.append(frame_rec)
+            manifest = page.evaluate("() => window.deck.manifest()")
+            for s in manifest:
+                s_idx = int(s["index"])
+                n_beats = int(s["beats"])
+                for b_idx in range(n_beats):
+                    page.evaluate("async ([si, bi]) => { window.__essay.setOrbit(0, 0); window.deck.seek(si, bi, 1.0, 2.5); if (window.deck.whenReady) await window.deck.whenReady(); }", [s_idx, b_idx])
+                    page.wait_for_timeout(60)
+                    shot = out_p / f"s{s_idx:02d}_b{b_idx:02d}_{s['id']}.png"
+                    page.screenshot(path=str(shot), timeout=60000)
+                    with Image.open(shot) as im:
+                        gray = im.convert("L")
+                        stat = ImageStat.Stat(gray)
+                        luma_std = round(stat.stddev[0], 2)
+                        luma_mean = round(stat.mean[0] / 255.0, 4)
 
-            if capture_transitions and s_idx < len(manifest) - 1:
-                next_s = manifest[s_idx + 1]
-                page.evaluate("([fi, ti]) => window.deck.transitionAt(fi, ti, 0.5)", [s_idx, s_idx + 1])
-                page.wait_for_timeout(60)
-                tshot = out_p / f"t{s_idx:02d}_to_{s_idx + 1:02d}_{next_s['enterWith']}.png"
-                page.screenshot(path=str(tshot))
-                with Image.open(tshot) as im:
-                    luma_std = round(ImageStat.Stat(im.convert("L")).stddev[0], 2)
-                frames.append({
-                    "kind": "transition",
-                    "from_scene": s_idx,
-                    "to_scene": s_idx + 1,
-                    "transition": next_s["enterWith"],
-                    "label": f"TRANS S{s_idx + 1}->S{s_idx + 2} ({next_s['enterWith']})",
-                    "path": str(tshot),
-                    "luma_std": luma_std,
-                    "non_flat": luma_std >= 2.0,
-                })
+                    frame_rec: dict[str, Any] = {
+                        "kind": "beat",
+                        "scene_index": s_idx,
+                        "scene_id": s["id"],
+                        "beat": b_idx,
+                        "label": f"S{s_idx + 1:02d} B{b_idx + 1}/{n_beats} · {s['title']}",
+                        "path": str(shot),
+                        "luma_mean": luma_mean,
+                        "luma_std": luma_std,
+                        "non_flat": luma_std >= 2.0,
+                    }
+                    if use_manifold and resolved_manifold is not None:
+                        ts = dstack_darkroom.taste_score(resolved_manifold, shot, backend="local")
+                        frame_rec["taste_pull"] = ts["taste_pull"]
+                        frame_rec["in_slop_basin"] = bool(ts["in_slop_basin"])
+                        frame_rec["nearest_positive"] = ts["nearest_positive"]["label"]
+                        frame_rec["nearest_slop"] = ts["nearest_slop"]["label"]
+                    frames.append(frame_rec)
 
-        # +32° / +16° Volumetric 3D Orbit-Proof Gate on sample scenes
-        if verify_orbit and manifest:
-            sample_indices = sorted({min(1, len(manifest) - 1), len(manifest) // 2, len(manifest) - 1})
-            for si in sample_indices:
-                s = manifest[si]
-                target_beat = 1 if (si == 0 and int(s["beats"]) > 1) else 0
-                base_shot = out_p / f"s{si:02d}_b{target_beat:02d}_{s['id']}.png"
-                page.evaluate(
-                    "([idx, bi]) => { window.deck.seek(idx, bi, 1.0, 2.5); window.__essay.setOrbit(32, 16); }",
-                    [si, target_beat],
-                )
-                page.wait_for_timeout(70)
-                orb_shot = out_p / f"orbit32_s{si:02d}_b{target_beat:02d}_{s['id']}.png"
-                page.screenshot(path=str(orb_shot))
-                with Image.open(base_shot) as im0, Image.open(orb_shot) as im1:
-                    diff = ImageChops.difference(im0.convert("RGB"), im1.convert("RGB"))
-                    mae = round(sum(ImageStat.Stat(diff).mean) / 3.0, 2)
-                    orb_std = round(ImageStat.Stat(im1.convert("L")).stddev[0], 2)
-                orbit_proofs.append({
-                    "scene_index": si,
-                    "scene_id": s["id"],
-                    "beat": target_beat,
-                    "orbit_path": str(orb_shot),
-                    "parallax_mae": mae,
-                    "orbit_luma_std": orb_std,
-                    "volumetric_3d_ok": mae >= 2.0 and orb_std >= 2.0,
-                })
-            page.evaluate("() => window.__essay.setOrbit(0, 0)")
+                if capture_transitions and s_idx < len(manifest) - 1:
+                    next_s = manifest[s_idx + 1]
+                    page.evaluate("async ([fi, ti]) => { window.deck.transitionAt(fi, ti, 0.5); if (window.deck.whenReady) { await window.deck.whenReady({ render: false }); window.deck.transitionAt(fi, ti, 0.5); } }", [s_idx, s_idx + 1])
+                    page.wait_for_timeout(60)
+                    tshot = out_p / f"t{s_idx:02d}_to_{s_idx + 1:02d}_{next_s['enterWith']}.png"
+                    page.screenshot(path=str(tshot), timeout=60000)
+                    with Image.open(tshot) as im:
+                        luma_std = round(ImageStat.Stat(im.convert("L")).stddev[0], 2)
+                    frames.append({
+                        "kind": "transition",
+                        "from_scene": s_idx,
+                        "to_scene": s_idx + 1,
+                        "transition": next_s["enterWith"],
+                        "label": f"TRANS S{s_idx + 1}->S{s_idx + 2} ({next_s['enterWith']})",
+                        "path": str(tshot),
+                        "luma_std": luma_std,
+                        "non_flat": luma_std >= 2.0,
+                    })
 
-        world_capabilities = page.evaluate(
-            "() => (window.deck && window.deck.worldCapabilities) ? window.deck.worldCapabilities() : {}"
-        )
+            # +32° / +16° Volumetric 3D Orbit-Proof Gate on sample scenes
+            if verify_orbit and manifest:
+                sample_indices = sorted({min(1, len(manifest) - 1), len(manifest) // 2, len(manifest) - 1})
+                for si in sample_indices:
+                    s = manifest[si]
+                    target_beat = 1 if (si == 0 and int(s["beats"]) > 1) else 0
+                    base_shot = out_p / f"s{si:02d}_b{target_beat:02d}_{s['id']}.png"
+                    page.evaluate(
+                        "([idx, bi]) => { window.deck.seek(idx, bi, 1.0, 2.5); window.__essay.setOrbit(32, 16); }",
+                        [si, target_beat],
+                    )
+                    page.wait_for_timeout(70)
+                    orb_shot = out_p / f"orbit32_s{si:02d}_b{target_beat:02d}_{s['id']}.png"
+                    page.screenshot(path=str(orb_shot), timeout=60000)
+                    with Image.open(base_shot) as im0, Image.open(orb_shot) as im1:
+                        diff = ImageChops.difference(im0.convert("RGB"), im1.convert("RGB"))
+                        mae = round(sum(ImageStat.Stat(diff).mean) / 3.0, 2)
+                        orb_std = round(ImageStat.Stat(im1.convert("L")).stddev[0], 2)
+                    orbit_proofs.append({
+                        "scene_index": si,
+                        "scene_id": s["id"],
+                        "beat": target_beat,
+                        "orbit_path": str(orb_shot),
+                        "parallax_mae": mae,
+                        "orbit_luma_std": orb_std,
+                        "volumetric_3d_ok": mae >= 2.0 and orb_std >= 2.0,
+                    })
+                page.evaluate("() => window.__essay.setOrbit(0, 0)")
 
-        # Also capture interactive Spatial Pop-Up UI proof frame (without ?hud=0)
-        mid_idx = min(len(manifest) - 1, max(1, len(manifest) // 2))
-        page.goto(f"file://{hp}?freeze=1", wait_until="load", timeout=45000)
-        page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
-        page.evaluate("(idx) => { window.deck.seek(idx, 0, 1.0, 2.5); if (window.deck.triggerHotspot) window.deck.triggerHotspot(0); }", mid_idx)
-        page.wait_for_timeout(120)
-        ui_proof_path = out_p / "spatial_pins_ui_proof.png"
-        page.screenshot(path=str(ui_proof_path), animations="allow")
-        world_capabilities["spatial_pins_ui_proof"] = str(ui_proof_path)
+            world_capabilities = page.evaluate(
+                "() => (window.deck && window.deck.worldCapabilities) ? window.deck.worldCapabilities() : {}"
+            )
 
-        browser.close()
+            # Also capture interactive Spatial Pop-Up UI proof frame (without ?hud=0)
+            mid_idx = min(len(manifest) - 1, max(1, len(manifest) // 2))
+            page.goto(f"{base_url}?freeze=1", wait_until="load", timeout=45000)
+            page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
+            page.evaluate("async (idx) => { window.deck.seek(idx, 0, 1.0, 2.5); if (window.deck.whenReady) await window.deck.whenReady(); if (window.deck.triggerHotspot) window.deck.triggerHotspot(0); }", mid_idx)
+            page.wait_for_timeout(120)
+            ui_proof_path = out_p / "spatial_pins_ui_proof.png"
+            page.screenshot(path=str(ui_proof_path), animations="allow", timeout=60000)
+            world_capabilities["spatial_pins_ui_proof"] = str(ui_proof_path)
+
+            browser.close()
+    finally:
+        if httpd is not None:
+            httpd.shutdown()
+            httpd.server_close()
 
     # Stitch labeled contact sheet (3 columns) for mandatory Art-Director view_file inspection
     cw, ch, bar, pad = 420, 236, 26, 8

@@ -56,8 +56,8 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 
 | Group | Commands |
 |---|---|
-| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md` |
-| Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique`, `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision` |
+| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md`, `spec` |
+| Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique`, `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision`, `review`, `critique-patch`, `apply-patch` |
 | Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `gate-render`, `md-ast`, `precompute` |
 | Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna`, `shoot`, `perceive` |
 | Stage | `portal-bundle`, `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
@@ -68,6 +68,8 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 - **A review loop with fresh reviewers.** `review pack <project> render.png` measures a render against the spec and builds one packet per reviewer; your harness starts a new reviewer for each and saves its reply. `review merge` turns the replies into findings, `review resolve` records a fix, a keep or a question for each, and `review status` says what is next. The loop stops after two clean rounds on the same image, or asks the user. See [Review loop](skills/dstack/references/review-loop.md).
 - **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
 - **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
+- **Executable critique-to-patch loop.** `critique-patch` (defaults to `gemini-4-neon` over `v1beta/interactions` or `--backend local`) critiques a render against canon references into validated `token_patch`, verbatim `code_hunk`, and `media_regen` edits plus a `.patch` diff, then `apply-patch` applies them atomically behind a `cinema-bundle` + `cinema-qa` rollback gate. See [Scoped revisions](skills/dstack/references/scoped-revisions.md#automated-critique-to-patch-loop).
+- **Photorealistic & diegetic 3D worlds.** `world-media` (`bundle_mode: "assets"`, 1K perception PBR + crevice `_ao` maps, 2K equirectangular dome HDR IBL, RGBA depth cutout plates) pairs with Three.js r187 `AgXToneMapping`/`GTAOPass`/`BokehPass` optics and wordless `ui: "diegetic"` exploration (`registerInteractive` and `createDiegeticSwitch`). See [Cinema presentations](skills/dstack/references/cinema-presentations.md).
 - **Photographic series.** Distill reference boards with `dna extract`, explore compositions with `collide --mode world`, shoot a series with `shoot --dna … --ref material:… --session …`, and get normals, depth or region masks from `perceive`. See [Living Darkroom](skills/dstack/references/living-darkroom.md).
 - **Image-first web pages.** `dream-web` renders full-page studies of a brief before any HTML is written; `transmute-web` turns the chosen study into WCAG AA tokens, organic SVG masks and a live DOM scaffold. See [Image-first web](skills/dstack/references/image-first-web.md) and the [live example](https://vamsiramakrishnan.github.io/dstack/watercolor-run-atlas.html).
 - **Live 3D figures in an article.** Run `python skills/dstack/scripts/dstack_cli.py portal-bundle skills/dstack/examples/gears --out working-parts.html` after installing with `--with-runtime`. Turn a gear and compare two gear trains with the same input. Three figures share one canvas and stay aligned as the article scrolls. See [PortalGL figures](skills/dstack/references/portal-figures.md).
@@ -100,7 +102,7 @@ Set `DSTACK_SKILLS_DIR` to the folder containing the installed skills when sibli
 | MP4 export | FFmpeg |
 | Live Google models | An enabled endpoint and credentials, used only with `--backend gemini` or `--gemini-model` |
 
-Commands that can call a model default to `--backend local`, except `taste` and `jury`, whose `auto` default uses a live backend when credentials exist; pass `--backend local` for offline runs. A Google subscription in the host and a Developer API key have separate credentials and billing. Record the backend and usage of every live comparison.
+Commands that can call a model default to `--backend local`, except `taste`, `jury` and `critique-patch`, whose `auto` default uses a live backend when credentials exist; pass `--backend local` for offline runs. A Google subscription in the host and a Developer API key have separate credentials and billing. Record the backend and usage of every live comparison.
 
 ## Repository layout
 

@@ -456,6 +456,84 @@ def _run_review(args: argparse.Namespace) -> int | None:
     return code
 
 
+def _add_critique_patch(sub: Any) -> None:
+    p = sub.add_parser(
+        "critique-patch",
+        help="Critique a rendered frame against reference canons and emit validated JSON + unified .patch diffs.",
+    )
+    p.add_argument("render", help="Path to rendered screenshot (PNG/JPEG/WebP).")
+    p.add_argument("project_dir", help="Editable project directory containing tokens.json / scenes/*.js.")
+    p.add_argument("--ref", dest="refs", action="append", default=[], help="Reference canon image path (repeatable).")
+    p.add_argument(
+        "--target-file",
+        dest="target_files",
+        action="append",
+        default=[],
+        help="Relative editable file inside project_dir (repeatable).",
+    )
+    p.add_argument("--out-json", help="Output path for validated critique-patch JSON.")
+    p.add_argument("--out-patch", help="Output path for unified diff .patch file.")
+    p.add_argument("--backend", choices=("auto", "local", "gemini"), default="auto", help="Critic backend.")
+    p.add_argument(
+        "--model", default="gemini-4-neon", help="Gemini model ID when backend is gemini (default: gemini-4-neon)."
+    )
+    p.add_argument("--preset", default="editorial", help="pixel_audit preset.")
+    p.add_argument("--max-patches", type=int, default=4, help="Maximum validated patches to emit.")
+    p.add_argument("--goal", help="Optional aesthetic defect focus for the critic.")
+
+
+def _run_critique_patch(args: argparse.Namespace) -> int:
+    import dstack_patchloop
+
+    result = dstack_patchloop.critique_patch(
+        args.render,
+        args.project_dir,
+        refs=args.refs,
+        target_files=args.target_files,
+        out_json=args.out_json,
+        out_patch=args.out_patch,
+        backend=args.backend,
+        model=args.model,
+        preset=args.preset,
+        max_patches=args.max_patches,
+        goal=args.goal,
+    )
+    emit(result, gate=False)
+    return 0 if result.get("ok") else 1
+
+
+def _add_apply_patch(sub: Any) -> None:
+    p = sub.add_parser(
+        "apply-patch",
+        help="Atomically apply validated patches from critique-patch JSON with optional cinema-bundle/QA rollback gate.",
+    )
+    p.add_argument("patch_json", help="Path to JSON produced by critique-patch.")
+    p.add_argument("project_dir", help="Editable project directory to patch.")
+    p.add_argument("--dry-run", action="store_true", help="Preview unified diff without writing files.")
+    p.add_argument("--verify-html", help="Re-bundle self-contained HTML after patching and rollback on failure.")
+    p.add_argument("--qa-dir", help="Run cinema-qa into this folder after bundling; rollback if QA fails.")
+    p.add_argument("--run-media-regen", action="store_true", help="Regenerate assets for media_regen patches.")
+    p.add_argument("--media-backend", choices=("local", "gemini"), default="gemini", help="Backend for media_regen.")
+    p.add_argument("--no-rollback", action="store_true", help="Keep edits even if verification fails.")
+
+
+def _run_apply_patch(args: argparse.Namespace) -> int:
+    import dstack_patchloop
+
+    result = dstack_patchloop.apply_patch(
+        args.patch_json,
+        args.project_dir,
+        dry_run=args.dry_run,
+        verify_html=args.verify_html,
+        qa_dir=args.qa_dir,
+        run_media_regen=args.run_media_regen,
+        media_backend=args.media_backend,
+        rollback_on_fail=not args.no_rollback,
+    )
+    emit(result, gate=False)
+    return 0 if result.get("ok") else 1
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
     Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
@@ -467,4 +545,6 @@ COMMANDS: tuple[Command, ...] = (
     Command(("ledger",), _add_ledger, _run_ledger),
     Command(("revise", "accept-revision", "undo-revision"), _add_revise, _run_revise),
     Command(("review",), _add_review, _run_review),
+    Command(("critique-patch",), _add_critique_patch, _run_critique_patch),
+    Command(("apply-patch",), _add_apply_patch, _run_apply_patch),
 )

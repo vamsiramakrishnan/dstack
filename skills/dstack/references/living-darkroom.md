@@ -42,8 +42,8 @@ scripts/dstack_cli.py sandwich \
   --title "QUIET" --substrate cotton --out hero_sandwich.html
 ```
 
-- **`*_normal.png` (Tangent-Space Normals):** Drives real-time Canvas2D/WebGL Blinn-Phong point lights **and** SVG `<feDisplacementMap>` refraction of `Z2` display type behind translucent `Z3` alpha masks. Pass `--backend gemini` on `relief` (or call `perceive --mode normals`) to obtain Nano Banana 3 dense 3D surface normals instead of 2D luminance Sobel estimates.
-- **`*_depth.png` & `*_roughness.png`:** Drive smooth 2.5D parallax, opposing contact-shadow offsets, and material-aware specular rolloff (`perceive --mode depth --transparent-surface first-surface|through-glass`).
+- **`*_normal.png` (Tangent-Space Normals):** Drives real-time Canvas2D/WebGL Blinn-Phong point lights **and** SVG `<feDisplacementMap>` refraction of `Z2` display type behind translucent `Z3` alpha masks. Pass `--backend gemini` on `relief` (defaulting to `image_size="2K"` and `thinking_level="high"`, or call `perceive --mode normals`) to obtain Nano Banana 3 dense 3D surface normals instead of 2D luminance Sobel estimates.
+- **`*_depth.png`, `*_roughness.png` & `*_ao.png`:** Drive smooth 2.5D parallax, opposing contact-shadow offsets, depth-concavity crevice ambient occlusion (`*_ao.png`), and material-aware specular rolloff (`perceive --mode depth --transparent-surface first-surface|through-glass`).
 - **`sandwich --optical-pass` (`[O]` live toggle):** Couples `Z2` into `Z0` (`mix-blend-mode: multiply` + `0.45px` press bleed on light grounds), bends/scatters `Z2` through `Z3`'s alpha mask via `#dstack-optical-refract`, and unifies `Z0`–`Z4` under one `Z5` analog film grain (`soft-light`).
 
 ---

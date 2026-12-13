@@ -171,6 +171,130 @@ def synthesize_local_image(
     }
 
 
+def synthesize_local_plate(
+    name: str,
+    prompt: str,
+    out_path: str | Path,
+    *,
+    size: tuple[int, int] = (384, 512),
+) -> dict[str, Any]:
+    """Deterministically synthesize a contoured RGBA 2.5D depth-relief cutout offline using Pillow."""
+    out_p = Path(out_path)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    w, h = size
+    base_rgb, accent_rgb = _palette_from_prompt(name, prompt)
+    rng = random.Random(_seed_int(f"plate:{name}:{prompt}:{w}x{h}"))
+
+    color_im = Image.new("RGB", (w, h), base_rgb)
+    cdraw = ImageDraw.Draw(color_im)
+    for idx in range(36):
+        cx = rng.randint(w // 6, (5 * w) // 6)
+        cy = rng.randint(h // 6, (5 * h) // 6)
+        rx = rng.randint(w // 18, w // 4)
+        ry = rng.randint(h // 18, h // 4)
+        t = (idx % 5) / 4.0
+        tone = tuple(max(0, min(255, int(base_rgb[c] * (1.0 - 0.55 * t) + accent_rgb[c] * (0.55 * t)))) for c in range(3))
+        cdraw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=tone)
+    color_im = color_im.filter(ImageFilter.GaussianBlur(radius=1.2))
+
+    alpha_im = Image.new("L", (w, h), 0)
+    adraw = ImageDraw.Draw(alpha_im)
+    # Sculpt an organic / architectural silhouette inside clean transparent margins
+    adraw.rounded_rectangle((int(w * 0.22), int(h * 0.14), int(w * 0.78), int(h * 0.88)), radius=w // 5, fill=255)
+    for _ in range(5):
+        lx = rng.randint(int(w * 0.24), int(w * 0.76))
+        ly = rng.randint(int(h * 0.18), int(h * 0.78))
+        lrx = rng.randint(int(w * 0.10), int(w * 0.22))
+        lry = rng.randint(int(h * 0.10), int(h * 0.22))
+        adraw.ellipse((lx - lrx, ly - lry, lx + lrx, ly + lry), fill=255)
+    alpha_im = alpha_im.filter(ImageFilter.GaussianBlur(radius=1.0))
+
+    rgba = color_im.convert("RGBA")
+    rgba.putalpha(alpha_im)
+    rgba.save(out_p, format="PNG")
+    return {
+        "ok": True,
+        "backend": "local",
+        "provider": "local-deterministic",
+        "model": "pillow-plate-v1",
+        "has_alpha": True,
+        "path": str(out_p),
+        "bytes": out_p.stat().st_size,
+        "sha256": _sha256_file(out_p),
+    }
+
+
+def _ensure_rgba_cutout(img_path: Path, tol: float = 28.0) -> bool:
+    """Guarantee a clean transparent border if a returned image arrived fully opaque."""
+    with Image.open(img_path) as raw:
+        rgba = raw.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    # Sample perimeter alpha values; if true transparency is already present, leave untouched.
+    border_pts = (
+        [(x, 0) for x in range(0, w, max(1, w // 24))]
+        + [(x, h - 1) for x in range(0, w, max(1, w // 24))]
+        + [(0, y) for y in range(0, h, max(1, h // 24))]
+        + [(w - 1, y) for y in range(0, h, max(1, h // 24))]
+    )
+    if any(px[x, y][3] < 200 for x, y in border_pts):
+        return False
+
+    # Estimate uniform backdrop color from outer corners and flood-key from perimeter.
+    corners = [px[1, 1][:3], px[w - 2, 1][:3], px[1, h - 2][:3], px[w - 2, h - 2][:3]]
+    bg_rgb = tuple(sorted(c[i] for c in corners)[1] for i in range(3))
+
+    def _dist(c0: tuple[int, int, int], c1: tuple[int, int, int]) -> float:
+        return math.sqrt((c0[0] - c1[0]) ** 2 + (c0[1] - c1[1]) ** 2 + (c0[2] - c1[2]) ** 2)
+
+    visited = bytearray(w * h)
+    stack: list[tuple[int, int]] = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+    while stack:
+        x, y = stack.pop()
+        if x < 0 or x >= w or y < 0 or y >= h:
+            continue
+        idx = y * w + x
+        if visited[idx]:
+            continue
+        visited[idx] = 1
+        r, g, b, _ = px[x, y]
+        d = _dist((r, g, b), bg_rgb)
+        if d <= tol:
+            px[x, y] = (r, g, b, 0)
+            stack.extend(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+        elif d <= tol * 1.45:
+            soft = int(round(255.0 * (d - tol) / max(1.0, tol * 0.45)))
+            px[x, y] = (r, g, b, max(0, min(255, soft)))
+    rgba.save(img_path, format="PNG")
+    return True
+
+
+def _parse_media_entry(
+    raw_spec: str | dict[str, Any],
+    *,
+    default_aspect: str,
+    default_size: tuple[int, int] | None,
+) -> dict[str, Any]:
+    """Normalize a string prompt or structured dict entry in world_media_kit spec."""
+    if isinstance(raw_spec, str):
+        return {
+            "prompt": raw_spec,
+            "ref_images": None,
+            "aspect_ratio": default_aspect,
+            "size": default_size,
+            "relief_strength": 2.4,
+        }
+    sz = raw_spec.get("size")
+    norm_size = (int(sz[0]), int(sz[1])) if isinstance(sz, (list, tuple)) and len(sz) == 2 else default_size
+    return {
+        "prompt": str(raw_spec.get("prompt") or ""),
+        "ref_images": raw_spec.get("ref_images"),
+        "aspect_ratio": str(raw_spec.get("aspect_ratio") or default_aspect),
+        "size": norm_size,
+        "relief_strength": float(raw_spec.get("relief_strength") or 2.4),
+    }
+
+
 def _fallback_build_pbr(swatch_files: list[str], pbr_dir: Path, size: int = 256) -> dict[str, Any]:
     """Pure-Pillow Sobel PBR builder used only if sibling `visual_essay_sdk` is not installed."""
     materials: dict[str, Any] = {}
@@ -211,6 +335,131 @@ def _fallback_build_pbr(swatch_files: list[str], pbr_dir: Path, size: int = 256)
             "roughness": str(rgh_p),
         }
     return {"ok": True, "provider": "pillow-sobel-fallback", "materials": materials}
+
+
+def _feather_wrap_border(path: Path, border_px: int = 6, *, is_normal: bool = False) -> None:
+    """Subtly harmonize opposite perimeter margins in-place while preserving 1:1 spatial alignment."""
+    with Image.open(path) as raw:
+        mode = raw.mode
+        im = raw.convert("RGB" if (is_normal or mode == "RGB") else "L")
+    w, h = im.size
+    b = max(2, min(border_px, w // 12, h // 12))
+    px = im.load()
+    is_rgb = im.mode == "RGB"
+    for y in range(h):
+        for k in range(b):
+            t = k / float(b)
+            w_mix = 0.5 * (1.0 - t)
+            lx, rx = k, w - 1 - k
+            if is_rgb:
+                cl, cr = px[lx, y], px[rx, y]
+                nl = tuple(int(round(cl[c] * (1.0 - w_mix) + cr[c] * w_mix)) for c in range(3))
+                nr = tuple(int(round(cr[c] * (1.0 - w_mix) + cl[c] * w_mix)) for c in range(3))
+                if is_normal:
+                    for x_dst, col in ((lx, nl), (rx, nr)):
+                        nx = (col[0] / 127.5) - 1.0
+                        ny = (col[1] / 127.5) - 1.0
+                        nz = max(0.05, (col[2] / 127.5) - 1.0)
+                        inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+                        px[x_dst, y] = (
+                            max(0, min(255, round((nx * inv * 0.5 + 0.5) * 255))),
+                            max(0, min(255, round((ny * inv * 0.5 + 0.5) * 255))),
+                            max(128, min(255, round((nz * inv * 0.5 + 0.5) * 255))),
+                        )
+                else:
+                    px[lx, y], px[rx, y] = nl, nr
+            else:
+                cl, cr = px[lx, y], px[rx, y]
+                px[lx, y] = int(round(cl * (1.0 - w_mix) + cr * w_mix))
+                px[rx, y] = int(round(cr * (1.0 - w_mix) + cl * w_mix))
+    for x in range(w):
+        for k in range(b):
+            t = k / float(b)
+            w_mix = 0.5 * (1.0 - t)
+            ty, by = k, h - 1 - k
+            if is_rgb:
+                ct, cb = px[x, ty], px[x, by]
+                nt = tuple(int(round(ct[c] * (1.0 - w_mix) + cb[c] * w_mix)) for c in range(3))
+                nb = tuple(int(round(cb[c] * (1.0 - w_mix) + ct[c] * w_mix)) for c in range(3))
+                if is_normal:
+                    for y_dst, col in ((ty, nt), (by, nb)):
+                        nx = (col[0] / 127.5) - 1.0
+                        ny = (col[1] / 127.5) - 1.0
+                        nz = max(0.05, (col[2] / 127.5) - 1.0)
+                        inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+                        px[x, y_dst] = (
+                            max(0, min(255, round((nx * inv * 0.5 + 0.5) * 255))),
+                            max(0, min(255, round((ny * inv * 0.5 + 0.5) * 255))),
+                            max(128, min(255, round((nz * inv * 0.5 + 0.5) * 255))),
+                        )
+                else:
+                    px[x, ty], px[x, by] = nt, nb
+            else:
+                ct, cb = px[x, ty], px[x, by]
+                px[x, ty] = int(round(ct * (1.0 - w_mix) + cb * w_mix))
+                px[x, by] = int(round(cb * (1.0 - w_mix) + ct * w_mix))
+    im.save(path, format="PNG", optimize=True)
+
+
+def _build_pbr_from_perception(
+    swatch_files: list[str],
+    pbr_dir: Path,
+    *,
+    size: int = 1024,
+    backend: str = "gemini",
+) -> dict[str, Any]:
+    """Build 1K toroidal seamless albedo + lossless NB3 perception normal/depth/ao/roughness maps."""
+    import dstack_darkroom
+
+    pbr_dir.mkdir(parents=True, exist_ok=True)
+    materials: dict[str, Any] = {}
+
+    def _one(sw_path: str) -> tuple[str, dict[str, Any]]:
+        src = Path(sw_path)
+        stem = src.stem
+        seamless_src = pbr_dir / f".{stem}_seamless.png"
+        with Image.open(src) as raw:
+            im = raw.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
+        im.save(seamless_src, format="PNG")
+        make_tile_seamless(seamless_src)
+
+        alb_p = pbr_dir / f"{stem}_albedo.webp"
+        with Image.open(seamless_src) as s_im:
+            s_im.convert("RGB").save(alb_p, format="WEBP", quality=92)
+
+        rel = dstack_darkroom.extract_relief_maps(
+            seamless_src,
+            pbr_dir,
+            prefix=stem,
+            strength=2.6,
+            backend=backend,
+            image_size="1K" if size <= 1024 else "2K",
+            thinking_level="medium",
+        )
+        seamless_src.unlink(missing_ok=True)
+        _feather_wrap_border(Path(rel["normal_path"]), border_px=6, is_normal=True)
+        _feather_wrap_border(Path(rel["depth_path"]), border_px=6, is_normal=False)
+        _feather_wrap_border(Path(rel["ao_path"]), border_px=6, is_normal=False)
+        _feather_wrap_border(Path(rel["roughness_path"]), border_px=6, is_normal=False)
+        return stem, {
+            "albedo": str(alb_p),
+            "normal": rel["normal_path"],
+            "roughness": rel["roughness_path"],
+            "depth": rel["depth_path"],
+            "ao": rel["ao_path"],
+            "backend": rel.get("backend"),
+        }
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for stem, rec in pool.map(_one, swatch_files):
+            materials[stem] = rec
+
+    return {
+        "ok": True,
+        "provider": "gemini-nb3-perception" if backend == "gemini" else "local-perception",
+        "size": size,
+        "materials": materials,
+    }
 
 
 def _synthesize_harmonic_wav(out_wav: Path, *, dur_sec: float = 4.0, seed: int = 424242) -> None:
@@ -538,7 +787,59 @@ def make_equirect_seamless(img_path: str | Path) -> None:
             px_dst[rx, y] = tuple(int(round(mid[c] * (1.0 - s) + r_rgb[c] * s)) for c in range(3))
     ext = p.suffix.lower()
     fmt = "WEBP" if ext == ".webp" else ("JPEG" if ext in (".jpg", ".jpeg") else "PNG")
-    shifted.save(p, format=fmt, quality=84)
+    shifted.save(p, format=fmt, quality=88 if fmt == "WEBP" else 84)
+
+
+def make_tile_seamless(img_path: str | Path) -> None:
+    """Sequential X-then-Y toroidal C1 smoothstep cross-seam blend so tiled PBR textures wrap invisibly on U and V."""
+    p = Path(img_path)
+    with Image.open(p) as raw:
+        has_alpha = "A" in raw.getbands()
+        im = raw.convert("RGBA" if has_alpha else "RGB")
+    w, h = im.size
+    if w < 16 or h < 16:
+        return
+    hx, hy = w // 2, h // 2
+    chans = 4 if has_alpha else 3
+    band_x = max(12, min(hx - 1, int(round(w * 0.14))))
+    band_y = max(12, min(hy - 1, int(round(h * 0.14))))
+
+    # Pass 1: horizontal offset by hx, blend interior over center vertical seam only
+    px1 = im.load()
+    pass1 = Image.new(im.mode, (w, h))
+    dst1 = pass1.load()
+    for y in range(h):
+        for x in range(w):
+            sx = (x + hx) % w
+            c_shift = px1[sx, y]
+            wx = min(1.0, abs(x - hx) / float(band_x))
+            keep_x = wx * wx * (3.0 - 2.0 * wx)
+            if keep_x < 0.999:
+                c_orig = px1[x, y]
+                dst1[x, y] = tuple(int(round(c_orig[c] * (1.0 - keep_x) + c_shift[c] * keep_x)) for c in range(chans))
+            else:
+                dst1[x, y] = c_shift
+
+    # Pass 2: vertical offset by hy, blend Pass-1 over center horizontal seam only
+    px2 = pass1.load()
+    pass2 = Image.new(im.mode, (w, h))
+    dst2 = pass2.load()
+    for y in range(h):
+        sy = (y + hy) % h
+        wy = min(1.0, abs(y - hy) / float(band_y))
+        keep_y = wy * wy * (3.0 - 2.0 * wy)
+        for x in range(w):
+            c_shift = px2[x, sy]
+            if keep_y < 0.999:
+                c_orig = px2[x, y]
+                dst2[x, y] = tuple(int(round(c_orig[c] * (1.0 - keep_y) + c_shift[c] * keep_y)) for c in range(chans))
+            else:
+                dst2[x, y] = c_shift
+
+    ext = p.suffix.lower()
+    fmt = "WEBP" if ext == ".webp" else ("JPEG" if ext in (".jpg", ".jpeg") else "PNG")
+    save_kw: dict[str, Any] = {"quality": 92} if fmt in ("WEBP", "JPEG") else {"optimize": True}
+    pass2.save(p, format=fmt, **save_kw)
 
 
 def generate_omni_loop(
@@ -633,70 +934,97 @@ def generate_lyria_loop(
     out_p.parent.mkdir(parents=True, exist_ok=True)
     raw_audio = out_p.with_suffix(".raw.mp3")
 
-    client = _get_genai_client(timeout_sec=300, api_version="v1beta")
     used_model = None
     used_usage: dict[str, Any] = {}
     last_err = None
     for m_name in ("lyria-3-clip-preview", "lyria-3.5"):
         try:
-            interaction = client.interactions.create(
-                model=m_name,
-                input=prompt,
-            )
-            aud = getattr(interaction, "output_audio", None)
-            aud_data = getattr(aud, "data", None) if aud else None
-            if not aud_data:
-                for st in (getattr(interaction, "steps", None) or []):
-                    for part in (getattr(st, "content", None) or []):
-                        if getattr(part, "type", "") == "audio" and getattr(part, "data", None):
-                            aud_data = part.data
-            if not aud_data:
-                for out_item in (getattr(interaction, "outputs", None) or []):
-                    if getattr(out_item, "type", "") == "audio" and getattr(out_item, "data", None):
-                        aud_data = out_item.data
-            if not aud_data:
-                raise RuntimeError(f"No output_audio returned by {m_name}")
-            raw_audio.write_bytes(base64.b64decode(aud_data) if isinstance(aud_data, str) else bytes(aud_data))
-            used_model = m_name
-            used_usage = _extract_usage(interaction)
-            break
+            try:
+                client = _get_genai_client(timeout_sec=300, api_version="v1beta")
+                interaction = client.interactions.create(
+                    model=m_name,
+                    input=prompt,
+                )
+                aud = getattr(interaction, "output_audio", None)
+                aud_data = getattr(aud, "data", None) if aud else None
+                if not aud_data:
+                    for st in (getattr(interaction, "steps", None) or []):
+                        for part in (getattr(st, "content", None) or []):
+                            if getattr(part, "type", "") == "audio" and getattr(part, "data", None):
+                                aud_data = part.data
+                if not aud_data:
+                    for out_item in (getattr(interaction, "outputs", None) or []):
+                        if getattr(out_item, "type", "") == "audio" and getattr(out_item, "data", None):
+                            aud_data = out_item.data
+                if not aud_data:
+                    raise RuntimeError(f"No output_audio returned by {m_name}")
+                raw_audio.write_bytes(base64.b64decode(aud_data) if isinstance(aud_data, str) else bytes(aud_data))
+                used_model = m_name
+                used_usage = _extract_usage(interaction)
+                break
+            except ImportError:
+                import dstack_darkroom
+
+                api_key = dstack_darkroom._resolve_gemini_api_key()
+                if not api_key:
+                    raise RuntimeError("Lyria audio generation requires GEMINI_API_KEY, GOOGLE_API_KEY, or google-genai.") from None
+                data, _ = dstack_darkroom._nb3_interactions_post(
+                    {"model": m_name, "input": prompt, "store": False},
+                    api_key=api_key,
+                    timeout=240,
+                )
+                media = dstack_darkroom._extract_interaction_media(data)
+                aud_blocks = [b for b in media if b["type"] == "audio" or "audio" in b["mime_type"].lower()]
+                if not aud_blocks:
+                    aud_blocks = media
+                if not aud_blocks:
+                    raise RuntimeError(f"No output_audio returned by {m_name} (status={data.get('status')})") from None
+                raw_audio.write_bytes(aud_blocks[0]["raw"])
+                used_model = m_name
+                used_usage = data.get("usage") or {}
+                break
         except Exception as e:
             last_err = str(e)
 
     if not used_model or not raw_audio.exists():
         raise RuntimeError(f"Lyria audio generation failed: {last_err}")
 
-    xf = 2.4
-    t0 = 2.0
-    main_start = t0 + xf
-    main_end = min(26.0, main_start + loop_sec)
-    af = (
-        f"[0:a]atrim=start={main_start}:end={main_end},asetpts=PTS-STARTPTS[m];"
-        f"[1:a]atrim=start={t0}:end={t0 + xf},asetpts=PTS-STARTPTS[h];"
-        f"[m][h]acrossfade=d={xf}:c1=qsin:c2=qsin,loudnorm=I=-20:TP=-2.0:LRA=7[a]"
-    )
-    proc = subprocess.run(
-        [
-            "ffmpeg", "-y", "-i", str(raw_audio), "-i", str(raw_audio),
-            "-filter_complex", af,
-            "-map", "[a]", "-ac", "2", "-ar", "44100", "-b:a", "88k",
-            str(out_p),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0 or not out_p.is_file() or out_p.stat().st_size < 16384:
-        subprocess.run(
+    import shutil
+
+    if shutil.which("ffmpeg"):
+        xf = 2.4
+        t0 = 2.0
+        main_start = t0 + xf
+        main_end = min(26.0, main_start + loop_sec)
+        af = (
+            f"[0:a]atrim=start={main_start}:end={main_end},asetpts=PTS-STARTPTS[m];"
+            f"[1:a]atrim=start={t0}:end={t0 + xf},asetpts=PTS-STARTPTS[h];"
+            f"[m][h]acrossfade=d={xf}:c1=qsin:c2=qsin,loudnorm=I=-20:TP=-2.0:LRA=7[a]"
+        )
+        proc = subprocess.run(
             [
-                "ffmpeg", "-y", "-i", str(raw_audio),
-                "-ss", "1.5", "-t", str(loop_sec),
-                "-af", f"afade=t=in:st=0:d=1.4,afade=t=out:st={max(1.0, loop_sec - 1.6):.1f}:d=1.6,loudnorm=I=-20:TP=-2.0:LRA=7",
-                "-ac", "2", "-ar", "44100", "-b:a", "88k",
+                "ffmpeg", "-y", "-i", str(raw_audio), "-i", str(raw_audio),
+                "-filter_complex", af,
+                "-map", "[a]", "-ac", "2", "-ar", "44100", "-b:a", "88k",
                 str(out_p),
             ],
-            check=True,
             capture_output=True,
+            text=True,
         )
+        if proc.returncode != 0 or not out_p.is_file() or out_p.stat().st_size < 16384:
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", str(raw_audio),
+                    "-ss", "1.5", "-t", str(loop_sec),
+                    "-af", f"afade=t=in:st=0:d=1.4,afade=t=out:st={max(1.0, loop_sec - 1.6):.1f}:d=1.6,loudnorm=I=-20:TP=-2.0:LRA=7",
+                    "-ac", "2", "-ar", "44100", "-b:a", "88k",
+                    str(out_p),
+                ],
+                check=True,
+                capture_output=True,
+            )
+    else:
+        raw_audio.replace(out_p)
     raw_audio.unlink(missing_ok=True)
     return {
         "ok": True,
@@ -711,6 +1039,82 @@ def generate_lyria_loop(
     }
 
 
+def _generate_plate_cutout(
+    name: str,
+    entry: dict[str, Any],
+    plate_path: Path,
+    plates_relief_dir: Path,
+    *,
+    perception: bool = False,
+) -> dict[str, Any]:
+    """Generate a transparent RGBA NB3 relief plate (with opaque fallback keying) + normal/depth/ao/roughness maps."""
+    import dstack_darkroom
+
+    target_size = entry["size"] or (512, 680)
+    aspect = entry["aspect_ratio"] or "3:4"
+    refs = entry["ref_images"]
+    plate_img_size = "2K" if max(target_size) >= 768 else "1K"
+    try:
+        res = generate_nb3_image(
+            entry["prompt"],
+            plate_path,
+            aspect_ratio=aspect,
+            ref_images=refs,
+            resize_to=target_size,
+            image_size=plate_img_size,
+            fmt="PNG",
+            background="transparent",
+            thinking_level="medium",
+        )
+    except Exception as exc:
+        msg = str(exc).lower()
+        if "background" in msg or "http 400" in msg:
+            res = generate_nb3_image(
+                f"{entry['prompt']} Isolated cleanly on a pure flat solid #000000 black backdrop, crisp silhouette, zero pedestal, zero text.",
+                plate_path,
+                aspect_ratio=aspect,
+                ref_images=refs,
+                resize_to=target_size,
+                image_size=plate_img_size,
+                fmt="PNG",
+                background=None,
+                thinking_level="medium",
+            )
+            res["transparent_fallback"] = True
+        else:
+            raise
+
+    res["chroma_keyed"] = _ensure_rgba_cutout(plate_path)
+    relief = dstack_darkroom.extract_relief_maps(
+        plate_path,
+        plates_relief_dir,
+        prefix=name,
+        strength=entry["relief_strength"],
+        backend="gemini" if perception else "local",
+        image_size="1K" if max(target_size) <= 1280 else "2K",
+        thinking_level="medium",
+    )
+    res["has_alpha"] = True
+    res["size"] = relief["size"]
+    res["normal_path"] = relief["normal_path"]
+    res["depth_path"] = relief["depth_path"]
+    res["roughness_path"] = relief["roughness_path"]
+    res["ao_path"] = relief.get("ao_path")
+    res["relief_backend"] = relief.get("backend")
+    res["relief_energy"] = relief["relief_energy"]
+    return res
+
+
+def _img_matches_size(path: Path, expected: tuple[int, int] | None) -> bool:
+    if not expected or not path.is_file():
+        return path.is_file()
+    try:
+        with Image.open(path) as im:
+            return im.size == tuple(expected)
+    except Exception:
+        return False
+
+
 def build_world_media_kit(
     project_dir: str | Path,
     spec: dict[str, Any],
@@ -718,20 +1122,32 @@ def build_world_media_kit(
     backend: str = "local",
     force: bool = False,
 ) -> dict[str, Any]:
-    """Build a self-contained PBR + Cyclorama + Video + Audio world media kit (`local` offline default or `gemini` live)."""
+    """Build a self-contained or external-asset PBR + Cyclorama + Relief Plate + Video + Audio world media kit."""
+    import dstack_darkroom
+
     if backend not in ("local", "gemini"):
         raise ValueError(f"Unsupported world-media backend {backend!r}; choose 'local' or 'gemini'.")
 
     vstudio_sdk = _resolve_vstudio_sdk_dir()
+
+    bundle_mode = str(spec.get("bundle_mode") or "inline").strip().lower()
+    if bundle_mode not in ("inline", "assets"):
+        raise ValueError(f"Unsupported bundle_mode {bundle_mode!r}; choose 'inline' or 'assets'.")
+    pbr_size = int(spec.get("pbr_size") or 256)
+    pbr_perception = bool(spec.get("pbr_perception", False)) and backend == "gemini"
+    plate_perception = bool(spec.get("plate_perception", False)) and backend == "gemini"
+    dome_quality = int(spec.get("dome_quality") or 88)
 
     proj = Path(project_dir).resolve()
     assets_dir = proj / "assets"
     swatches_dir = assets_dir / "swatches"
     pbr_dir = assets_dir / "pbr"
     domes_dir = assets_dir / "domes"
+    plates_dir = assets_dir / "plates"
+    plates_relief_dir = plates_dir / "relief"
     video_dir = assets_dir / "video"
     audio_dir = assets_dir / "audio"
-    for d in (swatches_dir, pbr_dir, domes_dir, video_dir, audio_dir):
+    for d in (swatches_dir, pbr_dir, domes_dir, plates_dir, plates_relief_dir, video_dir, audio_dir):
         d.mkdir(parents=True, exist_ok=True)
 
     prev_manifest: dict[str, Any] = {}
@@ -747,11 +1163,13 @@ def build_world_media_kit(
     report: dict[str, Any] = {
         "ok": True,
         "backend": backend,
+        "bundle_mode": bundle_mode,
         "provider": "gemini-developer-api" if backend == "gemini" else "local-deterministic",
         "vstudio_sdk_resolved": vstudio_sdk is not None,
         "project_dir": str(proj),
         "pbr": {},
         "domes": {},
+        "plates": {},
         "videos": {},
         "audio": {},
     }
@@ -773,33 +1191,67 @@ def build_world_media_kit(
             bible_prompt, bible_path, aspect_ratio="16:9", resize_to=(1024, 576), fmt="JPEG", quality=85
         )
 
-    swatch_specs: dict[str, str] = spec.get("swatches", {})
-    dome_specs: dict[str, str] = spec.get("domes", {})
-    video_specs: dict[str, str] = spec.get("videos", {})
-    audio_specs: dict[str, str] = spec.get("audio", {})
+    swatch_specs: dict[str, Any] = spec.get("swatches", {})
+    dome_specs: dict[str, Any] = spec.get("domes", {})
+    plate_specs: dict[str, Any] = spec.get("plates", {})
+    video_specs: dict[str, Any] = spec.get("videos", {})
+    audio_specs: dict[str, Any] = spec.get("audio", {})
 
     swatch_files: list[str] = []
     if backend == "local":
-        for name, sw_prompt in swatch_specs.items():
+        for name, raw_sw in swatch_specs.items():
+            s_entry = _parse_media_entry(raw_sw, default_aspect="1:1", default_size=(256, 256))
             sw_p = swatches_dir / f"{name}.png"
-            if not force and sw_p.is_file() and prev_manifest:
+            if not force and sw_p.is_file() and prev_manifest and _img_matches_size(sw_p, s_entry["size"]):
                 swatch_files.append(str(sw_p))
             else:
-                res = synthesize_local_image(name, sw_prompt, sw_p, size=(256, 256), fmt="PNG")
+                res = synthesize_local_image(name, s_entry["prompt"], sw_p, size=s_entry["size"] or (256, 256), fmt="PNG")
                 swatch_files.append(res["path"])
 
-        for name, dm_prompt in dome_specs.items():
+        for name, raw_dm in dome_specs.items():
+            d_entry = _parse_media_entry(raw_dm, default_aspect="16:9", default_size=(640, 360))
             dm_p = domes_dir / f"{name}.webp"
             prev_dm = (prev_manifest.get("domes") or {}).get(name) or {}
-            if not force and dm_p.is_file() and prev_dm.get("seamless_v2"):
+            if not force and dm_p.is_file() and prev_dm.get("seamless_v2") and _img_matches_size(dm_p, d_entry["size"]):
                 report["domes"][name] = prev_dm
             else:
-                res = synthesize_local_image(name, dm_prompt, dm_p, size=(640, 360), fmt="WEBP", quality=80)
+                res = synthesize_local_image(name, d_entry["prompt"], dm_p, size=d_entry["size"] or (640, 360), fmt="WEBP", quality=dome_quality)
                 make_equirect_seamless(dm_p)
                 res["seamless_v2"] = True
                 res["bytes"] = dm_p.stat().st_size
                 res["sha256"] = _sha256_file(dm_p)
                 report["domes"][name] = res
+
+        for name, raw_pl in plate_specs.items():
+            p_entry = _parse_media_entry(raw_pl, default_aspect="3:4", default_size=(384, 512))
+            pl_p = plates_dir / f"{name}.png"
+            prev_pl = (prev_manifest.get("plates") or {}).get(name) or {}
+            if (
+                not force
+                and pl_p.is_file()
+                and prev_pl.get("ok")
+                and _img_matches_size(pl_p, p_entry["size"])
+                and Path(str(prev_pl.get("normal_path") or "")).is_file()
+                and Path(str(prev_pl.get("depth_path") or "")).is_file()
+            ):
+                report["plates"][name] = prev_pl
+            else:
+                res = synthesize_local_plate(name, p_entry["prompt"], pl_p, size=p_entry["size"] or (384, 512))
+                relief = dstack_darkroom.extract_relief_maps(
+                    pl_p,
+                    plates_relief_dir,
+                    prefix=name,
+                    strength=p_entry["relief_strength"],
+                    backend="local",
+                )
+                res["size"] = relief["size"]
+                res["normal_path"] = relief["normal_path"]
+                res["depth_path"] = relief["depth_path"]
+                res["roughness_path"] = relief["roughness_path"]
+                res["ao_path"] = relief.get("ao_path")
+                res["relief_backend"] = relief.get("backend")
+                res["relief_energy"] = relief["relief_energy"]
+                report["plates"][name] = res
 
         for name, vid_prompt in video_specs.items():
             vp = video_dir / f"{name}.webm"
@@ -820,40 +1272,80 @@ def build_world_media_kit(
     else:
         futures: dict[Any, tuple[str, str]] = {}
         with ThreadPoolExecutor(max_workers=6) as pool:
-            for name, sw_prompt in swatch_specs.items():
+            default_sw_sz = (max(512, pbr_size), max(512, pbr_size))
+            for name, raw_sw in swatch_specs.items():
+                s_entry = _parse_media_entry(raw_sw, default_aspect="1:1", default_size=default_sw_sz)
+                sw_sz = s_entry["size"] or default_sw_sz
                 sw_p = swatches_dir / f"{name}.png"
-                if not force and prev_manifest and sw_p.is_file() and sw_p.stat().st_size > 1024:
+                if not force and prev_manifest and sw_p.is_file() and sw_p.stat().st_size > 1024 and _img_matches_size(sw_p, sw_sz):
                     swatch_files.append(str(sw_p))
                     continue
                 full_p = (
-                    f"Flat, shadow-free, straight-down orthographic macro material texture swatch: {sw_prompt}. "
-                    "Uniform diffuse studio illumination, edge-to-edge seamless surface grain, zero perspective, zero text, zero objects."
+                    f"Flat, shadow-free, straight-down orthographic macro material texture swatch: {s_entry['prompt']}. "
+                    "Uniform overcast studio illumination, zero directional cast shadows, zero specular glare, "
+                    "100% seamless edge-to-edge surface grain, zero perspective, zero text, zero objects."
                 )
                 futures[pool.submit(
                     generate_nb3_image,
                     full_p,
                     sw_p,
-                    aspect_ratio="1:1",
-                    ref_image_path=bible_path,
-                    resize_to=(512, 512),
+                    aspect_ratio=s_entry["aspect_ratio"] or "1:1",
+                    ref_image_path=None if s_entry["ref_images"] else bible_path,
+                    ref_images=s_entry["ref_images"],
+                    resize_to=sw_sz,
+                    image_size="2K" if max(sw_sz) >= 1024 else "1K",
                     fmt="PNG",
                 )] = ("swatch", name)
 
-            for name, dm_prompt in dome_specs.items():
+            for name, raw_dm in dome_specs.items():
+                d_entry = _parse_media_entry(raw_dm, default_aspect="16:9", default_size=(1024, 512))
+                dm_sz = d_entry["size"] or (1024, 512)
                 dm_p = domes_dir / f"{name}.webp"
                 prev_dm = (prev_manifest.get("domes") or {}).get(name) or {}
-                if not force and dm_p.is_file() and prev_dm.get("seamless_v2"):
+                if not force and dm_p.is_file() and prev_dm.get("seamless_v2") and _img_matches_size(dm_p, dm_sz):
                     report["domes"][name] = prev_dm
                     continue
                 futures[pool.submit(
                     generate_nb3_image,
-                    dm_prompt,
+                    d_entry["prompt"],
                     dm_p,
-                    aspect_ratio="16:9",
-                    resize_to=(1280, 720),
+                    aspect_ratio=d_entry["aspect_ratio"] or "16:9",
+                    ref_images=d_entry["ref_images"],
+                    resize_to=dm_sz,
+                    image_size="2K" if max(dm_sz) > 1024 else "1K",
                     fmt="WEBP",
-                    quality=80,
+                    quality=dome_quality,
                 )] = ("dome", name)
+
+            for name, raw_pl in plate_specs.items():
+                p_entry = _parse_media_entry(raw_pl, default_aspect="3:4", default_size=(512, 680))
+                pl_sz = p_entry["size"] or (512, 680)
+                pl_p = plates_dir / f"{name}.png"
+                prev_pl = (prev_manifest.get("plates") or {}).get(name) or {}
+                relief_ok = (not plate_perception) or (
+                    prev_pl.get("relief_backend") == "gemini-nano-banana-3"
+                    and Path(str(prev_pl.get("ao_path") or "")).is_file()
+                )
+                if (
+                    not force
+                    and pl_p.is_file()
+                    and pl_p.stat().st_size > 1024
+                    and prev_pl.get("ok")
+                    and _img_matches_size(pl_p, pl_sz)
+                    and Path(str(prev_pl.get("normal_path") or "")).is_file()
+                    and Path(str(prev_pl.get("depth_path") or "")).is_file()
+                    and relief_ok
+                ):
+                    report["plates"][name] = prev_pl
+                    continue
+                futures[pool.submit(
+                    _generate_plate_cutout,
+                    name,
+                    p_entry,
+                    pl_p,
+                    plates_relief_dir,
+                    perception=plate_perception,
+                )] = ("plate", name)
 
             for name, vid_prompt in video_specs.items():
                 vp = video_dir / f"{name}.webm"
@@ -894,6 +1386,8 @@ def build_world_media_kit(
                         res["bytes"] = Path(res["path"]).stat().st_size
                         res["sha256"] = _sha256_file(Path(res["path"]))
                         report["domes"][name] = res
+                    elif kind == "plate":
+                        report["plates"][name] = res
                     elif kind == "video":
                         report["videos"][name] = res
                     elif kind == "audio":
@@ -901,68 +1395,168 @@ def build_world_media_kit(
                 except Exception as e:
                     report.setdefault("warnings", []).append(f"{kind}:{name} failed: {e}")
 
-    # 3. Build seamless Albedo + Sobel Tangent-Space Normal + Bounded Roughness PBR maps
-    pbr_size = int(spec.get("pbr_size") or 256)
-    all_pbr_exist = bool(swatch_specs) and all(
-        (pbr_dir / f"{n}_albedo.webp").is_file()
-        and (pbr_dir / f"{n}_normal.webp").is_file()
-        and (pbr_dir / f"{n}_roughness.webp").is_file()
-        for n in swatch_specs
-    )
-    if not force and all_pbr_exist and (prev_manifest.get("pbr") or {}).get("ok"):
-        report["pbr"] = prev_manifest["pbr"]
-    elif swatch_files:
-        if vstudio_sdk is not None:
-            from visual_essay_sdk import materials as vs_materials
+    # 3. Build seamless Albedo + Normal + Depth + AO + Roughness PBR maps
+    def _find_pbr_map(mat_name: str, kind: str) -> Path | None:
+        ext_order = (".webp", ".png") if kind == "albedo" else (".png", ".webp")
+        for ext in ext_order:
+            cand = pbr_dir / f"{mat_name}_{kind}{ext}"
+            if cand.is_file():
+                return cand
+        return None
 
-            pbr_manifest = vs_materials.batch_build_pbr(
-                sorted(swatch_files),
-                pbr_dir,
-                size=pbr_size,
-                normal_strength=2.5,
-                fmt="webp",
-            )
-            pbr_manifest["provider"] = "visual_essay_sdk.materials"
-            for wp in pbr_dir.glob("*.webp"):
-                im = Image.open(wp)
-                im.save(wp, format="WEBP", quality=76)
-            report["pbr"] = pbr_manifest
-        else:
-            report["pbr"] = _fallback_build_pbr(sorted(swatch_files), pbr_dir, size=pbr_size)
+    prev_pbr = prev_manifest.get("pbr") or {}
+    if pbr_perception:
+        all_pbr_exist = bool(swatch_specs) and all(
+            (pbr_dir / f"{n}_albedo.webp").is_file()
+            and (pbr_dir / f"{n}_normal.png").is_file()
+            and (pbr_dir / f"{n}_roughness.png").is_file()
+            and (pbr_dir / f"{n}_ao.png").is_file()
+            and (pbr_dir / f"{n}_depth.png").is_file()
+            for n in swatch_specs
+        )
+        cache_pbr_ok = (
+            not force
+            and all_pbr_exist
+            and prev_pbr.get("ok")
+            and prev_pbr.get("provider") == "gemini-nb3-perception"
+            and int(prev_pbr.get("size") or 0) == pbr_size
+        )
+        if cache_pbr_ok:
+            report["pbr"] = prev_pbr
+        elif swatch_files:
+            report["pbr"] = _build_pbr_from_perception(sorted(swatch_files), pbr_dir, size=pbr_size, backend="gemini")
+    else:
+        all_pbr_exist = bool(swatch_specs) and all(
+            _find_pbr_map(n, "albedo") is not None
+            and _find_pbr_map(n, "normal") is not None
+            and _find_pbr_map(n, "roughness") is not None
+            for n in swatch_specs
+        )
+        size_matches = True
+        if swatch_specs and all_pbr_exist:
+            first_alb = _find_pbr_map(next(iter(swatch_specs)), "albedo")
+            size_matches = first_alb is not None and _img_matches_size(first_alb, (pbr_size, pbr_size))
+        if not force and all_pbr_exist and size_matches and prev_pbr.get("ok"):
+            report["pbr"] = prev_pbr
+        elif swatch_files:
+            if vstudio_sdk is not None:
+                from visual_essay_sdk import materials as vs_materials
 
-    # 4. Pack self-contained window.__DSTACK_MEDIA__ JS payload for zero-CDN HTML bundling
-    bundle_payload: dict[str, Any] = {"pbr": {}, "domes": {}, "videos": {}, "audio": {}}
+                pbr_manifest = vs_materials.batch_build_pbr(
+                    sorted(swatch_files),
+                    pbr_dir,
+                    size=pbr_size,
+                    normal_strength=2.5,
+                    fmt="webp",
+                )
+                pbr_manifest["provider"] = "visual_essay_sdk.materials"
+                for wp in pbr_dir.glob("*.webp"):
+                    im = Image.open(wp)
+                    im.save(wp, format="WEBP", quality=76)
+                report["pbr"] = pbr_manifest
+            else:
+                report["pbr"] = _fallback_build_pbr(sorted(swatch_files), pbr_dir, size=pbr_size)
+
+    # 4. Pack window.__DSTACK_MEDIA__ JS payload (either inline base64 or sibling assets/ relative URLs)
+    bundle_payload: dict[str, Any] = {
+        "bundleMode": bundle_mode,
+        "pbr": {},
+        "domes": {},
+        "plates": {},
+        "videos": {},
+        "audio": {},
+    }
 
     def _to_data_uri(fp: Path, mime: str) -> str:
         return f"data:{mime};base64," + base64.b64encode(fp.read_bytes()).decode("ascii")
 
+    def _encode_webp_uri(fp: Path, *, quality: int = 78, rgba: bool = False) -> tuple[str, int, int]:
+        with Image.open(fp) as raw:
+            conv = raw.convert("RGBA" if rgba else "RGB")
+            w_px, h_px = conv.size
+            buf = io.BytesIO()
+            conv.save(buf, format="WEBP", quality=quality)
+        return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii"), w_px, h_px
+
+    def _pack_asset(fp: Path, mime: str, *, webp_q: int | None = None, rgba: bool = False) -> str:
+        if bundle_mode == "assets":
+            return fp.resolve().relative_to(proj).as_posix()
+        if webp_q is not None:
+            return _encode_webp_uri(fp, quality=webp_q, rgba=rgba)[0]
+        return _to_data_uri(fp, mime)
+
     for name in swatch_specs:
-        alb = pbr_dir / f"{name}_albedo.webp"
-        nrm = pbr_dir / f"{name}_normal.webp"
-        rgh = pbr_dir / f"{name}_roughness.webp"
-        if alb.is_file() and nrm.is_file() and rgh.is_file():
-            bundle_payload["pbr"][name] = {
-                "albedo": _to_data_uri(alb, "image/webp"),
-                "normal": _to_data_uri(nrm, "image/webp"),
-                "roughness": _to_data_uri(rgh, "image/webp"),
+        alb = _find_pbr_map(name, "albedo")
+        nrm = _find_pbr_map(name, "normal")
+        rgh = _find_pbr_map(name, "roughness")
+        if alb and nrm and rgh:
+            rec_pbr: dict[str, str] = {
+                "albedo": _pack_asset(alb, "image/png" if alb.suffix == ".png" else "image/webp"),
+                "normal": _pack_asset(nrm, "image/png" if nrm.suffix == ".png" else "image/webp"),
+                "roughness": _pack_asset(rgh, "image/png" if rgh.suffix == ".png" else "image/webp"),
             }
+            ao_p = _find_pbr_map(name, "ao")
+            dpt_p = _find_pbr_map(name, "depth")
+            if ao_p:
+                rec_pbr["ao"] = _pack_asset(ao_p, "image/png" if ao_p.suffix == ".png" else "image/webp")
+            if dpt_p:
+                rec_pbr["depth"] = _pack_asset(dpt_p, "image/png" if dpt_p.suffix == ".png" else "image/webp")
+            bundle_payload["pbr"][name] = rec_pbr
 
     for name in dome_specs:
         dp = domes_dir / f"{name}.webp"
         if dp.is_file():
-            bundle_payload["domes"][name] = _to_data_uri(dp, "image/webp")
+            bundle_payload["domes"][name] = _pack_asset(dp, "image/webp")
+
+    for name in plate_specs:
+        pl_meta = report["plates"].get(name) or {}
+        alb_p = Path(str(pl_meta.get("path") or (plates_dir / f"{name}.png")))
+        nrm_p = Path(str(pl_meta.get("normal_path") or (plates_relief_dir / f"{name}_normal.png")))
+        dpt_p = Path(str(pl_meta.get("depth_path") or (plates_relief_dir / f"{name}_depth.png")))
+        rgh_p = Path(str(pl_meta.get("roughness_path") or (plates_relief_dir / f"{name}_roughness.png")))
+        ao_p = Path(str(pl_meta.get("ao_path") or (plates_relief_dir / f"{name}_ao.png")))
+        if alb_p.is_file() and nrm_p.is_file() and dpt_p.is_file() and rgh_p.is_file():
+            if bundle_mode == "assets":
+                with Image.open(alb_p) as im_sz:
+                    pw, ph = im_sz.size
+                rec_plate: dict[str, Any] = {
+                    "width": pw,
+                    "height": ph,
+                    "albedo": alb_p.resolve().relative_to(proj).as_posix(),
+                    "normal": nrm_p.resolve().relative_to(proj).as_posix(),
+                    "depth": dpt_p.resolve().relative_to(proj).as_posix(),
+                    "roughness": rgh_p.resolve().relative_to(proj).as_posix(),
+                }
+                if ao_p.is_file():
+                    rec_plate["ao"] = ao_p.resolve().relative_to(proj).as_posix()
+            else:
+                alb_uri, pw, ph = _encode_webp_uri(alb_p, quality=82, rgba=True)
+                nrm_uri, _, _ = _encode_webp_uri(nrm_p, quality=76, rgba=False)
+                dpt_uri, _, _ = _encode_webp_uri(dpt_p, quality=76, rgba=False)
+                rgh_uri, _, _ = _encode_webp_uri(rgh_p, quality=76, rgba=False)
+                rec_plate = {
+                    "width": pw,
+                    "height": ph,
+                    "albedo": alb_uri,
+                    "normal": nrm_uri,
+                    "depth": dpt_uri,
+                    "roughness": rgh_uri,
+                }
+                if ao_p.is_file():
+                    rec_plate["ao"] = _encode_webp_uri(ao_p, quality=76, rgba=False)[0]
+            bundle_payload["plates"][name] = rec_plate
 
     for name in video_specs:
         vp = video_dir / f"{name}.webm"
         if vp.is_file():
-            bundle_payload["videos"][name] = _to_data_uri(vp, "video/webm")
+            bundle_payload["videos"][name] = _pack_asset(vp, "video/webm")
 
     for name in audio_specs:
         aud_meta = report["audio"].get(name) or {}
         aud_path = Path(aud_meta["path"]) if aud_meta.get("path") else (audio_dir / f"{name}.mp3")
         aud_mime = str(aud_meta.get("mime") or ("audio/wav" if aud_path.suffix.lower() == ".wav" else "audio/mpeg"))
         if aud_path.is_file():
-            bundle_payload["audio"][name] = _to_data_uri(aud_path, aud_mime)
+            bundle_payload["audio"][name] = _pack_asset(aud_path, aud_mime)
 
     media_js = proj / "media_bundle.js"
     media_js.write_text(

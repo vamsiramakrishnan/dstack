@@ -53,6 +53,8 @@ def extract_relief_maps(
     b64_json: str | Path | None = None,
     backend: str = "local",
     model: str = "_DEFAULT",
+    image_size: str = "2K",
+    thinking_level: str = "high",
 ) -> dict[str, Any]:
     """Derive tangent-space Normal, Pseudo-Depth, and Micro-Roughness maps from a 2D plate."""
     src = Path(image_path)
@@ -174,6 +176,7 @@ def extract_relief_maps(
     norm_path = out_root / f"{stem}_normal.png"
     depth_path = out_root / f"{stem}_depth.png"
     rough_path = out_root / f"{stem}_roughness.png"
+    ao_path = out_root / f"{stem}_ao.png"
 
     used_backend = "local"
     perception_meta: dict[str, Any] = {}
@@ -181,10 +184,24 @@ def extract_relief_maps(
         import dstack_studio
 
         n_res = dstack_studio.perceive_visual_map(
-            src, out_root, mode="normals", prefix=stem, backend="gemini", model=used_model
+            src,
+            out_root,
+            mode="normals",
+            prefix=stem,
+            backend="gemini",
+            model=used_model,
+            image_size=image_size,
+            thinking_level=thinking_level,
         )
         d_res = dstack_studio.perceive_visual_map(
-            src, out_root, mode="depth", prefix=stem, backend="gemini", model=used_model
+            src,
+            out_root,
+            mode="depth",
+            prefix=stem,
+            backend="gemini",
+            model=used_model,
+            image_size=image_size,
+            thinking_level=thinking_level,
         )
         with Image.open(n_res["map_path"]) as n_im:
             norm_img = n_im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
@@ -196,9 +213,25 @@ def extract_relief_maps(
             "depth_usage": d_res.get("usage") or {},
         }
 
+    # Derive crevice ambient occlusion map from depth concavity
+    depth_for_ao = depth_img if depth_img.mode == "L" else depth_img.convert("L")
+    ao_blur = depth_for_ao.filter(ImageFilter.GaussianBlur(radius=max(3.0, min(w, h) * 0.018)))
+    d_raw = _pil_pixels(depth_for_ao)
+    b_raw = _pil_pixels(ao_blur)
+    ao_vals: list[int] = [255] * (w * h)
+    for idx in range(w * h):
+        if apx[idx] <= 8:
+            continue
+        cavity = max(0.0, (b_raw[idx] - d_raw[idx]) / 255.0)
+        ao_f = max(0.28, 1.0 - min(0.72, cavity * 3.4))
+        ao_vals[idx] = max(72, min(255, round(ao_f * 255.0)))
+    ao_img = Image.new("L", (w, h))
+    ao_img.putdata(ao_vals)
+
     norm_img.save(norm_path, format="PNG", optimize=True)
     depth_img.save(depth_path, format="PNG", optimize=True)
     rough_img.save(rough_path, format="PNG", optimize=True)
+    ao_img.save(ao_path, format="PNG", optimize=True)
 
     mean_roughness = round(rough_sum / max(1, fg_count), 4)
     relief_energy = round(energy_sum / max(1, fg_count), 4)
@@ -211,6 +244,7 @@ def extract_relief_maps(
         "normal_path": str(norm_path),
         "depth_path": str(depth_path),
         "roughness_path": str(rough_path),
+        "ao_path": str(ao_path),
         "mean_roughness": mean_roughness,
         "relief_energy": relief_energy,
     }
@@ -219,7 +253,7 @@ def extract_relief_maps(
 
     if b64_json is not None:
         b64_payload: dict[str, str] = {}
-        for k, im_obj in (("normal", norm_img), ("depth", depth_img), ("roughness", rough_img)):
+        for k, im_obj in (("normal", norm_img), ("depth", depth_img), ("roughness", rough_img), ("ao", ao_img)):
             buf = io.BytesIO()
             im_obj.save(buf, format="PNG", optimize=True)
             b64_payload[k] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")

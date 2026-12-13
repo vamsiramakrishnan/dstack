@@ -276,7 +276,9 @@
         { name: "lint-critique", desc: "Reject empty aesthetic adjectives and AI slop filler phrases (--unslop) in critique text." },
         { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." },
         { name: "ledger", desc: "Append hypotheses, diagnose habit streaks, and export pstack TSV decision trails." },
-        { name: "revise / accept / undo", desc: "Apply hash-verified regional edits to <style id=\"dstack-tokens\"> across series and promote or roll back." }
+        { name: "revise / accept / undo", desc: "Apply hash-verified regional edits to <style id=\"dstack-tokens\"> across series and promote or roll back." },
+        { name: "critique-patch", desc: "Critique renders against canon references (gemini-4-neon or --backend local) and emit validated JSON + unified .patch diffs (v7.5.0)." },
+        { name: "apply-patch", desc: "Atomically apply validated token_patch, verbatim code_hunk, and media_regen edits behind a cinema-bundle/QA rollback gate (v7.5.0)." }
       ]
     },
     checks: {
@@ -323,7 +325,7 @@
       ].join("\n"),
       commands: [
         { name: "portal-bundle", desc: "Bundle an HTML article and scroll-aligned Three.js PortalGL figures sharing one WebGL canvas." },
-        { name: "world-media", desc: "Synthesize PBR textures, 360 domes, Omni 1.2 Flash video loops, and -20 LUFS Lyria audio (--backend local|gemini)." },
+        { name: "world-media", desc: "Synthesize 1K perception PBR + crevice AO, 2K 360 domes, RGBA depth plates, Omni video, and -20 LUFS Lyria audio (--backend local|gemini, inline or bundle_mode: assets)." },
         { name: "cinema-scaffold", desc: "Create a modular zero-chrome Three.js 3D Cinema project with isolated per-scene scripts." },
         { name: "cinema-bundle", desc: "Bundle cached Three.js, procedural foley audio, and all scenes into one zero-CDN HTML file." },
         { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." },
@@ -397,7 +399,7 @@
       ].join("\n")
     },
     offline: {
-      title: "Try the v7.4.0 CLI locally with zero API calls",
+      title: "Try the v7.5.0 CLI locally with zero API calls",
       code: [
         "python3 -m venv .venv && . .venv/bin/activate",
         "python -m pip install Pillow",
