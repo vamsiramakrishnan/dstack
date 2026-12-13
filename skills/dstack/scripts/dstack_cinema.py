@@ -25,6 +25,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import dstack_darkroom
 from dstack_bundle import bundle_js
@@ -708,12 +709,12 @@ def cinema_qa(
     orbit_proofs: list[dict[str, Any]] = []
 
     httpd: ThreadingHTTPServer | None = None
-    base_url = f"file://{hp}"
+    base_url = hp.as_uri()
     if (hp.parent / "assets").is_dir():
         handler = partial(_QuietStaticHandler, directory=str(hp.parent))
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        base_url = f"http://127.0.0.1:{httpd.server_address[1]}/{hp.name}"
+        base_url = f"http://127.0.0.1:{httpd.server_address[1]}/{quote(hp.name)}"
 
     try:
         with sync_playwright() as p:
@@ -749,7 +750,13 @@ def cinema_qa(
                 s_idx = int(s["index"])
                 n_beats = int(s["beats"])
                 for b_idx in range(n_beats):
-                    page.evaluate("async ([si, bi]) => { window.__essay.setOrbit(0, 0); window.deck.seek(si, bi, 1.0, 2.5); if (window.deck.whenReady) await window.deck.whenReady(); }", [s_idx, b_idx])
+                    page.evaluate(
+                        """async ([si, bi]) => {
+                            window.deck.seek(si, bi, 1.0, 2.5);
+                            if (window.deck.whenReady) await window.deck.whenReady();
+                        }""",
+                        [s_idx, b_idx],
+                    )
                     page.wait_for_timeout(60)
                     shot = out_p / f"s{s_idx:02d}_b{b_idx:02d}_{s['id']}.png"
                     page.screenshot(path=str(shot), timeout=60000)
@@ -799,15 +806,21 @@ def cinema_qa(
 
             # +32° / +16° Volumetric 3D Orbit-Proof Gate on sample scenes
             if verify_orbit and manifest:
-                sample_indices = sorted({min(1, len(manifest) - 1), len(manifest) // 2, len(manifest) - 1})
+                sample_indices = sorted({0, min(1, len(manifest) - 1), len(manifest) // 2, len(manifest) - 1})
                 for si in sample_indices:
                     s = manifest[si]
                     target_beat = 1 if (si == 0 and int(s["beats"]) > 1) else 0
                     base_shot = out_p / f"s{si:02d}_b{target_beat:02d}_{s['id']}.png"
-                    page.evaluate(
-                        "([idx, bi]) => { window.deck.seek(idx, bi, 1.0, 2.5); window.__essay.setOrbit(32, 16); }",
+                    orbit_state = page.evaluate(
+                        """async ([idx, bi]) => {
+                            window.deck.seek(idx, bi, 1.0, 2.5);
+                            window.__essay.setOrbit(32, 16);
+                            if (window.deck.whenReady) await window.deck.whenReady();
+                            return window.deck.info();
+                        }""",
                         [si, target_beat],
                     )
+                    same_beat = orbit_state["index"] == si and orbit_state["beat"] == target_beat
                     page.wait_for_timeout(70)
                     orb_shot = out_p / f"orbit32_s{si:02d}_b{target_beat:02d}_{s['id']}.png"
                     page.screenshot(path=str(orb_shot), timeout=60000)
@@ -822,7 +835,8 @@ def cinema_qa(
                         "orbit_path": str(orb_shot),
                         "parallax_mae": mae,
                         "orbit_luma_std": orb_std,
-                        "volumetric_3d_ok": mae >= 2.0 and orb_std >= 2.0,
+                        "same_beat": same_beat,
+                        "volumetric_3d_ok": same_beat and mae >= 2.0 and orb_std >= 2.0,
                     })
                 page.evaluate("() => window.__essay.setOrbit(0, 0)")
 
@@ -834,7 +848,15 @@ def cinema_qa(
             mid_idx = min(len(manifest) - 1, max(1, len(manifest) // 2))
             page.goto(f"{base_url}?freeze=1", wait_until="load", timeout=45000)
             page.wait_for_function("window.__DSTACK_READY__ === true && !!window.deck", timeout=15000)
-            page.evaluate("async (idx) => { window.deck.seek(idx, 0, 1.0, 2.5); if (window.deck.whenReady) await window.deck.whenReady(); if (window.deck.triggerHotspot) window.deck.triggerHotspot(0); }", mid_idx)
+            page.evaluate(
+                """async (idx) => {
+                    window.deck.seek(idx, 0, 1.0, 2.5);
+                    if (window.deck.whenReady) await window.deck.whenReady();
+                    if (window.deck.triggerHotspot) window.deck.triggerHotspot(0);
+                    if (window.deck.whenReady) await window.deck.whenReady();
+                }""",
+                mid_idx,
+            )
             page.wait_for_timeout(120)
             ui_proof_path = out_p / "spatial_pins_ui_proof.png"
             page.screenshot(path=str(ui_proof_path), animations="allow", timeout=60000)

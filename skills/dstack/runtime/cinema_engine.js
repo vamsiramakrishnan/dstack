@@ -912,28 +912,32 @@
     function trackImageLoad(img, tex) {
       activeImageLoads += 1;
       const p = new Promise((resolve) => {
-        const done = () => {
+        const done = (loaded) => {
           activeImageLoads = Math.max(0, activeImageLoads - 1);
-          tex.needsUpdate = true;
+          if (loaded) {
+            tex.needsUpdate = true;
+          } else {
+            // A corrupt file can return HTTP 200. Surface decode errors to cinema-qa
+            // without copying a potentially huge inline image into its JSON report.
+            const src = img.getAttribute('src') || '';
+            const label = /^data:/i.test(src) ? 'inline image' : src.slice(0, 256);
+            console.error('Cannot load or decode cinema texture: ' + label);
+          }
           schedulePausedRedraw();
           resolve();
         };
         const finishLoad = () => {
           if (typeof img.decode === 'function') {
-            img.decode().then(done, done);
+            img.decode().then(() => done(true), () => done(false));
           } else {
-            done();
+            done(true);
           }
         };
         if (img.complete && img.naturalWidth > 0) {
           finishLoad();
         } else {
           img.addEventListener('load', finishLoad, { once: true });
-          img.addEventListener('error', () => {
-            activeImageLoads = Math.max(0, activeImageLoads - 1);
-            schedulePausedRedraw();
-            resolve();
-          }, { once: true });
+          img.addEventListener('error', () => done(false), { once: true });
         }
       });
       pendingImageLoads.push(p);
@@ -3357,7 +3361,32 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     let dragDistPx = 0;
     let pinchPrevDist = 0;
     let pinchPrevMid = null;
-    let lastTapTime = 0;
+    let lastTapTime = -Infinity;
+
+    // Both a raycast and a scripted capture must actuate the authored part.
+    // Only a physical tap should unlock audio and pulse the reticle.
+    function actuatePart(cur, item, pan = null) {
+      if (item.kind === 'intervention') {
+        cur.state.intervention = !cur.state.intervention;
+      } else {
+        if (item.kind === 'counterfactual') {
+          cur.state.play.counterfactual = !cur.state.play.counterfactual;
+        }
+        cur.state.play.pulse = 1.0;
+      }
+      if (item.onClick) item.onClick(cur.state, helpers);
+      if (pan !== null) {
+        pulseReticle();
+        foley.unlock();
+        foley.beat(item.kind === 'intervention' ? (cur.state.intervention ? 'fault' : 'verify') : item.sfx, pan);
+      }
+      if (pan === null || qaHold) {
+        syncDiegeticProps(cur, 0, true);
+        renderer.setRenderTarget(null);
+        cur.inst.render(renderer, cur.state, 0);
+      }
+      if (overlay === 'notes') renderUI();
+    }
 
     function raycastPlayAt(clientX, clientY, checkOnly = false) {
       const cur = entries[curIdx];
@@ -3394,26 +3423,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         startTransition(curIdx + 1, 0);
         return hitObj;
       }
-      if (diegeticId && cur._diegeticItems && cur._diegeticItems.has(diegeticId)) {
-        const item = cur._diegeticItems.get(diegeticId);
-        pulseReticle();
-        foley.unlock();
-        if (item.kind === 'intervention') {
-          cur.state.intervention = !cur.state.intervention;
-          syncDiegeticProps(cur, 0, false);
-          foley.beat(cur.state.intervention ? 'fault' : 'verify', pan);
-          if (overlay === 'notes') renderUI();
-        } else if (item.kind === 'counterfactual') {
-          cur.state.play.counterfactual = !cur.state.play.counterfactual;
-          cur.state.play.pulse = 1.0;
-          if (item.onClick) item.onClick(cur.state, helpers);
-          foley.beat(item.sfx || 'snap', pan);
-          if (overlay === 'notes') renderUI();
-        } else {
-          cur.state.play.pulse = 1.0;
-          if (item.onClick) item.onClick(cur.state, helpers);
-          foley.beat(item.sfx || 'chime', pan);
-        }
+      if (diegeticId && cur._diegeticItems.has(diegeticId)) {
+        actuatePart(cur, cur._diegeticItems.get(diegeticId), pan);
         return hitObj;
       }
       if (hitObj.userData && hitObj.userData.hotspotId) {
@@ -3506,15 +3517,6 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         if (reticleEl) reticleEl.classList.remove('is-hover');
       }
 
-      // If user drags on Scene 01 Beat 0 (the flat white PowerPoint slide), peel it immediately into 3D space!
-      const cur = entries[curIdx];
-      if (dragDistPx > 10 && cur && curIdx === 0 && cur.state.beat === 0) {
-        cur.state.beat = 1;
-        cur.state.beatT = Math.max(0.22, cur.state.beatT);
-        paused = false;
-        qaHold = false;
-      }
-
       if (gestureMode === 'orbit' && activePointers.size === 1) {
         canvas.style.cursor = 'grabbing';
         const yawSpeed = 195 / Math.max(320, W);
@@ -3575,7 +3577,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
             // Double-click / double-tap smoothly resets 3D exploration framing!
             foley.beat('click');
             resetExploration(false);
-            lastTapTime = 0;
+            lastTapTime = -Infinity;
           } else {
             lastTapTime = now;
             const hit = raycastPlayAt(e.clientX, e.clientY, false);
@@ -3620,14 +3622,6 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
           else if (e.deltaX < 0 && curIdx > 0) startTransition(curIdx - 1, 0);
         }
         return;
-      }
-
-      // Peel Scene 01 Beat 0 slide into 3D space if user zooms on the opening frame
-      const cur = entries[curIdx];
-      if (cur && curIdx === 0 && cur.state.beat === 0) {
-        cur.state.beat = 1;
-        cur.state.beatT = Math.max(0.25, cur.state.beatT);
-        paused = false;
       }
 
       const speed = e.ctrlKey ? 0.0085 : 0.0014;
@@ -3970,17 +3964,17 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       triggerHotspot(idOrIdx) {
         const cur = entries[curIdx];
         cur.ensureInit();
+        if (isDiegetic && cur._diegeticItems.size) {
+          const item = typeof idOrIdx === 'number'
+            ? Array.from(cur._diegeticItems.values())[idOrIdx]
+            : cur._diegeticItems.get(idOrIdx);
+          if (!item) return null;
+          entrySettleT = 1.35;
+          actuatePart(cur, item);
+          return { id: item.id, title: cur.def.title, activePinId: null };
+        }
         const spots = cur.getHotspots();
         const sp = typeof idOrIdx === 'number' ? spots[idOrIdx] : spots.find((s) => s.id === idOrIdx);
-        if (isDiegetic) {
-          entrySettleT = 1.35;
-          cur.state.play.counterfactual = !cur.state.play.counterfactual;
-          cur.state.play.pulse = 1.0;
-          syncDiegeticProps(cur, 0, true);
-          renderer.setRenderTarget(null);
-          cur.inst.render(renderer, cur.state, 0.016);
-          return { id: sp ? sp.id : 'diegetic', title: sp ? sp.title : cur.def.title, activePinId: null };
-        }
         const wasQaHold = qaHold;
         const wasPaused = paused;
         if (!sp) return null;
@@ -4168,11 +4162,6 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       qaOrbitState.active = (Math.abs(qaOrbitState.yaw) > 0.001 || Math.abs(qaOrbitState.pitch) > 0.001);
       const cur = entries[curIdx];
       cur.ensureInit();
-      // If Scene 01 Beat 0 is being orbited in QA, preview Beat 1 so 3D drafting table parallax is proved!
-      if (qaOrbitState.active && curIdx === 0 && cur.state.beat === 0) {
-        cur.state.beat = 1;
-        cur.state.beatT = 1.0;
-      }
       renderer.setRenderTarget(null);
       cur.inst.render(renderer, cur.state, 0);
       updateSpatialPinsProjection();
@@ -4250,10 +4239,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     } else if (params.has('p')) {
       seekNorm(parseFloat(params.get('p')));
     } else if (paused) {
-      const targetBeat = (curIdx === 0 && qaOrbitState.active && entries[0].state.beat === 0)
-        ? 1
-        : entries[curIdx].state.beat;
-      api.seek(curIdx, targetBeat, 1.0, 2.4);
+      api.seek(curIdx, entries[curIdx].state.beat, 1.0, 2.4);
     } else {
       renderUI();
     }

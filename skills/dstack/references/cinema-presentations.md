@@ -23,8 +23,10 @@ Style-agnostic, full-window Three.js + 1P Google Generative Media + Dual-FBO GLS
 4. **Dynamic 3D-Projected Spatial Pop-Up Typography (`#spatial-pins`):**
    - Instead of static top-left slide paragraphs, `def.hotspots = [{ id, pos: [x,y,z], beat, badge, label, title, body, bridge, playKey, actionLabel }]` projects live 3D beacons onto the active mechanism.
    - Clicking a 3D part or beacon focus-dollies the camera toward `(x, y, z)`, actuates the beat or counterfactual, and springs open an architectural callout card tethered by a `1px` `45°` SVG `<polyline>` directly to `(x, y, z)` (auto-flipped away from center so it never occludes the 3D action).
-5. **Volumetric `+32°/+16°` 3D Orbit-Proof & Cross-Skill QA (`cinema-qa`):**
-   - Verifies `0` console/page errors, `cross_skill_bus_ok` (`window.renderAt(t)` + `window.__essay`), `orbit_proof_ok` (comparing `(0°,0°)` vs `setOrbit(32, 16)` to prove real 3D parallax rather than flat billboards), `world_capabilities`, and optional `--manifold <ref.json>` taste alignment.
+5. **Checking playback with `cinema-qa`**
+   - QA checks browser errors, flat frames and the playback API. A loaded texture that Chromium cannot decode fails QA even if the server returned HTTP 200. Check `console_errors` for the filename.
+   - For sampled scenes, QA compares the same beat at `(0°,0°)` and `(32°,16°)`. Dragging, zooming and `setOrbit` all preserve the selected beat. The `same_beat` field in each orbit result catches older bundles that silently advance during capture.
+   - Pixel differences measure the visible response to a camera change. Inspect the paired frames for actual depth and occlusion. Lighting or background changes can also move the score.
 
 ---
 
@@ -75,10 +77,17 @@ When a 3D film or world can teach directly through physics, silhouette, shadow, 
 3. **Physical In-World Switches (`createDiegeticSwitch`):** Mount tactile brass-and-obsidian rocker switches directly on plinths, sills, or desert floors via `createDiegeticSwitch({ id, position, rotationY, style })` so viewers flip interventions (`state.intervention`, or `[X]`) inside the world itself instead of clicking HTML forms.
 4. **Opening Parallax Settle:** On world entry, the camera sweeps a quiet `6.5°` arc over `1.35s` to signal 3D depth wordlessly before releasing control on drag or zoom (`qaHold` frames remain locked at `0°`).
 
+To exercise an authored mechanism from a capture script, use `deck.triggerHotspot("gear")` with its registered ID or `deck.triggerHotspot(0)` for the first registered part. Both run the same action as a tap. An unknown ID returns `null` without changing the scene.
+
 ## Photorealistic Optics & External Assets (v7.5.0)
 
-1. **External Asset Bundling (`bundle_mode: "assets"`):** Set `"bundle_mode": "assets"` in `<project>/media_spec.json` (default remains `"inline"`) to emit a compact `<project>/media_bundle.js` referencing files under `<project>/assets/` instead of huge base64 data URIs. `cinema-bundle` syncs the sibling `<project>/assets/` tree alongside the output HTML, and `cinema-qa` automatically serves that folder over an ephemeral local HTTP server.
-2. **1K Toroidal Perception PBR & Crevice AO:** Setting `"pbr_size": 1024` and `"pbr_perception": true` compiles seamless WebP albedo + lossless PNG normals, metric depth, roughness, and derived crevice `_ao` maps (`applyPBR` binds `aoMap` on UV `channel = 0`, `displacementMap`, and world-space `macroBreakup` variation).
-3. **2K Dome HDR IBL & Shadow-Casting Depth Plates:** `2048×1024` equirectangular domes feed WebGL2-linear `PMREMGenerator` IBL (`setWorldEnvironmentFromDome`) with `img.decode()` tracking (`activeImageLoads` redraw coalescing). Enabling `"plate_perception": true` on `plates` generates high-res RGBA cutouts with relief/AO maps rendered via `createDepthPlate` (`NoBlending` alpha-cutout depth shadows).
+1. **External Asset Bundling (`bundle_mode: "assets"`):** Set `"bundle_mode": "assets"` in `<project>/media_spec.json` (default remains `"inline"`) to emit a compact `<project>/media_bundle.js` referencing files under `<project>/assets/` instead of huge base64 data URIs. `cinema-bundle` syncs the sibling `<project>/assets/` tree alongside the output HTML, and `cinema-qa` serves that folder over a temporary local HTTP server. For manual playback, serve the output directory over HTTP so WebGL can read the textures. Choose `inline` for a standalone HTML file.
+2. **Tileable materials.** With `--backend gemini`, set `"pbr_size": 1024` and `"pbr_perception": true` to build WebP albedo plus PNG normals, estimated depth, roughness and ambient occlusion. Depth estimates are relative and carry no physical units.
+3. **Lighting and cutouts.** A dome supplies a WebP environment texture for `PMREMGenerator`. Set the requested dimensions to `[2048, 1024]` for a 2K dome. With `--backend gemini`, `"plate_perception": true` requests relief maps for the cutouts. The runtime tracks decoding so QA can detect an unreadable texture even when the server returned HTTP 200.
 4. **AgX Tone Mapping & Postprocessing (`runtime/cinema_engine.js`):** The Three.js r187 runtime defaults to `THREE.AgXToneMapping`, `16×` texture anisotropy, `THREE_ADDONS.RoundedBoxGeometry`, half-resolution `GTAOPass` (skipping transparent/cyclorama/plate quads), alpha-cutout-aware `BokehPass` DOF with dynamic target focus, `UnrealBloomPass`, `CinemaOpticsShader` (`uContrast`/`uSaturation`), `SMAAPass`, `OutputPass`, and `transmissionResolutionScale = 0.5`.
 
+## Rebuilding a media kit
+
+Edit the prompt in `media_spec.json` and rerun `world-media`. The builder checks each request and the saved file hashes in `<project>/assets/world_media_manifest.json`. A changed swatch rebuilds its material maps. A missing plate map can be repaired from the saved cutout. Switching between `inline` and `assets` reuses matching images. Use `--force` to rebuild everything.
+
+**Cost on upgrade.** Older manifests lack input hashes. The first rebuild with `--backend gemini` can regenerate the entire kit and incur charges. The default local backend runs offline. Local video requires FFmpeg with the `libvpx-vp9` encoder. If a requested asset fails, the command returns a nonzero exit code and lists the affected assets in `errors`. Resolve those errors before bundling.
