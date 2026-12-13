@@ -86,7 +86,13 @@ body {
   padding-inline: 28px;
 }
 
-/* Masthead Navigation */
+/* Keep in-page links and keyboard focus clear of the sticky masthead. */
+@media (min-width: 1081px) {
+  html {
+    scroll-padding-block-start: 72px;
+  }
+}
+
 .masthead {
   position: sticky;
   inset-block-start: 0;
@@ -256,8 +262,15 @@ h3 {
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.12fr);
-  gap: 40px;
+  gap: 22px 40px;
   align-items: start;
+}
+
+@media (min-width: 1081px) {
+  .specimen-stage-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 .hero-grid > * {
@@ -268,7 +281,6 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-block-end: 22px;
 }
 
 .btn-primary,
@@ -805,7 +817,8 @@ h3 {
   min-width: 0;
 }
 
-.plate-card[hidden] {
+.plate-card[hidden],
+#lightbox-demo-link[hidden] {
   display: none;
 }
 
@@ -1217,6 +1230,9 @@ pre.code-block {
 
 /* Responsive Breakpoints */
 @media (max-width: 1080px) {
+  .masthead {
+    position: static;
+  }
   .hero-grid,
   .colophon-grid,
   .lightbox-body {
@@ -1231,9 +1247,6 @@ pre.code-block {
 }
 
 @media (max-width: 760px) {
-  .masthead {
-    position: static;
-  }
   .medium-split-grid,
   .skill-row {
     grid-template-columns: 1fr;

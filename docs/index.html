@@ -62,34 +62,14 @@
     <div class="container hero-grid">
       <div>
         <p class="eyebrow">Agent Design Direction · Release v7.5.0</p>
-        <h1 id="main-heading" tabindex="-1">Direct visual work from first proof to converged review.</h1>
+        <h1 id="main-heading" tabindex="-1">Compare two designs. Keep the parts that work.</h1>
         <p class="lead-copy">
-          Give your coding agent a brief and dstack shows rendered alternatives side by side, grounds a brief-specific spec in reference measurements, gates each render with five fresh-context reviewers, and applies scoped token revisions without erasing prior decisions.
+          Ask your agent for two takes on the same brief. Compare them blind, keep the framing from one and the lighting from the other, then check exactly what changed.
         </p>
 
         <div class="cta-row">
           <a href="#showcases" class="btn-primary">Explore 10 live showcases</a>
           <a href="#install" class="btn-secondary">Install v7.5.0</a>
-        </div>
-
-        <div class="cmd-strip" aria-label="Quick install command">
-          <code id="hero-cmd-text">git clone https://github.com/<wbr>vamsiramakrishnan/<wbr>dstack.git &amp;&amp; cd dstack &amp;&amp; ./install.sh --with-runtime</code>
-          <button type="button" class="copy-btn" id="copy-hero-cmd">Copy</button>
-        </div>
-
-        <div class="hero-metrics">
-          <div>
-            <span class="hero-stat-num">10</span>
-            <span class="hero-stat-label">Self-contained live showcases</span>
-          </div>
-          <div>
-            <span class="hero-stat-num">52</span>
-            <span class="hero-stat-label">Local CLI commands across 5 groups</span>
-          </div>
-          <div>
-            <span class="hero-stat-num">5</span>
-            <span class="hero-stat-label">Bundled skills with manifest audit</span>
-          </div>
         </div>
       </div>
 
@@ -121,6 +101,28 @@
           <a href="agents-cinema.html" class="specimen-launch" id="hero-specimen-launch">Open 3D Cinema Atlas &rarr;</a>
         </div>
       </aside>
+
+      <div>
+        <div class="cmd-strip" aria-label="Quick install command">
+          <code id="hero-cmd-text">git clone https://github.com/<wbr>vamsiramakrishnan/<wbr>dstack.git &amp;&amp; cd dstack &amp;&amp; ./install.sh --with-runtime</code>
+          <button type="button" class="copy-btn" id="copy-hero-cmd">Copy</button>
+        </div>
+
+        <div class="hero-metrics">
+          <div>
+            <span class="hero-stat-num">10</span>
+            <span class="hero-stat-label">Self-contained live showcases</span>
+          </div>
+          <div>
+            <span class="hero-stat-num">52</span>
+            <span class="hero-stat-label">CLI commands in 5 groups</span>
+          </div>
+          <div>
+            <span class="hero-stat-num">5</span>
+            <span class="hero-stat-label">Bundled skills with manifest audit</span>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -132,7 +134,7 @@
           <p class="eyebrow">Core Studio Workflow</p>
           <h2 id="workflow-heading">Five steps from brief to regional revision</h2>
           <p class="section-sub">
-            v7.4.0 adds brief-specific project specs and fresh-context reviewer loops between proposing directions and editing code.
+            Set the criteria with your designer. dstack measures each render and prepares review packets. Your agent starts the reviewers and saves their replies.
           </p>
         </div>
       </div>
@@ -158,8 +160,8 @@
         </article>
         <article class="loop-step">
           <span class="loop-index">04 · BUILD &amp; REVIEW (v7.4)</span>
-          <h3>Converge clean</h3>
-          <p>Render at delivery size, check measured thresholds, and run five fresh-context reviewers until two clean rounds pass.</p>
+          <h3>Check the render</h3>
+          <p>Test at delivery size. Ask five fresh reviewers each round. Two clean rounds on the same render and spec close the review.</p>
           <span class="loop-verbs">jury --spec · review pack/merge</span>
         </article>
         <article class="loop-step">
@@ -694,9 +696,9 @@
       <div class="band-head">
         <div>
           <p class="eyebrow">Architecture &amp; Command Surface</p>
-          <h2 id="skills-heading">Five skills, 50 local-first CLI commands</h2>
+          <h2 id="skills-heading">Five skills, 52 CLI commands</h2>
           <p class="section-sub">
-            The CLI requires only Python 3.12+ and Pillow for local measurement, genome evolution, contrast checks, and spec/review management; Playwright and Node add browser audits and 3D bundling.
+            Start with Python 3.12+ and Pillow. Add Node for project specs and review, the locked JavaScript packages for 3D, and Playwright with Chromium for browser checks.
           </p>
         </div>
       </div>
@@ -744,6 +746,10 @@
         </div>
 
         <div class="cli-cmd-grid" id="cli-cmd-grid"></div>
+        <div class="code-panel-head">
+          <strong>Run from the repository root</strong>
+          <button type="button" class="copy-btn" id="copy-cli-example">Copy example</button>
+        </div>
         <pre class="code-block" role="region" aria-label="Example CLI invocation" tabindex="0"><code id="cli-example-code"></code></pre>
       </div>
 
@@ -781,7 +787,9 @@
         <div class="cli-tabs" role="tablist" aria-label="Installation target">
           <button type="button" class="cli-tab" role="tab" data-install-tab="antigravity" aria-selected="true">Antigravity App &amp; CLI</button>
           <button type="button" class="cli-tab" role="tab" data-install-tab="workspace" aria-selected="false">Project Workspace</button>
-          <button type="button" class="cli-tab" role="tab" data-install-tab="agents" aria-selected="false">Codex / Claude / Cursor</button>
+          <button type="button" class="cli-tab" role="tab" data-install-tab="codex" aria-selected="false">Codex</button>
+          <button type="button" class="cli-tab" role="tab" data-install-tab="claude" aria-selected="false">Claude Code</button>
+          <button type="button" class="cli-tab" role="tab" data-install-tab="cursor" aria-selected="false">Cursor</button>
           <button type="button" class="cli-tab" role="tab" data-install-tab="offline" aria-selected="false">Try CLI Offline</button>
         </div>
 
@@ -795,7 +803,7 @@
       <div class="req-grid">
         <div class="req-card">
           <strong>Core CLI</strong>
-          <span>Python 3.12+ and Pillow. Runs offline by default across spec, review, contrast, and genome commands.</span>
+          <span>Python 3.12+ and Pillow. Project specs and review also need Node and the bundled visual-essay skill.</span>
         </div>
         <div class="req-card">
           <strong>Browser Audits &amp; Pin-Ups</strong>
@@ -807,7 +815,7 @@
         </div>
         <div class="req-card">
           <strong>1P Google Media (Optional)</strong>
-          <span>Enabled only when passing --backend gemini or --gemini-model with credentials configured.</span>
+          <span>Examples here run without model calls. Gemini, auto selection with credentials, and live-only commands such as rebake and svg-layer can incur charges.</span>
         </div>
       </div>
     </div>
