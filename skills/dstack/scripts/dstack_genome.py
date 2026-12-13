@@ -16,6 +16,18 @@ from typing import Any
 DEFAULT_ATTENTION_BUDGET = 3.0
 TRANSGRESSION_SURCHARGE = 0.20
 
+# The geometry follows the operation being illustrated. Keep the surrounding
+# typography and palette constant within a comparison.
+_FIGURE_LAYOUTS = {
+    "unit-to-whole": ("swiss-3col-margin", 0.45, "Group counted units into a whole"),
+    "threshold-gap": ("full-bleed-axial", 0.35, "Measure the gap to a shared boundary"),
+    "time-trace": ("full-bleed-axial", 0.55, "Trace a changing value on one clock"),
+    "registered-difference": ("diptych-50-50", 0.35, "Compare aligned landmarks"),
+    "change-one-input": ("full-bleed-axial", 0.50, "Overlay one controlled change"),
+    "follow-the-mark": ("swiss-3col-margin", 0.45, "Follow a mark through the operation"),
+    "detail-in-context": ("void-80-20", 0.40, "Enlarge a detail beside its source"),
+}
+
 # ---------------------------------------------------------------------------
 # 1. Six-Gene Visual Genome Taxonomy
 # ---------------------------------------------------------------------------
@@ -247,6 +259,11 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
     "O": {
+        **{
+            key: {"axis": "hero_operator", "label": label, "energy_cost": cost,
+                  "preset_hint": "editorial", "tags": ["figure", key]}
+            for key, (_, cost, label) in _FIGURE_LAYOUTS.items()
+        },
         "z-sandwich-type-behind": {
             "axis": "hero_operator",
             "label": "5-Plane Z-Sandwich (Subject Occludes Display Type)",
@@ -707,10 +724,9 @@ def spawn_three_forks(
     if parent_genome and parent_genome not in REFERENCE_GENOMES:
         raise ValueError(f"Unknown parent genome '{parent_genome}'.")
     board = dstack_product.pitch_visual_worlds(subject, count=4 if directions is not None else 3, directions=directions)
-    task_proofs = (
-        mode == "md-visual" and board["surface_mode"] == "operate"
-        and board["origin"] == "proof_assignments" and not board["reference"]
-    )
+    local_proofs = mode == "md-visual" and board["origin"] == "proof_assignments" and not board["reference"]
+    task = board["surface_mode"] == "operate"
+    layouts = _TASK_LAYOUTS if task else _FIGURE_LAYOUTS
     candidates = list(REFERENCE_GENOMES)
     random.Random(seed).shuffle(candidates)  # Tiebreak only when evidence ranks two baselines equally.
     validated_forks = []
@@ -720,13 +736,17 @@ def spawn_three_forks(
         if "genes" in direction:
             genome = {k: direction[k] for k in ("genes", "preset", "transgression") if k in direction}
             lineage = "authored"
-        elif task_proofs and not (index == 0 and parent_genome) and isinstance(interaction, str) and interaction in _TASK_LAYOUTS:
+        elif local_proofs and not (index == 0 and parent_genome) and isinstance(interaction, str) and interaction in layouts:
             lineage = interaction
             genome = {
-                "preset": "dense-instrument",
+                "preset": "dense-instrument" if task else "editorial",
                 "genes": {
-                    "G": _TASK_LAYOUTS[interaction], "O": interaction, "X": "record-vs-change",
-                    "T": "tabular-mono", "C": "semantic-3-role", "S": "clinical-zero-grain",
+                    "G": _TASK_LAYOUTS[interaction] if task else _FIGURE_LAYOUTS[interaction][0],
+                    "O": interaction,
+                    "X": "record-vs-change" if task else "silence-vs-voltage",
+                    "T": "tabular-mono" if task else "tight-neogrotesk",
+                    "C": "semantic-3-role" if task else "achromatic-plus-1-accent",
+                    "S": "clinical-zero-grain",
                 },
                 "transgression": None,
                 "description": GENOME_AXES["O"][interaction]["label"],

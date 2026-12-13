@@ -1010,7 +1010,11 @@ def pitch_visual_worlds(
     if mode is None:
         # Infer a task only from an actionable brief. A story about a dashboard
         # can explicitly choose its surface mode with --mode.
-        if re.search(r"\b(repair|resolve|approve|reconcile|retry|recover|triage|workflow|form)\b", brief, re.I):
+        if re.search(r"\b(?:explorable|visitor|playable|orbit)\b", brief, re.I):
+            mode = "experience"
+        elif re.search(r"\b(?:reader|article|longform)\b", brief, re.I):
+            mode = "read"
+        elif re.search(r"\b(?:repair|resolve|approve|reconcile|retry|recover|triage|workflow|form|operator)\b", brief, re.I):
             mode = "operate"
         else:
             mode, _ = _infer_surface_mode(brief.lower())
@@ -1043,6 +1047,10 @@ def pitch_visual_worlds(
             else:
                 raise ValueError(f"Direction '{world['id']}' needs a verbatim evidence quote from the brief or reference text.")
             world["evidence_source"] = source
+            if origin == "proof_assignments" and "constraint" in world:
+                constraint = world["constraint"]
+                if not isinstance(constraint, str) or not constraint.strip() or constraint not in brief:
+                    raise ValueError(f"Direction '{world['id']}' needs a verbatim constraint from the brief.")
             worlds.append(world)
         for key in ("id", "proof", "claim"):
             values = {" ".join(w[key].casefold().split()) for w in worlds}
@@ -1065,12 +1073,110 @@ def pitch_visual_worlds(
     }
 
 
+# The same visual operation can answer different questions on different surfaces.
+# Each entry supplies a claim, staging instructions, medium and observable viewer task.
+_STUDIES = {
+    "unit-to-whole": (
+        "Build the whole from one unit", "Can the audience reconstruct the magnitude?",
+        "Isolate one unit. Repeat its outline in counted groups. Leave the first unit in view and label the count or ratio at the join.",
+        "nested scale drawing", "Cover the total and ask someone to derive it from the marks.",
+    ),
+    "threshold-gap": (
+        "Find the margin", "Which side of the limit are we on?",
+        "Draw the boundary first. Fit the demands against it on one axis. Reserve the accent for the gap. Draw conditional limits as dashed lines.",
+        "measured boundary diagram", "Ask how much room remains or how far over the limit we are, and under which condition.",
+    ),
+    "time-trace": (
+        "Follow one interval", "Can the audience tell a rate from a running value?",
+        "Start at the given value. Advance one interval and leave a fine trace at the old position. Align the rate and running value to one clock.",
+        "time series with a moving marker", "Stop one interval early. Ask for the direction and size of the next change, then reveal it.",
+    ),
+    "registered-difference": (
+        "Align the alternatives", "Which visible difference changes the conclusion?",
+        "Use the same viewpoint and scale for both states. Align the shared landmarks and mark only the difference that matters.",
+        "registered diptych", "Ask which state meets the need and have the viewer point to the deciding detail.",
+    ),
+    "change-one-input": (
+        "Try one change", "Can the audience predict the consequence of changing one input?",
+        "Hold the framing fixed. Trace the original silhouette, change one permitted input, then reveal the new outline over it. Restore the original.",
+        "reversible overlay", "Ask for a prediction before revealing the second state. Check which variable the viewer believed was fixed.",
+    ),
+    "follow-the-mark": (
+        "Follow one mark", "What operation produces the result?",
+        "Carry one distinctive mark through the input, operation and result. Give the operation the most space and label it where it happens.",
+        "three linked views", "Hide the middle view. Ask someone to reconstruct what happened between the two ends.",
+    ),
+    "detail-in-context": (
+        "Inspect the evidence", "Which detail supports the claim?",
+        "Show a traceable source in full. Enlarge the decisive detail in place, keeping a fine registration line back to its original location.",
+        "annotated source with inset", "Ask someone to locate the detail in the full source and explain what it establishes.",
+    ),
+}
+
+# Suppress common label and date numbers only for matching. Quote the untouched text.
+_MONTH = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+    r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+)
+_LABEL_NUMBER = re.compile(
+    r"\b(?:chapter|part|episode|figure|page|slide|version|section)\s+\d+(?:\.\d+)*\b|"
+    rf"\b(?:\d{{1,2}}\s+{_MONTH}|{_MONTH}\s+\d{{1,2}})(?:,?\s+\d{{4}})?\b|"
+    r"\b(?:19|20)\d{2}(?:[-/]\d{1,2}[-/]\d{1,2})?\b", re.I
+)
+_MAGNITUDE = re.compile(r"\b(?:\d+(?:[.,]\d+)*|half|double|million|billion|percent|ratio|fraction)\b", re.I)
+
+
+def _study_plan(brief: str, clauses: list[str], mode: str) -> tuple[list[str], str, str]:
+    """Choose a pair by relationship, then offer other ways to inspect the same evidence."""
+    measured = [c for c in clauses if _MAGNITUDE.search(_LABEL_NUMBER.sub("", c))]
+    comparison = next((c for c in clauses if re.search(
+        r"\b(?:compare|versus|vs|compared|rather than|before and after)\b", c, re.I
+    )), "")
+    constraint = next((c for c in reversed(clauses) if re.search(
+        r"\b(?:preserve|keep|only|fixed|without|must|unchanged|let|show|make|allow)\b", c, re.I
+    )), "")
+    # Keep related measurements together, including any qualifications between them.
+    if measured:
+        quote = brief[brief.index(measured[0]):brief.rindex(measured[-1]) + len(measured[-1])]
+    else:
+        quote = comparison or next((c for c in clauses if not _LABEL_NUMBER.search(c)), brief)
+    timeline = re.search(
+        r"\b(?:per (?:second|minute|hour|day|week|month|year)|over time|advance time|time steps?)\b", brief, re.I
+    )
+    limit = re.search(r"\b(?:threshold|limit|maximum|minimum|ceiling|exceeds?|at (?:most|least)|fits?|enough)\b", brief, re.I)
+    control = re.search(r"\b(?:change|vary|adjust|remove|switch|toggle|reverse|disconnect|increase|decrease)\b", brief, re.I)
+    causal = re.search(r"\b(?:because|drives|triggers|causes|carries|leads to|depends on|results in|raises|lowers)\b", brief, re.I)
+    order = []
+    if timeline:
+        order.extend(("time-trace", "change-one-input"))
+    if measured and (limit or (len(measured) > 1 and re.search(r"\brequires?\b", quote, re.I))):
+        order.extend(("threshold-gap", "registered-difference"))
+    if comparison:
+        order.append("registered-difference")
+    if causal:
+        order.append("follow-the-mark")
+    if control and mode == "experience":
+        order.append("change-one-input")
+    if measured:
+        order.append("unit-to-whole")
+    if control or mode == "experience":
+        order.append("change-one-input")
+    if len(measured) > 1:
+        order.append("registered-difference")
+    if mode == "persuade":
+        order.append("detail-in-context")
+    order.extend(("follow-the-mark", "detail-in-context", "change-one-input", "registered-difference"))
+    return list(dict.fromkeys(order))[:4], quote, constraint if constraint not in quote else ""
+
+
 def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]:
     # These are questions a cheap proof can answer. The art director supplies
     # the domain interpretation and may replace every medium or composition.
     # Split after sentence punctuation followed by whitespace, never inside decimals.
-    clauses = [s.strip().rstrip(".?!:;") for s in re.split(r"[.!?;]\s+|\n+", brief) if s.strip()]
+    sentences = re.split(r"(?<!\bvs)[.!?;]\s+|\n+", brief, flags=re.I)
+    clauses = [s.strip().rstrip(".?!:;") for s in sentences if s.strip()]
     anchor = next((s for s in clauses if s), brief)
+    constraint = ""
     if reference:
         assignments = [
             ("reference-study", "Reference study", reference,
@@ -1089,29 +1195,11 @@ def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]
              "record with a detail pane"),
         ]
     else:
-        contrast = re.search(r"(.+?)\s+(?:versus|vs\.?|compared (?:with|to)|rather than)\s+(.+)", anchor, re.I)
-        magnitude = re.compile(r"\b(?:\d+(?:[.,]\d+)*|half|double|million|billion|percent|ratio|fraction)\b", re.I)
-        quantity = next((clause for clause in clauses if magnitude.search(clause)), None)
+        order, quote, constraint = _study_plan(brief, clauses, mode)
         assignments = []
-        if contrast:
-            a, b = contrast.groups()
-            assignments.append(("comparison", "Compare the alternatives", anchor, "Which visible difference changes the conclusion?",
-                                f"Show “{a}” beside “{b}” using the same viewpoint and scale. Mark the one difference that decides the comparison.", "registered diptych"))
-        if quantity:
-            assignments.append(("scale", "Make the quantity inspectable", quantity, "Can a viewer reconstruct the stated magnitude?",
-                                f"For “{quantity}”, show a unit, the count or ratio, and the resulting whole in a single composition.", "scale and hierarchy diagram"))
-        for index, (key, name, claim, proof, medium) in enumerate((
-            ("mechanism", "Demonstrate the mechanism", "What visible change explains the result?",
-             "Draw the input, the operation and its consequence. Keep the same object recognizable across the change.", "cutaway or action study"),
-            ("artifact", "Show the evidence", "Which observable detail would convince a skeptical viewer?",
-             "Choose a verifiable primary artifact. Crop to the decisive detail; record its source before using it.", "annotated evidence plate"),
-            ("counterfactual", "Change one condition", "Can a viewer predict the consequence of changing one input?",
-             "Hold the composition fixed. Reverse or remove one condition and show its effect in the next state.", "paired state study"),
-            ("perspective", "Follow the participant", "What changes for the person or object that experiences this?",
-             "Follow one participant through the pivotal moment. Establish the scale and point of view before changing either.", "continuous viewpoint"),
-        )):
-            quote = clauses[min(index, len(clauses) - 1)] or anchor
-            assignments.append((key, name, quote, claim, f"For “{quote}”: {proof}", medium))
+        for key in order:
+            name, claim, staging, medium, _ = _STUDIES[key]
+            assignments.append((key, name, quote, claim, f"“{quote}” {staging}", medium))
 
     result = []
     for key, name, quote, claim, proof, medium in assignments:
@@ -1126,8 +1214,24 @@ def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]
             "medium": medium,
             "subject_hook": proof,
         })
-        if mode == "operate" and not reference:
+        if not reference:
             result[-1]["interaction"] = key
+        if reference:
+            result[-1]["viewer_test"] = "Compare the same region at delivery size. Identify any change outside the brief."
+        elif mode == "operate":
+            result[-1]["viewer_test"] = (
+                "Use the keyboard to complete the task and recover from the same failure. "
+                "Record each wrong action and any point where focus is lost."
+            )
+        else:
+            context = {
+                "read": "At phone width, hide the explanatory paragraph.",
+                "persuade": "Show the opening frame once and ask for the decision.",
+                "experience": "Let the visitor act without a walkthrough and reset the scene.",
+            }[mode]
+            result[-1]["viewer_test"] = f"{context} {_STUDIES[key][-1]}"
+            if constraint:
+                result[-1]["constraint"] = constraint
     return result
 
 

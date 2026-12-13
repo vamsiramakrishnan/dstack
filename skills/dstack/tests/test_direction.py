@@ -76,6 +76,55 @@ class DirectionTests(unittest.TestCase):
             self.assertIn("count or ratio", scale["proof"])
             self.assertIn(clause, scale["proof"])
 
+    def test_same_surface_selects_different_proofs_from_the_relationship(self):
+        studies = [
+            ("A roll holds 0.8 metres of fabric per turn. Let the reader change only the turn count.",
+             ["unit-to-whole", "change-one-input"]),
+            ("The shelf holds a maximum of 15 kg. Each crate weighs 9 kg. Show whether both fit.",
+             ["threshold-gap", "registered-difference"]),
+            ("The bus starts 3 km ahead. It travels 1 km per minute. Let the reader advance time.",
+             ["time-trace", "change-one-input"]),
+        ]
+        for brief, operators in studies:
+            board = pitch_visual_worlds(brief, mode="read", count=2)
+            forks = spawn_three_forks(brief, directions=board, seed=4)["forks"]
+            self.assertEqual([fork["genes"]["O"] for fork in forks], operators)
+            self.assertEqual(len({fork["direction"]["viewer_test"] for fork in forks}), 2)
+            for fork in forks:
+                self.assertEqual(fork["direction"]["constraint"], brief.split(". ")[-1].rstrip("."))
+                self.assertIn(fork["direction"]["evidence"], brief)
+                self.assertIn("phone", fork["direction"]["viewer_test"])
+                self.assertTrue(fork["validation"]["ok"])
+
+    def test_relationship_survives_surface_change_but_the_viewer_task_changes(self):
+        brief = "Opening at 8 degrees, the angle changes by 2 degrees per second. Preserve the starting angle."
+        tests = set()
+        for mode in ("read", "persuade", "experience"):
+            world = pitch_visual_worlds(brief, mode=mode, count=1)["worlds"][0]
+            self.assertEqual(world["interaction"], "time-trace")
+            self.assertIn("2 degrees per second", world["evidence"])
+            tests.add(world["viewer_test"])
+        self.assertEqual(len(tests), 3)
+
+    def test_incidental_numbers_do_not_drive_the_proof(self):
+        title = "Chapter 2. Winter edition, 2026-12-13. Updated 14 December 2026."
+        board = pitch_visual_worlds(f"{title} Show how the dye sets.", mode="read")
+        self.assertNotIn("unit-to-whole", {w["interaction"] for w in board["worlds"]})
+        brief = f"{title} Each strip contains 0.25 grams. Keep the weave visible."
+        board = pitch_visual_worlds(brief, mode="read")
+        self.assertEqual(board["worlds"][0]["evidence"], "Each strip contains 0.25 grams")
+        board["worlds"][0]["constraint"] = "An invented requirement"
+        with self.assertRaisesRegex(ValueError, "constraint"):
+            spawn_three_forks(brief, directions=board)
+
+    def test_mechanism_and_control_take_precedence_over_incidental_measurements(self):
+        brief = "A belt drives a wheel 4 cm across. Let the visitor disconnect the belt."
+        board = pitch_visual_worlds(brief, count=2)
+        self.assertEqual(board["surface_mode"], "experience")
+        self.assertEqual([w["interaction"] for w in board["worlds"]], ["follow-the-mark", "change-one-input"])
+        world = pitch_visual_worlds("Compare rough vs. polished surfaces.", mode="read")["worlds"][0]
+        self.assertIn("polished surfaces", world["evidence"])
+
     def test_reference_and_comparison_choose_different_proofs(self):
         brief = "Compare wet clay versus fired clay"
         board = pitch_visual_worlds(brief)
