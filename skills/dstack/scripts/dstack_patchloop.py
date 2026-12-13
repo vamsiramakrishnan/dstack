@@ -59,9 +59,9 @@ def _resolve_target_files(project_root: Path, target_files: tuple[str, ...] | li
                 out.append(p)
         return out
 
-    tokens_json = project_root / "tokens.json"
-    if tokens_json.is_file():
-        out.append(_resolve_safe_path(project_root, tokens_json))
+    for shared in (project_root / "tokens.json", project_root / "scene-common.js"):
+        if shared.is_file():
+            out.append(_resolve_safe_path(project_root, shared))
     scenes_dir = project_root / "scenes"
     if scenes_dir.is_dir():
         for sp in sorted(scenes_dir.glob("*.js"))[:6]:
@@ -553,7 +553,7 @@ def critique_patch(
 
     resolved_targets = _resolve_target_files(proj, target_files)
     if not resolved_targets:
-        raise ValueError(f"No editable target files found in {proj} (expected tokens.json, scenes/*.js, or HTML).")
+        raise ValueError(f"No editable target files found in {proj} (expected tokens.json, scene-common.js, scenes/*.js, or HTML).")
     _check_outputs({rpath, *ref_paths, *resolved_targets}, out_json, out_patch)
 
     render_audit = pixel_audit(rpath, preset=preset)

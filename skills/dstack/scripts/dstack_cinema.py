@@ -40,114 +40,6 @@ def _inline_script(source: str) -> str:
     return re.sub(r"</(?=script\b)", r"<\\/", source, flags=re.IGNORECASE)
 
 
-_DEFAULT_SCENE_TEMPLATE = """// World {num:02d}: {title}
-window.__CINEMA_SCENES__.push({{
-  id: "{sid}",
-  title: "{title}",
-  enterWith: "{enter_with}",
-  beats: [
-    {{ dur: 3.4, hold: 0.8, sfx: "click", note: "{title} — Beat 1: establish tactile daylight 3D world." }},
-    {{ dur: 3.8, hold: 1.0, sfx: "snap", note: "{title} — Beat 2: physical mechanism actuation." }}
-  ],
-  hotspots: [
-    {{
-      id: "origin",
-      pos: [0.15, 0.42, 1.15],
-      beat: 0,
-      badge: "PROBLEM",
-      label: "Origin",
-      title: "{title}",
-      body: "Drag to orbit 360°, scroll/pinch to zoom into PBR surface grain, or tap any pin to actuate.",
-      actionLabel: "▶ Actuate Mechanism"
-    }},
-    {{
-      id: "mechanism",
-      pos: [1.35, 1.35, 0.0],
-      beat: 1,
-      badge: "3D MECHANISM",
-      label: "Actuate",
-      title: "Physical State Shift",
-      body: "Dynamic spatial typography pops up directly over the active 3D sub-assembly.",
-      playKey: "counterfactual",
-      actionLabel: "⚡ Toggle Counterfactual"
-    }}
-  ],
-  create({{ THREE, setupPhysicalWorld, createSunLight, createOverlay, applyPBR, lerp }}) {{
-    const scene = new THREE.Scene();
-    setupPhysicalWorld(scene, {{ preset: "daylight", bg: 0xf3f0ea, fogDensity: 0.010 }});
-
-    const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 120);
-    camera.position.set(0, 2.6, 9.2);
-
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xd8d0c4, 0.72);
-    const sun = createSunLight({{ position: [6, 11, 7], intensity: 2.2, bounds: 10 }});
-    scene.add(hemi, sun, sun.target);
-
-    const floorMat = new THREE.MeshStandardMaterial({{ color: 0xebe6dc, roughness: 0.92, metalness: 0.0 }});
-    if (applyPBR) applyPBR(floorMat, "limestone", {{ repeat: 4, normalScale: 0.36 }});
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const blockMat = new THREE.MeshPhysicalMaterial({{
-      color: 0xfaf8f4,
-      roughness: 0.42,
-      metalness: 0.02,
-      clearcoat: 0.08,
-    }});
-    if (applyPBR) applyPBR(blockMat, "cotton_paper", {{ repeat: 2, normalScale: 0.3 }});
-    const accentMat = new THREE.MeshPhysicalMaterial({{
-      color: 0xc94a38,
-      roughness: 0.48,
-      metalness: 0.02,
-    }});
-
-    const hero = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.4, 0.36), blockMat);
-    hero.position.set(1.35, 1.2, 0);
-    hero.castShadow = true;
-    hero.receiveShadow = true;
-    scene.add(hero);
-
-    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), accentMat);
-    marker.position.set(0.15, 0.21, 1.15);
-    marker.castShadow = true;
-    marker.receiveShadow = true;
-    scene.add(marker);
-
-    const overlay = createOverlay({{
-      kicker: "{num:02d} · {title}",
-      text: "{title}.",
-      page: "{num:02d}",
-      color: "#16181d",
-      align: "left",
-      valign: "top",
-    }});
-
-    return {{
-      resize(w, h) {{
-        camera.aspect = w / Math.max(1, h);
-        camera.updateProjectionMatrix();
-      }},
-      render(renderer, state) {{
-        const b1 = state.at(1);
-        const cf = state.play && state.play.counterfactual ? 0.35 : 0.0;
-        hero.rotation.y = -0.28 + b1 * 0.52 + cf;
-        hero.position.y = lerp(1.2, 1.55, b1);
-        marker.position.x = lerp(0.15, 1.05, b1);
-        camera.position.x = state.pointer.x * 0.25;
-        camera.position.z = 9.2;
-        camera.position.y = 2.6 - state.pointer.y * 0.16;
-        camera.lookAt(0.6, 1.0, 0);
-        renderer.render(scene, camera);
-        overlay.render(renderer);
-      }},
-    }};
-  }}
-}});
-"""
-
-
 def cinema_scaffold(
     out_dir: str | Path,
     *,
@@ -160,21 +52,27 @@ def cinema_scaffold(
     scenes_dir.mkdir(parents=True, exist_ok=True)
 
     scene_specs = scenes or [
-        {"id": "cold-open", "title": "The Last Boring Slide", "enterWith": "fade"},
-        {"id": "core-shift", "title": "The Physical Mechanism", "enterWith": "tear"},
-        {"id": "scale-finale", "title": "Scale in Daylight", "enterWith": "fold"},
+        {"id": "transfer", "title": "Release one ball"},
+        {"id": "gap", "title": "Break the chain"},
+        {"id": "pair", "title": "Release two balls"},
     ]
+    common = root / "scene-common.js"
+    if not common.exists():
+        shutil.copyfile(RUNTIME_DIR / "cradle.js", common)
 
     created_files: list[str] = []
     manifest_entries: list[dict[str, Any]] = []
     for idx, sp in enumerate(scene_specs, start=1):
         sid = re.sub(r"[^a-z0-9_-]+", "-", str(sp.get("id") or f"scene-{idx}").lower()).strip("-") or f"scene-{idx}"
         stitle = str(sp.get("title") or f"Scene {idx}")
-        enter = str(sp.get("enterWith") or ("fade" if idx == 1 else "tear"))
+        enter = str(sp.get("enterWith") or "fade")
         fname = f"{idx:02d}_{sid.replace('-', '_')}.js"
         fpath = scenes_dir / fname
+        shot = {"id": sid, "title": stitle, "enterWith": enter}
+        if not scenes:
+            shot.update(count=2 if idx == 3 else 1, gap=idx == 2, yaw=(16, 0, -16)[idx - 1])
         fpath.write_text(
-            _DEFAULT_SCENE_TEMPLATE.format(num=idx, sid=sid, title=stitle.replace('"', '\\"'), enter_with=enter),
+            f"window.__CINEMA_SCENES__.push(cradleShot({json.dumps(shot, indent=2)}));\n",
             encoding="utf-8",
         )
         created_files.append(str(fpath))
@@ -189,6 +87,7 @@ def cinema_scaffold(
         "command": "cinema-scaffold",
         "project_dir": str(root),
         "manifest_path": str(mpath),
+        "common_path": str(common),
         "scene_count": len(created_files),
         "scenes": created_files,
     }
@@ -251,6 +150,9 @@ def cinema_bundle(
         media_script_block = f"<script>\n{raw_media}\n</script>\n"
 
     scene_chunks: list[str] = []
+    common = proj / "scene-common.js"
+    if common.is_file():
+        scene_chunks.append(_inline_script(common.read_text(encoding="utf-8")) + "\n")
     for sf in scene_files:
         safe = _inline_script(sf.read_text(encoding="utf-8"))
         scene_chunks.append(f"// === {json.dumps(sf.name)} ===\n{safe}\n")
@@ -494,6 +396,37 @@ def cinema_bundle(
   .scene-intervention label {{ display:flex; align-items:center; gap:8px; min-block-size:44px; cursor:pointer; font-weight:600; }}
   .scene-intervention input {{ inline-size:1.2em; aspect-ratio:1; margin:0; accent-color:var(--sel); cursor:pointer; }}
   .scene-intervention output {{ display:block; font-size:13px; }}
+
+  #ui .scene-caption {{
+    position:absolute; left:5vw; top:max(5vh, env(safe-area-inset-top)); color:#14262b; pointer-events:none;
+  }}
+  .scene-caption small {{ font:600 11px/1.3 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.13em; }}
+  .scene-caption h1 {{ font:normal clamp(29px,4vw,62px)/1.08 Georgia,serif; margin:6px 0 0; letter-spacing:-.045em; }}
+  .scene-intervention.has-caption {{
+    right:5vw; top:max(5vh, env(safe-area-inset-top)); bottom:auto; max-width:245px;
+    padding:0; box-shadow:none; background:none; color:#14262b; font-size:15px;
+  }}
+  .scene-intervention.has-caption input {{ margin:0; accent-color:#a12c1b; }}
+  .scene-intervention.has-caption output {{ font-size:14px; line-height:1.35; }}
+  #world-dock.has-caption {{ background:#14262b; padding:5px; }}
+  #world-dock.has-caption .dock-spot {{ padding:0 14px; font:600 14px/1 system-ui,sans-serif; }}
+  #world-dock.has-caption .dock-spot.is-active {{ color:#14262b; background:#f7f2e8; }}
+  @media (max-width:720px) {{
+    .scene-intervention.has-caption {{ top:auto; bottom:12vh; left:5vw; max-width:90vw; }}
+    #world-dock.has-caption .dock-layer {{ display:none; }}
+    #world-dock.has-caption .dock-spot {{ padding:0 8px; }}
+    #world-dock.has-caption {{ gap:1px; }}
+  }}
+  @media (max-width:380px) {{
+    #world-dock.has-caption [data-act="sound"] {{ display:none; }}
+  }}
+  @media (max-height:520px) {{
+    #ui .scene-caption {{ top:10px; left:12px; }}
+    .scene-caption small, .scene-intervention.has-caption output {{ display:none; }}
+    .scene-caption h1 {{ font-size:20px; }}
+    .scene-intervention.has-caption {{ top:6px; right:12px; bottom:auto; left:auto; }}
+    #world-dock.has-caption {{ bottom:4px; }}
+  }}
 
   body.idle {{ cursor:none; }}
   body.idle #world-dock {{ opacity:0.35; }}

@@ -180,7 +180,7 @@ def _run_portal_bundle(args: argparse.Namespace) -> int | None:
 def _add_cinema_scaffold(sub: Any) -> None:
     p_cs = sub.add_parser(
         "cinema-scaffold",
-        help="Scaffold a modular Zero-Chrome 3D Cinema presentation project (scenes/01_*.js .. NN_*.js) for parallel per-scene authoring.",
+        help="Create an editable Three.js project with a shared model and three shots of Newton’s cradle.",
     )
     p_cs.add_argument("out_dir", help="Target directory for the modular 3D cinema project.")
     p_cs.add_argument("--title", default="Untitled 3D Cinema Keynote", help="Presentation title.")

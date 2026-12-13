@@ -1225,33 +1225,78 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     }
 
     function createOmniVideoTexture(name = 'optical_caustics') {
-      const uri = mediaBundle.videos && (mediaBundle.videos[name] || Object.values(mediaBundle.videos)[0]);
-      if (!uri) return null;
+      const videos = mediaBundle.videos || {};
+      if (!videos[name]) name = Object.keys(videos)[0];
+      if (!name) return null;
       if (!omniVideoCache[name]) {
-        const vid = document.createElement('video');
-        vid.src = uri;
-        vid.muted = true;
-        vid.loop = true;
-        vid.playsInline = true;
-        vid.autoplay = !(paused || reducedMotion);
-        vid.crossOrigin = 'anonymous';
-        vid.setAttribute('muted', '');
-        vid.setAttribute('playsinline', '');
-        vid.setAttribute('loop', '');
-        if (!(paused || reducedMotion)) {
-          vid.play().catch(() => {});
-        }
-        const vtex = new THREE.VideoTexture(vid);
-        vtex.colorSpace = THREE.SRGBColorSpace;
-        vtex.minFilter = THREE.LinearFilter;
-        vtex.magFilter = THREE.LinearFilter;
-        sharedTexSet.add(vtex);
-        omniVideoCache[name] = { video: vid, texture: vtex };
+        const video = document.createElement('video');
+        video.muted = true;
+        video.loop = !mediaBundle.videoShots?.[name];
+        video.playsInline = true;
+        video.crossOrigin = 'anonymous';
+        video.preload = 'auto';
+        video.addEventListener('error', () => console.error('Cannot decode cinema video: ' + name));
+        video.src = videos[name];
+        const texture = new THREE.VideoTexture(video);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.minFilter = texture.magFilter = THREE.LinearFilter;
+        sharedTexSet.add(texture);
+        omniVideoCache[name] = { video, texture, name, active: false };
         omniActiveCount += 1;
-      } else if (!(paused || reducedMotion)) {
-        omniVideoCache[name].video.play().catch(() => {});
       }
-      return omniVideoCache[name].texture;
+      const record = omniVideoCache[name];
+      (creatingEntry || entries[curIdx])._videos.add(record);
+      return record.texture;
+    }
+
+    // A thumbnail or a future scene can instantiate a video long before the viewer sees it.
+    function syncVideoPlayback() {
+      const playing = !(paused || qaHold || reducedMotion || blackout || document.hidden || trans);
+      for (const record of Object.values(omniVideoCache)) {
+        const { video } = record;
+        if (!video) continue;
+        const active = playing && entries[curIdx]._videos.has(record);
+        if (active === record.active) continue;
+        record.active = active;
+        if (!active) video.pause();
+        else if (!video.ended) video.play().catch(() => {});
+      }
+    }
+    document.addEventListener('visibilitychange', syncVideoPlayback);
+
+    // Browser seeks complete asynchronously. Capture only after the requested frame is decoded.
+    async function seekVideoFrame(record, seconds) {
+      const { video, texture } = record;
+      const wait = event => new Promise(resolve => {
+        const done = () => {
+          clearTimeout(timer);
+          video.removeEventListener(event, done);
+          video.removeEventListener('error', done);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          console.error('Timed out waiting for video frame: ' + record.name);
+          done();
+        }, 6000);
+        video.addEventListener(event, done);
+        video.addEventListener('error', done);
+      });
+      if (!video.error && video.readyState < 1) await wait('loadedmetadata');
+      if (video.error || !video.duration) return;
+      const t = Math.max(0, seconds);
+      const target = video.loop ? t % video.duration : Math.min(t, Math.max(0, video.duration - .001));
+      const changed = Math.abs(video.currentTime - target) > .0001;
+      // Chromium can report 'seeked' while WebGL still samples the previous frame.
+      // Subscribe before the seek. A seek within one frame may publish no new image.
+      const presented = changed && video.requestVideoFrameCallback && new Promise(resolve => {
+        const id = video.requestVideoFrameCallback(() => { clearTimeout(timer); resolve(); });
+        const timer = setTimeout(() => { video.cancelVideoFrameCallback(id); resolve(); }, 1000);
+      });
+      if (changed) video.currentTime = target;
+      if (video.seeking) await wait('seeked');
+      else if (video.readyState < 2) await wait('loadeddata');
+      if (presented) await presented;
+      texture.needsUpdate = true;
     }
 
     // Mounts a physical brushed-brass & optical-glass Gemini Omni 1.2 Flash portal / lens plate inside any 3D world
@@ -2179,6 +2224,11 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       setWorldEnvironmentFromDome,
       createSunLight,
       registerInteractive,
+      playHotspot(id) {
+        const cur = entries[curIdx];
+        const spot = cur.getHotspots().find((s) => s.id === id);
+        if (spot) selectHotspot(cur, spot, true);
+      },
       createDiegeticSwitch,
       createOverlay: (o) => {
         const ov = createOverlay(THREE, () => ({ w: W, h: H, dpr: DPR }), o, isWhisperOverlayActive, () => isDiegetic);
@@ -2407,7 +2457,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         depthWrite: false,
       });
 
-      if (!isDiegetic || entry._diegeticItems.size === 0) {
+      if (!entry.def.caption && (!isDiegetic || entry._diegeticItems.size === 0)) {
         for (const h of hotspots) {
           const hit = new THREE.Mesh(new THREE.SphereGeometry(h.radius || 0.65, 12, 10), colliderMat);
           hit.position.set(h.pos[0], h.pos[1], h.pos[2]);
@@ -2506,6 +2556,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         _cycloramas: new Set(),
         _composers: new Set(),
         _pickables: [],
+        _videos: new Set(),
         _diegeticItems: new Map(),
         _diegeticSwitches: [],
         _portalBaseY: 0.08,
@@ -2553,6 +2604,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
           this._cycloramas.clear();
           this._composers.clear();
           this._pickables = [];
+          this._videos.clear();
           this._diegeticItems.clear();
           this._diegeticSwitches = [];
           this._portalMesh = null;
@@ -2636,9 +2688,10 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         const pan = hotspot.pos ? helpers.clamp(hotspot.pos[0] / 3.5, -0.8, 0.8) : 0;
         foley.beat('hotspot', pan);
 
-        // Focus-dolly camera gently toward the clicked 3D mechanism!
-        exploreTarget.focusPos = hotspot.pos.slice();
-        exploreTarget.focusBlend = 1.0;
+        if (!entry.def.caption && !reducedMotion) {
+          exploreTarget.focusPos = hotspot.pos.slice();
+          exploreTarget.focusBlend = 1.0;
+        }
 
         if (hotspot.playKey) {
           entry.state.play[hotspot.playKey] = !entry.state.play[hotspot.playKey];
@@ -2657,12 +2710,13 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         }
       }
       renderDock();
+      if (entry.def.caption) renderUI();
       rebuildSpatialPinsDOM();
     }
 
     function syncDefaultPinForBeat(entry) {
       if (!entry || pinDismissedManually) return;
-      if (W <= 480 && H <= 360 && entry.def.intervention) {
+      if (W <= 480 && H <= 360 && entry.def.intervention && !entry.def.caption) {
         activePinId = null;
         rebuildSpatialPinsDOM();
         return;
@@ -2685,8 +2739,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     }
 
     function rebuildSpatialPinsDOM() {
-      if (isDiegetic) {
-        pinDomSignature = 'diegetic';
+      if (isDiegetic || entries[curIdx]?.def.caption) {
+        pinDomSignature = 'hidden';
         pinsRoot.innerHTML = '';
         pinRefs = null;
         return;
@@ -2802,7 +2856,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
 
     function updateSpatialPinsProjection() {
       const cur = entries[curIdx];
-      if (isDiegetic || !cur || !activeWorldCamera || trans || overlay || blackout || hideChromeForCapture || isAnyOverlayFullSlide(cur)) {
+      if (isDiegetic || !cur || cur.def.caption || !activeWorldCamera || trans || overlay || blackout || hideChromeForCapture || isAnyOverlayFullSlide(cur)) {
         pinsRoot.style.opacity = '0';
         pinsRoot.style.pointerEvents = 'none';
         return;
@@ -2942,6 +2996,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       const cur = entries[curIdx];
       if (!cur) return;
       dockRoot.style.display = 'flex';
+      dockRoot.classList.toggle('has-caption', Boolean(cur.def.caption) && !isDiegetic);
       const aud = foley.audioStatus();
       const soundOn = aud.unlocked && !aud.muted;
 
@@ -3006,8 +3061,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
 
       dockRoot.innerHTML = `
         <button type="button" class="dock-btn" data-act="prev" ${curIdx === 0 ? 'disabled' : ''} aria-label="Previous 3D world">&larr;</button>
-        <button type="button" class="dock-btn dock-layer" data-act="ladder" title="Open 14-Layer Causal Ladder [L]">
-          <span>${String(curIdx).padStart(2, '0')}/${String(entries.length - 1).padStart(2, '0')}</span>
+        <button type="button" class="dock-btn dock-layer" data-act="ladder" title="Choose a scene [L]">
+          <span>${String(curIdx + 1).padStart(2, '0')}/${String(entries.length).padStart(2, '0')}</span>
         </button>
         <div class="dock-spots" role="group" aria-label="Scene Mechanisms">${spotButtons}</div>
         <button type="button" class="dock-btn" data-act="reset" title="Reset 3D camera orbit & zoom [R]" aria-label="Reset camera">&#8634;</button>
@@ -3015,7 +3070,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         <button type="button" class="dock-btn" data-act="next" ${curIdx >= entries.length - 1 ? 'disabled' : ''} aria-label="Next 3D world">&rarr;</button>
       `;
 
-      dockRoot.querySelectorAll('[data-spot]').forEach((b) => {
+      dockRoot.querySelectorAll('[data-spot]').forEach((b, i) => {
+        if (cur.def.caption) b.textContent = spots[i].label;
         b.addEventListener('click', (ev) => {
           ev.stopPropagation();
           const sp = spots.find((s) => s.id === b.dataset.spot);
@@ -3196,9 +3252,20 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       foley.setExplorationMix(exploreSmooth.zoom, Boolean(overlay));
       const cur = entries[curIdx];
       const control = cur && cur.def.intervention;
-      if (!isDiegetic && !overlay && control && !trans && !blackout && !hideChromeForCapture) {
+      const showUI = !isDiegetic && !overlay && !trans && !blackout && !hideChromeForCapture;
+      if (showUI && cur?.def.caption) {
+        const caption = document.createElement('header');
+        caption.className = 'scene-caption';
+        const series = document.createElement('small');
+        series.textContent = cur.def.caption;
+        const title = document.createElement('h1');
+        title.textContent = cur.def.title;
+        caption.append(series, title);
+        uiRoot.append(caption);
+      }
+      if (showUI && control) {
         const panel = document.createElement('div');
-        panel.className = 'scene-intervention';
+        panel.className = cur.def.caption ? 'scene-intervention has-caption' : 'scene-intervention';
         const label = document.createElement('label');
         const input = document.createElement('input');
         input.type = 'checkbox';
@@ -3303,7 +3370,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
           const solves = e.def.solves ? `Solves: ${e.def.solves}` : '';
           const unblocks = e.def.unblocks ? `Unblocks: ${e.def.unblocks}` : '';
           const chain = [solves, unblocks].filter(Boolean).join('  →  ') || `${e.state.beats.length} beats`;
-          btn.innerHTML = `<div class="lnum">${String(i).padStart(2, '0')}/${String(entries.length - 1).padStart(2, '0')}</div>
+          btn.innerHTML = `<div class="lnum">${String(i + 1).padStart(2, '0')}/${String(entries.length).padStart(2, '0')}</div>
             <div class="lbody"><div class="ltitle">${e.def.title}</div><div class="lchain">${chain}</div></div>`;
           btn.addEventListener('click', () => {
             overlay = null;
@@ -3811,6 +3878,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     }
 
     function renderFrame(dt, rawDt = dt) {
+      if (omniActiveCount) syncVideoPlayback();
       stepExplorationSprings(dt);
       const activeEntry = entries[curIdx];
       if (qaHold) {
@@ -3954,7 +4022,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         syncDiegeticProps(cur, 0, true);
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0);
-        if (overlay === 'notes') renderUI();
+        if (overlay === 'notes' || uiRoot.querySelector('.scene-intervention')) renderUI();
         return cur.state.intervention;
       },
       toggleIntervention() {
@@ -3984,10 +4052,12 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
           paused = wasPaused;
           qaHold = true;
         }
-        exploreSmooth.focusX = sp.pos[0];
-        exploreSmooth.focusY = sp.pos[1];
-        exploreSmooth.focusZ = sp.pos[2];
-        exploreSmooth.focusBlend = 1.0;
+        if (!cur.def.caption && !reducedMotion) {
+          exploreSmooth.focusX = sp.pos[0];
+          exploreSmooth.focusY = sp.pos[1];
+          exploreSmooth.focusZ = sp.pos[2];
+          exploreSmooth.focusBlend = 1.0;
+        }
         renderer.setRenderTarget(null);
         cur.inst.render(renderer, cur.state, 0.016);
         updateSpatialPinsProjection();
@@ -4036,7 +4106,11 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         };
       },
       setPaused(on) { paused = Boolean(on); if (!paused) qaHold = false; },
-      whenReady(opts = {}) {
+      async whenReady(opts = {}) {
+        if (qaHold && omniActiveCount) {
+          const cur = entries[curIdx];
+          await Promise.all(Array.from(cur._videos, rec => seekVideoFrame(rec, cur.state.sceneT)));
+        }
         const flush = (prevLen) => {
           const snap = pendingImageLoads.slice();
           return Promise.all(snap).then(() => {
@@ -4083,6 +4157,8 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
         };
       },
       seek(sceneIdx, beatIdx = 0, beatT = 1.0, sceneT = 2.4, showControls = true) {
+        qaHold = true;
+        if (omniActiveCount) syncVideoPlayback();
         transitionFrameShown = false;
         overlay = null;
         blackout = false;
@@ -4112,7 +4188,6 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
           pinsRoot.style.pointerEvents = 'none';
           dockRoot.style.display = 'none';
         }
-        qaHold = true;
         return api.info();
       },
       transitionAt(fromIdx, toIdx, progress = 0.5) {
@@ -4169,13 +4244,6 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
     };
     const setManualMode = (on) => {
       const flag = Boolean(on);
-      for (const k of Object.keys(omniVideoCache)) {
-        const rec = omniVideoCache[k];
-        if (rec && rec.video) {
-          if (flag) { try { rec.video.pause(); } catch (_) {} }
-          else { rec.video.play().catch(() => {}); }
-        }
-      }
       if (flag) {
         if (trans) {
           trans = null;
@@ -4202,6 +4270,7 @@ roughnessFactor = clamp(roughnessFactor + (dstackValueNoise(vDstackWorldPos.xz *
       }
       paused = flag;
       qaHold = flag;
+      syncVideoPlayback();
     };
     const stepClock = (dtSec = 1 / 24) => renderAt(globalT + (Number(dtSec) || 1 / 24));
 
