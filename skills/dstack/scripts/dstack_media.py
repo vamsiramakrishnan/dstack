@@ -26,6 +26,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import wave
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -642,9 +643,10 @@ def generate_nb3_image(
             raise ValueError("mask_path requires at least one base image reference.")
 
     text_prompt = prompt
-    explicit_roles = [f"Image {idx}={role}" for idx, (role, _) in enumerate(resolved_refs, start=1) if role != "reference"]
-    if explicit_roles and "[role=" not in text_prompt and "IMAGE " not in text_prompt:
-        text_prompt = f"[Reference roles: {', '.join(explicit_roles)}]\n{text_prompt}"
+    for idx, (role, _) in enumerate(resolved_refs, start=1):
+        marker = f"Image {idx} [role={role}]"
+        if role != "reference" and marker not in text_prompt:
+            text_prompt += f"\n{marker} — use only the {role} cue from this image."
 
     if resolved_refs or mask_path is not None:
         inputs_payload: Any = []
@@ -844,17 +846,97 @@ def make_tile_seamless(img_path: str | Path) -> None:
     pass2.save(p, format=fmt, **save_kw)
 
 
-def generate_omni_loop(
+def _video_entry(name: str, raw: str | dict[str, Any]) -> dict[str, Any]:
+    """A bare prompt remains an atmospheric loop. A shot needs a readable change of state."""
+    spec = {"prompt": raw} if isinstance(raw, str) else raw
+    mode = spec.get("mode", "loop")
+    duration = spec.get("duration_sec", 4)
+    fields = ("opening", "action", "ending", "camera", "continuity")
+    label = f"videos.{name}"
+    if type(duration) is not int or not 3 <= duration <= 8:
+        raise ValueError(f"{label}.duration_sec must be a whole number of seconds from 3 to 8.")
+    prompt = spec.get("prompt", "")
+    if not isinstance(prompt, str):
+        raise ValueError(f"{label}.prompt must be text.")
+    if mode == "loop":
+        if any(field in spec for field in (*fields, "hold_sec")):
+            raise ValueError(f"{label} needs mode 'shot' to preserve the opening and ending.")
+        if not prompt.strip():
+            raise ValueError(f"{label} needs a prompt for the loop.")
+        return {"mode": "loop", "prompt": prompt.strip(), "duration_sec": duration}
+    if mode != "shot":
+        raise ValueError(f"{label}.mode must be 'shot' or 'loop'.")
+    for field in fields:
+        if not isinstance(spec.get(field), str) or not spec[field].strip():
+            raise ValueError(f"{label}.{field} must describe the shot.")
+    if spec["opening"].strip() == spec["ending"].strip():
+        raise ValueError(f"{label} needs a visible change between opening and ending.")
+    hold = spec.get("hold_sec", 1)
+    if type(hold) not in (int, float) or not math.isfinite(hold) or hold <= 0 or not float(hold * 20).is_integer():
+        raise ValueError(f"{label}.hold_sec must be positive in 0.05 second steps at 20 fps.")
+    direction = (
+        f"One continuous {duration}-second shot for silent viewing.{(' ' + prompt.strip()) if prompt.strip() else ''}\n"
+        f"Opening frame: {spec['opening'].strip()}\n"
+        f"Action: {spec['action'].strip()}\n"
+        f"Final frame: {spec['ending'].strip()}\n"
+        f"Camera: {spec['camera'].strip()}\n"
+        f"Continuity: {spec['continuity'].strip()}\n"
+        "Make the change legible without captions or dialogue. Settle on the final composition. "
+        f"Leave the {hold:g}-second hold to the editor. No loop, dissolve, reset or fade to black."
+    )
+    return {"mode": "shot", "prompt": direction, "duration_sec": duration, "hold_sec": hold}
+
+
+def _encode_shot(inputs: list[str], output: Path, width: int, duration: int, hold: float) -> None:
+    # Preserve the opening frame. Pad with the last frame after the action, never a piece of the opening.
+    frames = duration * 20
+    vf = (
+        f"scale={width}:-2:flags=lanczos,setpts=PTS-STARTPTS,fps=20,trim=end_frame={frames},"
+        f"tpad=stop_mode=clone:stop=-1,trim=end_frame={frames + round(hold * 20)}"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", *inputs, "-vf", vf, "-an",
+            "-c:v", "libvpx-vp9", "-b:v", "260k", "-crf", "36", str(output),
+        ],
+        capture_output=True,
+        check=True,
+    )
+
+
+def _local_shot(path: Path, duration: int, hold: float) -> dict[str, Any]:
+    """A timing proof moves a playhead through the take, then stops for the hold."""
+    source = (
+        f"color=c=0x171b21:s=448x252:r=20:d={duration}[base];"
+        f"color=c=0xffc168:s=4x252:r=20:d={duration}[marker];"
+        f"[base][marker]overlay=x='(W-w)*t/({duration}-0.05)':y=0"
+    )
+    _encode_shot(["-f", "lavfi", "-i", source], path, 448, duration, hold)
+    return {
+        "ok": True,
+        "backend": "local",
+        "provider": "ffmpeg-timing-proof",
+        "timing_only": True,
+        "path": str(path),
+        "bytes": path.stat().st_size,
+        "sha256": _sha256_file(path),
+    }
+
+
+def generate_omni_video(
     prompt: str,
     out_webm: str | Path,
     *,
     duration_sec: int = 4,
     width: int = 480,
+    hold_sec: float | None = None,
 ) -> dict[str, Any]:
-    """Generate an organic ambient clip with Gemini Omni 1.2 Flash (v1beta) and crossfade-loop it seamlessly into compact WebM."""
+    """Request one clip. A final hold selects a one-way shot, otherwise crossfade an atmospheric loop."""
     out_p = Path(out_webm)
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    raw_mp4 = out_p.with_suffix(".raw.mp4")
+    duration_sec = max(3, min(8, int(duration_sec)))
+    if not shutil.which("ffmpeg"):
+        raise ValueError("Video encoding requires FFmpeg with the libvpx-vp9 encoder.")
 
     client = _get_genai_client(timeout_sec=420, api_version="v1beta")
     interaction = client.interactions.create(
@@ -864,7 +946,7 @@ def generate_omni_loop(
             "type": "video",
             "delivery": "uri",
             "aspect_ratio": "16:9",
-            "duration": f"{max(3, min(8, int(duration_sec)))}s",
+            "duration": f"{duration_sec}s",
             "resolution": "360p",
         },
     )
@@ -878,13 +960,41 @@ def generate_omni_loop(
                     vid_uri = vid_uri or getattr(part, "uri", None)
                     vid_data = vid_data or getattr(part, "data", None)
     if vid_data:
-        raw_mp4.write_bytes(base64.b64decode(vid_data) if isinstance(vid_data, str) else bytes(vid_data))
+        video_bytes = base64.b64decode(vid_data) if isinstance(vid_data, str) else bytes(vid_data)
     elif vid_uri:
         video_bytes = client.files.download(file=vid_uri)
-        raw_mp4.write_bytes(video_bytes)
     else:
         raise RuntimeError("No output_video returned from gemini-omni-1.2-flash")
 
+    with tempfile.TemporaryDirectory(dir=out_p.parent) as scratch:
+        raw_mp4 = Path(scratch) / "source.mp4"
+        raw_mp4.write_bytes(video_bytes)
+        encoded = Path(scratch) / "clip.webm"
+        if hold_sec is None:
+            _encode_loop(raw_mp4, encoded, width, duration_sec)
+        else:
+            _encode_shot(["-i", str(raw_mp4)], encoded, width, duration_sec, hold_sec)
+        encoded.replace(out_p)
+    return {
+        "ok": True,
+        "backend": "gemini",
+        "provider": "gemini-developer-api",
+        "model": "gemini-omni-1.2-flash",
+        "usage": _extract_usage(interaction),
+        "path": str(out_p),
+        "bytes": out_p.stat().st_size,
+        "sha256": _sha256_file(out_p),
+    }
+
+
+def generate_omni_loop(
+    prompt: str, out_webm: str | Path, *, duration_sec: int = 4, width: int = 480
+) -> dict[str, Any]:
+    """Keep the existing ambient loop API."""
+    return generate_omni_video(prompt, out_webm, duration_sec=duration_sec, width=width)
+
+
+def _encode_loop(raw_mp4: Path, out_p: Path, width: int, duration_sec: int) -> None:
     xfade_d = 1.0
     body_d = max(2.0, float(duration_sec) - xfade_d)
     vf = (
@@ -912,17 +1022,6 @@ def generate_omni_loop(
             check=True,
             capture_output=True,
         )
-    raw_mp4.unlink(missing_ok=True)
-    return {
-        "ok": True,
-        "backend": "gemini",
-        "provider": "gemini-developer-api",
-        "model": "gemini-omni-1.2-flash",
-        "usage": _extract_usage(interaction),
-        "path": str(out_p),
-        "bytes": out_p.stat().st_size,
-        "sha256": _sha256_file(out_p),
-    }
 
 
 def generate_lyria_loop(
@@ -1221,11 +1320,7 @@ def build_world_media_kit(
         "audio": {},
     }
 
-    bible_prompt = spec.get("style_bible_prompt") or (
-        "Architectural physical-computing atelier style bible: honed warm Jura limestone, "
-        "quarter-sawn steamed beechwood, brushed horological brass, bead-blasted charcoal aluminum, "
-        "and 300gsm cold-press cotton rag paper under raking north-window daylight. No text."
-    )
+    bible_prompt = str(spec.get("style_bible_prompt") or "").strip()
     bible_path = assets_dir / "style_bible.jpg"
     live = backend == "gemini"
     swatch_size = max(512, pbr_size) if live else 256
@@ -1257,6 +1352,8 @@ def build_world_media_kit(
                 entry = _parse_media_entry(raw, default_aspect=aspect, default_size=size)
                 if min(entry["size"]) < 1:
                     raise ValueError(f"Invalid image size for {category}.{name}.")
+            elif category == "videos":
+                entry = _video_entry(name, raw)
             else:
                 entry = {"prompt": raw if isinstance(raw, str) else str(raw.get("prompt") or "")}
             if live and entry.get("ref_images"):
@@ -1276,7 +1373,10 @@ def build_world_media_kit(
 
     bible_hash = _input_hash(backend, bible_prompt)
     prior_bible = prev_manifest.get("style_bible", {})
-    if prior_bible.get("input_sha256") == bible_hash and _matches(bible_path, prior_bible.get("sha256")):
+    if live and not bible_prompt:
+        # Do not pay for a style board or condition new swatches on a previous project's aesthetic.
+        report["style_bible"] = {"skipped": True}
+    elif prior_bible.get("input_sha256") == bible_hash and _matches(bible_path, prior_bible.get("sha256")):
         report["style_bible"] = {**prior_bible, "path": str(bible_path), "cached": True}
     elif live:
         try:
@@ -1297,7 +1397,7 @@ def build_world_media_kit(
         prompt = entry["prompt"]
         previous = (prev_manifest.get(category) or {}).get(name, {})
         dependency = None
-        if category == "swatches" and live and not entry["ref_images"]:
+        if category == "swatches" and live and bible_prompt and not entry["ref_images"]:
             dependency = report["style_bible"]["sha256"]
         elif category == "domes":
             dependency = dome_quality
@@ -1309,11 +1409,22 @@ def build_world_media_kit(
             return {**previous, "path": str(cached_path), "cached": True}
 
         if category == "videos":
-            res = (
-                generate_omni_loop(prompt, path, duration_sec=4, width=448)
-                if live
-                else synthesize_local_video_loop(name, prompt, path)
-            )
+            duration = entry["duration_sec"]
+            if entry["mode"] == "shot":
+                hold = entry["hold_sec"]
+                res = (
+                    generate_omni_video(prompt, path, duration_sec=duration, width=448, hold_sec=hold)
+                    if live
+                    else _local_shot(path, duration, hold)
+                )
+                res.update(direction=prompt, duration_sec=duration, hold_sec=hold)
+            else:
+                res = (
+                    generate_omni_loop(prompt, path, duration_sec=duration, width=448)
+                    if live
+                    else synthesize_local_video_loop(name, prompt, path)
+                )
+            res["mode"] = entry["mode"]
         elif category == "audio":
             res = (
                 generate_lyria_loop(prompt, path, loop_sec=18.0)
@@ -1345,16 +1456,15 @@ def build_world_media_kit(
             res["sha256"] = _sha256_file(path)
         elif live:
             full_prompt = (
-                f"Flat, shadow-free, straight-down orthographic macro material texture swatch: {prompt}. "
-                "Uniform overcast studio illumination, zero directional cast shadows, zero specular glare, "
-                "100% seamless edge-to-edge surface grain, zero perspective, zero text, zero objects."
+                f"{prompt}\nMake a tileable surface map. Look straight at the surface and fill the frame. "
+                "Carry the grain and its scale across opposite edges. Use even diffuse light so that a renderer "
+                "can supply shadows and highlights later. Leave out labels, borders and sample objects."
             )
             res = generate_nb3_image(
                 full_prompt,
                 path,
                 aspect_ratio=entry["aspect_ratio"],
-                ref_image_path=None if entry["ref_images"] else bible_path,
-                ref_images=entry["ref_images"],
+                ref_images=entry["ref_images"] or ([("material", bible_path)] if bible_prompt else None),
                 resize_to=entry["size"],
                 image_size="2K" if max(entry["size"]) >= 1024 else "1K",
                 fmt="PNG",
@@ -1473,6 +1583,13 @@ def build_world_media_kit(
         for name in entries[category]:
             asset = report[category][name]
             bundle_payload[category][name] = _pack_asset(Path(asset["path"]), asset.get("mime") or mime)
+
+    for name, video in entries["videos"].items():
+        if video["mode"] == "shot":
+            bundle_payload.setdefault("videoShots", {})[name] = {
+                "durationSec": video["duration_sec"] + video["hold_sec"],
+                "holdSec": video["hold_sec"],
+            }
 
     media_js = proj / "media_bundle.js"
     media_js.write_text(

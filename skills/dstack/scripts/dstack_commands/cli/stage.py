@@ -135,7 +135,7 @@ def _run_clay_bake(args: argparse.Namespace) -> int | None:
 def _add_world_media(sub: Any) -> None:
     p_wm = sub.add_parser(
         "world-media",
-        help="Generate world media kit for playable 3D worlds (offline deterministic local default, or 1P Gemini Nano Banana 3 PBR/domes + Omni 1.2 Flash video loops + Lyria looping audio).",
+        help="Build materials, domes, video shots, ambient loops and sound. Local shots preview timing. Use --backend gemini for live generation.",
     )
     p_wm.add_argument("project_dir", help="Target 3D world project directory.")
     p_wm.add_argument(

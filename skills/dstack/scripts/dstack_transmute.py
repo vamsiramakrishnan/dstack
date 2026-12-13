@@ -35,132 +35,55 @@ from PIL import Image, ImageDraw, ImageFilter
 
 MODES = ("operate", "read", "persuade", "experience")
 
-_MODE_DIRECTIONS: dict[str, list[dict[str, str]]] = {
-    "operate": [
-        {
-            "id": "watercolor_ledger",
-            "name": "Cold-Press Watercolor & Ink Field Sheet",
-            "surface_palette": "warm cotton paper #F6F1E7, pine green #2E6F5E, burnt sienna #B84A32, slate ink #1A1D21",
-            "composition": (
-                "Non-boxed tactile editorial sheet on textured cream cotton rag paper. Hand-painted watercolor "
-                "map or organic topography bleeds seamlessly into crisp ink hairline tables and sparse tabular telemetry "
-                "on the right, with generous margin breathing room and zero floating rectangular drop-shadow cards."
-            ),
-        },
-        {
-            "id": "botanical_ridge",
-            "name": "Botanical Ridge-Plot Monograph Plate",
-            "surface_palette": "bone vellum #F4EFE4, deep moss #1E5442, muted lichen #6C8A78, charcoal ink #171B1E",
-            "composition": (
-                "Full-bleed cream parchment surface anchored by a sweeping multi-layered botanical green ink "
-                "ridge-area visualization spanning the center horizon, with unboxed hairline callout metrics above "
-                "and quiet horizontal rhythm strips below."
-            ),
-        },
-        {
-            "id": "drafting_vellum",
-            "name": "Architectural Vellum & Prussian Blueprint",
-            "surface_palette": "drafting vellum #EFECE4, Prussian blue #214B78, vermilion rule #C03D29, graphite #1B1E23",
-            "composition": (
-                "Sunlit architectural drafting board aesthetic with subtle engineering gridlines fading softly "
-                "into unprinted margins, technical elevation contours overlapping an organic cutaway vignette, "
-                "and razor-sharp Swiss tabular numerals pinned with 45-degree leader rules."
-            ),
-        },
-    ],
-    "read": [
-        {
-            "id": "marginalia_essay",
-            "name": "Dip-Pen Marginalia & Open Margins",
-            "surface_palette": "rag paper #FBF8F1, dip-pen iron-gall ink #1C1A17, ultramarine highlight #294A8D, crimson #A63329",
-            "composition": (
-                "Wide-margined book spread where delicate dip-pen ink marginalia sketches and numbered footnotes "
-                "wrap beside clean editorial serif prose, breaking across invisible grid boundaries over warm paper grain."
-            ),
-        },
-        {
-            "id": "torn_watercolor_folio",
-            "name": "Torn Watercolor Wash & Translucent Sheet",
-            "surface_palette": "salt paper #F5F6F8, cerulean ocean wash #28649C, ochre sepia #8C633A, ink #151922",
-            "composition": (
-                "Expressive hand-brushed watercolor margin washes frame a breathing central photograph and clean "
-                "editorial typography without rectangular borders."
-            ),
-        },
-        {
-            "id": "linocut_monograph",
-            "name": "Carved Linocut Broadsheet",
-            "surface_palette": "off-white newsprint #F2EDE2, woodblock black #161513, terracotta stamp #BC432B",
-            "composition": (
-                "Bold woodcut & linocut ink relief illustrations integrated directly with sharp grotesque headlines "
-                "and asymmetrically placed numbered annotation callouts."
-            ),
-        },
-    ],
-    "persuade": [
-        {
-            "id": "risograph_manifesto",
-            "name": "Two-Plate Risograph Broadsheet",
-            "surface_palette": "warm cream stock #F4EFE4, cobalt ink #2146C7, terracotta ink #C8452E, carbon #16181E",
-            "composition": (
-                "Editorial frontispiece using overlapping risograph ink shapes and large display typography "
-                "integrated directly with a bold central visual argument, zero SaaS cards or gradients."
-            ),
-        },
-        {
-            "id": "atelier_cutaway",
-            "name": "Physical Studio Diagram & Specimen Board",
-            "surface_palette": "travertine plaster #EFECE5, brushed brass #9C7228, graphite #1B1D22, emerald #1D6346",
-            "composition": (
-                "Daylight physical studio plate pairing tactile brass/paper specimen geometry with crisp hairline "
-                "annotations and clear numerical proof."
-            ),
-        },
-        {
-            "id": "swiss_grid_rupture",
-            "name": "Constructivist Diagonal Tension Poster",
-            "surface_palette": "gallery bone #F6F5F0, signal vermilion #D13423, dense obsidian #121417",
-            "composition": (
-                "High-contrast editorial typography rupturing a disciplined Swiss baseline grid around an "
-                "unframed foreground silhouette."
-            ),
-        },
-    ],
-    "experience": [
-        {
-            "id": "diorama_workbench",
-            "name": "Sunlit Physical Diorama Stage",
-            "surface_palette": "chalk plaster #F0EBE1, honey oak #C9A97E, cobalt glass #2254A8, carbon #14171D",
-            "composition": (
-                "Open spatial workbench lit by diagonal afternoon window mullions, leaving clean negative space "
-                "in the upper band for tethered 45-degree leader callouts over moving mechanical hardware."
-            ),
-        },
-        {
-            "id": "ink_wash_theater",
-            "name": "Interactive Ink-Wash Paper Stage",
-            "surface_palette": "ivory rice paper #F7F4EC, indigo wash #223B6E, vermilion seal #BE392A",
-            "composition": (
-                "Flowing ink-wash contour fields responding to a single interactive state lever, framed asymmetrically "
-                "with generous open negative space."
-            ),
-        },
-        {
-            "id": "blueprint_kinematics",
-            "name": "Engineering Kinematics Elevation Study",
-            "surface_palette": "vellum #F2EFE7, deep cyanotype #1B446E, brass #A87A2A",
-            "composition": (
-                "Clean sectional drawing paired with moving brass-toned linkages and live quantitative delta stamps."
-            ),
-        },
-    ],
+# pitch-worlds supplies the first studies. Wider pin-ups vary the composition
+# without changing the brief, data, medium or brand.
+_MORE_STUDIES = (
+    ("detail", "Detail first", "Crop tightly to the decisive detail. Leave one wider landmark to locate it."),
+    ("index", "Overview first", "Show the whole at reduced scale. Connect a single selected part to its detail."),
+    ("reading-order", "One reading path", "Stack the evidence in reading order. Let a single rule guide the eye to the outcome."),
+    ("alignment", "Shared alignment", "Align like elements along one edge. Break that alignment only at the decisive change."),
+)
+
+_SURFACE_TASK = {
+    "operate": "Keep the evidence, affected record and next action together. Distinguish what changes from what stays fixed.",
+    "read": "Connect the passage to its figure. Leave the reading column and caption clear of image detail.",
+    "persuade": "Place the strongest evidence where the viewer can verify the main claim at a glance.",
+    "experience": "Show a visible consequence at the point of interaction. Keep the active control in view.",
 }
 
-_ANTI_SLOP_CLAUSE = (
-    "Strictly avoid dark purple or indigo linear-gradient hero banners, glowing neon pills, "
-    "glassmorphism floating SaaS widget boxes, and uniform rectangular Flexbox card grids. "
-    "Embrace continuous physical surface space where organic forms, ink lines, and paper grain flow freely."
-)
+
+def _study_prompt(
+    brief: str, mode: str, aspect: str, direction: dict[str, Any], content: str, rules: list[str]
+) -> str:
+    """One still of the proposed interface, grounded identically across the comparison."""
+    parts = [f"Render one {aspect} web viewport, edge to edge. {brief.strip()}", _SURFACE_TASK[mode]]
+    for key, label in (
+        ("prompt", "Art direction"),
+        ("medium", "Medium"),
+        ("composition", "Composition"),
+        ("claim", "Question for the viewer"),
+        ("evidence", "Detail to retain"),
+        ("proof", "Choose one decisive instant from this sequence"),
+        ("constraint", "Keep fixed"),
+    ):
+        cue = str(direction.get(key) or "").strip()
+        if key == "proof":
+            # pitch-worlds quotes the source at the front of its stage direction.
+            cue = cue.removeprefix(f'“{direction.get("evidence")}” ').strip()
+        if cue and cue != brief.strip():
+            parts.append(f"{label} — {cue}")
+    if len(parts) == 2 and direction.get("name"):
+        parts.append(f"Direction — {direction['name']}")
+    if rules:
+        parts.append("Carry forward these project preferences where consistent with the brief.")
+        parts.extend(rules)
+    if content:
+        parts.append(f"Use this content exactly, including zeros and units. {content}")
+    parts.append(
+        "Use scale and open space to show what to read first and what to inspect next. "
+        "Keep text legible on its own ground. Omit browser chrome, instructions and invented facts."
+    )
+    return "\n".join(parts)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -179,31 +102,22 @@ def _aspect_size(aspect_ratio: str, long_edge: int = 960) -> tuple[int, int]:
 
 
 def _summarize_data_for_prompt(data: dict[str, Any] | None) -> str:
-    if not isinstance(data, dict) or not data:
+    if not isinstance(data, dict):
         return ""
-    parts: list[str] = []
-    if data.get("title"):
-        parts.append(f"Primary title: {data['title']}")
-    if data.get("subtitle"):
-        parts.append(f"Subtitle: {data['subtitle']}")
-    metrics = data.get("metrics")
-    if isinstance(metrics, list) and metrics:
-        formatted = []
-        for m in metrics[:8]:
-            if isinstance(m, dict):
-                lbl = str(m.get("label") or "").strip()
-                val = str(m.get("value") or "").strip()
-                if lbl and val:
-                    formatted.append(f"{lbl}: {val}")
-        if formatted:
-            parts.append("Real metrics: " + ", ".join(formatted))
-    sections = data.get("sections") or data.get("nav")
-    if isinstance(sections, list) and sections:
-        parts.append("Sections: " + ", ".join(str(s) for s in sections[:6]))
-    controls = data.get("controls")
-    if isinstance(controls, list) and controls:
-        parts.append("Interactive controls: " + ", ".join(str(c) for c in controls[:5]))
-    return " | ".join(parts)
+    # Keep labels, groups, units and numeric zero intact. Send display fields
+    # only, never the rest of the application's state.
+    content = {key: data[key] for key in ("title", "subtitle", "kicker", "caption") if data.get(key)}
+    for key, limit in (("metrics", 8), ("rows", 6), ("sections", 6), ("nav", 6), ("controls", 5)):
+        items = data.get(key)
+        if isinstance(items, list) and items:
+            if key == "metrics":
+                items = [
+                    {k: item[k] for k in ("label", "value", "unit", "group") if k in item}
+                    for item in items
+                    if isinstance(item, dict) and item.get("label") and item.get("value") is not None
+                ]
+            content[key] = items[:limit]
+    return json.dumps(content, ensure_ascii=False, separators=(",", ":")) if content else ""
 
 
 def _synthesize_local_study_plate(
@@ -367,7 +281,7 @@ def dream_web_studies(
     *,
     mode: str = "operate",
     data: dict[str, Any] | None = None,
-    directions: list[dict[str, Any]] | None = None,
+    directions: list[dict[str, Any]] | dict[str, Any] | None = None,
     count: int = 3,
     aspect_ratio: str = "16:9",
     backend: str = "local",
@@ -377,7 +291,7 @@ def dream_web_studies(
     key_out: str | Path | None = None,
     title: str | None = None,
 ) -> dict[str, Any]:
-    """Generate box-breaking visual web studies (`dream-web`) and assemble a pin-up comparison sheet."""
+    """Compile comparable web studies from a single brief and assemble a pin-up."""
     if not isinstance(brief, str) or not brief.strip():
         raise ValueError("dream-web requires a non-empty design brief.")
     if mode not in MODES:
@@ -395,42 +309,31 @@ def dream_web_studies(
     out_root.mkdir(parents=True, exist_ok=True)
     data_summary = _summarize_data_for_prompt(data)
 
+    rules = []
+    if isinstance(directions, dict):
+        rules = directions.get("project_rules", [])
+        if not isinstance(rules, list) or not all(isinstance(rule, str) for rule in rules):
+            raise ValueError("project_rules must be a list of text preferences.")
+        # The same validated direction board can drive both genome and dream-web.
+        board = dstack_product.pitch_visual_worlds(brief, directions=directions)
+        mode = board["surface_mode"]
+        directions = board["worlds"]
+    if directions is None:
+        directions = dstack_product.pitch_visual_worlds(brief, mode=mode, count=min(count, 4))["worlds"]
+        for key, name, composition in _MORE_STUDIES:
+            if len(directions) >= count:
+                break
+            directions.append({"id": key, "name": name, "composition": composition})
+    if not isinstance(directions, list) or len(directions) < 2:
+        raise ValueError("--directions requires a list or a pitch-worlds board with at least two directions.")
     resolved_dirs: list[dict[str, str]] = []
-    if directions is not None:
-        if not isinstance(directions, list) or len(directions) < 2:
-            raise ValueError("--directions must supply a JSON list of at least 2 direction objects.")
-        for idx, item in enumerate(directions[:count]):
-            if not isinstance(item, dict):
-                raise ValueError(f"Direction #{idx + 1} must be an object.")
-            did = str(item.get("id") or f"study_{idx + 1}").strip()
-            dname = str(item.get("name") or did).strip()
-            raw_prompt = str(item.get("prompt") or "").strip()
-            if not raw_prompt:
-                medium = str(item.get("medium") or "continuous organic surface with physical craft medium").strip()
-                claim = str(item.get("claim") or item.get("proof") or brief).strip()
-                raw_prompt = (
-                    f"High-craft full-screen web interface mockup for: {brief.strip()}. "
-                    f"Visual direction ({dname}): {medium}. Core thesis: {claim}. "
-                    + (f"Content ground truth: {data_summary}. " if data_summary else "")
-                    + _ANTI_SLOP_CLAUSE
-                )
-            resolved_dirs.append({"id": did, "name": dname, "prompt": raw_prompt})
-        if len(resolved_dirs) < 2:
-            raise ValueError("Need at least 2 valid directions for dream-web comparison.")
-    else:
-        presets = _MODE_DIRECTIONS[mode]
-        for idx in range(count):
-            base = presets[idx % len(presets)]
-            did = base["id"] if idx < len(presets) else f"{base['id']}_{idx + 1}"
-            dname = base["name"]
-            prompt = (
-                f"High-craft full-screen editorial web application design mockup (16:9 viewport) for: {brief.strip()}. "
-                f"Surface mode: {mode}. Aesthetic direction ({dname}): palette using {base['surface_palette']}. "
-                f"Layout architecture: {base['composition']} "
-                + (f"Real information and telemetry to compose around: {data_summary}. " if data_summary else "")
-                + f"{_ANTI_SLOP_CLAUSE} Zero browser frame chrome, zero Lorem Ipsum."
-            )
-            resolved_dirs.append({"id": did, "name": dname, "prompt": prompt})
+    for idx, item in enumerate(directions[:count]):
+        if not isinstance(item, dict):
+            raise ValueError(f"Direction #{idx + 1} must be an object.")
+        did = str(item.get("id") or f"study_{idx + 1}").strip()
+        dname = str(item.get("name") or did).strip()
+        prompt = _study_prompt(brief, mode, aspect_ratio, item, data_summary, rules)
+        resolved_dirs.append({"id": did, "name": dname, "prompt": prompt})
 
     study_results: list[dict[str, Any]] = []
     size = _aspect_size(aspect_ratio, long_edge=960)
@@ -470,11 +373,16 @@ def dream_web_studies(
                 ordered[idx] = res
         study_results = [ordered[i] for i in range(len(resolved_dirs))]
 
+    for study, direction in zip(study_results, directions[:count], strict=True):
+        if direction.get("viewer_test"):
+            study["viewer_test"] = direction["viewer_test"]
+
     from dstack_cli import comp_sheet
 
     pinup_html = out_root / "dream_pinup.html"
     actual_key_out = Path(key_out).resolve() if key_out is not None else (out_root / "dream_answer_key.json")
-    sheet_title = title or f"Dream-Web Studies — {brief.strip()[:64]}"
+    label = "Offline placeholders" if backend == "local" else "Web studies"
+    sheet_title = title or f"{label} — {brief.strip()[:64]}"
     sheet = comp_sheet(
         [r["path"] for r in study_results],
         pinup_html,
@@ -816,6 +724,11 @@ def _build_transmuted_assets(
     cursor: pointer;
     transition: background-color 140ms ease, color 140ms ease;
   }}
+  .dstack-btn:disabled {{
+    cursor: not-allowed;
+    border-style: dashed;
+    color: var(--muted-ink);
+  }}
   .dstack-btn[aria-pressed="true"] {{
     background-color: var(--accent-color);
     color: var(--paper-color);
@@ -851,7 +764,8 @@ def _build_transmuted_assets(
       clip-path: {silhouette["organic_polygon_css"]};
     }}
   }}
-  .dstack-metrics {{
+  .dstack-stage-grid:has(> [hidden]) {{ grid-template-columns: minmax(0, 1fr); }}
+  .dstack-metrics:not([hidden]) {{
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 20px;
@@ -878,7 +792,7 @@ def _build_transmuted_assets(
     color: var(--ink-color);
   }}
   /* Adjacent Element SVG Masking so body text is NEVER clipped */
-  .dstack-shaped-card {{
+  .dstack-shaped-card:not([hidden]) {{
     display: flex;
     margin-top: 18px;
     filter: drop-shadow(0 6px 14px rgba(18, 22, 28, 0.08));
@@ -891,11 +805,6 @@ def _build_transmuted_assets(
     border-top-left-radius: 14px;
     border-bottom-left-radius: 14px;
     border-left: 3px solid var(--accent-color);
-  }}
-  .dstack-card-body h2 {{
-    margin: 0 0 4px;
-    font-size: 1.05rem;
-    font-family: var(--heading-font);
   }}
   .dstack-card-body p {{
     margin: 0;
@@ -935,27 +844,44 @@ def _build_transmuted_assets(
   }}
 </style>"""
 
-    safe_title = html_lib.escape(title or (data or {}).get("title") or "Transmuted Image-First Surface")
-    safe_sub = html_lib.escape((data or {}).get("subtitle") or "Decomposed from an image-first study into WCAG-verified tokens, SVG masks, and responsive semantic DOM.")
-    raw_metrics = (data or {}).get("metrics") or [
-        {"label": "Primary Distance", "value": "12.4 km"},
-        {"label": "Moving Time", "value": "58:21"},
-        {"label": "Avg Pace", "value": "4:42 /km"},
-        {"label": "Elevation Gain", "value": "186 m"},
-    ]
-    metrics_html = "\n".join(
-        f'<div class="dstack-metric" data-group="{"primary" if i < 2 else "secondary"}">'
-        f'<span class="dstack-metric-label">{html_lib.escape(str(m.get("label", "")))}</span>'
-        f'<strong class="dstack-metric-val">{html_lib.escape(str(m.get("value", "")))}</strong>'
-        f"</div>"
-        for i, m in enumerate(raw_metrics[:6])
-        if isinstance(m, dict)
-    )
-    controls = (data or {}).get("controls") or ["All Layers", "Primary Only"]
-    ctrl_buttons = "\n".join(
-        f'<button type="button" class="dstack-btn" data-filter="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html_lib.escape(str(c))}</button>'
-        for i, c in enumerate(controls[:3])
-    )
+    content = data or {}
+    safe_title = html_lib.escape(str(title or content.get("title") or "Study"))
+    safe_sub = html_lib.escape(str(content.get("subtitle") or ""))
+    kicker = html_lib.escape(str(content.get("kicker") or ""))
+    image_alt = html_lib.escape(str(content.get("image_alt") or ""))
+    caption = html_lib.escape(str(content.get("caption") or ""))
+    metrics = []
+    groups = set()
+    for index, item in enumerate((content.get("metrics") or [])[:8]):
+        if not isinstance(item, dict) or not item.get("label") or item.get("value") is None:
+            continue
+        group = item.get("group") or ("primary" if index < 2 else "secondary")
+        groups.add(str(group))
+        value = str(item["value"])
+        if item.get("unit"):
+            value += f" {item['unit']}"
+        metrics.append(
+            f'<div class="dstack-metric" data-group="{html_lib.escape(str(group))}">'
+            f'<span class="dstack-metric-label">{html_lib.escape(str(item["label"]))}</span>'
+            f'<strong class="dstack-metric-val">{html_lib.escape(value)}</strong></div>'
+        )
+    metrics_html = "\n".join(metrics)
+    # The scaffold only implements metric filters. A domain action must not
+    # silently toggle a filter because it happened to be the second button.
+    controls = content.get("controls")
+    if controls:
+        group_label = "Actions awaiting implementation"
+        ctrl_buttons = "\n".join(
+            f'<button type="button" class="dstack-btn" disabled>{html_lib.escape(str(control))}</button>'
+            for control in controls[:5]
+        )
+    else:
+        group_label = "View filters"
+        filters = ["All", "Primary only"] if "primary" in groups and len(groups) > 1 else []
+        ctrl_buttons = "\n".join(
+            f'<button type="button" class="dstack-btn" data-filter="{i}" aria-pressed="{"true" if i == 0 else "false"}">{label}</button>'
+            for i, label in enumerate(filters)
+        )
 
     scaffold_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -978,27 +904,22 @@ def _build_transmuted_assets(
 <main class="dstack-shell">
   <header class="dstack-header">
     <div>
-      <p class="dstack-kicker">Dream -&gt; Decompose -&gt; Live DOM</p>
+      {f'<p class="dstack-kicker">{kicker}</p>' if kicker else ''}
       <h1>{safe_title}</h1>
-      <p class="dstack-sub">{safe_sub}</p>
+      {f'<p class="dstack-sub">{safe_sub}</p>' if safe_sub else ''}
     </div>
-    <div class="dstack-controls" role="group" aria-label="View filters">
+    <div class="dstack-controls" role="group" aria-label="{group_label}">
       {ctrl_buttons}
     </div>
   </header>
-  <section class="dstack-stage-grid" aria-label="Organic illustration and live telemetry">
+  <section class="dstack-stage-grid" aria-label="{safe_title}">
     <div class="dstack-plate-wrap">
-      <img class="dstack-masked-plate" src="{l1_uri}" alt="Decomposed foreground plate integrated with organic SVG mask">
+      <img class="dstack-masked-plate" src="{l1_uri}" alt="{image_alt}">
     </div>
-    <div>
-      <div class="dstack-metrics" id="dstack-metrics">
-        {metrics_html}
-      </div>
-      <div class="dstack-shaped-card">
-        <div class="dstack-card-body">
-          <h2>Unmasked Semantic Callout</h2>
-          <p>Adjacent Element SVG Masking shapes the container edge without ever clipping readable copy or tabular data.</p>
-        </div>
+    <div {"" if metrics or caption else "hidden"}>
+      <div class="dstack-metrics" id="dstack-metrics" {"" if metrics else "hidden"}>{metrics_html}</div>
+      <div class="dstack-shaped-card" {"" if caption else "hidden"}>
+        <div class="dstack-card-body"><p>{caption}</p></div>
         <div class="dstack-card-accent" aria-hidden="true"></div>
       </div>
     </div>
@@ -1006,7 +927,7 @@ def _build_transmuted_assets(
 </main>
 <script>
 (() => {{
-  const btns = Array.from(document.querySelectorAll('.dstack-btn'));
+  const btns = Array.from(document.querySelectorAll('.dstack-btn[data-filter]'));
   const rows = Array.from(document.querySelectorAll('.dstack-metric'));
   btns.forEach((btn, idx) => {{
     btn.addEventListener('click', () => {{
@@ -1071,7 +992,7 @@ def transmute_web_study(
         l1_path=l1_path,
         grain_path=grain_path,
         mode=mode,
-        title=title or src.stem.replace("_", " ").title(),
+        title=title or (data or {}).get("title") or src.stem.replace("_", " ").title(),
         data=data,
     )
     css_path = out_root / "transmute_tokens.css"

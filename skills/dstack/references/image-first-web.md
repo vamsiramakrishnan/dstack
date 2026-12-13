@@ -1,67 +1,49 @@
-# Image-First Web Transmutation (Dream -> Decompose -> Live DOM)
+# Direct a web study from a brief
 
-> **When to load this reference:** You are designing a web app, interactive tool, dashboard, editorial page, or campaign landing surface where standard CSS Flexbox/Grid defaults risk falling into rounded-rectangle SaaS card tropes (`border-radius: 12px` grids, glowing gradients, generic hero boxes). Instead of starting in HTML/CSS, **dream the entire surface as a physical graphic medium first**, then **decompose and transmute** it into live, responsive, accessible HTML/SVG/CSS.
+Use `dream-web` when a choice about framing, reading order or the relationship between a picture and an action would be quicker to settle visually. If the open question is keyboard navigation, state transitions or error recovery, prototype the interaction in HTML.
 
----
+## Make a comparison worth seeing
 
-## 1. Why Dream First?
+A buyer must spot an invoice discrepancy before releasing payment. One treatment puts the two prices and the action in the affected row. Another keeps the invoice intact and opens a confirmation pane with the difference. Keep the identity, amounts and available actions identical. The question is whether the buyer can locate and explain the discrepancy without scanning the page twice.
 
-Prompting an LLM directly for React/HTML/CSS triggers the **rectangular box reflex**: flexbox rows, SaaS card borders, generic telemetry pills, and sterile dark/white cards. Image generators (`gemini-nano-banana-3`) do not think in DOM boxes — they natively compose watercolor washes, inked paper substrates, asymmetric typography, relief contours, and bleed-edge imagery across physical media.
+Start in the installed dstack skill directory. These commands stay offline.
 
-Yet raw screenshots are not usable websites: image text can hallucinate, static pixels cannot hover, filter, scrub time, or adapt cleanly from `1440px` desktop down to `390px` mobile. **Image-First Web Transmutation** captures the best of both worlds:
-
-1. **Dream (`dream-web`)** — Generate 2–4 radically distinct non-box aesthetic directions using `gemini-nano-banana-3` (with optional real domain JSON metrics so proportions feel authentic), inspect/pin up blindly (`--blind`), and let the art director choose a physical medium before writing CSS.
-2. **Decompose (`decompose` / `transmute-web`)** — Split the chosen design language into **clean text-free raster assets** (paper/vellum substrate, painted map/illustration plate, transparent `RGBA` vignettes) and **programmatic code layers**:
-   - **Never ship AI-baked garbled text in the final page.** Render the exploratory NB3 mockup only inside a collapsible process drawer/reference sheet, and generate text-free substrate/illustration assets (`"no text, no words, no numbers, no UI chrome"`) for the live DOM.
-3. **Transmute (`transmute-web`)** — Extract WCAG 2.1 AA (`>= 4.5:1`) ink/accent/paper CSS custom properties into `<style id="dstack-tokens">`, synthesize organic polygonal/SVG clip & mask wrappers, and bind semantic HTML landmarks, `tabular-nums`, keyboard/pointer controls, and responsive breakpoints.
-4. **Gate (`dom-audit --responsive --a11y`)** — Prove zero horizontal overflow, zero element overlap, accessible contrast, and `>= 44×44px` mobile touch targets across `1440×900`, `768×1024`, and `390×844`.
-
----
-
-## 2. CLI Workflow
-
-### Step 1: Dream Visual Directions
-```bash
-python3 scripts/dstack_cli.py dream-web "Saturday Morning Run field atlas web app" \
-  --out-dir ./studies \
-  --mode operate \
-  --data ./run_data.json \
-  --directions ./directions.json \
-  --count 3 \
-  --blind --key-out ./studies/key.json \
-  --backend gemini
+```sh
+cli=scripts/dstack_cli.py
+brief='Show a buyer where the invoice price differs from the agreed price. Keep the supplier, invoice number and release action visible.'
+python3 "$cli" pitch-worlds "$brief" --mode operate --count 2 > board.json
+cat > invoice.json <<'JSON'
+{
+  "title": "Invoice 4182",
+  "subtitle": "Harbour Ceramics",
+  "metrics": [
+    {"label": "Agreed price", "value": "36.00", "unit": "AUD"},
+    {"label": "Invoice price", "value": "39.00", "unit": "AUD"},
+    {"label": "Difference", "value": "+3.00", "unit": "AUD"}
+  ],
+  "controls": ["Release payment", "Request correction"]
+}
+JSON
+python3 "$cli" dream-web "$brief" --directions board.json --count 2 \
+  --data invoice.json --aspect-ratio 9:16 --out-dir studies --blind
 ```
-- Omit `--backend gemini` (or pass `--backend local`) for zero-network offline deterministic studies.
-- Inspect every generated frame via `view_file` before advancing. Do not judge blindly from filenames.
 
-### Step 2: Transmute Chosen Study into Live Tokens, Masks & Scaffold
-```bash
-python3 scripts/dstack_cli.py transmute-web ./studies/study_01.png \
-  --out-dir ./transmuted \
-  --data ./run_data.json \
-  --mode operate \
-  --backend local
+Inspect `studies/dream_manifest.json`. Each study has a prompt. A board can also carry a `viewer_test`, which stays out of the prompt. Keep the answer key separate from the pin-up. The local pictures are procedural placeholders for checking the pipeline. They cannot settle a visual preference.
+
+With approval for model use, repeat the last command with `--backend gemini`. Each study requests an image. The request includes the selected brief, direction, any project rules on the board and display data. Use only content cleared for transmission. A board fixes the original brief and surface mode. You can also pass a list of two to six authored directions, each with a `prompt`, or with fields such as `medium`, `composition`, `claim` and `proof`.
+
+For a photograph, give the art direction a visible consequence. “The glazed rim catches a single red reflection that stops at the chipped edge” identifies a material boundary the viewer can inspect. Place the amount and action against a clear field. Leave the chip visible when the frame narrows. See [Direct a photograph](living-darkroom.md#2b-direct-a-photograph-then-change-one-thing) for reference roles and masked revisions.
+
+## Build and test the selected treatment
+
+Use the chosen study's exact `path` from the manifest. In this example the selection is the first study.
+
+```sh
+chosen=$(python3 -c 'import json; print(json.load(open("studies/dream_manifest.json"))["studies"][0]["path"])')
+python3 "$cli" transmute-web "$chosen" --data invoice.json --mode operate --out-dir built
+python3 "$cli" dom-audit built/transmuted_scaffold.html --responsive --a11y --out-png built/audit.png
 ```
-Outputs inside `--out-dir`:
-- `transmute_manifest.json` — Extracted paper/surface/ink/muted/accent tokens with verified `>= 4.5:1` WCAG AA contrast ratios (`wcag_ink_ratio`, `wcag_accent_ratio`, `wcag_muted_ratio`), plus normalized organic silhouette polygon vertices (`silhouette.organic_polygon_css` & `organic_mask_svg_path`) and asset SHA-256 receipts.
-- `layers/` & `assets/` — Decomposed `L0` substrate, `L1` foreground RGBA plate, Sobel 2.5D normal/depth/AO relief maps, and tileable paper/vellum grain PNG.
-- `transmute_tokens.css` — Drop-in `<style id="dstack-tokens">:root { ... }</style>` token block + Modern Web Guidance `-webkit-mask-image` / `mask-image` & Adjacent Element SVG Masking CSS rules.
-- `transmuted_scaffold.html` — Live zero-CDN semantic HTML/SVG starter (embedding inline `maskContentUnits="objectBoundingBox"` `<svg><mask>` definitions and `--dstack-tokens`) ready for `revise` / `accept-revision` / `undo-revision` and `dom-audit`.
 
----
+The scaffold provides local image layers, a mask, color tokens and editable HTML. Custom controls start disabled. Wire the actions to real state, including failure and recovery, before testing the task. Keep visible prices and controls in the DOM. Compare the title, amounts, units and difference against the data. Apply the mask to the picture or a decorative edge, leaving every label and focus outline clear.
 
-## 3. Modern Web Masking & Anti-Trope Rules
-
-- **Adjacent Element SVG Masking (Never Clip Text):** Do not apply destructive `mask-image` or `clip-path` cutouts directly onto text-bearing containers. Pair an unmasked `.dstack-card-body` beside a masked `.dstack-card-accent` sibling in a flex row, extending inner SVG mask paths slightly past `1.0` (`M 1.1,0`) to eliminate subpixel seams.
-- **Pair Prefixed & Standard Masks:** Always emit both `-webkit-mask-image` and `mask-image` alongside an `@supports not (mask-image: ...)` `clip-path` fallback.
-- **Unboxed Surface Hierarchy:** Replace SaaS rounded rectangles (`border-radius: 12px`, `box-shadow`) with paper/vellum grain substrates, `1px` hairline editorial rules, asymmetric margin callouts, and `font-variant-numeric: tabular-nums`.
-- **Token Consumer Guarantee:** Every CSS custom property inside `<style id="dstack-tokens">` MUST hold a literal CSS value (no `var()`, `url()`, `/*`) AND have a matching `var(--token)` consumer in the stylesheet so scoped `revise` diffs validate cleanly.
-
----
-
-## 4. Responsive & A11y Audit Before Delivery
-
-```bash
-python3 scripts/dstack_cli.py dom-audit ./index.html --responsive --a11y --out-png ./audit.png
-```
-Visually inspect `audit.png` (`1440×900`), `audit_768.png` (`768×1024`), and `audit_390.png` (`390×844`) via `view_file` to confirm painterly textures, legible contrast, aligned interactive overlays, and zero clipped copy.
+Show the working page without the explanation. Ask the buyer to identify the difference, locate the next action and recover from a rejected attempt. If they miss the price, change the placement or alignment of the amounts while holding the rest constant. Rerun the same task and the responsive audit at the intended widths. Record the result before carrying a decision into another brief.

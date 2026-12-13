@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import dstack_darkroom
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
 _VALID_SIZE = ("1K", "2K", "4K", "8K")
 _VALID_THINKING = ("minimal", "medium", "high")
@@ -79,6 +79,30 @@ def _encode_resized_jpeg_b64(src: Path, max_dim: int = 512) -> tuple[str, str]:
 # ---------------------------------------------------------------------------
 
 
+def _quiet_edge(path: Path) -> str | None:
+    """Describe a clear difference in edge detail, never a guessed subject or light source."""
+    with Image.open(path) as source:
+        gray = source.convert("L")
+        gray.thumbnail((256, 256))
+    if min(gray.size) < 12:
+        return None
+    edges = gray.filter(ImageFilter.FIND_EDGES).crop((1, 1, gray.width - 1, gray.height - 1))
+    w, h = edges.size
+    sides = {
+        "left": (0, 0, w // 3, h),
+        "right": (w - w // 3, 0, w, h),
+        "top": (0, 0, w, h // 3),
+        "bottom": (0, h - h // 3, w, h),
+    }
+    energy = {key: ImageStat.Stat(edges.crop(box)).mean[0] for key, box in sides.items()}
+    # Compare opposite thirds. Ignore tiny or ambiguous differences.
+    a, b = max((("left", "right"), ("top", "bottom")), key=lambda pair: abs(energy[pair[0]] - energy[pair[1]]))
+    quiet, busy = sorted((a, b), key=energy.get)
+    if energy[busy] - energy[quiet] >= 4 and energy[busy] >= 2 * energy[quiet]:
+        return quiet
+    return None
+
+
 def extract_world_dna(
     image_paths: Sequence[str | Path],
     out_json: str | Path,
@@ -88,7 +112,7 @@ def extract_world_dna(
     backend: str = "local",
     model: str = "gemini-4-hydrogen",
 ) -> dict[str, Any]:
-    """Extract repeatable World DNA (HEX chord, lighting, grain, anti-slop directives) from reference plates."""
+    """Measure palette, grain and edge distribution, with optional reference analysis."""
     import dstack_cli
 
     if not image_paths:
@@ -124,6 +148,7 @@ def extract_world_dna(
             "figure_ground_delta_e": audit["figure_ground_delta_e"],
             "edge_entropy": audit["edge_entropy"],
             "corner_calm": craft["corner_calm"],
+            "quiet_edge": _quiet_edge(p),
             "clutter_frac": craft["clutter_frac"],
             "dominant_palette": audit["dominant_palette"],
         })
@@ -162,65 +187,27 @@ def extract_world_dna(
     max_hues = max(a["chromatic_hue_clusters"] for a in per_image)
     median_calm = round(statistics.median(a["calm_ground_ratio"] for a in per_image), 4)
     median_grain = round(statistics.median(a["bg_grain_std"] for a in per_image), 2)
-    mean_luma = round(statistics.mean(a["mean_luma"] for a in per_image), 2)
-    mean_entropy = round(statistics.mean(a["edge_entropy"] for a in per_image), 2)
-    mean_clutter = round(statistics.mean(a["clutter_frac"] for a in per_image), 4)
     light_cnt = sum(1 for a in per_image if a["polarity"] == "light")
     dark_cnt = len(per_image) - light_cnt
 
-    if min_fg_de >= 40.0 and mean_entropy >= 3.2 and mean_clutter <= 0.25:
-        lighting_profile = "hard-directional-daylight"
-        lighting_directive = (
-            "Hard directional natural daylight casting razor-sharp dark geometric shadows, crisp surface relief, "
-            "and deep architectural separation; zero artificial softbox haze or rim glow."
-        )
-    elif mean_luma < 90.0:
-        lighting_profile = "chiaroscuro-contrast"
-        lighting_directive = (
-            "High-separation directional key light carving sculptural form against deep shadow pockets; "
-            "disciplined tonal range with zero rainbow bokeh."
-        )
-    else:
-        lighting_profile = "tactile-ambient-daylight"
-        lighting_directive = (
-            "Natural diffused daylight preserving tactile mineral pigment grain, cast contact shadows, "
-            "and high figure-ground clarity."
-        )
-
-    grain_directive = (
-        "Rich physical surface tooth (mineral limewash, brush impasto, woven fiber, or 35mm analog grain; "
-        "never plastic airbrushed gradients)."
-        if median_grain >= 2.2
-        else "Crisp material surface micro-grain with smooth calm atmospheric fields and clean silhouettes."
-    )
-    camera_optics = (
-        "f/8-f/11 deep focus clarity keeping foreground craft and background architectural texture legible; "
-        "zero synthetic portrait-mode bokeh or lens flare."
-    )
-    anti_slop_block = (
-        "STRICT ANTI-SLOP: ZERO text, ZERO watermarks, ZERO logos, ZERO floating UI chrome, "
-        "ZERO artificial studio bokeh orbs, ZERO neon magenta/cyan glow, ZERO CGI plastic bevels."
-    )
-
+    # A histogram cannot identify a lens, a light source or a surface material.
+    # Keep these fields for existing DNA readers and leave unknowns unset.
+    lighting_profile = "unmeasured"
+    lighting_directive = grain_directive = camera_optics = anti_slop_block = ""
+    composition = []
+    edge = per_image[0]["quiet_edge"]
+    if edge and all(a["quiet_edge"] == edge for a in per_image):
+        composition.append(f"Keep the {edge} third quieter than the opposite third.")
     art_direction_analysis: dict[str, Any] = {
         "source": "deterministic-pixel-audit",
-        "world_premise": name or f"Visual World Series ({len(resolved_paths)} anchors)",
-        "lighting_geometry": lighting_directive,
-        "camera_lens_and_dof": camera_optics,
-        "medium_and_surface": grain_directive,
+        "world_premise": name or f"Reference set ({len(resolved_paths)} images)",
+        "lighting_geometry": "",
+        "camera_lens_and_dof": "",
+        "medium_and_surface": "",
         "material_pairings": [],
-        "compositional_operators": [],
-        "world_invariants": [
-            f"hue_clusters <= {max(1, max_hues)}",
-            f"figure_ground_delta_e >= {min(32.0, min_fg_de):.1f}",
-            f"lighting_profile={lighting_profile}",
-        ],
-        "negative_anti_slop": [
-            "neon bokeh orbs",
-            "synthetic rainbow lens flare",
-            "text or watermark overlays",
-            "CGI plastic gradients",
-        ],
+        "compositional_operators": composition,
+        "world_invariants": [],
+        "negative_anti_slop": [],
     }
 
     used_provider = "local-deterministic"
@@ -258,10 +245,14 @@ def extract_world_dna(
             {
                 "type": "text",
                 "text": (
-                    "Analyze these reference plates as a senior art director and extract the exact repeatable Visual World DNA "
-                    "that makes them cohesive and tasteful. Be concrete and falsifiable (materials, exact light angle/shadow hardness, "
-                    "lens focal length & aperture depth, surface finish, compositional staging, and what AI slop clichés they reject). "
-                    f"Measured Lab palette chord: {', '.join(dominant_chord)}. Return ONLY valid JSON matching the schema."
+                    "Find the visible decisions another photographer or illustrator could repeat. "
+                    "Describe shared cues in terms that work with new subjects and a new image order. "
+                    "Where does the eye land first? What stays quiet? Describe crop, scale, shadow edges, "
+                    "focus falloff and the way highlights change across a material boundary. "
+                    "Separate recurring relationships from one-off props. Leave uncertain fields empty. "
+                    "Do not guess focal lengths, aperture, equipment, materials or intent. "
+                    "Reserve exclusions for visible inconsistencies between these references. "
+                    f"Measured colors by coverage — {', '.join(dominant_chord)}. Return JSON matching the schema."
                 ),
             }
         ]
@@ -283,11 +274,13 @@ def extract_world_dna(
         parsed_analysis["source"] = model
         art_direction_analysis = parsed_analysis
         lighting_directive = str(parsed_analysis.get("lighting_geometry") or lighting_directive)
+        if lighting_directive:
+            lighting_profile = "reference-analysis"
         camera_optics = str(parsed_analysis.get("camera_lens_and_dof") or camera_optics)
         grain_directive = str(parsed_analysis.get("medium_and_surface") or grain_directive)
         neg_list = [str(x).strip() for x in parsed_analysis.get("negative_anti_slop", []) if str(x).strip()]
         if neg_list:
-            anti_slop_block = "STRICT ANTI-SLOP: ZERO text, ZERO watermarks, avoid: " + ", ".join(neg_list[:6]) + "."
+            anti_slop_block = "Avoid " + ", ".join(neg_list[:3]) + "."
         used_provider = "gemini-developer-api"
         used_model = model
         usage_out = data.get("usage") or {}
@@ -359,16 +352,98 @@ def extract_world_dna(
 # ---------------------------------------------------------------------------
 
 
-_ROLE_GUIDES: dict[str, str] = {
-    "material": "transfer ONLY the physical surface craft, tactile pattern, and material finish",
-    "lighting": "match ONLY the sun angle, shadow edge sharpness, color temperature, and exposure",
-    "form": "adapt the structural silhouette and proportions while keeping the new subject authentic",
-    "composition": "preserve the spatial framing, scale ratio, and negative-space geometry",
-    "medium": "match ONLY the fine-art pigment medium, brushwork tooth, and tonal restraint",
-    "palette": "restrict surface and accent pigments to this exact color harmony",
-    "dna_canon": "stay inside this cohesive physical world's lighting, grain, and color discipline",
-    "reference": "draw visual craft cues without copying the reference object verbatim",
+_ROLE_GUIDES = {
+    "base": "edit this frame in place, retaining the crop and all unchanged details",
+    "subject": "preserve this subject's identity, proportions and distinguishing marks",
+    "material": "use only the finish, grain scale, edge wear and how the surface catches light",
+    "lighting": "follow only the direction of light, shadow softness, falloff and color cast",
+    "form": "carry over the silhouette, relative dimensions and joins",
+    "composition": "match crop, viewpoint, subject scale and placement of negative space",
+    "medium": "follow the way this image makes marks, edges and transitions",
+    "palette": "use the distribution of dominant colors and accents",
+    "dna_canon": "use recurring color and surface relationships across this series",
+    "reference": "use only the details relevant to the brief",
 }
+
+
+def _shoot_prompt(
+    brief: str,
+    refs: list[tuple[str, Path]],
+    dna: dict[str, Any] | None,
+    colors: list[str],
+    *,
+    explicit_palette: bool,
+    ratio: str,
+    transparent: bool,
+    masked: bool,
+    continuing: bool,
+) -> str:
+    """Keep the actual request first. Resolve conflicts before sending the numbered image list."""
+    roles = {role for role, _ in refs}
+    base = next((i for i, (role, _) in enumerate(refs, 1) if role == "base"), None)
+    lines = [brief]
+    if masked:
+        lines.append(
+            f"Edit Image 1 in place. Image {len(refs) + 1} is the mask. Change only white areas. "
+            "Preserve black areas, framing and registration."
+        )
+    elif base or continuing:
+        source = f"Image {base}" if base else "the previous frame"
+        lines.append(
+            f"Continue from {source}. Unless this request changes them, keep subject identity, "
+            "camera position, crop, light direction and material finishes fixed."
+        )
+    else:
+        lines.append(
+            f"Compose for {ratio}. Use placement, focus or light to draw the eye to the defining detail. "
+            "Keep any requested copy area clear. Include only requested lettering."
+        )
+    if transparent:
+        lines.append("Keep the background transparent. Preserve openings and fine edges in the silhouette.")
+
+    if refs:
+        lines.append("Use each image for its named role only. The brief takes precedence.")
+        for i, (role, path) in enumerate(refs, 1):
+            guide = _ROLE_GUIDES.get(role, f"take only the requested {role} cue")
+            if role == "composition" and (edge := _quiet_edge(path)):
+                guide += f". Keep its {edge} third relatively quiet"
+            if role == "palette" and explicit_palette:
+                guide = "match the balance of colors using the supplied palette"
+            lines.append(f"Image {i} [role={role}] — {guide}.")
+
+    if colors and explicit_palette:
+        lines.append(f"Use these exact color targets for the indicated surfaces and accents — {', '.join(colors)}.")
+    elif colors and "palette" not in roles:
+        weights = {item["hex"]: item["weight"] for item in (dna or {}).get("palette_chord", [])}
+        coverage = [f"{color} (about {weights[color]:.0%})" if color in weights else color for color in colors]
+        lines.append(f"Match the balance of the reference colors — {', '.join(coverage)}.")
+
+    if dna:
+        analysis = dna.get("art_direction_analysis") or {}
+        directives = dna.get("prompt_directives") or {}
+        # Older local DNA inferred daylight and f-stops from luminance.
+        # Their original reference pixels and measured palette are still useful.
+        measured = analysis.get("source") == "deterministic-pixel-audit"
+        if not measured:
+            for label, cue, overridden in (
+                ("Light", "lighting_directive", {"lighting"}),
+                ("Surface", "grain_directive", {"material", "medium"}),
+                ("Viewpoint and focus", "camera_optics", {"composition", "camera"}),
+            ):
+                if directives.get(cue) and not roles.intersection(overridden):
+                    lines.append(f"{label} — {directives[cue]}")
+        for label, key, overridden in (
+            ("Framing", "compositional_operators", {"composition"}),
+            ("Material relationships", "material_pairings", {"material", "medium"}),
+            ("Across the series", "world_invariants", set()),
+            ("Avoid", "negative_anti_slop", set()),
+        ):
+            if roles.intersection(overridden) or (measured and key != "compositional_operators"):
+                continue
+            values = analysis.get(key) or []
+            if values:
+                lines.append(f"{label} — " + ". ".join(str(item).strip().rstrip(".") for item in values[:3]) + ".")
+    return "\n".join(lines)
 
 
 def _parse_ref_spec(item: str | tuple[str, str | Path]) -> tuple[str, Path]:
@@ -539,8 +614,9 @@ def shoot_plate(
         mp = Path(mask_path)
         if not mp.is_file():
             raise FileNotFoundError(f"Mask PNG not found: {mp}")
-        if not parsed_refs:
-            raise ValueError("mask_path requires at least one base image passed via --ref.")
+        if not refs:
+            raise ValueError("mask_path requires a base image passed as the first --ref.")
+        parsed_refs[0] = ("base", parsed_refs[0][1])
 
     # Resolve palette hex lock
     palette_hexes: list[str] = []
@@ -551,44 +627,6 @@ def shoot_plate(
             palette_hexes = [str(h).strip() for h in palette if str(h).strip()]
     elif dna_obj:
         palette_hexes = [str(h) for h in dna_obj.get("dominant_hex_chord", []) if h]
-
-    # Compile role-separated prompt
-    sections: list[str] = [clean_prompt]
-    if parsed_refs:
-        role_lines = [
-            "ROLE-SEPARATED CONDITIONING (extract ONLY the designated cue from each reference; do not merge unrelated objects):"
-        ]
-        for idx, (role, rp) in enumerate(parsed_refs, start=1):
-            guide = _ROLE_GUIDES.get(role, _ROLE_GUIDES["reference"])
-            role_lines.append(f"- Image {idx} [role={role}, {rp.name}]: {guide}.")
-        sections.append("\n".join(role_lines))
-
-    if palette_hexes:
-        sections.append(
-            f"PIGMENT & PALETTE LOCK: Anchor surfaces and accents within {' · '.join(palette_hexes[:6])}; "
-            "limit saturated hues to <= 2 intentional families."
-        )
-
-    if dna_obj:
-        directives = dna_obj.get("prompt_directives") or {}
-        dna_lines = []
-        for k, label in (
-            ("lighting_directive", "LIGHTING"),
-            ("grain_directive", "SURFACE"),
-            ("camera_optics", "OPTICS"),
-            ("anti_slop_block", "DISCIPLINE"),
-        ):
-            if directives.get(k):
-                dna_lines.append(f"{label}: {directives[k]}")
-        if dna_lines:
-            sections.append("\n".join(dna_lines))
-    else:
-        sections.append(
-            "DISCIPLINE: Directional natural lighting, tactile surface grain, deep clarity, "
-            "ZERO unrequested text, ZERO watermarks, ZERO synthetic bokeh orbs or neon glow."
-        )
-
-    compiled_prompt = "\n\n".join(sections)
 
     # Load optional multi-turn series session
     session_data: dict[str, Any] = {"turns": []}
@@ -601,6 +639,12 @@ def shoot_plate(
             if backend == "gemini" and cand_prev and not str(cand_prev).startswith("local-"):
                 prev_interaction_id = str(cand_prev)
 
+    compiled_prompt = _shoot_prompt(
+        clean_prompt, parsed_refs, dna_obj, palette_hexes,
+        explicit_palette=palette is not None, ratio=aspect_ratio,
+        transparent=background == "transparent", masked=mask_path is not None,
+        continuing=bool(prev_interaction_id),
+    )
     out_p.parent.mkdir(parents=True, exist_ok=True)
     if backend == "local":
         gen_meta = _synthesize_local_shoot_plate(
@@ -649,6 +693,7 @@ def shoot_plate(
             "backend": backend,
             "model": used_model,
             "prompt": clean_prompt,
+            "compiled_prompt": compiled_prompt,
         })
         session_data["last_interaction_id"] = interaction_id
         session_data["turns"] = turns

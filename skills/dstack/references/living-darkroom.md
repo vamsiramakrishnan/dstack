@@ -48,30 +48,51 @@ scripts/dstack_cli.py sandwich \
 
 ---
 
-## 2B. Atelier World DNA, Multi-Reference `shoot` & Promptable Perception (`dna extract` → `shoot` → `perceive`)
+## 2B. Direct a photograph, then change one thing
 
-To generate coherent, tasteful physical-world or fine-art series without reverting to generic softbox bokeh:
+Give Nano Banana a visible event, a point of view and a reason for the empty space. Assign one job to each reference. A material sample can supply a finish without also deciding the subject, crop or lighting.
 
-1. **Distill World DNA (`dna extract`)** from reference plates (extracts deduplicated CIE76 HEX chords, directional lighting/grain invariants, and optional Gemini 4 art-direction grammar while seeding `T+`):
-   ```bash
-   scripts/dstack_cli.py dna extract refs/*.png --out world_dna.json --seed-manifold taste.json --backend local
-   ```
-2. **Shoot Role-Separated Multi-Reference Plates (`shoot`)** (up to 14 `--ref role:path` images, native HEX locks, `--background transparent`, hard `--mask` PNG annotations, and `--session series.json` multi-turn consistency, auto-gated by `pixel-audit --preset atelier-world` + `taste` + `jury`):
-   ```bash
-   scripts/dstack_cli.py shoot \
-     --dna world_dna.json --ref material:refs/01.png --ref lighting:refs/02.png \
-     --prompt "Vintage rangefinder clad in cobalt seed-beadwork on travertine plinth, hard 45deg Mediterranean sun, f/11" \
-     --aspect-ratio 9:16 --image-size 2K --session series.json --manifold taste.json \
-     --out plate_01.png --backend gemini
-   ```
-3. **Auto-Segment & Extract True 3D Maps (`perceive`):** Request lossless PNG predictions (`normals`, `depth`, or `segment`) and write pixel-aligned bounding boxes straight into `regions.json` for `rebake`:
-   ```bash
-   scripts/dstack_cli.py perceive plate_01.png --out-dir maps/ --mode normals --backend gemini
-   scripts/dstack_cli.py perceive plate_01.png --out-dir maps/ --mode segment \
-     --target "the beaded rangefinder camera" --role protected --regions-out regions.json --backend gemini
-   ```
+**Before**
 
-*(Note: `corner_calm` in `_local_perceptual_64d` measures spatial border smoothness excluding neon slop, so uniform colored cerulean skies or mineral walls score calm rather than triggering false relight flags.)*
+> A premium ceramic cup, tactile and cinematic, beautiful light.
+
+**After**
+
+> Photograph a blue enamel cup from just above the rim. A chip exposes a crescent of steel where the lip meets the handle. Let a thin red reflection cross the steel and stop at the enamel. Keep the cup on the right. Leave the left third clear for a headline set later in HTML. No lettering in the photograph.
+
+First inspect the request offline. Replace the image paths with your own.
+
+```sh
+python3 scripts/dstack_cli.py dna extract refs/series/*.png --out series.json
+python3 scripts/dstack_cli.py shoot \
+  --prompt "Photograph a blue enamel cup from just above the rim. A chip exposes a crescent of steel where the lip meets the handle. Let a thin red reflection cross the steel and stop at the enamel. Keep the cup on the right. Leave the left third clear for a headline set later in HTML. No lettering in the photograph." \
+  --ref subject:refs/cup.png --ref material:refs/enamel.png \
+  --ref composition:refs/crop.png --dna series.json \
+  --aspect-ratio 16:9 --out preview.png --backend local
+```
+
+Read `compiled_prompt` and `refs_used`. The local image is a procedural test fixture. Judge the actual photograph after generation. Local DNA records color coverage and which outer third, if any, has consistently less edge detail. A histogram cannot establish a lens, aperture or light source. Use `lighting:` for a specific light reference. Use `--no-dna-refs` to keep the measurements without sending the series images.
+
+With a generation budget, repeat the shot using `--backend gemini --session shoot.json --out cup.png`. This sends the selected references and stores the interaction for follow-up. For a revision, name what must change and what must survive. The first reference is the base. Paint white over the reflection in a matching mask and black elsewhere.
+
+```sh
+python3 scripts/dstack_cli.py shoot --backend gemini --session shoot.json \
+  --ref base:cup.png --mask reflection.png --aspect-ratio 16:9 \
+  --prompt "Change the red reflection to amber. Keep the width of the streak and the chipped edge." \
+  --out cup-amber.png
+```
+
+Compare both frames at delivery size. Check the chip silhouette, alignment of the rim and space for the headline. A matching session ID or a passing pixel audit cannot prove the edit stayed inside its mask. Reject drift before continuing the series.
+
+For an image-first page, pass a saved `pitch-worlds` board to `dream-web --directions` with the same brief. Each study keeps the board's mode, evidence and staging. Supply the same `--data` and `--aspect-ratio` across treatments. Inspect the prompt in each study receipt. Verify the actual text and numbers in the final DOM.
+
+To estimate a depth map or mark an object for a later lighting edit, run `perceive` on the selected frame. Verify estimated boundaries before using them as protected regions.
+
+```sh
+python3 scripts/dstack_cli.py perceive cup.png --out-dir maps/ --mode depth
+python3 scripts/dstack_cli.py perceive cup.png --out-dir maps/ --mode segment \
+  --target "the blue enamel cup" --role protected --regions-out regions.json --backend gemini
+```
 
 ---
 
