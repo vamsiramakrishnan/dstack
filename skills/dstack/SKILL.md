@@ -1,6 +1,6 @@
 ---
 name: dstack
-description: 'Use when directing a product UI, editorial cover, playable 3D presentation, keynote or visual essay in Antigravity. Turn a brief or existing design into alternative directions, synthesize 1P world media, compare rendered evidence, and apply scoped revisions. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
+description: 'Use when directing a product UI, editorial cover, playable 3D presentation, keynote or visual essay in Antigravity. Improve composition, copy, images, motion and video through independent proofs, blind comparisons and scoped revisions. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
     version: 7.5.0
@@ -10,34 +10,34 @@ compatibility: "Python >=3.12 and Pillow. Visual capture and WebGL Orbit-Proof Q
 
 # dstack
 
-Turn a brief into a few rendered alternatives, let the designer choose, build the choice at delivery size, and revise it one region at a time without losing decisions already made.
+Design for the moment someone understands, acts or feels something they could describe afterward. Start by writing that moment in the viewer's words. For a cloud story, try “I dragged the sky. The number doubled. How can that much water look so light?” For a payment screen, “I can retry without losing the note I just wrote.”
 
-Start with the audience, their task or question, and what they should see change. Reuse decisions the user has already made. Show one small proof of the next decision that matters. If the brief already fixes a direction, start with its first reviewable render.
+Read [Art direction](references/art-direction.md) for an open brief or a substantial revision. Load the guide for the medium you choose. Keep the user's decisions and reuse their references. A request to fix a clipped caption needs the fix and a check at delivery size.
 
-| Surface | First proof | Ask the designer |
+| Surface | First proof | What would earn another pass? |
 |---|---|---|
-| Operate | A real task with pending, failure and recovered states | Which decision can the operator make here? |
-| Read | A passage with its figure at reading width and on a phone | Where does the explanation become hard to follow? |
-| Persuade | The opening claim, its evidence and the cut between them | Which piece of evidence makes the claim believable? |
-| Experience | One playable 3D world or beat with a visible before and after | What does the visitor discover by orbiting, zooming or acting? |
+| Operate | One decision through failure and recovery | Someone hesitates over the action or has to retype anything |
+| Read | A passage with its figure at reading width and on a phone | The reader can repeat the number but cannot explain it |
+| Persuade | The opening claim, its evidence and the cut between them | The image still works under a competing claim |
+| Experience | One playable beat with an input and a consequence | The visitor moves the camera and learns nothing new |
 
 ## The loop
 
-1. **Propose.** Name the claim, interaction or brand element that must survive (`concept-check --technical`, `ladder-check`). If the premise is unclear, use `reframe + sharpen` or `subject-epistemology`. For an open brief or a web layout, show two or three labelled alternatives that treat the same facts differently (`pitch-worlds`, `dream-web`, `genome evolve`). To ground a series in reference images, run `dna extract`, then `collide --mode world`.
-2. **Choose.** Compare structure, crop, mechanism or reading order side by side (`comp-sheet`, `blind-pack`, `read-proof`). Record the choice, the reason, the region and the scope (one `asset` or the whole `series`). Ask for more evidence before turning one local rejection into a global preference.
-3. **Ground.** Write the project's spec from the chosen direction and its reference images: `spec draft <project> <refs> --brief "<the user's words>"` measures the references into draft `aesthetics.md`, `design.md` and `taste.md`. Ask the user for the four `intent.*` rows, write the stage direction and type rows from the brief, and get each file approved. See [Project spec](references/project-spec.md).
-4. **Build.** Render the chosen proof at delivery size. Turn a chosen web study into tokens, masks and a DOM scaffold with `transmute-web`, or bind design tokens (`<style id="dstack-tokens">`) to source components, lighting or PBR layers (`world-media`, `shoot`, `cinema-bundle`, `sandwich`). When an input drives the story, let the reader change it and see the consequence computed from the same data. Judge every render with `jury <render> --spec <project>`: it fails measured rules with their values and lists the eye rules a reviewer must judge. Then close the loop with fresh reviewers: `review pack`, `merge`, `resolve`, `status` ([Review loop](references/review-loop.md)).
-5. **Revise.** Save the render as an Antigravity image artifact or a pin-up (`comp-sheet --manifest`) to collect regional comments. Create a hash-checked candidate with `revise` (`perceive --mode segment` can draw the regions), compare it against protected neighbours (`rebake --regions`, `pixel-diff`), then `accept-revision` or `undo-revision`. Use `critique-patch` and `apply-patch` for executable render-to-code fixes. Log each rejection in the user's words in `taste.md` and propose one rule from it; add the rule only when the user agrees.
+1. **Direct.** Name the audience, the fact or feeling to protect, and the hardest moment to get right. Use `reframe + sharpen` or `subject-epistemology` for a weak premise. Read approved decisions with `pitch-worlds --project <project> --mode <surface>`. For an open brief, make two independent proofs from the same facts. Change how the viewer discovers the idea. For a fixed direction, preserve it and test one detail inside it.
+2. **Look.** Render at delivery size. Cover the headline. Point to the detail that could only belong here. Remove the most expensive flourish and look again. Pin up the real alternatives (`comp-sheet --manifest`). Respect an explicit choice. Record the reason and the scope, one asset or the series.
+3. **Ground.** For a project, run `spec draft <project> <refs> --brief "<the user's words>"`. Fill stage direction and type from the brief. Get the user's four `intent.*` rows and approval of `aesthetics.md`, `design.md` and `taste.md`. See [Project spec](references/project-spec.md).
+4. **Challenge.** For a material design change, keep the strongest render intact. Predict one improvement privately. Compare matching views with `review challenge`. Give the two packets to fresh readers separately. Run `review verdict`. A split, tie or blocked challenger leaves the original in place. Rescue a detail from the other version. Render and compare again before claiming a gain. After two attempts, show the strongest safe work and what remains uncertain.
+5. **Verify.** Run `jury <render> --spec <project>` then `review pack`, `merge`, `resolve`, `status` ([Review loop](references/review-loop.md)). Fix a region with `revise` or `critique-patch`, check protected neighbours, test the actual interaction and recompare changed pixels. For a claimed improvement run `review verdict --final`. Only carry a rule forward with the user's explicit approval. Never substitute a reviewer vote for the user's decision.
 
 ## Code versus generated media
 
-Keep labels, numbers, controls, 3D geometry and timing in HTML, SVG, WebGL or source data, where they stay exact and editable. Use Google generative media for material grain (`perceive --mode normals` PBR maps), lighting enclosures, atmospheric video, illustration (`shoot`, preset `atelier-world`) and editable raster layers (`decompose`, `svg-layer`). Test responsive states and keyboard and touch controls before polishing.
+Write the line, compose the frame, then choose the tool. Keep facts, labels, controls, geometry and time editable in source. Use Nano Banana for a particular surface, light or illustration. Give each reference one job (`dna extract`, `collide`, `shoot`). Test the real crop. Try the beat muted, paused, on a phone and with reduced motion.
 
-Tier 0 requirements (facts, accessibility, function) are never traded away. Tier 1 aesthetic thresholds, such as the `chromatic-poster` preset, can be overridden when the designer approves.
+Tier 0 requirements (facts, accessibility, function) are never traded away. The designer can override Tier 1 aesthetic thresholds such as the `chromatic-poster` preset.
 
 ## Sibling skills
 
-For presentations, explainers and visual essays, prefer a playable 3D world the viewer can orbit and act on over a wall of static slides.
+Use 3D when viewpoint, depth or movement reveals something a flat figure hides.
 
 - **3D worlds:** `visual-essay-studio` (`visual_essay_sdk`) with `modern-web-guidance`. Scaffold with `cinema-scaffold`, bundle with `cinema-bundle`, and check the `+32°/+16°` orbit with `cinema-qa`.
 - **Materials, domes, video and sound:** `essay-gemini-art-director` with `world-media`. `--backend local` works offline. `--backend gemini` calls Nano Banana 3, Gemini Omni and Lyria.
@@ -47,6 +47,7 @@ For presentations, explainers and visual essays, prefer a playable 3D world the 
 
 | Need | Read |
 |---|---|
+| Direct a shot with a beginning, a change and a final hold | [Video storytelling](references/directing-video.md) |
 | First-party model access, cost, region comments, Antigravity `/swarm` handoffs | [Antigravity workflows](references/workflows.md) |
 | Lock the causal writing, pitch directions, ask a cold reader about a frame | [Concept-first direction](references/concept-first.md) |
 | Choose surface controls (`operate`, `read`, `persuade`, `experience`) or audit an app | [Product modes and steering](references/product-modes-and-steering.md) |
@@ -83,4 +84,4 @@ Pass on the causal claim, the candidate renders, the reason and scope of the des
 
 - Selectable backends default to local. `--backend gemini`, `--backend auto`, `--gemini-model` and `--media-backend gemini` can incur charges. `svg-layer` and `rebake` require live generation. `--jury-backend local` only controls scoring. Confirm the budget before a live call.
 - Whenever a live Gemini endpoint is used, record the provider, model and usage.
-- Before delivery, look at the default view, the `+32°/+16°` orbited view and the mobile render with `view_file`.
+- Inspect the default and phone renders. For 3D, also inspect the `+32°/+16°` orbit.

@@ -1,6 +1,10 @@
 # dstack
 
-Agent skills for directing visual work: product UI, editorial pages, keynotes, playable 3D presentations and visual essays. Give your agent a brief and dstack helps it show a few rendered alternatives, record which one the designer chose and why, build the choice at delivery size, and revise it region by region without losing earlier decisions.
+Give your agent a design brief. Ask it to show the hardest moment first. dstack helps the agent make two real versions, find out which one reads better and carry your decisions into the next piece.
+
+Try [How heavy is a cloud?](docs/demos/cloud-mass.html) in a browser. Drag from one cubic kilometre to two. The water mass doubles, but the cloud only gets about 26% wider. That distinction cost us a revision. Two smaller clouds looked like the first one had split. Keeping the horizon still and growing one cloud made the comparison visible.
+
+The same test applies to a product screen. When a save fails, can you retry without retyping the note? Choose what matters to the person using the design, then make the revision prove it.
 
 The skills are written for Google Antigravity and also install into Claude Code, Codex, Cursor or any agent that reads `SKILL.md` folders. The command-line tools run locally. Google image, video, audio and decision models are optional and used only for the steps that need them.
 
@@ -67,7 +71,8 @@ Every command prints JSON and exits `0` on success, `1` when a check fails and `
 ## Common workflows
 
 - **A spec for each brief.** `spec draft <project> ref.png … --brief "<the request>"` measures the brief's reference images into draft `aesthetics.md`, `design.md` and `taste.md`; the user supplies the four intent rows and approves. `jury render.png --spec <project>` then judges every render against that spec, not a generic style. See [Project spec](skills/dstack/references/project-spec.md).
-- **A review loop with fresh reviewers.** `review pack <project> render.png` measures a render against the spec and builds one packet per reviewer; your harness starts a new reviewer for each and saves its reply. `review merge` turns the replies into findings, `review resolve` records a fix, a keep or a question for each, and `review status` says what is next. The loop stops after two clean rounds on the same image, or asks the user. See [Review loop](skills/dstack/references/review-loop.md).
+- **Did the design improve?** `review challenge` gives two fresh readers matched frames in opposite orders. `review verdict` reveals what each noticed, what to rescue and what still fails. A split decision keeps the original. Approved rules return on `pitch-worlds --project <project> --mode <surface>`. See [Art direction](skills/dstack/references/art-direction.md).
+- **A review loop with fresh reviewers.** `review pack <project> render.png` measures a render against the spec and builds one packet per reviewer. Your harness starts a new reviewer for each and saves its reply. `review merge` turns the replies into findings, `review resolve` records decisions and `review status` says what is next. Two clean rounds on the same image close the review. Use `review verdict --final` to check the preferred frame against that review. See [Review loop](skills/dstack/references/review-loop.md).
 - **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
 - **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
 - **Review and apply edits.** `critique-patch` proposes changes to tokens, source or media. Inspect the diff with `apply-patch --dry-run`. Stale or rejected edits block the whole patch. Add `--verify-html output/deck.html --qa-dir qa` to rebuild and test the deck. A failed check restores the previous files by default. See [Scoped revisions](skills/dstack/references/scoped-revisions.md#automated-critique-to-patch-loop).
