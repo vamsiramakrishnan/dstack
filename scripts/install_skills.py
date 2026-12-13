@@ -107,6 +107,26 @@ def replace_entries(stage, target, names):
         raise
 
 
+def is_bundled_skill(path):
+    """Recognize prior releases by their SKILL.md header, including pre-manifest installs."""
+    entry = path / "SKILL.md"
+    if path.is_symlink() or entry.is_symlink() or not entry.is_file():
+        return False
+    try:
+        lines = entry.read_text(encoding="utf-8").splitlines()
+        header = lines[1 : lines.index("---", 1)]
+    except (OSError, ValueError):
+        return False
+    return lines[0] == "---" and f"name: {path.name}" in header and "    author: visual-essay-studio" in header
+
+
+def check_destination(target, selected):
+    for name in selected:
+        path = target / name
+        if (path.is_symlink() or path.exists()) and not is_bundled_skill(path):
+            raise ValueError(f"Preserved existing {path}. Move it aside or choose a different --target.")
+
+
 def update_legacy_discovery(target, selected):
     """Keep previous installs visible to the CLI at the same revision as the App."""
     legacy = Path.home() / ".gemini/skills"
@@ -120,11 +140,9 @@ def update_legacy_discovery(target, selected):
                 old = legacy / name
                 if not old.exists() and not old.is_symlink():
                     continue
-                if old.resolve() == target / name:
+                if old.is_symlink() and old.readlink() == target / name:
                     continue
-                entry = old / "SKILL.md"
-                lines = entry.read_text(encoding="utf-8").splitlines() if entry.is_file() else []
-                if old.is_symlink() or f"name: {name}" not in lines or "    author: visual-essay-studio" not in lines:
+                if not is_bundled_skill(old):
                     print(f"Antigravity CLI may prefer {old}. Inspect its source using /skills.", file=sys.stderr)
                     continue
                 (stage / name).symlink_to(target / name, target_is_directory=True)
@@ -164,6 +182,7 @@ def main():
             if not (SKILLS / name / "SKILL.md").is_file():
                 raise ValueError(f"Missing skill source: {name}/SKILL.md")
         if args.with_runtime:
+            check_destination(target, selected)
             install_runtime()
         with locked_directory(target):
             with tempfile.TemporaryDirectory(dir=target, prefix=".dstack-install-") as staging:
@@ -175,6 +194,8 @@ def main():
                         symlinks=True,
                         ignore=package_ignore(SKILLS / name, available[name]),
                     )
+                # Recheck under the lock after staging and any npm install.
+                check_destination(target, selected)
                 replace_entries(stage, target, selected)
         if args.target == "antigravity":
             update_legacy_discovery(target, selected)
