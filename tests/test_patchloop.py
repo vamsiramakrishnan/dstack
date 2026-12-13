@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = ROOT / "skills" / "dstack" / "scripts"
@@ -299,3 +301,151 @@ print(json.dumps({{"ok": True, "plate_ao": plate["ao"], "bundle_mode": payload["
         self.assertTrue(out["ok"])
         self.assertEqual(out["bundle_mode"], "assets")
 
+
+class PatchTransactionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.enterContext(patch.object(sys, "path", [str(SCRIPTS_DIR), *sys.path]))
+        import dstack_patchloop
+
+        self.loop = dstack_patchloop
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.proj = self.root / "project"
+        (self.proj / "scenes").mkdir(parents=True)
+        self.tokens = self.proj / "tokens.json"
+        self.tokens.write_text('{"--world-exposure": "1"}\n')
+        self.scene = self.proj / "scenes" / "one.js"
+        self.scene.write_text("const grain = 0.1;\n")
+        self.spec = self.proj / "media_spec.json"
+        self.html = self.root / "output" / "deck.html"
+        self.pj = self.root / "patch.json"
+        self.token = {"kind": "token_patch", "token": "--world-exposure", "old_value": "1", "new_value": "2"}
+        self.hunk = {"kind": "code_hunk", "file": "scenes/one.js", "old_snippet": "0.1", "new_snippet": "0.2"}
+        self.media = {"kind": "media_regen", "asset_kind": "dome", "asset_name": "sky", "prompt": "Evening"}
+
+    def apply(self, *edits, **kwargs):
+        self.pj.write_text(json.dumps({"patches": edits}))
+        return self.loop.apply_patch(self.pj, self.proj, **kwargs)
+
+    def test_preflight_never_applies_a_valid_prefix(self) -> None:
+        for edits, options in (
+            ([self.hunk, {**self.token, "old_value": "0.9"}], {}),
+            ([self.hunk, None], {}),
+            ([self.hunk, {**self.media, "asset_name": "../sky"}], {}),
+            ([self.hunk, self.media], {"run_media_regen": True}),
+            ([self.hunk], {"qa_dir": self.root / "qa"}),
+            ([self.hunk], {"verify_html": self.scene}),
+            ([self.token], {"verify_html": self.scene}),
+            ([self.token], {"verify_html": self.html, "qa_dir": self.scene}),
+        ):
+            with self.subTest(edits=edits, options=options):
+                report = self.apply(*edits, **options)
+                self.assertFalse(report["ok"])
+                self.assertEqual(report["applied_count"], 0)
+                self.assertEqual(self.scene.read_text(), "const grain = 0.1;\n")
+                self.assertFalse((self.proj / ".dstack_patch_backups").exists())
+
+    def test_critique_rejects_unselected_file_and_untrusted_symlink(self) -> None:
+        from PIL import Image
+
+        render = self.root / "frame.png"
+        Image.new("RGB", (100, 100), "gray").save(render)
+        for edits, verdict in (([self.hunk], "REJECTED_ALL"), ([self.token, self.hunk], "REJECTED_PARTIAL")):
+            with patch.object(self.loop, "_call_gemini_patch_critic", return_value={"patches": edits}):
+                report = self.loop.critique_patch(
+                    render, self.proj, target_files=["tokens.json"], backend="gemini", out_json=self.pj
+                )
+            self.assertFalse(report["ok"])
+            self.assertEqual(report["verdict"], verdict)
+            self.assertFalse(self.loop.apply_patch(self.pj, self.proj)["ok"])
+            self.assertEqual(self.tokens.read_text(), '{"--world-exposure": "1"}\n')
+        with self.assertRaisesRegex(ValueError, "separate file"):
+            self.loop.critique_patch(render, self.proj, out_json=self.tokens)
+        (self.proj / "scenes/linked.js").symlink_to(self.pj)
+        with self.assertRaisesRegex(ValueError, "escapes project_dir"):
+            self.loop.critique_patch(render, self.proj)
+
+    def test_verbatim_hunks_and_diffs_preserve_line_endings(self) -> None:
+        self.scene.write_bytes(b"// one\r\nconst grain = 0.1;")
+        preview = self.apply(self.hunk, dry_run=True)
+        self.assertIn("-const grain = 0.1;\n\\ No newline at end of file\n+const grain = 0.2;", preview["unified_diff"])
+        self.assertEqual(self.apply(self.hunk)["unified_diff"], preview["unified_diff"])
+        self.assertEqual(self.scene.read_bytes(), b"// one\r\nconst grain = 0.2;")
+        self.scene.write_text("aaa")
+        self.assertFalse(self.apply({**self.hunk, "old_snippet": "aa"})["ok"])
+
+    def test_write_error_restores_earlier_files_and_preserves_user_tmp(self) -> None:
+        sibling = self.tokens.with_suffix(".json.tmp")
+        sibling.write_text("keep")
+        original = self.loop.os.replace
+
+        def fail_second(src, dst):
+            if dst == self.scene:
+                raise OSError("disk full")
+            original(src, dst)
+
+        with patch.object(self.loop.os, "replace", fail_second):
+            report = self.apply(self.token, self.hunk)
+        self.assertIn("disk full", report["error"])
+        self.assertTrue(report["rolled_back"])
+        self.assertEqual(self.tokens.read_text(), '{"--world-exposure": "1"}\n')
+        self.assertEqual(sibling.read_text(), "keep")
+
+    def test_media_is_explicit_and_errors_restore_the_spec_and_sources(self) -> None:
+        self.spec.write_text('{"domes": {"sky":"Noon"}}')
+        pending = self.apply(self.media)
+        self.assertEqual(pending["pending_media"], [{"section": "domes", "name": "sky"}])
+        self.assertEqual(pending["applied_count"], 0)
+        for result in (RuntimeError("offline"), {"ok": False, "errors": ["offline"]}):
+            with self.subTest(result=result), patch("dstack_media.build_world_media_kit", side_effect=[result]):
+                report = self.apply(self.token, self.media, run_media_regen=True)
+                self.assertTrue(report["rolled_back"])
+                self.assertIn("offline", report["error"])
+                self.assertEqual(self.spec.read_text(), '{"domes": {"sky":"Noon"}}')
+                self.assertEqual(self.tokens.read_text(), '{"--world-exposure": "1"}\n')
+
+    def test_failed_bundle_checks_status_and_respects_keep_edits(self) -> None:
+        self.html.parent.mkdir()
+        self.html.write_text("last good")
+
+        def fail_bundle(project, output):
+            output.write_text("bad build")
+            return {"ok": False, "error": "cannot build"}
+
+        with patch("dstack_cinema.cinema_bundle", fail_bundle):
+            first = self.apply(self.hunk, verify_html=self.html)
+            self.assertFalse(first["ok"])
+            self.assertTrue(first["rolled_back"])
+            self.assertEqual(first["changed_files"], [])
+            self.assertEqual(self.html.read_text(), "last good")
+            second = self.apply(self.hunk, verify_html=self.html, rollback_on_fail=False)
+            self.assertFalse(second["ok"])
+            self.assertFalse(second["rolled_back"])
+            self.assertNotEqual(first["backup_dir"], second["backup_dir"])
+            self.assertEqual(self.scene.read_text(), "const grain = 0.2;\n")
+            self.assertEqual(self.html.read_text(), "bad build")
+
+    def test_failed_qa_removes_new_html_and_restores_generated_and_published_assets(self) -> None:
+        spec = '{"bundle_mode":"assets","domes":{"sky":{"prompt":"Noon","size":[128,64]}}}'
+        self.spec.write_text(spec)
+        dome = self.proj / "assets/domes/sky.webp"
+        published = self.html.parent / "assets/domes/sky.webp"
+        for path in (dome, published):
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"previous")
+        bundle = self.proj / "media_bundle.js"
+        bundle.write_text("original")
+        with patch("dstack_cinema.cinema_qa", return_value={"ok": False, "flat_frames": ["one"]}) as qa:
+            report = self.apply(
+                self.token, self.media, run_media_regen=True, verify_html=self.html, qa_dir=self.root / "qa"
+            )
+        qa.assert_called_once_with(self.html, self.root / "qa")
+        self.assertTrue(report["verification"]["bundle"]["ok"])
+        self.assertFalse(report["ok"])
+        self.assertTrue(report["rolled_back"])
+        self.assertEqual(report["applied_count"], 0)
+        self.assertFalse(self.html.exists())
+        self.assertEqual(self.spec.read_text(), spec)
+        self.assertEqual(bundle.read_text(), "original")
+        self.assertFalse((self.proj / "assets/world_media_manifest.json").exists())
+        self.assertEqual(dome.read_bytes(), b"previous")
+        self.assertEqual(published.read_bytes(), b"previous")
