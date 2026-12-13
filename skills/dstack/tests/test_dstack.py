@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive unittest suite for the dstack v3.0.0 skill and 10-command dstack_cli.py."""
+"""Tests for the dstack skill and CLI."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -91,7 +92,12 @@ class TestSkillCompliance(unittest.TestCase):
         self.assertIn("name: dstack", fm)
         self.assertIn("license: MIT", fm)
         self.assertIn("compatibility:", fm)
-        self.assertRegex(fm, r'version:\s*["\']?7\.5\.0["\']?')
+        root = SKILL_DIR.parents[1]
+        version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+        self.assertRegex(fm, rf'(?m)^\s*version:\s*["\']?{re.escape(version)}["\']?\s*$')
+        homepage = (root / "docs/index.html").read_text(encoding="utf-8")
+        self.assertIn(f'<span class="release-tag">v{version}</span>', homepage)
+        self.assertIn(f"<title>dstack v{version} ", homepage)
         self.assertRegex(fm, r'author:\s*["\']?visual-essay-studio["\']?')
 
         desc_match = re.search(

@@ -243,8 +243,8 @@
         { name: "spec", desc: "Draft aesthetics.md, design.md, taste.md from measured references, validate rules, and check renders (v7.4.0)." },
         { name: "concept-check", desc: "Verify Stage 0 concept and causal mechanism clauses while rejecting unprompted stock defaults." },
         { name: "ladder-check", desc: "Validate multi-layer causal evolution ladders (Layer k solves X \u2192 mechanism \u2192 Layer k+1 problem)." },
-        { name: "pitch-worlds", desc: "Draft 1 to 4 structurally different directions grounded in the brief (--mode operate|read|persuade|experience)." },
-        { name: "dream-web", desc: "Synthesize full-page non-box web studies (watercolor, monograph, vellum) before writing CSS." },
+        { name: "pitch-worlds", desc: "Pitch up to four directions from the brief. Add --project and --mode to recall approved rules for that surface." },
+        { name: "dream-web", desc: "Turn a brief, references and supplied data into comparable web studies before writing CSS." },
         { name: "transmute-web", desc: "Extract WCAG 2.1 AA CSS custom properties, organic SVG masks, and zero-CDN DOM scaffold." },
         { name: "genome", desc: "Validate 6-gene Visual Genomes (B=3.0) or evolve 3 orthogonal Exploit / Crossbreed / Transgression forks." },
         { name: "collide", desc: "Pair polar aesthetic axes into 9 combinatorial recipes and 3x3 contact-sheet prompts." },
@@ -255,7 +255,7 @@
     review: {
       example: "revise --manifest skills/dstack/examples/scoped-revision/project.json --asset cover --verdict skills/dstack/examples/scoped-revision/verdict.json --out-dir build/review",
       commands: [
-        { name: "review", desc: "Prepare five packets per round, merge reviewer replies, and track findings until two clean rounds. Your agent starts the reviewers." },
+        { name: "review", desc: "Compare matching views in opposite orders with review challenge. Use review verdict --final to check the preferred frame against two clean review rounds." },
         { name: "comp-sheet", desc: "Compile a zero-CDN interactive Comp-Sheet Arena HTML pin-up (--manifest or --blind)." },
         { name: "blind-pack", desc: "Seal 2 to 6 candidate renders into leak-free anonymous CANDIDATE X..U sheets with separated key." },
         { name: "blind-lint", desc: "Scan prompts, filenames, and reviewer packets for blinding leaks and contamination terms." },
@@ -265,8 +265,8 @@
         { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." },
         { name: "ledger", desc: "Append hypotheses, diagnose habit streaks, and export pstack TSV decision trails." },
         { name: "revise / accept-revision / undo-revision", desc: "Apply hash-verified regional edits to <style id=\"dstack-tokens\"> across series and promote or roll back." },
-        { name: "critique-patch", desc: "Critique renders against canon references (gemini-4-neon or --backend local) and emit validated JSON + unified .patch diffs (v7.5.0)." },
-        { name: "apply-patch", desc: "Atomically apply validated token_patch, verbatim code_hunk, and media_regen edits behind a cinema-bundle/QA rollback gate (v7.5.0)." }
+        { name: "critique-patch", desc: "Critique renders against canon references (gemini-4-neon or --backend local) and emit validated JSON + unified .patch diffs (since v7.5.0)." },
+        { name: "apply-patch", desc: "Atomically apply validated token_patch, verbatim code_hunk, and media_regen edits behind a cinema-bundle/QA rollback gate (since v7.5.0)." }
       ]
     },
     checks: {
@@ -301,8 +301,8 @@
       example: "portal-bundle skills/dstack/examples/gears --out build/working-parts.html",
       commands: [
         { name: "portal-bundle", desc: "Bundle an HTML article and scroll-aligned Three.js PortalGL figures sharing one WebGL canvas." },
-        { name: "world-media", desc: "Synthesize 1K perception PBR + crevice AO, 2K 360 domes, RGBA depth plates, Omni video, and -20 LUFS Lyria audio (--backend local|gemini, inline or bundle_mode: assets)." },
-        { name: "cinema-scaffold", desc: "Create a modular zero-chrome Three.js 3D Cinema project with isolated per-scene scripts." },
+        { name: "world-media", desc: "Build materials, domes, layered images, audio and video. Choose a looping texture or a continuous shot with a final hold. Local video previews timing." },
+        { name: "cinema-scaffold", desc: "Start with a playable Newton’s cradle. Edit the shared Three.js model or direct each shot separately." },
         { name: "cinema-bundle", desc: "Bundle cached Three.js, procedural foley audio, and all scenes into one zero-CDN HTML file." },
         { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." },
         { name: "three-stage", desc: "Build a 2.75D volumetric stage with PMREM image-based lighting and GLSL silk refraction." },
