@@ -3573,6 +3573,35 @@ class ReviewPackTests(_LoopDriver):
         self.assertIn("intent.first", out["open_items"]["placeholders"])
         self.assertFalse((self.loop / rl.LOG_NAME).exists(), "a refusal writes nothing")
 
+    def test_pack_refuses_each_missing_required_file_before_measurement(self) -> None:
+        for name in rp.SPEC_FILES:
+            with self.subTest(name=name):
+                path = self.project / name
+                original = path.read_bytes()
+                path.unlink()
+                try:
+                    code, out = self.pack()
+                    self.assertEqual((code, out.get("reason")), (1, "SPEC_NOT_APPROVED"))
+                    self.assertEqual(out["open_items"]["missing"], [name])
+                    self.assertFalse((self.loop / rl.LOG_NAME).exists())
+                    code, out = self.cli("spec")
+                    self.assertEqual((code, out.get("state")), (1, "SPEC_ERRORS"))
+                    self.assertIn(name, " ".join(out["errors"]))
+                finally:
+                    path.write_bytes(original)
+
+    def test_empty_optional_spec_does_not_inherit_convergence(self) -> None:
+        self.clean_round()
+        self.clean_round()
+        # The parser hashes an empty file and an absent file identically.
+        motion = self.project / "motion.md"
+        motion.touch()
+        code, status = self.status()
+        self.assertEqual((code, status["state"], status["stale_spec"]), (1, "PACK", True))
+        self.assertEqual(self.pack()[1]["reason"], "SPEC_NOT_APPROVED")
+        motion.unlink()
+        self.assertEqual(self.status()[1]["state"], "CONVERGED")
+
     def test_pack_after_fix_with_same_bytes_is_no_change(self) -> None:
         merged = self.merged_round(structure=TOUCH)
         self.assertEqual((merged["blocking"], merged["clean"]), (1, False))
@@ -4602,6 +4631,45 @@ class ReviewCliTests(_LoopDriver, _TempFolder):
         code, status = self.status()
         self.assertEqual((code, status["state"], status["stale_spec"]), (0, "CONVERGED", False))
         self.assertEqual(self.pack()[1]["reason"], "CONVERGED")
+
+    def test_an_old_round_packed_without_taste_cannot_pass_status(self) -> None:
+        # Recreate the record an older CLI wrote when the required file was missing.
+        (self.project / "taste.md").unlink()
+        self.clean_round()
+        self.clean_round()
+        code, status = self.status()
+        self.assertEqual((code, status["state"], status["stale_spec"]), (1, "PACK", True))
+        self.assertFalse(status["human_gate"]["spec"]["approved"])
+
+    def test_pack_never_attaches_new_spec_files_to_an_old_measurement(self) -> None:
+        def edited(project: Any, images: list[str]) -> dict[str, Any]:
+            result = self._spec_check(project, images)
+            self.change_spec()
+            return result
+
+        with patch.object(rl, "spec_check", edited):
+            code, out = self.pack()
+        self.assertEqual(code, 2)
+        self.assertIn("spec changed", out["error"])
+        self.assertFalse((self.loop / rl.LOG_NAME).exists())
+        self.assertFalse((self.loop / "round-01").exists())
+        self.assertEqual(self.pack()[1]["spec_hash"], self.spec["hash"])
+
+    def test_render_digest_and_review_pixels_come_from_one_read(self) -> None:
+        read = Path.read_bytes
+        expected = rl._sanitised(self.render_path)
+
+        def replace_after_read(path: Path) -> bytes:
+            data = read(path)
+            if path == self.render_path and data == self.render:
+                self.other_render()
+            return data
+
+        with patch.object(Path, "read_bytes", replace_after_read):
+            self.assertEqual(self.pack()[0], 0)
+        self.assertEqual(self.last_pack()["source"]["sha256"], hashlib.sha256(self.render).hexdigest())
+        self.assertEqual((self.round_dir() / "S1.png").read_bytes(), expected)
+        self.assertTrue(self.status()[1]["stale_render"])
 
     def test_the_same_decisions_again_are_a_step_that_worked_in_any_state(self) -> None:
         self._fake_round()

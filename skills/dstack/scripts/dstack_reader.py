@@ -14,7 +14,7 @@ from typing import Any
 from PIL import Image, ImageCms, ImageOps
 
 
-def _rendered_png(path: Path) -> bytes:
+def _rendered_png(path: Path | io.BytesIO) -> bytes:
     with Image.open(path) as source:
         if getattr(source, "is_animated", False):
             raise ValueError("Select one representative frame from the animation.")

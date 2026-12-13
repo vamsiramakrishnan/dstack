@@ -19,7 +19,7 @@ python3 scripts/dstack_cli.py review status <project>            # repeat from p
 
 Every verb prints one JSON object. Read `state` in it and do what the [states table](#states) says. The exit code cannot tell "continue" from "ask the user".
 
-The project needs an approved spec first ([Project spec](project-spec.md)). A loop reviews one still. For a second still or another size, add `--target <name>` to every verb.
+[Approve](project-spec.md) `aesthetics.md`, `design.md`, `taste.md` and any `motion.md` first. Use a distinct `--target <name>` per still or size on every verb.
 
 ## The verbs
 
@@ -37,7 +37,7 @@ All verbs take `<project>` and `--target NAME` (default `main`). Exit codes:
 - `--cap N`: rounds before the loop asks the user, 2 to 10, default 5.
 - `--packet-root DIR`: where the packet folders are built, as an absolute path. Default: `<project>/.essay/reviews/.packets/<hash>/`.
 
-The first pack stores these three. Leave them out later; a different value is exit 2. A first pack that exits 2 stores nothing.
+The first pack stores these flags. Changing them later exits 2. A first pack that exits 2 stores nothing. If the spec changes during measurement, finish editing and pack again.
 
 Exit 0 prints five `packets` (each with `pid`, `lens`, `instance`, `prompt`, `reply`, `schema`), the `spawn` line, `gate`, `warnings`, `instruction_files` and `spec_read`. Packing the same render on an open round prints the same packets, with `created` false. A packet folder that is missing or changed is built again and listed under `rebuilt`.
 
@@ -47,7 +47,7 @@ Exit 1 prints `reason` and `detail`:
 |---|---|---|
 | `FIX_MEASURED` | A Tier 0 check (the basic checks of `pixel-audit`) or a measured rule failed; `tier0` and `failures` give value and bound. No round, no reviewer. | Change the render until they pass. Pack again. |
 | `NO_CHANGE` | The last round has a fix, but this is the same image. | Apply the fixes, render, pack. |
-| `SPEC_NOT_APPROVED` | The spec has errors or an unapproved file (`open_items`). | Finish the spec with the user. |
+| `SPEC_NOT_APPROVED` | `open_items` lists errors, missing files and drafts. | Finish the spec with the user. |
 | `SPEC_CHANGED` | The spec differs from the last round's; `spec_change` shows old and new. | Show the user; record their answer ([Stops](#stops)). |
 | `ROUND_OPEN`, `RESOLVE`, `ASK`, `CONVERGED`, `ACCEPTED`, `HALTED` | A round is open on another render, or the loop is in that state. | Follow the states table. Remove any file listed in `packet_problems`. |
 
@@ -71,7 +71,7 @@ Reads only. It prints the state, `reason`, `wait_for_user`, and what the state n
 
 Pass `--after <log_head>` with the `log_head` you last saw: a log cut or rewritten since then is `INTEGRITY`.
 
-`stale_render` and `stale_spec` are true when the render's pixels or the spec changed after the last pack (a file saved again with the same content is no change). At `CONVERGED` either one turns the state back to `PACK`; convergence then needs two clean rounds again. `render_missing`: the render file was moved or removed. That changes no state.
+`stale_render` flags changed pixels. `stale_spec` flags a changed or invalid spec, including older rounds missing a required file. Either returns `CONVERGED` to `PACK`. New content needs two clean rounds. Moving or removing the render sets `render_missing` and preserves the state.
 
 ## States
 

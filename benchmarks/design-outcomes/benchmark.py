@@ -33,6 +33,17 @@ def fingerprint(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def stimuli(public):
+    """Only ballots may change after the reviewer and viewer packets are prepared."""
+    return {path.relative_to(public).as_posix(): digest(path) for path in public.rglob("*")
+            if path.is_file() and path.name != "ballot.json"}
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -112,10 +123,7 @@ def check_runs(study, plan, log):
         else:
             require(isinstance(r["failure"], str) and r["failure"].strip(), f"Record reason for failed {k}")
             require(not r["accepted"], f"Failed run cannot be accepted: {k}")
-        r["sha256"] = {}
-        for field, source in submitted.items():
-            with source.open("rb") as stream:
-                r["sha256"][field] = hashlib.file_digest(stream, "sha256").hexdigest()
+        r["sha256"] = {field: digest(source) for field, source in submitted.items()}
         r["over_cap"] = any(r[m] > p[cap] for m, cap in (
             ("spend_usd", "max_usd"), ("elapsed_minutes", "max_minutes"), ("turns", "max_turns")))
         r["eligible"] = r["status"] == "complete" and not r["over_cap"]
@@ -213,6 +221,7 @@ def pack(study):
             tickets = list(ballot)
             rng.shuffle(tickets)
             write(folder / "ballot.json", {t: ballot[t] for t in tickets})
+        key["stimuli"] = stimuli(public)
         write(root / "key.json", key)
         write(root / "viewer-responses.json", answers)
         os.rename(root, target)
@@ -223,7 +232,13 @@ def report(study):
     root = study / "pack"
     key = read(root / "key.json")
     require(key["plan_hash"] == fingerprint(plan), "Frozen plan differs from packed plan")
-    rows = {(r["brief"], r["arm"]): r for r in key["runs"]}
+    # Verify the snapshot, independent of any subsequent edits to the intake log.
+    rows = check_runs(study, plan, key)
+    for original in key["runs"]:
+        run = original["brief"], original["arm"]
+        require(rows[run]["sha256"] == original.get("sha256"), f"Submission changed after packing: {run}")
+    if "stimuli" in key:
+        require(stimuli(root / "public") == key["stimuli"], "Review materials changed after packing")
     results = {}
     for brief in plan["briefs"]:
         bid = brief["id"]
@@ -292,6 +307,7 @@ def report(study):
             "viewers": {k: sum(r["viewer"][k] for r in group) for k in group[0]["viewer"]},
         }
     return {"scope": "Descriptive pilot. Each contrast counts briefs once. No population interval or lift claim.",
+            "stimuli_verified": "stimuli" in key,
             "paired_brief_counts": counts, "per_brief_preferences": results, "arms": totals, "run_evidence": list(rows.values())}
 
 
