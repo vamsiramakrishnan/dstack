@@ -1,6 +1,9 @@
 """The brief, decisions and scope must survive proof planning and genome compilation."""
 
+import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -24,6 +27,54 @@ class DirectionTests(unittest.TestCase):
         task_genes = [f["genes"] for f in spawn_three_forks(task)["forks"]]
         self.assertNotEqual(science_genes, task_genes)
         self.assertTrue(all(f["preset"] == "dense-instrument" for f in spawn_three_forks(task)["forks"]))
+
+    def test_operate_cli_compares_the_same_decision_and_recovery(self):
+        brief = "Resolve a booking conflict. Room 21 seats 8, but 12 people accepted. Keep keyboard access."
+        cli = [sys.executable, str(Path(__file__).resolve().parents[1] / "scripts/dstack_cli.py")]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "directions.json"
+            path.write_bytes(subprocess.check_output([*cli, "pitch-worlds", brief, "--mode", "operate", "--count", "2"]))
+            compiled = json.loads(subprocess.check_output(
+                [*cli, "genome", "evolve", "--subject", brief, "--directions", str(path)]
+            ))
+        inline, inspect = compiled["forks"]
+        for fork in (inline, inspect):
+            self.assertTrue(fork["validation"]["ok"])
+            self.assertEqual(fork["direction"]["evidence"], brief)
+            self.assertIn(brief, fork["direction"]["proof"])
+            self.assertIn("restored state", fork["direction"]["proof"])
+        self.assertEqual(inline["genes"]["O"], "inline-action")
+        self.assertEqual(inspect["genes"]["O"], "inspect-then-confirm")
+        self.assertEqual({k for k in inline["genes"] if inline["genes"][k] != inspect["genes"][k]}, {"G", "O"})
+
+    def test_operate_layouts_follow_the_proof_and_respect_explicit_choices(self):
+        brief = "Approve a repair estimate"
+        board = pitch_visual_worlds(brief)
+        board["worlds"].reverse()
+        forks = spawn_three_forks(brief, directions=board, seed=16)["forks"]
+        self.assertEqual(forks[0]["genes"]["O"], "inspect-then-confirm")
+        self.assertEqual(forks[1]["genes"]["O"], "inline-action")
+        parent = spawn_three_forks(brief, directions=board, parent_genome="braun-ulm-schematic")
+        self.assertEqual(parent["forks"][0]["lineage"], "braun-ulm-schematic")
+        with self.assertRaisesRegex(ValueError, "Budget"):
+            spawn_three_forks(brief, directions=board, budget=0.5)
+        board["worlds"][0]["genes"] = REFERENCE_GENOMES["braun-ulm-schematic"]["genes"]
+        self.assertEqual(spawn_three_forks(brief, directions=board)["forks"][0]["lineage"], "authored")
+        locked = pitch_visual_worlds(brief, reference="Preserve the existing form.")
+        self.assertEqual(spawn_three_forks(brief, directions=locked)["fork_count"], 1)
+        for mode in ("read", "persuade", "experience"):
+            other = pitch_visual_worlds(brief, mode=mode)
+            for fork in spawn_three_forks(brief, directions=other)["forks"]:
+                self.assertNotIn(fork["genes"]["O"], {"inline-action", "inspect-then-confirm"})
+
+    def test_later_quantity_keeps_the_verbatim_decimal_and_units(self):
+        for amount in ("0.25", "0,25", ".25"):
+            clause = f"{amount} mm of travel per turn"
+            board = pitch_visual_worlds(f"Explain the screw. {clause}. Follow the thread.", mode="read", count=1)
+            scale = board["worlds"][0]
+            self.assertEqual(scale["evidence"], clause)
+            self.assertIn("count or ratio", scale["proof"])
+            self.assertIn(clause, scale["proof"])
 
     def test_reference_and_comparison_choose_different_proofs(self):
         brief = "Compare wet clay versus fired clay"
@@ -97,8 +148,6 @@ class DirectionTests(unittest.TestCase):
         self.assertFalse(check_visual_concept("Mechanism: Only one field.", technical_mode=True)["ok"])
 
     def test_ladder_uses_the_problem_that_is_actually_handed_off(self):
-        import json
-
         report = check_causal_ladder(json.dumps([
             {"solves": "Unclear outcomes", "mechanism": "Count visible records",
              "unblocks": "Observe temperature", "next_problem": "Missing receipt"},

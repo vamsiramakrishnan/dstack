@@ -57,6 +57,20 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "dense-instrument",
             "tags": ["technical", "layered", "blueprint"],
         },
+        "record-row": {
+            "axis": "spatial_cage",
+            "label": "Record with adjacent evidence and controls",
+            "energy_cost": 0.30,
+            "preset_hint": "dense-instrument",
+            "tags": ["record", "inline"],
+        },
+        "detail-pane": {
+            "axis": "spatial_cage",
+            "label": "Selected record and focused detail pane",
+            "energy_cost": 0.35,
+            "preset_hint": "dense-instrument",
+            "tags": ["record", "detail"],
+        },
         "plinth-profile-stage": {
             "axis": "spatial_cage",
             "label": "Architectural Side-Profile on Tactile Plinth",
@@ -282,6 +296,20 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "dense-instrument",
             "tags": ["elk", "architecture", "cutaway"],
         },
+        "inline-action": {
+            "axis": "hero_operator",
+            "label": "Act and recover in place",
+            "energy_cost": 0.35,
+            "preset_hint": "dense-instrument",
+            "tags": ["action", "inline"],
+        },
+        "inspect-then-confirm": {
+            "axis": "hero_operator",
+            "label": "Inspect the proposed change before confirming",
+            "energy_cost": 0.40,
+            "preset_hint": "dense-instrument",
+            "tags": ["inspect", "confirm"],
+        },
         "contour-phase-terrain": {
             "axis": "hero_operator",
             "label": "Continuous d3-Contour Phase-Space Manifold Terrain",
@@ -347,6 +375,13 @@ GENOME_AXES: dict[str, dict[str, dict[str, Any]]] = {
             "preset_hint": "dense-instrument",
             "tags": ["scale", "hierarchy"],
         },
+        "record-vs-change": {
+            "axis": "tension_law",
+            "label": "Emphasize the change against a stable record",
+            "energy_cost": 0.35,
+            "preset_hint": "dense-instrument",
+            "tags": ["record", "change"],
+        },
         "silence-vs-voltage": {
             "axis": "tension_law",
             "label": "Calm Negative Void x Single High-Voltage Focal",
@@ -407,6 +442,10 @@ POLAR_TENSIONS: tuple[tuple[str, str, str], ...] = (
     ("telephoto-monolith-elevation", "scale-figure-monolith", "Telephoto architectural symmetry magnifies 100:1 scale contrast against a solitary human figure."),
     ("raw-mineral-limewash", "carved-geological-frame", "Sunlit mineral plaster bridges raw rock formations and sculptural furniture/design forms."),
 )
+
+# Bind a local task proof to its interaction, independent of board order or seed.
+# Keep these layouts outside the ranked pool of illustration and poster styles.
+_TASK_LAYOUTS = {"inline-action": "record-row", "inspect-then-confirm": "detail-pane"}
 
 REFERENCE_GENOMES: dict[str, dict[str, Any]] = {
     "braun-ulm-schematic": {
@@ -668,14 +707,30 @@ def spawn_three_forks(
     if parent_genome and parent_genome not in REFERENCE_GENOMES:
         raise ValueError(f"Unknown parent genome '{parent_genome}'.")
     board = dstack_product.pitch_visual_worlds(subject, count=4 if directions is not None else 3, directions=directions)
+    task_proofs = (
+        mode == "md-visual" and board["surface_mode"] == "operate"
+        and board["origin"] == "proof_assignments" and not board["reference"]
+    )
     candidates = list(REFERENCE_GENOMES)
     random.Random(seed).shuffle(candidates)  # Tiebreak only when evidence ranks two baselines equally.
     validated_forks = []
     used_operators: set[str] = set()
     for index, direction in enumerate(board["worlds"]):
+        interaction = direction.get("interaction")
         if "genes" in direction:
             genome = {k: direction[k] for k in ("genes", "preset", "transgression") if k in direction}
             lineage = "authored"
+        elif task_proofs and not (index == 0 and parent_genome) and isinstance(interaction, str) and interaction in _TASK_LAYOUTS:
+            lineage = interaction
+            genome = {
+                "preset": "dense-instrument",
+                "genes": {
+                    "G": _TASK_LAYOUTS[interaction], "O": interaction, "X": "record-vs-change",
+                    "T": "tabular-mono", "C": "semantic-3-role", "S": "clinical-zero-grain",
+                },
+                "transgression": None,
+                "description": GENOME_AXES["O"][interaction]["label"],
+            }
         else:
             words = _genome_terms(" ".join(str(direction.get(k, "")) for k in ("name", "claim", "evidence", "proof", "medium")))
             cues = _genome_terms(direction.get("medium", ""))

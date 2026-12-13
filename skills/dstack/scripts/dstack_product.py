@@ -1068,7 +1068,8 @@ def pitch_visual_worlds(
 def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]:
     # These are questions a cheap proof can answer. The art director supplies
     # the domain interpretation and may replace every medium or composition.
-    clauses = [s.strip(" .?!:;") for s in re.split(r"[.!?;]\s+|\n+", brief) if s.strip()]
+    # Split after sentence punctuation followed by whitespace, never inside decimals.
+    clauses = [s.strip().rstrip(".?!:;") for s in re.split(r"[.!?;]\s+|\n+", brief) if s.strip()]
     anchor = next((s for s in clauses if s), brief)
     if reference:
         assignments = [
@@ -1078,23 +1079,27 @@ def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]
              "aligned reference and revision"),
         ]
     elif mode == "operate":
+        recovery = "Show the completed task, then repeat with the same failure, repair and restored state."
         assignments = [
-            ("task", "Complete the task", anchor, "Can the operator find the next valid action?",
-             f"For “{anchor}”, draw the actual starting state, the action and the resulting record. Use the real field labels.", "interactive task flow"),
-            ("recovery", "Recover from an exception", anchor, "Can the operator explain what failed and resume?",
-             f"Interrupt “{anchor}” at the consequential decision. Show the evidence, repair action and restored state.", "state comparison"),
+            ("inline-action", "Act in place", brief, "Can the operator decide without leaving the record?",
+             f"“{brief}” Place the evidence and action beside the affected fields. Update the record in place. {recovery}",
+             "record with inline controls"),
+            ("inspect-then-confirm", "Inspect before confirming", brief, "Can the operator verify the consequence before committing?",
+             f"“{brief}” Open a detail pane with the evidence and proposed change. Confirm, then return focus to the record. {recovery}",
+             "record with a detail pane"),
         ]
     else:
         contrast = re.search(r"(.+?)\s+(?:versus|vs\.?|compared (?:with|to)|rather than)\s+(.+)", anchor, re.I)
-        quantity = re.search(r"\b(?:\d+(?:[.,]\d+)*|half|double|million|billion|percent|ratio|fraction)\b", anchor, re.I)
+        magnitude = re.compile(r"\b(?:\d+(?:[.,]\d+)*|half|double|million|billion|percent|ratio|fraction)\b", re.I)
+        quantity = next((clause for clause in clauses if magnitude.search(clause)), None)
         assignments = []
         if contrast:
             a, b = contrast.groups()
             assignments.append(("comparison", "Compare the alternatives", anchor, "Which visible difference changes the conclusion?",
                                 f"Show “{a}” beside “{b}” using the same viewpoint and scale. Mark the one difference that decides the comparison.", "registered diptych"))
         if quantity:
-            assignments.append(("scale", "Make the quantity inspectable", anchor, "Can a viewer reconstruct the stated magnitude?",
-                                f"For “{anchor}”, show a unit, the count or ratio, and the resulting whole in a single composition.", "scale and hierarchy diagram"))
+            assignments.append(("scale", "Make the quantity inspectable", quantity, "Can a viewer reconstruct the stated magnitude?",
+                                f"For “{quantity}”, show a unit, the count or ratio, and the resulting whole in a single composition.", "scale and hierarchy diagram"))
         for index, (key, name, claim, proof, medium) in enumerate((
             ("mechanism", "Demonstrate the mechanism", "What visible change explains the result?",
              "Draw the input, the operation and its consequence. Keep the same object recognizable across the change.", "cutaway or action study"),
@@ -1121,6 +1126,8 @@ def _brief_proofs(brief: str, reference: str, mode: str) -> list[dict[str, str]]
             "medium": medium,
             "subject_hook": proof,
         })
+        if mode == "operate" and not reference:
+            result[-1]["interaction"] = key
     return result
 
 
