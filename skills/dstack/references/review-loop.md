@@ -1,8 +1,6 @@
 # Review loop
 
-You made the render, so you know what it is meant to show and cannot see it as new. The review loop hands it to reviewers with no history, turns their answers into findings, makes you decide each finding, and stops on a stated rule.
-
-dstack never starts a reviewer. It measures, builds a folder per reviewer, checks the replies and keeps the state. You render, start the reviewers, save their replies, apply fixes and ask the user.
+You made the render, so you know what it is meant to show and cannot see it as new. You start fresh reviewers, save their replies and decide each finding. dstack measures the render, builds packets, checks replies and tracks decisions.
 
 ## Shortest path
 
@@ -29,7 +27,7 @@ All verbs take `<project>` and `--target NAME` (default `main`). Exit codes:
 - `status`: 0 only at `CONVERGED`, else 1, also for `INTEGRITY`.
 - A misspelt flag prints usage text, not JSON.
 
-`pack`, `merge`, `resolve` and `status` always print `state`, `reasons`, `round`, `dir` (the loop folder), `log_head` and `next`. `reason` is a code from a refused `pack` and a sentence from `status`. `next.argv` is the argument list for the next call of `dstack_cli.py`, or null while the user must answer. Put your own path where it holds `<render>` or `<decisions.json>`. `next.needs_render` is true when the next pack needs a new render.
+These verbs print `state`, `reasons`, `round`, `dir`, `log_head` and `next`. `reason` is a refusal code from `pack` or a sentence from `status`. Pass `next.argv` to `dstack_cli.py` after replacing `<render>` or `<decisions.json>`. A null value waits for the user. Render again if `next.needs_render` is true.
 
 ### `review pack <project> <render>`
 
@@ -51,15 +49,13 @@ Exit 1 prints `reason` and `detail`:
 | `SPEC_CHANGED` | The spec differs from the last round's; `spec_change` shows old and new. | Show the user; record their answer ([Stops](#stops)). |
 | `ROUND_OPEN`, `RESOLVE`, `ASK`, `CONVERGED`, `ACCEPTED`, `HALTED` | A round is open on another render, or the loop is in that state. | Follow the states table. Remove any file listed in `packet_problems`. |
 
-Exit 2 with `PACKET_LEAK`: the packet folder's path would tell a reviewer something (a word of the required text, the name of a model or its maker, a folder name that reads as a sentence). Pack again with `--packet-root <absolute path of a folder outside the project without it>`.
+On exit 2 with `PACKET_LEAK`, rerun with `--packet-root` outside the project. Avoid required words, model or maker names and sentences in the path.
 
 ### `review merge <project>`
 
 Taken only in state `REVIEW`. Checks the open round's saved replies. With all five valid it writes `findings.json` and `report.md` in the round folder and prints their paths, `counts`, `blocking` and `clean`. Exit 0 means merged, not clean; read `clean`.
 
-When a reply is missing or invalid it writes nothing and exits 1 with `not_run`: the packets to retry, each with `prompt`, `reply` and an `error`. Start one new reviewer for each, save the reply, then run `review merge <project> --final`, which records a reviewer that still has no valid reply as not run. `--final` is not taken while no reply at all is saved.
-
-A lens is one kind of reviewer: `cold`, `structure` or `brief`. A reviewer that did not run never counts as one with nothing to report. The cold lens needs two of its three replies; the others need their one. If a lens did not run, the round is not clean.
+Missing or invalid replies leave the round open and return exit 1. Start a new reviewer per `not_run` entry (`prompt`, `reply`, `error`). Save the replies and run `review merge <project> --final`. This records remaining gaps and requires at least one saved reply. A clean round needs two valid `cold` replies plus `structure` and `brief`.
 
 ### `review resolve <project>`
 
@@ -87,11 +83,11 @@ Pass `--after <log_head>` with the `log_head` you last saw: a log cut or rewritt
 | `ACCEPTED`, `HALTED` | The user ended the loop. | Report the state and the round count. Stop. Neither means passed. |
 | `INTEGRITY` | A file or the log does not match the record. | Tell the user. Stop. See [Stops](#stops). |
 
-A round is **clean** when every lens ran and it has no blocking finding. That is decided at merge and never changes: fixing or keeping its findings does not make a round clean. So convergence takes at least two rounds on the same render, each with new reviewers. A new render restarts the pair, so fix nits with the last blocking fixes, or leave them.
+A **clean** round needs every lens and no blocking findings. A purpose mismatch can revoke it. Keeping or fixing findings cannot make a round clean. A new render restarts the pair, so batch fixes.
 
 ## Reviewers
 
-A round has five reviewers: three `cold` readers who see only the image, one `structure` reader who also sees the declared break, and one `brief` reader who holds the brief and locates what it asks for. Each gets a packet folder with `prompt.md`, the image and a copy with a labelled 8 by 8 grid. Places are grid cells, such as `C2` or `C2:E4`. Reviewers report what they see; they neither grade nor propose.
+Three `cold` readers see only the image. The `structure` reader ranks elements before reading the declared break. The `brief` reader locates what the brief asks for. All report observations in 8 by 8 grid cells such as `C2:E4`. You make the decisions.
 
 Rules for every harness:
 
@@ -189,7 +185,15 @@ Each finding in `report.md` has an id such as `f2.1`, a class, cells, what the r
 
 Blockers and majors are **blocking**. Each finding has a status. `new`: first seen. `reopened`: you chose fix in an earlier round and it is back; it blocks again. `settled`: kept in an earlier round; it is listed, never blocks, and takes no decision.
 
-One cause gives one finding: a misspelt required string is not also listed as missing and as stray text. The report also prints what is never scored: each cold reader's gist and reading order, "Counters" (faces, sizes and effects against round 1), and each eye rule as `pass`, `fail` or `not_judged` (also when the brief reader says `cannot tell`). Measured rules and Tier 0 checks are not findings: they are the gate in `review pack` and cannot be kept.
+One typo produces one finding. The report shows each cold read, counters against round 1, and eye rules as `pass`, `fail` or `not_judged`. Measured rules and Tier 0 checks gate `review pack` and cannot be kept.
+
+### What earns its place
+
+Before packing, privately predict what someone will notice, feel and do. Keep this out of reviewer prompts. At `RESOLVE`, compare the prediction with each reader's gist, first cue, detours and action. An unreported feeling remains unknown.
+
+Name one detail worth keeping, its cells and what would disappear with it. Check the brief reader's `motif` jobs and `swap` list against the cold replies. Could a different subject use the same composition unchanged? If the subject matters, try showing its distinctive relationship. An empty list is fine for a work screen.
+
+Test one disputed detail with and without it, same content and size. A surprise earns its place if it reveals something or evokes the intended feeling while preserving the task. For example, keep the bracket joining the two prices. If readers notice the burst at G2 and miss the discrepancy, remove the burst and check that fresh readers find the difference. Verify the actual correction and recovery in the UI. Record fixes against existing findings only.
 
 ## The decisions file
 

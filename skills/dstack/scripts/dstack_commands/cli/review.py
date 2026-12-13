@@ -360,6 +360,24 @@ def _add_review(sub: Any) -> None:
         )
         return parser
 
+    from ..challenge import MODES
+
+    compare = verb("challenge", "Give two fresh readers the same pair of proofs in opposite orders.")
+    compare.add_argument("--mode", choices=MODES, required=True)
+    compare.add_argument("--question", required=True, help="Public task, without hints about the design.")
+    compare.add_argument("--change", required=True, help="Private hypothesis to test.")
+    for name in ("baseline", "candidate"):
+        compare.add_argument(
+            "--" + name, action="append", required=True, help="Image. Repeat in matching order, primary proof first."
+        )
+    verdict = verb("verdict", "Unblind both replies and check if the change earned its place.")
+    verdict.add_argument("challenge", help="ID printed by review challenge.")
+    verdict.add_argument(
+        "--final", action="store_true", help="Also require a current, converged review of the first candidate view."
+    )
+    verdict.add_argument("--adopt", help="Remember a user-approved rule for this project and surface. Implies --final.")
+    verdict.add_argument("--user-words", help="Verbatim approval of that recurring rule. Stays local.")
+
     p_pack = verb("pack", "Measure a render and, when it passes, open a round with five reviewer packets.")
     p_pack.add_argument("render", help="The rendered image to review.")
     p_pack.add_argument(
@@ -422,6 +440,29 @@ def _run_review(args: argparse.Namespace) -> int | None:
     from .. import review_bench, review_loop
 
     verb = args.review_cmd
+    if verb in ("challenge", "verdict"):
+        from ..challenge import challenge, verdict
+
+        if verb == "challenge":
+            result = challenge(
+                args.project,
+                args.baseline,
+                args.candidate,
+                question=args.question,
+                change=args.change,
+                mode=args.mode,
+                target=args.target,
+            )
+        else:
+            result = verdict(
+                args.project,
+                args.challenge,
+                target=args.target,
+                final=args.final,
+                adopt=args.adopt,
+                user_words=args.user_words,
+            )
+        return emit(result)
     if verb == "bench-plant":
         result, code = review_bench.bench_plant(args.project, args.out, target=args.target)
     elif verb == "bench-score":

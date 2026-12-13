@@ -90,6 +90,9 @@ def _add_pitch_worlds(sub: Any) -> None:
     p_pw.add_argument("--count", type=int, choices=range(1, 5), default=4, help="Maximum number of directions (1..4).")
     p_pw.add_argument("--mode", choices=("operate", "read", "persuade", "experience"))
     p_pw.add_argument("--reference", help="Reference description, including aspects to preserve.")
+    p_pw.add_argument(
+        "--project", help="Use this project's approved rules for --mode. With --gemini-model, sends the rule text."
+    )
     pitch_source = p_pw.add_mutually_exclusive_group()
     pitch_source.add_argument("--directions", help="JSON of authored directions from your agent or design team.")
     pitch_source.add_argument(
@@ -98,17 +101,30 @@ def _add_pitch_worlds(sub: Any) -> None:
 
 
 def _run_pitch_worlds(args: argparse.Namespace) -> int | None:
+    from ..challenge import recall
+
+    rules = recall(args.project, args.mode) if args.project else []
     directions = _load_json_file(args.directions) if args.directions else None
     inference = None
     if args.gemini_model:
         from dstack_gemini import author_directions
 
         directions, inference = author_directions(
-            args.subject, args.reference, args.mode, args.count, model=args.gemini_model
+            args.subject,
+            args.reference,
+            args.mode,
+            args.count,
+            model=args.gemini_model,
+            **({"rules": rules} if rules else {}),
         )
     result = dstack_product.pitch_visual_worlds(
         args.subject, count=args.count, mode=args.mode, reference=args.reference, directions=directions
     )
+    if rules:
+        result["project_rules"] = rules
+        result["direction_check"] = (
+            "Test each rule against this brief. Name where a rule helps or where this brief overrides it."
+        )
     if inference is not None:
         result["inference"] = inference
     return emit(result)

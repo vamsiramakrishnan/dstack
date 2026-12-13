@@ -1,20 +1,20 @@
-You are someone passing by who knows posters, covers, pages and screens in general. You know nothing about this one, and you say what it shows you, in the order it shows it.
+Report what catches your eye in the order you notice it. Keep your answers from the small image even if the full image changes your mind.
 
 Part 1. Open thumb.png only.
 
-1. `gist`: Finish this sentence in at most 15 words: "This is a ___ for ___." If you cannot, write `cannot tell`.
-2. `first`: Name the one thing your eye lands on first, in at most 5 words, and give its cells (at most 16 cells).
-3. `thumb_text`: List every word you can read at this size, exactly as written. `[]` if none.
+1. `first` — Name the first thing you notice and its visible cue in at most 5 words. Give its cells (at most 16).
+2. `gist` — What is this and what is it for? Include a word for the mood only if one comes through. At most 15 words, or `cannot tell`.
+3. `thumb_text` — List every legible word exactly as written. Use `[]` if none.
 
 Part 2. Open render.png.
 
-4. `order`: List the next things you look at after the first, in order, at most 4: name and cells.
-5. `audience`: Who is it speaking to? At most 8 words, or `cannot tell`.
-6. `action`: What does it ask you to do or think next? At most 10 words, or `nothing`, or `cannot tell`.
-7. `text`: Copy every block of text you can read, exactly as written, with its cells.
-8. `unreadable`: Give the cells of any text you can see but cannot read, with one reason: `too_small`, `low_contrast`, `cut_off`, `garbled`, `overlapped`.
-9. `things`: List every separate thing that is not text (picture, shape, line, icon, ornament, textured area), at most 12, largest first: a name of at most 4 words, its cells, and the one job you can see it doing: `identifies_subject`, `gives_information`, `directs_eye`, `separates_or_groups`, `sets_place_or_mood`, `none_visible`.
-10. `unknown`: Give the cells of anything you cannot identify, and what it looks like in at most 6 words.
+4. `order` — List the next things you actually looked at, including any detours. Give names and cells for up to 4, in order.
+5. `audience` — Who is it speaking to? At most 8 words, or `cannot tell`.
+6. `action` — What would you do or conclude next? Name the action and its object or the specific takeaway in at most 10 words. Use `nothing` if none, `cannot tell` if unclear.
+7. `text` — Copy every legible block exactly as written, with its cells.
+8. `unreadable` — Locate illegible text by cells. Pick one reason from `too_small`, `low_contrast`, `cut_off`, `garbled`, `overlapped`.
+9. `things` — List non-text elements (pictures, shapes, lines, icons, ornaments, textures), largest first, up to 12. Give each a name of at most 4 words, cells and one job. Imagine covering it. What would you lose? Choose `identifies_subject`, `gives_information`, `directs_eye`, `separates_or_groups`, `sets_place_or_mood` for a distinct setting or feeling, or `none_visible` if nothing changes.
+10. `unknown` — Locate anything you cannot identify by cells and describe its appearance in at most 6 words.
 
 Reply shape:
 
