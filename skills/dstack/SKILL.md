@@ -3,7 +3,7 @@ name: dstack
 description: 'Use when directing a product UI, editorial cover, playable 3D presentation, keynote or visual essay in Antigravity. Improve composition, copy, images, motion and video through independent proofs, blind comparisons and scoped revisions. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 7.6.0
+    version: 7.7.0
 license: MIT
 compatibility: "Python >=3.12 and Pillow. Visual capture and WebGL Orbit-Proof QA use Playwright and Chromium. Project specs (`spec`, `jury --spec`), advanced layout and 3D bundling use Node >=20; the spec tools come from the visual-essay skill installed alongside. Live 1P Google model calls (--backend gemini or --gemini-model) require an available endpoint and spend allowance."
 ---
@@ -59,7 +59,7 @@ Use 3D when viewpoint, depth or movement reveals something a flat figure hides.
 | Scroll an article with several live 3D figures or compare mechanisms on one input | [PortalGL figures](references/portal-figures.md) |
 | Playable 3D worlds, `ui: "diegetic"`, gestures, 1K PBR+AO, AgX/GTAO/Bokeh, `world-media` | [Cinema presentations](references/cinema-presentations.md) |
 | Compare directions blind, or fan out independent layers (`plane-swarm`) | [Blind proof and compositing playbooks](references/playbooks.md) |
-| Layers, alpha, `dna extract`, `shoot`, `perceive`, protected `rebake`, `taste` and `jury` | [Living Darkroom](references/living-darkroom.md) |
+| Layers, alpha, `dna extract`/`srefs`, `shoot --sref --raw --p`, `refine`, `perceive`, `rebake`, `taste`, `jury` | [Living Darkroom](references/living-darkroom.md) |
 | Split code and image responsibilities, evolve parallel forks | [Genome and harness](references/genome-and-harness.md) |
 | Tier 0 requirements and Tier 1 presets (`chromatic-poster`, `atelier-world`) | [Rubrics](references/rubrics.md) |
 | Break a streak of rejections (`attack-the-premise`, `correct`, `reflect`) | [Critique mechanisms](references/mechanisms.md) |
@@ -73,7 +73,7 @@ Run `python3 scripts/dstack_cli.py --help` from the installed skill, and `<comma
 | Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md`, `spec` |
 | Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique` (`--unslop`), `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision`, `review`, `critique-patch`, `apply-patch` |
 | Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit --responsive --a11y`, `gate-render`, `md-ast`, `precompute` |
-| Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna extract`, `shoot`, `perceive` |
+| Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna extract`, `dna srefs`, `shoot`, `refine`, `film-finish`, `finish-audit`, `perceive` |
 | Stage | `portal-bundle`, `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
 
 ## Handing off to /pstack

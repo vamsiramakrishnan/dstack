@@ -96,6 +96,48 @@ python3 scripts/dstack_cli.py perceive cup.png --out-dir maps/ --mode segment \
 
 ---
 
+## 2C. Portable Text-SREFs, Weighted Chords (`--sref`, `--raw`, `--p`) & Iterative Stage-Edit Loop (`refine`)
+
+Midjourney-style aesthetic transfer and iterative darkroom refinement work natively in `dstack` without opaque numeric seeds:
+
+1. **6-Slot Portable Text-SREF Library (`dna extract --save-sref`, `dna srefs`):**
+   - `dna extract` emits a `text_sref` block covering 6 orthogonal physical slots: `medium_optics`, `focus_motion` (foreground occlusion blur, shutter freeze vs. ICM drag, halation), `lighting_geometry`, `chroma_budget`, `surface_physics`, and `anti_slop`.
+   - Pass `--save-sref <handle>` to store it in `~/.dstack/srefs/<handle>.json` (override with `$DSTACK_SREF_DIR` or `--sref-dir`), and list saved handles with `dstack_cli.py dna srefs`.
+2. **Weighted Multi-SREF Chords + `--raw` + `--p` (`shoot`):**
+   - Pass repeatable `--sref handle::weight` (or `path/to/dna.json::weight`). Weights are normalized (`w_i / sum(w)`) and compiled by **Orthogonal Slot Mapping** so references never fight over the same visual channel:
+     - **Rank 1 (Spine):** medium, optics, focus/motion, and palette weight.
+     - **Rank 2 (Surface & Silhouette):** material grain, edge finish, and silhouette cadence.
+     - **Rank 3 (Lighting & Optics):** light geometry, falloff, and shadow temperature.
+     - **Rank 4+ (Micro-Anomaly):** subtle accent detail or atmospheric patina.
+   - `--sref-mode text` (default) keeps the chord pure text for maximum transferability; `--sref-mode hybrid` also attaches role-tagged anchor images.
+   - `--raw` appends an optical-honesty lock (no plastic skin, no stock HDR gloss, un-retouched texture).
+   - `--p` / `--personalize` injects your personal taste profile from `TASTE.md` or `~/.dstack/TASTE.md` (or `--taste-md <path>`).
+   - **Explicit Optical Rig & Darkroom Post-Processing:** Lock the physical imaging chain with `--camera`, `--lens`, `--stock` (`--film-stock`), repeatable `--post` (e.g., Kodak 2383 optical print curve, split-grade dodge/burn, 1/8 Black Pro-Mist halation, lifted shadow toe), or a calibrated `--optical-preset` (`leica-500t-noir`, `hasselblad-portra-daylight`, `arri-cooke-anamorphic`, `pentax67-velvia-dusk`, `deadpan-surreal-35mm`).
+   - **Anti-Slop Prompt Discipline:** Keep photographic prompts lean (`< 200` words), extract each SREF from **one cohesive lighting/mood world** (never mix daylight and tungsten into one handle), prefer `--sref-mode hybrid` or a single targeted `lighting:`/`medium:` ref for micro-contrast, and commit to bold lighting geometry (chiaroscuro shadow slices, physical foreground obstruction, or a single motivated elemental light source) rather than even mid-shot visibility.
+3. **Iterative Stage-Edit Loop (`refine`):**
+   - Edit the output of Stage 1 in a stateful loop (`stage_00 -> stage_01 -> stage_02 ...`) while locking invariants (`--lock`), measuring per-stage `pixel-diff` vs. previous turn **and** cumulative drift vs. Stage 1, gating each turn with `pixel-audit` + `jury`, optionally rolling back failed turns (`--rollback-on-fail`), branching from any prior turn (`--from-turn N`), and rendering a horizontal progression strip (`loop_sheet.jpg`).
+
+```sh
+# 1. Extract & save a reusable Text-SREF handle
+python3 scripts/dstack_cli.py dna extract refs/kodak/*.png --out kodak.json --save-sref kodak-35mm --backend gemini
+
+# 2. Shoot Stage 1 with a weighted multi-SREF chord + --raw + --p
+python3 scripts/dstack_cli.py shoot \
+  --prompt "Rain-slicked Kyoto conservatory at blue hour, brass transit telescope on wet slate." \
+  --sref kodak-35mm::8.7 --sref gilded-sumi::4.7 --sref velvia-night::3.1 --sref linen-rag::0.8 \
+  --raw --p --aspect-ratio 3:4 --out stage1.png --backend gemini
+
+# 3. Iteratively refine Stage 1 in a stateful loop with locked invariants & rollback protection
+python3 scripts/dstack_cli.py refine \
+  --stage1 stage1.png --out-dir refine_run/ \
+  --lock "Keep the telescope silhouette, wet slate reflections, and 3:4 framing fixed" \
+  --edit "Deepen the conservatory glass condensation and add faint sodium-vapor halation on the upper panes." \
+  --edit "Introduce a subtle foreground cedar-bough occlusion blur at the lower-left edge." \
+  --raw --p --rollback-on-fail --backend gemini
+```
+
+---
+
 ## 3. Revise a photographic frame
 
 For a 1200 × 900 composite, this `regions.json` protects a label and allows a lighting change on a sphere and the adjacent paper. Coordinates use source pixels and half-open bounds `[left, top, right, bottom]`.

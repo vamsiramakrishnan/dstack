@@ -286,8 +286,11 @@
     darkroom: {
       example: "dna extract docs/assets/plates/10_master_cover_juice.jpg docs/assets/plates/11_master_cover_crush.jpg --out build/world-dna.json --backend local",
       commands: [
-        { name: "dna", desc: "Distill repeatable World DNA (Lab HEX chords, lighting, grain invariants) from reference boards." },
-        { name: "shoot", desc: "Run multi-reference & multi-turn Nano Banana 3 studio shoots gated by pixel-audit and taste." },
+        { name: "dna", desc: "Distill repeatable World DNA & portable 6-slot Text-SREFs (`--save-sref`, `dna srefs`) from reference boards." },
+        { name: "shoot", desc: "Run multi-reference, weighted `--sref` chord (`--raw`, `--p`, `--from-turn`) Nano Banana 3 shoots gated by pixel-audit and taste." },
+        { name: "refine", desc: "Iteratively edit Stage 1 in a stateful loop (`--edit`, `--lock`, `--from-turn`, `--rollback-on-fail`) with per-stage pixel-diff and `loop_sheet.jpg`." },
+        { name: "film-finish", desc: "Apply deterministic 35mm/medium-format photochemical print finishing (optical softness, red-channel halation, S-curve, vignette, halide grain)." },
+        { name: "finish-audit", desc: "Adversarial optical finish, lighting motivation, and surreal-integration critic returning PASS / REFINE_PATCH / RESHOOT_REQUIRED + actionable edit patches." },
         { name: "perceive", desc: "Extract pixel-aligned normals, metric depth, or referring segmentation masks into regions.json." },
         { name: "decompose", desc: "Split flat editorial plates into de-occluded background + native RGBA foreground layers." },
         { name: "svg-layer", desc: "Generate editable multi-layer SVG compositions with live <text> and stripped CDN imports." },
