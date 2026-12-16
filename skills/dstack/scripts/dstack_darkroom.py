@@ -1498,6 +1498,7 @@ def generate_svg_layering(
     prefix: str = "svg_plate",
     strip_cdn: bool = True,
     image_path: str | Path | None = None,
+    extrude_ready: bool = False,
 ) -> dict[str, Any]:
     """Generate an editable layered SVG + flattened preview PNG via Nano Banana 3 task='svg_layering'.
 
@@ -1510,7 +1511,16 @@ def generate_svg_layering(
     if not api_key:
         raise ValueError("svg-layer requires GEMINI_API_KEY, GOOGLE_API_KEY, or GEMINI_ACCESS_TOKEN.")
 
-    inputs: list[dict[str, Any]] = [{"type": "text", "text": prompt.strip()}]
+    final_prompt = prompt.strip()
+    if extrude_ready:
+        final_prompt += (
+            " Format cleanly for 3D Three.js SVGLoader extrusion: use distinct named <g id=\"layer_...\"> groups "
+            "(backplate, frame, emblem, accents), closed vector <path>/<rect>/<circle>/<polygon> silhouettes with "
+            "explicit solid hex fill attributes, crisp geometric bevel-friendly contours, zero embedded raster <image> tags, "
+            "and zero CSS blur filters."
+        )
+
+    inputs: list[dict[str, Any]] = [{"type": "text", "text": final_prompt}]
     if image_path is not None:
         ref = Path(image_path)
         if not ref.is_file():
@@ -1546,6 +1556,8 @@ def generate_svg_layering(
         if "svg" in mime:
             raw_svg = item["raw"].decode("utf-8", errors="replace")
             cleaned_svg, dom_report = sanitize_and_inspect_svg(raw_svg, strip_cdn=strip_cdn)
+            dom_report["extrude_ready"] = bool(extrude_ready)
+            dom_report["layer_ids"] = re.findall(r'<g[^>]*\bid=["\']([^"\']+)["\']', cleaned_svg)[:32]
             svg_path = out_root / f"{prefix}.svg"
             svg_path.write_text(cleaned_svg, encoding="utf-8")
         elif "png" in mime or "jpeg" in mime or "jpg" in mime:

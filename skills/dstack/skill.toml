@@ -1,28 +1,34 @@
-# What a reader of this skill's documents cannot see. Checked by scripts/skill_audit.py and read
-# by the installer. Globs are relative to this directory.
+# Checked by scripts/skill_audit.py and read by the installer. Globs are relative to this directory.
 
 [skill]
 name = "dstack"
 
 [dependencies]
-requires = ["visual-essay"]   # installed together with this skill; owns the project spec format (spec, jury --spec)
-optional = []   # may be referenced by path, but not installed automatically
+requires = ["visual-essay"]
+optional = []
 
 [budget]
-skill_md_kb = 10   # SKILL.md is loaded whenever the skill triggers
-doc_kb = 25        # any document SKILL.md links to
+skill_md_kb = 10
+doc_kb = 25
 
 [package]
-exclude = ["tests", "evals"]   # development only; left out of installs
+exclude = ["tests", "evals"]
 
 [files.tool_loaded]
-"scripts/**" = "dstack_cli.py and the modules it imports"
-"runtime/**" = "portal-bundle, cinema-bundle, comp-sheet pin-ups and install.sh --with-runtime"
+"scripts/**" = "dstack_cli.py and the deterministic primitive modules it imports"
+"runtime/**" = "locked Three.js 0.187.0, esbuild, PortalGL, and rbush runtime for bundle/portal-bundle/cinema-bundle/dom-audit"
 "examples/gears/*" = "portal-bundle article and its editable Three.js figure modules"
-"examples/scoped-revision/*" = "the runnable example in references/scoped-revisions.md"
+"exemplars/blocks/*" = "borrowable atomic JS, GLSL, and CLI recipe blocks referenced from SKILL.md"
 
 [[cli]]
 name = "dstack_cli.py"
 sources = ["scripts/dstack_commands/cli/*.py"]
 define = 'Command\(\(([^)]*)\)'
 mention = 'dstack_cli\.py\s+([a-z][a-z0-9-]*)'
+
+[[provenance]]
+files = "exemplars/*.jpg"
+source = "original"
+license = "MIT"
+status = "verified"
+note = "Original 8-tile visual-first exemplar shelf (OPTICA, Quiet Absurdity, Three.js SVG-Extrude, Tactile Investigative Atlas, and Gemini Omni 1.2 Flash 35mm Cinema) authored with dstack v7.7-v8.0."

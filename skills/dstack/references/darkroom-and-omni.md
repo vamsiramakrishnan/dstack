@@ -1,0 +1,40 @@
+# Darkroom (Nano Banana 3) & Video (Gemini Omni 1.2 Flash)
+
+Keep media prompts **lean (<180 words)** and grounded in real optical physics (camera body, lens focal length + aperture, film stock, motivated practical light source, single focal subject). Avoid 400-word adjective piles.
+
+## Nano Banana 3 Primitives
+
+| Task | Command |
+|---|---|
+| Distill 6-slot Text-SREF | `python3 scripts/dstack_cli.py dna extract <ref.png> --out <out>/dna.json --save-sref <name> --backend gemini` |
+| Studio shoot + optical rig | `python3 scripts/dstack_cli.py shoot --prompt "<prompt>" --out <out>/plate.png --aspect-ratio 3:4 --image-size 2K --optical-preset hasselblad-portra-daylight --backend gemini` |
+| Weighted SREF chord | Add `--sref noir::4.5 velvia::1.8 --raw` to `shoot` or `refine`. |
+| Iterative refinement loop | `python3 scripts/dstack_cli.py refine --stage1 <out>/plate.png --edit "<single concrete fix>" --lock "<what stays fixed>" --out-dir <out>/refined --backend gemini` |
+| Photochemical 35mm print | `python3 scripts/dstack_cli.py film-finish <out>/plate.png --out <out>/print.png --profile 2383-noir` |
+| Finish & integration audit | `python3 scripts/dstack_cli.py finish-audit <out>/print.png --backend gemini` |
+| Metric depth & 3D normals | `python3 scripts/dstack_cli.py perceive <out>/print.png --out-dir <out>/maps --mode depth --backend gemini` (repeat `--mode normals` or `--mode segment --target "..."`) |
+| Single-call RGBA layers | `python3 scripts/dstack_cli.py decompose <out>/print.png --out-dir <out>/layers --backend gemini` |
+| 3D-extrudable layered SVG | `python3 scripts/dstack_cli.py svg-layer --prompt "<vector emblem/frame>" --image <out>/print.png --out-dir <out>/svg --extrude-ready` |
+| Geometry-locked light marriage | `python3 scripts/dstack_cli.py rebake <out>/composite.png --regions <out>/regions.json --out <out>/final.png` |
+
+## Gemini Omni 1.2 Flash (`omni`)
+
+`dstack_cli.py omni` exposes the full **Gemini Omni 1.2 Flash** API (`360p|720p|1080p|4k`, `16:9` & `9:16`, `3..15s`, native audio preserved by default, pure stdlib Files API upload/poll/download or `google-genai` SDK).
+
+### 1. Native Zero-Ghosting Seamless Loop (`--seamless-loop`)
+Locks `--first-frame` and `--last-frame` to the same approved NB3 plate (`3..10s`). Eliminates FFmpeg crossfade ghosting and drops directly into Three.js `THREE.VideoTexture`:
+```bash
+python3 scripts/dstack_cli.py omni \
+  "Locked tripod camera, single unbroken shot, no cuts. Subtle atmospheric mist drifts past the stone arch while sodium reflections ripple gently across wet travertine." \
+  --first-frame <out>/print.png --seamless-loop \
+  --resolution 1080p --aspect-ratio 9:16 --duration 5 \
+  --out <out>/loop.mp4 --also-webm <out>/loop.webm --no-audio \
+  --backend gemini
+```
+
+### 2. Keyframe Transition, R2V, Extension & Turn-by-Turn Editing
+- **Start -> End transition (`3..10s`):** `--first-frame <out>/a.png --last-frame <out>/b.png --resolution 1080p`
+- **Reference-to-Video (R2V):** up to 6 `--image <ref.png>` and up to 3 `--video-reference <ref_3s.mp4>` (1 max for `11..15s`, new generation only).
+- **Video extension (`3..10s`/turn, up to `30s`):** `--extend <out>/clip.mp4 --duration 8` (optionally with `--image <new_prop.png>`).
+- **Turn-by-turn edit without re-uploading:** read `"interaction_id"` from the JSON receipt and pass `--previous-interaction-id "<id>"` with a concise edit (`"Shift lighting to cool twilight blue. Keep everything else the same."`).
+- **Audio:** preserved by default; pass `--strip-audio` on a `--video` edit to force Omni to regenerate all sound from scratch, or `--no-audio` for silent WebGL textures.

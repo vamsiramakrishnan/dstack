@@ -1,9 +1,43 @@
 """Capture a project's editable direction sources (static HTML or offline WebGL 3D worlds) for the reference ballot."""
 
+from __future__ import annotations
+
+import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
-import dstack_revision
+
+def _load_manifest(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        raise FileNotFoundError(f"Manifest not found: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected JSON object in manifest: {path}")
+    return data
+
+
+def _project_file(manifest: Path, spec: Any) -> Path:
+    rel = spec.get("source") if isinstance(spec, dict) else spec
+    if not isinstance(rel, str) or not rel.strip():
+        raise ValueError("Each direction entry must define a 'source' path.")
+    target = (manifest.parent / rel).resolve()
+    if not target.is_relative_to(manifest.parent.resolve()):
+        raise ValueError(f"Direction source escapes manifest directory: {rel}")
+    if not target.is_file():
+        raise FileNotFoundError(f"Direction source not found: {target}")
+    return target
+
+
+def _project_snapshot(manifest: Path, directions: dict[str, Any]) -> str:
+    h = hashlib.sha256()
+    h.update(manifest.read_bytes())
+    for key in sorted(directions):
+        src = _project_file(manifest, directions[key])
+        h.update(key.encode("utf-8"))
+        h.update(src.read_bytes())
+    return h.hexdigest()
 
 
 def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, key_out=None, title="Direction review"):
@@ -15,7 +49,7 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
         raise ValueError("Capturing HTML references requires Playwright and its Chromium browser.") from exc
 
     manifest = Path(manifest_path).resolve()
-    project = dstack_revision._json(manifest)
+    project = _load_manifest(manifest)
     directions = project.get("directions")
     if not isinstance(directions, dict) or not 2 <= len(directions) or (blind and len(directions) > 6):
         raise ValueError("A project pin-up needs at least two directions (at most six for a blind review).")
@@ -23,12 +57,12 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
     if not isinstance(viewport, list) or len(viewport) != 2 or not all(type(n) is int and 1 <= n <= 8192 for n in viewport):
         raise ValueError("proof_viewport must contain width and height in pixels, each between 1 and 8192.")
     webgl_proof = bool(project.get("webgl_proof", False))
-    digest = dstack_revision.project_snapshot(manifest)
+    digest = _project_snapshot(manifest, directions)
     with TemporaryDirectory() as directory:
         images = []
         try:
             with sync_playwright() as pw:
-                launch_kwargs = {}
+                launch_kwargs: dict[str, Any] = {}
                 if webgl_proof:
                     launch_kwargs["args"] = [
                         "--use-gl=angle",
@@ -38,7 +72,7 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
                     ]
                 browser = pw.chromium.launch(**launch_kwargs)
                 for index, spec in enumerate(directions.values()):
-                    source = dstack_revision._project_file(manifest, spec)
+                    source = _project_file(manifest, spec)
                     context = browser.new_context(
                         viewport={"width": viewport[0], "height": viewport[1]},
                         java_script_enabled=webgl_proof,
@@ -46,17 +80,15 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
                         offline=True,
                     )
                     page = context.new_page()
-                    # Use a synthetic origin so relative dependencies are observed and rejected,
-                    # including local paths that would be broken in a detached revision preview.
                     base_origin = "https://proof.invalid/"
                     target_url = base_origin
                     if webgl_proof:
-                        proof_query = spec.get("proof_query", "freeze=1")
-                        proof_hash = spec.get("proof_hash", "")
+                        proof_query = spec.get("proof_query", "freeze=1") if isinstance(spec, dict) else "freeze=1"
+                        proof_hash = spec.get("proof_hash", "") if isinstance(spec, dict) else ""
                         hash_suffix = f"#{proof_hash.lstrip('#')}" if isinstance(proof_hash, str) and proof_hash.strip() else ""
                         target_url = f"{base_origin}?{proof_query.lstrip('?')}{hash_suffix}"
                     nav_url_no_hash = target_url.split("#", 1)[0]
-                    external = []
+                    external: list[str] = []
 
                     def serve(route):
                         req_url = route.request.url
@@ -83,7 +115,7 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
                 browser.close()
         except Error as exc:
             raise ValueError(f"Chromium could not capture the project proof: {exc}") from exc
-        if digest != dstack_revision.project_snapshot(manifest):
+        if digest != _project_snapshot(manifest, directions):
             raise ValueError("A source changed during capture. Generate a fresh pin-up.")
         return comp_sheet(
             images,

@@ -12,7 +12,7 @@ from ..audit import AUDIT_PRESETS, contrast_check, pixel_audit
 from ..common import emit
 from ..compare import pixel_diff
 from ..framing import crop_cell, safe_zone
-from ._registry import Command, add_backend
+from ._registry import Command
 
 
 def _add_contrast(sub: Any) -> None:
@@ -284,79 +284,6 @@ def _run_dom_audit(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
-def _add_gate_render(sub: Any) -> None:
-    p_gate = sub.add_parser(
-        "gate-render",
-        help="Run unified deterministic DOM/rbush (+ optional responsive/a11y) + safe-zone + pixel-audit + optional taste/jury gate on HTML.",
-    )
-    p_gate.add_argument("html", help="Path to HTML file.")
-    p_gate.add_argument("--genome", required=True, help="Path to validated genome JSON.")
-    p_gate.add_argument("--out-png", required=True, help="Screenshot PNG output path.")
-    p_gate.add_argument("--manifold", default=None, help="Optional taste manifold JSON.")
-    p_gate.add_argument("--viewport", default="1200x1600", help="Viewport WxH (default: 1200x1600).")
-    add_backend(p_gate)
-    p_gate.add_argument("--responsive", action="store_true", help="Enable 3-width responsive sweep (1440/768/390).")
-    p_gate.add_argument("--a11y", action="store_true", help="Enable automated DOM accessibility gating.")
-
-
-def _run_gate_render(args: argparse.Namespace) -> int | None:
-    m = re.match(r"^\s*(\d+)\s*[xX]\s*(\d+)\s*$", args.viewport)
-    if not m:
-        raise ValueError(f"Invalid viewport '{args.viewport}'; expected WxH like 1200x1600.")
-    vw, vh = int(m.group(1)), int(m.group(2))
-    result = dstack_tooling.gate_render(
-        args.html,
-        args.out_png,
-        args.genome,
-        manifold_path=args.manifold,
-        viewport=(vw, vh),
-        backend=args.backend,
-        responsive=args.responsive,
-        check_a11y=args.a11y,
-    )
-    return emit(result)
-
-
-def _add_md_ast(sub: Any) -> None:
-    p_mast = sub.add_parser(
-        "md-ast",
-        help="Parse Markdown spec files via unified/remark AST into deterministic AST stats and baseline IR.",
-    )
-    p_mast.add_argument("files", nargs="+", help="Markdown file path(s) to parse.")
-    p_mast.add_argument("--out", default=None, help="Optional JSON output path for full parsed AST bundle.")
-    p_mast.add_argument("--ir-out", default=None, help="Optional JSON output path for deterministic baseline IR.")
-
-
-def _run_md_ast(args: argparse.Namespace) -> int | None:
-    result = dstack_tooling.extract_md_ast(
-        args.files,
-        out_path=args.out,
-        ir_out_path=args.ir_out,
-    )
-    return emit(result)
-
-
-def _add_precompute(sub: Any) -> None:
-    p_pre = sub.add_parser(
-        "precompute",
-        help="Pre-compute offline ELK layout, OKLCH/APCA tokens, OpenType paths, and d3-contour/polylabel data.",
-    )
-    p_pre.add_argument("--genome", required=True, help="Path to validated genome JSON.")
-    p_pre.add_argument("--ir", required=True, help="Path to architectural doc_ir.json.")
-    p_pre.add_argument("--out-dir", required=True, help="Output directory for precomputed_libs.json.")
-    p_pre.add_argument("--hero-asset", default=None, help="Optional keyed RGBA cutout/plate copied as hero_asset.")
-
-
-def _run_precompute(args: argparse.Namespace) -> int | None:
-    result = dstack_tooling.precompute_library_data(
-        args.genome,
-        args.ir,
-        args.out_dir,
-        hero_asset_path=args.hero_asset,
-    )
-    return emit(result)
-
-
 COMMANDS: tuple[Command, ...] = (
     Command(("contrast",), _add_contrast, _run_contrast),
     Command(("pixel-audit",), _add_pixel_audit, _run_pixel_audit),
@@ -364,7 +291,4 @@ COMMANDS: tuple[Command, ...] = (
     Command(("safe-zone",), _add_safe_zone, _run_safe_zone),
     Command(("crop-cell",), _add_crop_cell, _run_crop_cell),
     Command(("dom-audit",), _add_dom_audit, _run_dom_audit),
-    Command(("gate-render",), _add_gate_render, _run_gate_render),
-    Command(("md-ast",), _add_md_ast, _run_md_ast),
-    Command(("precompute",), _add_precompute, _run_precompute),
 )

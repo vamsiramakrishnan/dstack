@@ -43,46 +43,32 @@ Try the [invoice workbench](https://vamsiramakrishnan.github.io/dstack/demos/inv
 
 ## Try the CLI without a model
 
-The core CLI needs Python 3.12+ and Pillow. These commands draft two directions for a brief and fork them, without calling any model. An agent or designer then renders the actual alternatives.
+The core CLI needs Python 3.12+ and Pillow. Start visually by opening [skills/dstack/exemplars/INDEX.jpg](skills/dstack/exemplars/INDEX.jpg), pick a **Craft Tuple** from [Craft Grammar](skills/dstack/references/craft-grammar.md), borrow 2–3 blocks from `skills/dstack/exemplars/blocks/`, and verify renders with deterministic offline checks:
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install Pillow
 cli=skills/dstack/scripts/dstack_cli.py
-brief='A buyer must resolve an invoice price discrepancy before release.'
-python "$cli" pitch-worlds "$brief" --mode operate --count 2 > directions.json
-python "$cli" genome evolve --subject "$brief" --directions directions.json --out forks.json
+python "$cli" contrast "#1b1611" "#f5edd9"
+python "$cli" blind-pack cand_a.png cand_b.png out/blind/
 ```
 
-Inspect `forks.json`. One proposal puts evidence and a release action on the affected record. The other opens a detail pane to inspect the change before confirming. Use the same invoice, prices, failure and retry in each render.
-
-Pass `--directions FILE` to validate directions your team wrote, or `--reference TEXT` to preserve a chosen treatment. `--gemini-model MODEL` makes a live request to author the directions and records the provider and model.
-
-Every command prints JSON and exits `0` on success, `1` when a check fails and `2` on a usage or input error. `python "$cli" --help` lists them by group:
+Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **30 deterministic primitives across 4 groups**:
 
 | Group | Commands |
 |---|---|
-| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md`, `spec` |
-| Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique`, `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision`, `review`, `critique-patch`, `apply-patch` |
-| Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `gate-render`, `md-ast`, `precompute` |
-| Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna`, `shoot`, `perceive` |
-| Stage | `portal-bundle`, `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
+| Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
+| Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
+| Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
+| Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
 
-## Common workflows
+## Common workflows (v8.0.0)
 
-- **A spec for each brief.** `spec draft <project> ref.png … --brief "<the request>"` measures the brief's reference images into draft `aesthetics.md`, `design.md` and `taste.md`; the user supplies the four intent rows and approves. `jury render.png --spec <project>` then judges every render against that spec, not a generic style. See [Project spec](skills/dstack/references/project-spec.md).
-- **Did the design improve?** `review challenge` gives two fresh readers matched frames in opposite orders. `review verdict` reveals what each noticed, what to rescue and what still fails. A split decision keeps the original. Approved rules return on `pitch-worlds --project <project> --mode <surface>`. See [Art direction](skills/dstack/references/art-direction.md).
-- **A review loop with fresh reviewers.** `review pack <project> render.png` measures a render against the spec and builds one packet per reviewer. Your harness starts a new reviewer for each and saves its reply. `review merge` turns the replies into findings, `review resolve` records decisions and `review status` says what is next. Two clean rounds on the same image close the review. Use `review verdict --final` to check the preferred frame against that review. See [Review loop](skills/dstack/references/review-loop.md).
-- **Blind vote on editable directions.** `comp-sheet --manifest project.json --blind --out pinup.html --key-out private/key.json` renders each direction from source. Share the HTML and keep the key to decode the verdict.
-- **Scoped revision.** In Antigravity, save a screenshot as an image artifact to collect region comments. `revise` turns a comment into a hash-checked candidate; inspect it, then `accept-revision` or `undo-revision`. The bundled example carries one masthead choice across two issues of a series. See [Scoped revisions](skills/dstack/references/scoped-revisions.md).
-- **Review and apply edits.** `critique-patch` proposes changes to tokens, source or media. Inspect the diff with `apply-patch --dry-run`. Stale or rejected edits block the whole patch. Add `--verify-html output/deck.html --qa-dir qa` to rebuild and test the deck. A failed check restores the previous files by default. See [Scoped revisions](skills/dstack/references/scoped-revisions.md#automated-critique-to-patch-loop).
-- **Playable 3D worlds.** `world-media` prepares materials, backgrounds, cutouts and sound. `cinema-bundle` builds the deck. Use `cinema-qa` to check decoded textures and compare the same beat from two camera positions. Rebuild existing decks to pick up runtime fixes. See [Cinema presentations](skills/dstack/references/cinema-presentations.md).
-- **Photographic series.** Distill reference boards with `dna extract`, explore compositions with `collide --mode world`, shoot a series with `shoot --dna … --ref material:… --session …`, and get normals, depth or region masks from `perceive`. See [Living Darkroom](skills/dstack/references/living-darkroom.md).
-- **Image-first web pages.** `dream-web` renders full-page studies of a brief before any HTML is written; `transmute-web` turns the chosen study into WCAG AA tokens, organic SVG masks and a live DOM scaffold. See [Image-first web](skills/dstack/references/image-first-web.md) and the [live example](https://vamsiramakrishnan.github.io/dstack/watercolor-run-atlas.html).
-- **Live 3D figures in an article.** Run `python skills/dstack/scripts/dstack_cli.py portal-bundle skills/dstack/examples/gears --out working-parts.html` after installing with `--with-runtime`. Turn a gear and compare two gear trains with the same input. Three figures share one canvas and stay aligned as the article scrolls. See [PortalGL figures](skills/dstack/references/portal-figures.md).
-- **Technical narrative.** Author each case as an input change and its observable consequence, with the same data driving the scene and the text. See the [interactive cinema example](docs/agents-cinema.html).
-
-More: [Antigravity and Google model workflows](skills/dstack/references/workflows.md).
+- **Turn-1 Visual Calibration & Craft Routing.** Open [exemplars/INDEX.jpg](skills/dstack/exemplars/INDEX.jpg) (8 original exemplars spanning reeded glass, nocturnal Omni relief, caustics, metallic Fresnel, extruded SVG, 35mm optical rigs, Tactile Investigative Atlas, and archival 35mm cinema), commit to a Craft Tuple (`Archetype × Cinematography Dial × Animation Craft`), and borrow 2–3 orthogonal blocks from `skills/dstack/exemplars/blocks/`. See [Craft Grammar](skills/dstack/references/craft-grammar.md).
+- **Harness-Native Evolutionary Loop + Tier-1 Anti-Slop Auto-Veto.** Dispatch 2–3 structurally distinct variants in parallel (`invoke_subagent` / `/swarm`) with at least one **Wildcard** rejecting dark rounded-card defaults, pack renders with `blind-pack`, and run a fresh-context blind reviewer enforcing the 5-point Anti-Slop Auto-Veto + `lint-critique --unslop`. See [Evolution Loop](skills/dstack/references/evolution-loop.md).
+- **Four-Engine Interplay (Nano Banana 3 + Gemini Omni 1.2 Flash + Three.js 0.187.0).** Shoot optical stills (`shoot`), refine iteratively (`refine`), extract `depth`/`normals` (`perceive`), decompose RGBA layers (`decompose`), emit closed `<g>` contours (`svg-layer --extrude-ready`), generate `1080p`/`4k` native seamless video loops (`omni --first-frame ... --seamless-loop`), and bundle offline Three.js add-ons (`bundle --addons svg,lines,rect-light,controls,env`). See [Darkroom & Omni](skills/dstack/references/darkroom-and-omni.md) and [Three.js Interplay](skills/dstack/references/threejs-interplay.md).
+- **Deterministic Tier-0 Physics Checks.** Gate contrast (`contrast`), DOM layout/a11y/responsiveness (`dom-audit --responsive --a11y`), perceptual pixel diffs (`pixel-diff`), and multi-angle 3D cinema captures (`cinema-qa`). See [Checks & Stage](skills/dstack/references/checks-and-stage.md).
+- **Live 3D figures in an article.** Run `python skills/dstack/scripts/dstack_cli.py portal-bundle skills/dstack/examples/gears --out working-parts.html` after installing with `--with-runtime`. Three figures share one canvas and stay aligned as the article scrolls.
 
 ## Install and update
 

@@ -234,39 +234,35 @@
   }
 
   /* ------------------------------------------------------------------
-   * 4. Interactive 5-Group CLI Explorer
+   * 4. Interactive 4-Group CLI Explorer (v8.0.0 — 30 Lean Primitives)
    * ------------------------------------------------------------------ */
   var CLI_GROUPS = {
-    direction: {
-      example: "pitch-worlds \"Resolve an invoice price discrepancy\" --mode operate --count 2",
+    darkroom: {
+      example: "dna extract docs/assets/plates/10_master_cover_juice.jpg docs/assets/plates/11_master_cover_crush.jpg --out build/world-dna.json --backend local",
       commands: [
-        { name: "spec", desc: "Draft aesthetics.md, design.md, taste.md from measured references, validate rules, and check renders (v7.4.0)." },
-        { name: "concept-check", desc: "Verify Stage 0 concept and causal mechanism clauses while rejecting unprompted stock defaults." },
-        { name: "ladder-check", desc: "Validate multi-layer causal evolution ladders (Layer k solves X \u2192 mechanism \u2192 Layer k+1 problem)." },
-        { name: "pitch-worlds", desc: "Pitch up to four directions from the brief. Add --project and --mode to recall approved rules for that surface." },
-        { name: "dream-web", desc: "Turn a brief, references and supplied data into comparable web studies before writing CSS." },
-        { name: "transmute-web", desc: "Extract WCAG 2.1 AA CSS custom properties, organic SVG masks, and zero-CDN DOM scaffold." },
-        { name: "genome", desc: "Validate 6-gene Visual Genomes (B=3.0) or evolve 3 orthogonal Exploit / Crossbreed / Transgression forks." },
-        { name: "collide", desc: "Pair polar aesthetic axes into 9 combinatorial recipes and 3x3 contact-sheet prompts." },
-        { name: "steer", desc: "Apply 8 human steering verbs (bolder, quieter, distill, opticalize, reframe, harden, adapt, polish)." },
-        { name: "design-md", desc: "Scan an existing HTML/CSS/TSX codebase into portable DESIGN.md tokens with WCAG contrast telemetry." }
+        { name: "dna", desc: "Distill repeatable World DNA & portable 6-slot Text-SREFs (--save-sref, dna srefs) from reference boards." },
+        { name: "shoot", desc: "Run multi-reference, weighted --sref chord (--raw, --p, --optical-preset) Nano Banana 3 shoots." },
+        { name: "refine", desc: "Iteratively edit Stage 1 in a stateful loop (--edit, --lock, --from-turn, --rollback-on-fail) with loop_sheet.jpg." },
+        { name: "film-finish", desc: "Apply deterministic 35mm/medium-format photochemical finishing (optical softness, halation, S-curve, grain)." },
+        { name: "finish-audit", desc: "Adversarial optical finish, lighting motivation, and surreal-integration critic returning PASS / REFINE_PATCH / RESHOOT_REQUIRED." },
+        { name: "perceive", desc: "Extract pixel-aligned 3D normals, metric depth, or referring segmentation masks into regions.json." },
+        { name: "decompose", desc: "Split flat editorial plates into de-occluded background + native RGBA foreground layers." },
+        { name: "svg-layer", desc: "Generate editable multi-layer SVG compositions (--extrude-ready for Three.js SVGLoader + ExtrudeGeometry)." },
+        { name: "rebake", desc: "Re-bake shadows, contact occlusion, and bounce reflections with protected region checks." },
+        { name: "sandwich", desc: "Assemble a 5-plane Hybrid Z-Sandwich interactive parallax HTML viewer." },
+        { name: "matte / relief", desc: "Key alpha cutouts and extract Sobel tangent-space normal, depth, and roughness maps locally." }
       ]
     },
-    review: {
-      example: "revise --manifest skills/dstack/examples/scoped-revision/project.json --asset cover --verdict skills/dstack/examples/scoped-revision/verdict.json --out-dir build/review",
+    stage: {
+      example: "bundle --addons svg,lines,rect-light,controls,env --out build/three-kit.js",
       commands: [
-        { name: "review", desc: "Compare matching views in opposite orders with review challenge. Use review verdict --final to check the preferred frame against two clean review rounds." },
-        { name: "comp-sheet", desc: "Compile a zero-CDN interactive Comp-Sheet Arena HTML pin-up (--manifest or --blind)." },
-        { name: "blind-pack", desc: "Seal 2 to 6 candidate renders into leak-free anonymous CANDIDATE X..U sheets with separated key." },
-        { name: "blind-lint", desc: "Scan prompts, filenames, and reviewer packets for blinding leaks and contamination terms." },
-        { name: "grade-ab", desc: "Unseal dual-pass or blind A/B human verdicts and emit deterministic KEEP / REVERT / TUNE." },
-        { name: "read-proof", desc: "Pose a finite-choice comprehension ballot to check what a cold viewer actually reads." },
-        { name: "lint-critique", desc: "Reject empty aesthetic adjectives and AI slop filler phrases (--unslop) in critique text." },
-        { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." },
-        { name: "ledger", desc: "Append hypotheses, diagnose habit streaks, and export pstack TSV decision trails." },
-        { name: "revise / accept-revision / undo-revision", desc: "Apply hash-verified regional edits to <style id=\"dstack-tokens\"> across series and promote or roll back." },
-        { name: "critique-patch", desc: "Critique renders against canon references (gemini-4-neon or --backend local) and emit validated JSON + unified .patch diffs (since v7.5.0)." },
-        { name: "apply-patch", desc: "Atomically apply validated token_patch, verbatim code_hunk, and media_regen edits behind a cinema-bundle/QA rollback gate (since v7.5.0)." }
+        { name: "omni", desc: "Full Gemini Omni 1.2 Flash video engine: 720p/1080p/4k, 16:9 & 9:16, --seamless-loop, R2V refs, extend up to 30s, --previous-interaction-id." },
+        { name: "bundle", desc: "Bundle custom ES modules or zero-CDN Three.js 0.187.0 add-on kits (SVGLoader, Line2, RectAreaLight, Reflector, Water2, LUTPass, Post)." },
+        { name: "world-media", desc: "Build materials, seamless 360 domes, Omni video shots/loops, and Lyria audio from a JSON spec." },
+        { name: "portal-bundle", desc: "Bundle an HTML article and scroll-aligned Three.js PortalGL figures sharing one WebGL canvas." },
+        { name: "cinema-scaffold", desc: "Scaffold an editable modular Three.js cinema project with shared model and shots." },
+        { name: "cinema-bundle", desc: "Bundle cached Three.js, procedural foley audio, and all scenes into one zero-CDN HTML file." },
+        { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." }
       ]
     },
     checks: {
@@ -276,41 +272,18 @@
         { name: "contrast", desc: "Measure exact WCAG 2.1 luminance ratio, CIE76 Lab Delta E, AA/AAA pass flags, and auto-suggested fg hex." },
         { name: "pixel-audit", desc: "Measure luma, grain, calm ground ratio, accent share, hue clusters, and entropy against domain presets." },
         { name: "pixel-diff", desc: "Compute pixel-level CIE76 Delta E heatmap and verify protected regions stayed unchanged." },
-        { name: "gate-render", desc: "Run unified DOM/rbush + safe-zone + pixel-audit + taste/jury gate in one command." },
         { name: "safe-zone", desc: "Check aspect ratio tolerances and render deterministic safe-margin/masthead guides." },
-        { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated 3x3 contact sheet." },
-        { name: "md-ast", desc: "Parse Markdown specs via unified/remark AST into baseline intermediate representations." },
-        { name: "precompute", desc: "Precompute offline ELK graphs, OKLCH/APCA scales, OpenType paths, and d3-contour geometry." }
+        { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated MxN contact sheet." }
       ]
     },
-    darkroom: {
-      example: "dna extract docs/assets/plates/10_master_cover_juice.jpg docs/assets/plates/11_master_cover_crush.jpg --out build/world-dna.json --backend local",
+    review: {
+      example: "lint-critique --unslop --text \"Rim highlight shifts 18% warmer (#E4A862) while caption maintains 9.2:1 contrast.\"",
       commands: [
-        { name: "dna", desc: "Distill repeatable World DNA & portable 6-slot Text-SREFs (`--save-sref`, `dna srefs`) from reference boards." },
-        { name: "shoot", desc: "Run multi-reference, weighted `--sref` chord (`--raw`, `--p`, `--from-turn`) Nano Banana 3 shoots gated by pixel-audit and taste." },
-        { name: "refine", desc: "Iteratively edit Stage 1 in a stateful loop (`--edit`, `--lock`, `--from-turn`, `--rollback-on-fail`) with per-stage pixel-diff and `loop_sheet.jpg`." },
-        { name: "film-finish", desc: "Apply deterministic 35mm/medium-format photochemical print finishing (optical softness, red-channel halation, S-curve, vignette, halide grain)." },
-        { name: "finish-audit", desc: "Adversarial optical finish, lighting motivation, and surreal-integration critic returning PASS / REFINE_PATCH / RESHOOT_REQUIRED + actionable edit patches." },
-        { name: "perceive", desc: "Extract pixel-aligned normals, metric depth, or referring segmentation masks into regions.json." },
-        { name: "decompose", desc: "Split flat editorial plates into de-occluded background + native RGBA foreground layers." },
-        { name: "svg-layer", desc: "Generate editable multi-layer SVG compositions with live <text> and stripped CDN imports." },
-        { name: "rebake", desc: "Re-bake shadows, contact occlusion, and bounce reflections with protected region checks." },
-        { name: "sandwich", desc: "Assemble a 5-plane Hybrid Z-Sandwich interactive parallax HTML viewer." },
-        { name: "matte / relief", desc: "Key alpha cutouts and extract Sobel tangent-space normal, depth, and roughness maps locally." },
-        { name: "taste / jury", desc: "Score candidates against T+/T- manifolds and route renders against project specs or presets." }
-      ]
-    },
-    stage: {
-      example: "portal-bundle skills/dstack/examples/gears --out build/working-parts.html",
-      commands: [
-        { name: "portal-bundle", desc: "Bundle an HTML article and scroll-aligned Three.js PortalGL figures sharing one WebGL canvas." },
-        { name: "world-media", desc: "Build materials, domes, layered images, audio and video. Choose a looping texture or a continuous shot with a final hold. Local video previews timing." },
-        { name: "cinema-scaffold", desc: "Start with a playable Newton’s cradle. Edit the shared Three.js model or direct each shot separately." },
-        { name: "cinema-bundle", desc: "Bundle cached Three.js, procedural foley audio, and all scenes into one zero-CDN HTML file." },
-        { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." },
-        { name: "three-stage", desc: "Build a 2.75D volumetric stage with PMREM image-based lighting and GLSL silk refraction." },
-        { name: "clay-bake", desc: "Render Three.js clay + depth, materialize textures, and project back onto orbiting 3D geometry." },
-        { name: "deck", desc: "Compile Markdown outlines into zero-CDN 16:9 Optical-Cinema Keynote decks with speaker notes." }
+        { name: "comp-sheet", desc: "Compile a zero-CDN interactive Comp-Sheet Arena HTML pin-up (--manifest or --blind)." },
+        { name: "blind-pack", desc: "Seal 2 to 6 candidate renders into leak-free anonymous CANDIDATE X..U sheets for fresh-context subagent judging." },
+        { name: "grade-ab", desc: "Unseal blind verdicts against answer_key.json and emit deterministic KEEP / REVERT / TUNE." },
+        { name: "lint-critique", desc: "Reject empty aesthetic adjectives and AI slop filler phrases (--unslop) in critique text." },
+        { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." }
       ]
     }
   };
@@ -345,7 +318,7 @@
       renderCliGroup(tab.dataset.cliGroup);
     });
   });
-  renderCliGroup("direction");
+  renderCliGroup("darkroom");
 
   /* ------------------------------------------------------------------
    * 5. Install Tabs & Copy Buttons
@@ -386,7 +359,7 @@
         "python3 -m venv .venv && . .venv/bin/activate",
         "python -m pip install Pillow",
         "cli=skills/dstack/scripts/dstack_cli.py",
-        "python \"$cli\" pitch-worlds \"Resolve an invoice price discrepancy\" --mode operate --count 2",
+        "python \"$cli\" bundle --addons svg,lines,rect-light,controls,env --out build/three-kit.js",
         "python \"$cli\" contrast \"#0E44B8\" \"#F4F0E8\""
       ].join("\n")
     }

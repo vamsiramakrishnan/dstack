@@ -36,7 +36,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(nearby.read_text(encoding="utf-8"), "local")
         self.assertFalse(selected.exists())
         result = subprocess.run(
-            ["python3", str(dest / "dstack/scripts/dstack_cli.py"), "steer", "harden", "--mode", "operate"],
+            ["python3", str(dest / "dstack/scripts/dstack_cli.py"), "contrast", "#0E44B8", "#F4F0E8"],
             cwd=self.project, capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)

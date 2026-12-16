@@ -1,87 +1,64 @@
 ---
 name: dstack
-description: 'Use when directing a product UI, editorial cover, playable 3D presentation, keynote or visual essay in Antigravity. Improve composition, copy, images, motion and video through independent proofs, blind comparisons and scoped revisions. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
+description: 'Use when directing a visual essay, editorial poster, interactive 3D stage, product UI, or generative media piece in Antigravity. Combines visual-first exemplars, atomic code blocks, Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0 add-ons, and a harness-native evolutionary coding loop. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 7.7.0
+    version: 8.0.0
 license: MIT
-compatibility: "Python >=3.12 and Pillow. Visual capture and WebGL Orbit-Proof QA use Playwright and Chromium. Project specs (`spec`, `jury --spec`), advanced layout and 3D bundling use Node >=20; the spec tools come from the visual-essay skill installed alongside. Live 1P Google model calls (--backend gemini or --gemini-model) require an available endpoint and spend allowance."
+compatibility: "Python >=3.12 and Pillow. WebGL capture and DOM audits use Playwright + Chromium. Offline Three.js 0.187.0 + add-ons bundling uses Node >=20 (install via ./install.sh --with-runtime). Live 1P Google model calls (--backend gemini) require GEMINI_API_KEY."
 ---
 
-# dstack
+# dstack v8.0 — Code-First, Visual-First Evolutionary Studio
 
-Design for the moment someone understands, acts or feels something they could describe afterward. Start by writing that moment in the viewer's words. For a cloud story, try “I dragged the sky. The number doubled. How can that much water look so light?” For a payment screen, “I can retry without losing the note I just wrote.”
+Never start from prose checklists or blank boilerplate. Calibrate your eye visually on Turn 1, borrow orthogonal code blocks, dispatch parallel mutations using Antigravity's native subagents, and keep only what wins blind visual inspection.
 
-Read [Art direction](references/art-direction.md) for an open brief or a substantial revision. Load the guide for the medium you choose. Keep the user's decisions and reuse their references. A request to fix a clipped caption needs the fix and a check at delivery size.
+## 1. Visual-First Calibration & Craft Routing (Turn 1)
 
-| Surface | First proof | What would earn another pass? |
+Open [the Exemplar Shelf](exemplars/INDEX.jpg) with `view_file` before writing code or prompts. State your **Craft Tuple** (`Archetype × Cinematography Dial × Animation Craft` from [Craft Grammar](references/craft-grammar.md)) in one line, then borrow **2 to 3 orthogonal blocks** from `exemplars/blocks/`:
+
+| Exemplar | Visual proof | Borrowable atomic block |
 |---|---|---|
-| Operate | One decision through failure and recovery | Someone hesitates over the action or has to retype anything |
-| Read | A passage with its figure at reading width and on a phone | The reader can repeat the number but cannot explain it |
-| Persuade | The opening claim, its evidence and the cut between them | The image still works under a competing claim |
-| Experience | One playable beat with an input and a consequence | The visitor moves the camera and learns nothing new |
+| 01 Reeded Glass Monolith | [01_reeded_monolith.jpg](exemplars/01_reeded_monolith.jpg) | [reeded-glass-pom.glsl.js](exemplars/blocks/reeded-glass-pom.glsl.js) |
+| 02 Omni Loop + Rain Relight | [02_nocturne_rain.jpg](exemplars/02_nocturne_rain.jpg) | [omni-video-relief.js](exemplars/blocks/omni-video-relief.js) |
+| 03 Normal-Wrapped Caustics | [03_submerged_caustics.jpg](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
+| 04 Kintsugi Metallic Fresnel | [04_kintsugi_fresnel.jpg](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
+| 05 SVG-Layer 3D Extrude | [05_svg_extrude_studio.jpg](exemplars/05_svg_extrude_studio.jpg) | [svg-extrude-3d.js](exemplars/blocks/svg-extrude-3d.js) |
+| 06 35mm Optical Rig | [06_deadpan_35mm.jpg](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
+| 07 Tactile Investigative Atlas | [07_tactile_atlas.jpg](exemplars/07_tactile_atlas.jpg) | [tactile-atlas-stage.js](exemplars/blocks/tactile-atlas-stage.js) |
+| 08 Archival 35mm Cinema | [08_archival_cinema.jpg](exemplars/08_archival_cinema.jpg) | [motion-craft-timing.js](exemplars/blocks/motion-craft-timing.js) |
 
-## The loop
+## 2. The Atomic Repetitive Evolutionary Loop
 
-1. **Direct.** Name the audience, the fact or feeling to protect, and the hardest moment to get right. Use `reframe + sharpen` or `subject-epistemology` for a weak premise. Read approved decisions with `pitch-worlds --project <project> --mode <surface>`. For an open brief, make two independent proofs from the same facts. Change how the viewer discovers the idea. For a fixed direction, preserve it and test one detail inside it.
-2. **Look.** Render at delivery size. Cover the headline. Point to the detail that could only belong here. Remove the most expensive flourish and look again. Pin up the real alternatives (`comp-sheet --manifest`). Respect an explicit choice. Record the reason and the scope, one asset or the series.
-3. **Ground.** For a project, run `spec draft <project> <refs> --brief "<the user's words>"`. Fill stage direction and type from the brief. Get the user's four `intent.*` rows and approval of `aesthetics.md`, `design.md` and `taste.md`. See [Project spec](references/project-spec.md).
-4. **Challenge.** For a material design change, keep the strongest render intact. Predict one improvement privately. Compare matching views with `review challenge`. Give the two packets to fresh readers separately. Run `review verdict`. A split, tie or blocked challenger leaves the original in place. Rescue a detail from the other version. Render and compare again before claiming a gain. After two attempts, show the strongest safe work and what remains uncertain.
-5. **Verify.** Run `jury <render> --spec <project>` then `review pack`, `merge`, `resolve`, `status` ([Review loop](references/review-loop.md)). Fix a region with `revise` or `critique-patch`, check protected neighbours, test the actual interaction and recompare changed pixels. For a claimed improvement run `review verdict --final`. Only carry a rule forward with the user's explicit approval. Never substitute a reviewer vote for the user's decision.
+Use Antigravity's native harness (`view_file`, `invoke_subagent` / `/swarm`, direct code edits, `git` keep/revert) instead of bespoke Python orchestration wrappers. See [Evolution Loop](references/evolution-loop.md) and [Craft Grammar](references/craft-grammar.md).
 
-## Code versus generated media
+1. **Borrow & Route:** Inspect [INDEX.jpg](exemplars/INDEX.jpg), commit to one Craft Tuple (`tactile-atlas`, `geometric-proof`, `cut-paper-cinema`, `ink-on-rag`, `kinetic-miniature`, or `optical-cinema` + cinematography dial + animation cadence), and read 2–3 blocks in `exemplars/blocks/`.
+2. **Dispatch (Parallel Mutation + Mandatory Wildcard):** Launch 2–3 independent variants in parallel (`invoke_subagent` or parallel shoots), each mutating structure in **code + shader + NB3/Omni media**. At least one variant MUST be a **Wildcard** rejecting the default dark-void card grid (e.g., high-key tactile paper, cut-out, or continuous geometric proof).
+3. **Capture & Blind Anti-Slop Select:** Render every variant at delivery size (desktop + mobile + `+32°/+16°` 3D orbit) in headless Chromium. Pass anonymized renders (`dstack_cli.py blind-pack`) to a fresh-context `research` subagent inspecting ONLY the images with `view_file`. Enforce the **Tier-1 Anti-Slop Auto-Veto** (reject rounded dark SaaS KPI cards, flat untextured vectors, linear PowerPoint motion, two-world film/HTML seams, and explanatory HUD clutter), pick one winner, and name one concrete trait to graft from a runner-up.
+4. **Crossover & Keep/Revert:** Edit source directly (or run `dstack_cli.py refine` / `dstack_cli.py omni --previous-interaction-id`) to graft the winning trait. Re-capture, check Tier-0 gates (`contrast`, `dom-audit`, `pixel-diff`), inspect visually, keep via `git` only on a real visible gain, and repeat.
 
-Write the line, compose the frame, then choose the tool. Keep facts, labels, controls, geometry and time editable in source. Use Nano Banana for a particular surface, light or illustration. Give each reference one job (`dna extract`, `collide`, `shoot`). Test the real crop. Try the beat muted, paused, on a phone and with reduced motion.
+## 3. Four-Engine Interplay Matrix
 
-Tier 0 requirements (facts, accessibility, function) are never traded away. The designer can override Tier 1 aesthetic thresholds such as the `chromatic-poster` preset.
+Keep typography, controls, camera, layout, and shaders **editable in code**. Call generative models strictly for physical surfaces, optical photography, layered vectors, and coherent motion:
 
-## Sibling skills
+- **Nano Banana 3 (`darkroom`):** `shoot` (optical rig `<180`-word prompts + `--sref` chords), `refine` (stateful edit loop), `perceive` (pixel-aligned `depth`, `normals`, `segment`), `decompose` (`L0` de-occluded + `L1..LN` RGBA), `svg-layer --extrude-ready` (named `<g>` contours for Three.js `SVGLoader`), `film-finish` (deterministic 35mm halation/grain), `finish-audit`. See [Darkroom & Omni](references/darkroom-and-omni.md).
+- **Gemini Omni 1.2 Flash (`stage`):** `omni` (`720p`/`1080p`/`4k`, `16:9` & `9:16`, `3..15s`, `--first-frame` + `--seamless-loop` for zero-ghosting native loops mapped onto Three.js `VideoTexture`, `--image` R2V up to 6 refs, `--video-reference`, `--extend` up to `30s`, `--previous-interaction-id` turn-by-turn edits, native audio preserved by default).
+- **Three.js `0.187.0` Offline Add-Ons (`dstack_cli.py bundle`):** Zero-CDN offline bundling of `SVGLoader` + `ExtrudeGeometry`, `Line2`/`LineGeometry`/`LineMaterial`, `RectAreaLightUniformsLib`, `RoomEnvironment`, `LightProbeGenerator`, `GroundedSkybox`, `Reflector`, `Water2`, `LUTCubeLoader`/`LUTPass`, `EffectComposer`/`UnrealBloomPass`/`HalftonePass`, and `MeshPhysicalMaterial` (`transmission`, `ior`, `thickness`, `dispersion`). See [Three.js Interplay](references/threejs-interplay.md).
+- **Deterministic Physics Checks (`checks`):** `contrast`, `pixel-audit`, `pixel-diff`, `dom-audit --responsive --a11y`, `safe-zone`, `crop-cell`, `cinema-qa`. See [Checks & Stage](references/checks-and-stage.md).
 
-Use 3D when viewpoint, depth or movement reveals something a flat figure hides.
+## 4. Lean CLI Surface (30 Deterministic Primitives)
 
-- **3D worlds:** `visual-essay-studio` (`visual_essay_sdk`) with `modern-web-guidance`. Scaffold with `cinema-scaffold`, bundle with `cinema-bundle`, and check the `+32°/+16°` orbit with `cinema-qa`.
-- **Materials, domes, video and sound:** `essay-gemini-art-director` with `world-media`. `--backend local` works offline. `--backend gemini` calls Nano Banana 3, Gemini Omni and Lyria.
-- **Callouts, archive match cuts and counterfactual controls:** `essay-tactic-composer`, with every layer driven by one `window.renderAt(t)` / `window.__essay` clock.
-
-## References
-
-| Need | Read |
-|---|---|
-| Direct a shot with a beginning, a change and a final hold | [Video storytelling](references/directing-video.md) |
-| First-party model access, cost, region comments, Antigravity `/swarm` handoffs | [Antigravity workflows](references/workflows.md) |
-| Lock the causal writing, pitch directions, ask a cold reader about a frame | [Concept-first direction](references/concept-first.md) |
-| Choose surface controls (`operate`, `read`, `persuade`, `experience`) or audit an app | [Product modes and steering](references/product-modes-and-steering.md) |
-| Dream full-page web studies (`dream-web`) and turn one into accessible SVG and DOM (`transmute-web`) | [Image-first web](references/image-first-web.md) |
-| Write this brief's look, structure and judgement from its references, then judge renders against it (`spec`, `jury --spec`) | [Project spec](references/project-spec.md) |
-| Review a render with fresh-context reviewers until two clean rounds (`review`), and a spec before approval (`review spec`) | [Review loop](references/review-loop.md) |
-| Check that the reviewers catch planted faults on a reviewed still (`review bench-plant`, `review bench-score`) | [Test the reviewers](references/review-bench.md) |
-| Apply a regional change to editable HTML tokens (`dstack-tokens`), a series, or `critique-patch` / `apply-patch` | [Scoped revisions](references/scoped-revisions.md) |
-| Scroll an article with several live 3D figures or compare mechanisms on one input | [PortalGL figures](references/portal-figures.md) |
-| Playable 3D worlds, `ui: "diegetic"`, gestures, 1K PBR+AO, AgX/GTAO/Bokeh, `world-media` | [Cinema presentations](references/cinema-presentations.md) |
-| Compare directions blind, or fan out independent layers (`plane-swarm`) | [Blind proof and compositing playbooks](references/playbooks.md) |
-| Layers, alpha, `dna extract`/`srefs`, `shoot --sref --raw --p`, `refine`, `perceive`, `rebake`, `taste`, `jury` | [Living Darkroom](references/living-darkroom.md) |
-| Split code and image responsibilities, evolve parallel forks | [Genome and harness](references/genome-and-harness.md) |
-| Tier 0 requirements and Tier 1 presets (`chromatic-poster`, `atelier-world`) | [Rubrics](references/rubrics.md) |
-| Break a streak of rejections (`attack-the-premise`, `correct`, `reflect`) | [Critique mechanisms](references/mechanisms.md) |
-
-## CLI
-
-Run `python3 scripts/dstack_cli.py --help` from the installed skill, and `<command> --help` when you need a command's options. Commands print JSON and exit 0 on success, 1 when a check fails, and 2 on a usage or input error.
+Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every command prints JSON and exits `0` on pass, `1` on check fail, `2` on input/usage error.
 
 | Group | Commands |
 |---|---|
-| Direction | `concept-check`, `ladder-check`, `pitch-worlds`, `dream-web`, `transmute-web`, `genome`, `collide`, `steer`, `design-md`, `spec` |
-| Review | `comp-sheet`, `blind-pack`, `blind-lint`, `grade-ab`, `read-proof`, `lint-critique` (`--unslop`), `diversity-check`, `ledger`, `revise`, `accept-revision`, `undo-revision`, `review`, `critique-patch`, `apply-patch` |
-| Checks | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit --responsive --a11y`, `gate-render`, `md-ast`, `precompute` |
-| Darkroom | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `taste`, `jury`, `dna extract`, `dna srefs`, `shoot`, `refine`, `film-finish`, `finish-audit`, `perceive` |
-| Stage | `portal-bundle`, `three-stage`, `deck`, `clay-bake`, `world-media`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
+| Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
+| Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
+| Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
+| Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
 
-## Handing off to /pstack
+## 5. Sibling Skills & Gotchas
 
-Pass on the causal claim, the candidate renders, the reason and scope of the designer's choice, and the locked regions and tokens. Export decisions with `ledger <file> export-tsv`, and share one playback clock through `window.renderAt(t)` and `window.__essay`.
-
-## Gotchas
-
-- Selectable backends default to local. `--backend gemini`, `--backend auto`, `--gemini-model` and `--media-backend gemini` can incur charges. `svg-layer` and `rebake` require live generation. `--jury-backend local` only controls scoring. Confirm the budget before a live call.
-- Whenever a live Gemini endpoint is used, record the provider, model and usage.
-- Inspect the default and phone renders. For 3D, also inspect the `+32°/+16°` orbit.
+- **3D Essay / Film Exports:** `visual-essay` (project specs) and `visual-essay-studio` (`window.renderAt(t)` / `window.__essay` playback clock).
+- **WebGL Performance:** Pause `requestAnimationFrame` when settled/paused and respect `prefers-reduced-motion` so interactive canvases stay snappy on headless SwiftShader and mobile.
+- **Spend & Transparency:** `--backend` defaults to `local` (offline). Passing `--backend gemini` (or `svg-layer` / `rebake`) calls live 1P Google endpoints; record model + usage receipts.
+- **Tier 0 Is Non-Negotiable:** Never ship console/WebGL errors, horizontal overflow (`1440px` / `390px`), overlapping text (`dom-audit`), or contrast `< 4.5:1` (`contrast`).

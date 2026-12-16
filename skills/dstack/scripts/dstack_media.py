@@ -20,19 +20,24 @@ import hashlib
 import io
 import json
 import math
+import mimetypes
 import os
 import random
+import re
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 import wave
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, urlunparse
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -846,24 +851,322 @@ def make_tile_seamless(img_path: str | Path) -> None:
     pass2.save(p, format=fmt, **save_kw)
 
 
+OMNI_DEFAULT_MODEL = "gemini-omni-1.2-flash"
+OMNI_RESOLUTIONS = ("360p", "720p", "1080p", "4k")
+OMNI_ASPECT_RATIOS = ("16:9", "9:16")
+OMNI_TASKS = ("text_to_video", "image_to_video", "reference_to_video", "edit", "extend")
+_GEMINI_FILES_UPLOAD_URL = "https://generativelanguage.googleapis.com/upload/v1beta/files"
+_GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+_GEMINI_INTERACTIONS_URL = f"{_GEMINI_API_BASE}/interactions"
+
+
+def _strip_query(url: str) -> str:
+    if not url:
+        return ""
+    parsed = urlparse(url)
+    return urlunparse(parsed._replace(query=""))
+
+
+def _is_gemini_file_uri(value: str | Path | None) -> bool:
+    if not value:
+        return False
+    s = str(value)
+    return "files/" in s and ("generativelanguage.googleapis.com" in s or s.startswith("files/"))
+
+
+def _normalize_gemini_file_uri(uri: str) -> str:
+    m = re.search(r"files/([A-Za-z0-9_-]+)", uri)
+    if m:
+        return f"https://generativelanguage.googleapis.com/files/{m.group(1)}"
+    return _strip_query(uri)
+
+
+def _detect_media_mime(path: Path) -> str:
+    ext = path.suffix.lower()
+    table = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".mov": "video/quicktime",
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+    }
+    if ext in table:
+        return table[ext]
+    guess, _ = mimetypes.guess_type(str(path))
+    return guess or "application/octet-stream"
+
+
+def validate_omni_constraints(
+    *,
+    duration_sec: int | None = None,
+    resolution: str = "720p",
+    aspect_ratio: str = "16:9",
+    first_frame: str | Path | None = None,
+    last_frame: str | Path | None = None,
+    ref_images: Sequence[str | Path] | None = None,
+    ref_videos: Sequence[str | Path] | None = None,
+    video_path: str | Path | None = None,
+    extend_video: str | Path | None = None,
+    task: str | None = None,
+    previous_interaction_id: str | None = None,
+) -> dict[str, Any]:
+    """Validate Gemini Omni 1.2 Flash request parameters before uploading media or calling the API."""
+    res = str(resolution or "720p").strip().lower()
+    if res not in OMNI_RESOLUTIONS:
+        raise ValueError(f"Unsupported Omni resolution '{resolution}'. Choose from: {', '.join(OMNI_RESOLUTIONS)}.")
+    ar = str(aspect_ratio or "16:9").strip()
+    if ar not in OMNI_ASPECT_RATIOS:
+        raise ValueError(f"Unsupported Omni aspect ratio '{aspect_ratio}'. Choose from: {', '.join(OMNI_ASPECT_RATIOS)}.")
+    if task is not None and task not in OMNI_TASKS:
+        raise ValueError(f"Unsupported Omni task '{task}'. Choose from: {', '.join(OMNI_TASKS)}.")
+    if last_frame and not first_frame:
+        raise ValueError("--last-frame requires --first-frame.")
+
+    dur: int | None = None
+    if duration_sec is not None:
+        dur = int(duration_sec)
+        if dur < 3 or dur > 15:
+            raise ValueError(f"Omni duration must be an integer between 3 and 15 seconds (got {dur}).")
+        if dur > 10 and first_frame and last_frame:
+            raise ValueError(f"First+last frame transitions support 3..10s maximum (got {dur}s).")
+        if dur > 10 and (extend_video or task == "extend"):
+            raise ValueError(f"Video extensions support 3..10s per turn maximum (got {dur}s).")
+
+    imgs = [str(x) for x in (ref_images or ()) if x]
+    if len(imgs) > 6:
+        raise ValueError(f"Up to 6 reference images are supported (got {len(imgs)}).")
+
+    vids = [str(x) for x in (ref_videos or ()) if x]
+    if vids:
+        if extend_video or video_path or previous_interaction_id or task in ("edit", "extend"):
+            raise ValueError("Reference videos (--video-reference) are only supported on new generations, not edits or extensions.")
+        max_rv = 1 if (dur is not None and dur > 10) else 3
+        if len(vids) > max_rv:
+            raise ValueError(f"At most {max_rv} reference video(s) supported for {dur or 10}s generation (got {len(vids)}).")
+
+    return {
+        "resolution": res,
+        "aspect_ratio": ar,
+        "duration_sec": dur,
+        "ref_images": imgs,
+        "ref_videos": vids,
+    }
+
+
+def _build_omni_prompt(
+    prompt: str,
+    *,
+    first_frame: str | Path | None = None,
+    last_frame: str | Path | None = None,
+    ref_images: Sequence[str] = (),
+    extend_video: str | Path | None = None,
+) -> str:
+    """Bind uploaded keyframes and extensions using natural language (no deprecated XML tags)."""
+    text = (prompt or "").strip()
+
+    def _append(base: str, hint: str) -> str:
+        if not base:
+            return hint
+        sep = "" if base[-1] in ".!?" else "."
+        return f"{base}{sep} {hint}"
+
+    low = text.lower()
+    if extend_video:
+        if not any(tok in low for tok in ("extend", "continue", "continuation", "keep going")):
+            text = f"Extend this video. {text}".strip()
+    elif first_frame and last_frame:
+        if str(first_frame) == str(last_frame):
+            if "starting frame" not in low and "first frame" not in low:
+                ref_label = "the first image" if ref_images else "this image"
+                text = _append(
+                    text,
+                    f"Use {ref_label} as both the starting frame and the final frame for a seamless unbroken loop.",
+                )
+        else:
+            if "starting frame" not in low and "first frame" not in low:
+                text = _append(
+                    text,
+                    "Use the first image as the starting frame and the second image as the final frame.",
+                )
+    elif first_frame:
+        if "starting frame" not in low and "first frame" not in low:
+            ref_label = "the first image" if ref_images else "this image"
+            text = _append(text, f"Use {ref_label} as the starting frame.")
+    return text
+
+
+def _rest_upload_gemini_file(path: Path, *, api_key: str, timeout: int = 300) -> tuple[str, str]:
+    """Upload a local media file via the Gemini v1beta Files API (resumable) and poll until ACTIVE."""
+    mime = _detect_media_mime(path)
+    raw = path.read_bytes()
+    start_req = urllib.request.Request(
+        _GEMINI_FILES_UPLOAD_URL,
+        data=json.dumps({"file": {"display_name": path.name}}).encode("utf-8"),
+        headers={
+            "x-goog-api-key": api_key,
+            "X-Goog-Upload-Protocol": "resumable",
+            "X-Goog-Upload-Command": "start",
+            "X-Goog-Upload-Header-Content-Length": str(len(raw)),
+            "X-Goog-Upload-Header-Content-Type": mime,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(start_req, timeout=60) as resp:
+        upload_url = resp.headers.get("x-goog-upload-url") or resp.headers.get("X-Goog-Upload-URL")
+    if not upload_url:
+        raise RuntimeError("Gemini Files API did not return X-Goog-Upload-URL.")
+
+    put_req = urllib.request.Request(
+        upload_url,
+        data=raw,
+        headers={
+            "Content-Length": str(len(raw)),
+            "X-Goog-Upload-Offset": "0",
+            "X-Goog-Upload-Command": "upload, finalize",
+            "Content-Type": mime,
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(put_req, timeout=timeout) as resp:
+        meta = json.loads(resp.read().decode("utf-8"))
+    file_obj = meta.get("file", meta)
+    file_name = str(file_obj.get("name") or "")
+    file_uri = str(file_obj.get("uri") or "")
+    returned_mime = str(file_obj.get("mimeType") or file_obj.get("mime_type") or mime)
+
+    state = str(file_obj.get("state") or "ACTIVE").upper()
+    deadline = time.monotonic() + 300.0
+    interval = 2.0
+    while state == "PROCESSING" and time.monotonic() < deadline and file_name:
+        time.sleep(interval)
+        poll_req = urllib.request.Request(
+            f"{_GEMINI_API_BASE}/{file_name.lstrip('/')}",
+            headers={"x-goog-api-key": api_key},
+            method="GET",
+        )
+        with urllib.request.urlopen(poll_req, timeout=30) as resp:
+            polled = json.loads(resp.read().decode("utf-8"))
+        file_obj = polled.get("file", polled)
+        state = str(file_obj.get("state") or "").upper()
+        file_uri = str(file_obj.get("uri") or file_uri)
+        returned_mime = str(file_obj.get("mimeType") or file_obj.get("mime_type") or returned_mime)
+        interval = min(10.0, interval * 1.25)
+
+    if state == "FAILED":
+        raise RuntimeError(f"Gemini Files API processing failed for {path.name}.")
+    if not file_uri:
+        raise RuntimeError(f"Gemini Files API returned no URI for {path.name}.")
+    return _normalize_gemini_file_uri(file_uri), returned_mime
+
+
+def _rest_download_gemini_file(uri: str, *, api_key: str, timeout: int = 300) -> bytes:
+    """Download a Gemini Files API output URI using pure stdlib urllib."""
+    m = re.search(r"files/([A-Za-z0-9_-]+)", uri)
+    if m:
+        url = f"{_GEMINI_API_BASE}/files/{m.group(1)}:download?alt=media"
+    else:
+        sep = "&" if "?" in uri else "?"
+        url = f"{uri}{sep}alt=media"
+    req = urllib.request.Request(url, headers={"x-goog-api-key": api_key}, method="GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def _upload_omni_asset(
+    asset: str | Path,
+    *,
+    api_key: str,
+    default_mime: str,
+    strip_audio: bool = False,
+    sdk_client: Any = None,
+) -> tuple[str, str]:
+    """Resolve an existing Gemini File URI or upload a local file (stripping audio first if requested)."""
+    if _is_gemini_file_uri(asset):
+        if strip_audio:
+            raise ValueError("--strip-audio requires a local video file, not a remote File API URI.")
+        return _normalize_gemini_file_uri(str(asset)), default_mime
+
+    src = Path(asset)
+    if not src.is_file():
+        raise FileNotFoundError(f"Omni input media not found: {src}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        upload_src = src
+        if strip_audio:
+            if not shutil.which("ffmpeg"):
+                raise ValueError("--strip-audio requires FFmpeg in PATH.")
+            stripped = Path(tmp) / f"stripped_{src.name}"
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(src), "-c:v", "copy", "-an", str(stripped)],
+                capture_output=True,
+                check=True,
+            )
+            upload_src = stripped
+
+        if sdk_client is not None:
+            from google.genai import types as genai_types
+
+            mime = _detect_media_mime(upload_src)
+            uploaded = sdk_client.files.upload(
+                file=str(upload_src),
+                config=genai_types.UploadFileConfig(display_name=upload_src.name, mime_type=mime),
+            )
+            name = getattr(uploaded, "name", "")
+            deadline = time.monotonic() + 300.0
+            cur = uploaded
+            while time.monotonic() < deadline and name:
+                st = getattr(cur, "state", None)
+                st_str = (st.name if hasattr(st, "name") else str(st or "")).upper()
+                if st_str in ("", "ACTIVE"):
+                    break
+                if st_str == "FAILED":
+                    raise RuntimeError(f"Gemini Files API processing failed for {upload_src.name}.")
+                time.sleep(2.0)
+                cur = sdk_client.files.get(name=name)
+            uri = _normalize_gemini_file_uri(str(getattr(cur, "uri", "") or ""))
+            out_mime = str(getattr(cur, "mime_type", None) or mime)
+            return uri, out_mime
+
+        return _rest_upload_gemini_file(upload_src, api_key=api_key)
+
+
 def _video_entry(name: str, raw: str | dict[str, Any]) -> dict[str, Any]:
-    """A bare prompt remains an atmospheric loop. A shot needs a readable change of state."""
+    """Normalize a world-media video entry (loop or directed shot) with full Omni 1.2 Flash options."""
     spec = {"prompt": raw} if isinstance(raw, str) else raw
     mode = spec.get("mode", "loop")
     duration = spec.get("duration_sec", 4)
+    resolution = str(spec.get("resolution", "720p")).strip().lower()
+    aspect_ratio = str(spec.get("aspect_ratio", "16:9")).strip()
     fields = ("opening", "action", "ending", "camera", "continuity")
     label = f"videos.{name}"
-    if type(duration) is not int or not 3 <= duration <= 8:
-        raise ValueError(f"{label}.duration_sec must be a whole number of seconds from 3 to 8.")
+    if type(duration) is not int or not 3 <= duration <= 15:
+        raise ValueError(f"{label}.duration_sec must be a whole number of seconds from 3 to 15.")
+    if resolution not in OMNI_RESOLUTIONS:
+        raise ValueError(f"{label}.resolution must be one of {OMNI_RESOLUTIONS}.")
+    if aspect_ratio not in OMNI_ASPECT_RATIOS:
+        raise ValueError(f"{label}.aspect_ratio must be one of {OMNI_ASPECT_RATIOS}.")
     prompt = spec.get("prompt", "")
     if not isinstance(prompt, str):
         raise ValueError(f"{label}.prompt must be text.")
+    extras = {
+        "resolution": resolution,
+        "aspect_ratio": aspect_ratio,
+        "first_frame": spec.get("first_frame"),
+        "last_frame": spec.get("last_frame"),
+        "ref_images": spec.get("ref_images") or [],
+        "keep_audio": bool(spec.get("keep_audio", False)),
+    }
     if mode == "loop":
         if any(field in spec for field in (*fields, "hold_sec")):
             raise ValueError(f"{label} needs mode 'shot' to preserve the opening and ending.")
         if not prompt.strip():
             raise ValueError(f"{label} needs a prompt for the loop.")
-        return {"mode": "loop", "prompt": prompt.strip(), "duration_sec": duration}
+        return {"mode": "loop", "prompt": prompt.strip(), "duration_sec": duration, **extras}
     if mode != "shot":
         raise ValueError(f"{label}.mode must be 'shot' or 'loop'.")
     for field in fields:
@@ -875,29 +1178,29 @@ def _video_entry(name: str, raw: str | dict[str, Any]) -> dict[str, Any]:
     if type(hold) not in (int, float) or not math.isfinite(hold) or hold <= 0 or not float(hold * 20).is_integer():
         raise ValueError(f"{label}.hold_sec must be positive in 0.05 second steps at 20 fps.")
     direction = (
-        f"One continuous {duration}-second shot for silent viewing.{(' ' + prompt.strip()) if prompt.strip() else ''}\n"
+        f"One continuous {duration}-second shot.{(' ' + prompt.strip()) if prompt.strip() else ''}\n"
         f"Opening frame: {spec['opening'].strip()}\n"
         f"Action: {spec['action'].strip()}\n"
         f"Final frame: {spec['ending'].strip()}\n"
         f"Camera: {spec['camera'].strip()}\n"
         f"Continuity: {spec['continuity'].strip()}\n"
-        "Make the change legible without captions or dialogue. Settle on the final composition. "
+        "Make the change legible without captions. Settle on the final composition. "
         f"Leave the {hold:g}-second hold to the editor. No loop, dissolve, reset or fade to black."
     )
-    return {"mode": "shot", "prompt": direction, "duration_sec": duration, "hold_sec": hold}
+    return {"mode": "shot", "prompt": direction, "duration_sec": duration, "hold_sec": hold, **extras}
 
 
-def _encode_shot(inputs: list[str], output: Path, width: int, duration: int, hold: float) -> None:
-    # Preserve the opening frame. Pad with the last frame after the action, never a piece of the opening.
+def _encode_shot(inputs: list[str], output: Path, width: int, duration: int, hold: float, *, keep_audio: bool = False) -> None:
     frames = duration * 20
     vf = (
         f"scale={width}:-2:flags=lanczos,setpts=PTS-STARTPTS,fps=20,trim=end_frame={frames},"
         f"tpad=stop_mode=clone:stop=-1,trim=end_frame={frames + round(hold * 20)}"
     )
+    audio_flags = ["-c:a", "libopus", "-b:a", "96k"] if keep_audio else ["-an"]
     subprocess.run(
         [
-            "ffmpeg", "-y", *inputs, "-vf", vf, "-an",
-            "-c:v", "libvpx-vp9", "-b:v", "260k", "-crf", "36", str(output),
+            "ffmpeg", "-y", *inputs, "-vf", vf, *audio_flags,
+            "-c:v", "libvpx-vp9", "-b:v", "600k", "-crf", "30", str(output),
         ],
         capture_output=True,
         check=True,
@@ -923,82 +1226,344 @@ def _local_shot(path: Path, duration: int, hold: float) -> dict[str, Any]:
     }
 
 
-def generate_omni_video(
-    prompt: str,
-    out_webm: str | Path,
-    *,
-    duration_sec: int = 4,
-    width: int = 480,
-    hold_sec: float | None = None,
-) -> dict[str, Any]:
-    """Request one clip. A final hold selects a one-way shot, otherwise crossfade an atmospheric loop."""
-    out_p = Path(out_webm)
-    out_p.parent.mkdir(parents=True, exist_ok=True)
-    duration_sec = max(3, min(8, int(duration_sec)))
-    if not shutil.which("ffmpeg"):
-        raise ValueError("Video encoding requires FFmpeg with the libvpx-vp9 encoder.")
+def _transcode_webm(src_mp4: Path, out_webm: Path, *, width: int | None = None, keep_audio: bool = True) -> None:
+    vf = [f"scale={width}:-2:flags=lanczos"] if width else []
+    cmd = ["ffmpeg", "-y", "-i", str(src_mp4)]
+    if vf:
+        cmd.extend(["-vf", ",".join(vf)])
+    if keep_audio:
+        cmd.extend(["-c:a", "libopus", "-b:a", "112k"])
+    else:
+        cmd.append("-an")
+    cmd.extend(["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "28", str(out_webm)])
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0 and keep_audio:
+        # Source clip may have no audio track; retry cleanly with -an.
+        cmd_no_audio = ["ffmpeg", "-y", "-i", str(src_mp4), *(["-vf", ",".join(vf)] if vf else []), "-an", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "28", str(out_webm)]
+        subprocess.run(cmd_no_audio, capture_output=True, check=True)
+    elif proc.returncode != 0:
+        raise RuntimeError(f"FFmpeg WebM transcode failed: {proc.stderr[-300:]}")
 
-    client = _get_genai_client(timeout_sec=420, api_version="v1beta")
-    interaction = client.interactions.create(
-        model="gemini-omni-1.2-flash",
-        input=[{"type": "text", "text": prompt}],
-        response_format={
-            "type": "video",
-            "delivery": "uri",
-            "aspect_ratio": "16:9",
-            "duration": f"{duration_sec}s",
-            "resolution": "360p",
-        },
-    )
-    out_vid = getattr(interaction, "output_video", None)
+
+def _extract_omni_video_output(data: Any) -> tuple[str | None, str | None, str | None, dict[str, Any]]:
+    """Extract (interaction_id, video_uri, video_b64_data, usage) from SDK object or REST JSON dict."""
+    if isinstance(data, dict):
+        inter_id = data.get("id")
+        usage = data.get("usage") or {}
+        out_vid = data.get("output_video")
+        vid_uri = out_vid.get("uri") if isinstance(out_vid, dict) else None
+        vid_data = out_vid.get("data") if isinstance(out_vid, dict) else None
+        if not vid_uri and not vid_data:
+            for st in data.get("steps") or []:
+                for part in st.get("content") or []:
+                    if isinstance(part, dict) and (part.get("type") == "video" or "video" in str(part.get("mime_type", ""))):
+                        vid_uri = vid_uri or part.get("uri")
+                        vid_data = vid_data or part.get("data")
+        if not vid_uri and not vid_data:
+            for item in data.get("outputs") or []:
+                if isinstance(item, dict) and (item.get("type") == "video" or "video" in str(item.get("mime_type", ""))):
+                    vid_uri = vid_uri or item.get("uri")
+                    vid_data = vid_data or item.get("data")
+        return inter_id, vid_uri, vid_data, usage
+
+    inter_id = getattr(data, "id", None)
+    usage = _extract_usage(data)
+    out_vid = getattr(data, "output_video", None)
     vid_uri = getattr(out_vid, "uri", None) if out_vid else None
     vid_data = getattr(out_vid, "data", None) if out_vid else None
     if not vid_uri and not vid_data:
-        for st in (getattr(interaction, "steps", None) or []):
-            for part in (getattr(st, "content", None) or []):
+        for st in getattr(data, "steps", None) or []:
+            for part in getattr(st, "content", None) or []:
                 if getattr(part, "type", "") == "video":
                     vid_uri = vid_uri or getattr(part, "uri", None)
                     vid_data = vid_data or getattr(part, "data", None)
+    return inter_id, vid_uri, vid_data, usage
+
+
+def generate_omni_video(
+    prompt: str,
+    out_path: str | Path,
+    *,
+    duration_sec: int | None = 6,
+    resolution: str = "720p",
+    aspect_ratio: str = "16:9",
+    first_frame: str | Path | None = None,
+    last_frame: str | Path | None = None,
+    ref_images: Sequence[str | Path] | None = None,
+    ref_videos: Sequence[str | Path] | None = None,
+    video_path: str | Path | None = None,
+    extend_video: str | Path | None = None,
+    previous_interaction_id: str | None = None,
+    task: str | None = None,
+    strip_audio: bool = False,
+    keep_audio: bool = True,
+    width: int | None = None,
+    hold_sec: float | None = None,
+    also_webm: str | Path | None = None,
+    backend: str = "gemini",
+    model: str = OMNI_DEFAULT_MODEL,
+    timeout_sec: int = 600,
+) -> dict[str, Any]:
+    """Generate, loop, edit, or extend video with Gemini Omni 1.2 Flash (360p/720p/1080p/4k, 16:9 & 9:16).
+
+    - Seamless native loop: pass identical `first_frame` and `last_frame` (zero crossfade ghosting!).
+    - Reference-to-Video (R2V): pass up to 6 `ref_images` and/or up to 3 `ref_videos`.
+    - Turn-by-turn editing/extension: pass `previous_interaction_id` from a prior Omni receipt.
+    - Pure stdlib REST fallback: works with zero third-party SDK dependencies, or uses `google-genai` when installed.
+    """
+    validated = validate_omni_constraints(
+        duration_sec=duration_sec,
+        resolution=resolution,
+        aspect_ratio=aspect_ratio,
+        first_frame=first_frame,
+        last_frame=last_frame,
+        ref_images=ref_images,
+        ref_videos=ref_videos,
+        video_path=video_path,
+        extend_video=extend_video,
+        task=task,
+        previous_interaction_id=previous_interaction_id,
+    )
+    out_p = Path(out_path)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    dur = validated["duration_sec"]
+    res = validated["resolution"]
+    ar = validated["aspect_ratio"]
+    imgs = validated["ref_images"]
+    vids = validated["ref_videos"]
+    prompt_text = _build_omni_prompt(
+        prompt,
+        first_frame=first_frame,
+        last_frame=last_frame,
+        ref_images=imgs,
+        extend_video=extend_video,
+    )
+
+    if backend == "local":
+        if not shutil.which("ffmpeg"):
+            raise ValueError("Local Omni preview requires FFmpeg.")
+        eff_dur = dur or 4
+        if out_p.suffix.lower() == ".webm":
+            if hold_sec is not None:
+                return _local_shot(out_p, eff_dur, hold_sec)
+            return synthesize_local_video_loop(out_p.stem, prompt_text or "preview", out_p)
+        w_px, h_px = (1280, 720) if ar == "16:9" else (720, 1280)
+        if first_frame and Path(first_frame).is_file():
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-loop", "1", "-i", str(first_frame),
+                    "-t", str(eff_dur),
+                    "-vf", f"scale={w_px}:{h_px}:force_original_aspect_ratio=decrease,pad={w_px}:{h_px}:(ow-iw)/2:(oh-ih)/2",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "24", str(out_p),
+                ],
+                capture_output=True,
+                check=True,
+            )
+        else:
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-f", "lavfi",
+                    "-i", f"color=c=0x16191e:s={w_px}x{h_px}:r=24:d={eff_dur}",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out_p),
+                ],
+                capture_output=True,
+                check=True,
+            )
+        return {
+            "ok": True,
+            "command": "omni",
+            "backend": "local",
+            "provider": "ffmpeg-local-preview",
+            "model": "local-preview",
+            "resolution": res,
+            "aspect_ratio": ar,
+            "duration_sec": eff_dur,
+            "prompt": prompt_text,
+            "seamless_loop": bool(first_frame and last_frame and str(first_frame) == str(last_frame)),
+            "path": str(out_p),
+            "bytes": out_p.stat().st_size,
+            "sha256": _sha256_file(out_p),
+        }
+
+    import dstack_darkroom
+
+    api_key = dstack_darkroom._resolve_gemini_api_key()
+    if not api_key:
+        raise RuntimeError("Gemini Omni requires GEMINI_API_KEY, GOOGLE_API_KEY, or GEMINI_ACCESS_TOKEN.")
+
+    sdk_client = None
+    try:
+        sdk_client = _get_genai_client(timeout_sec=timeout_sec, api_version="v1beta")
+    except Exception:
+        sdk_client = None
+
+    input_parts: list[dict[str, Any]] = []
+    f1_uri: str | None = None
+    f1_mime: str | None = None
+    if first_frame:
+        f1_uri, f1_mime = _upload_omni_asset(first_frame, api_key=api_key, default_mime="image/png", sdk_client=sdk_client)
+        input_parts.append({"type": "image", "uri": f1_uri, "mime_type": f1_mime})
+    if last_frame:
+        if str(last_frame) == str(first_frame) and f1_uri:
+            input_parts.append({"type": "image", "uri": f1_uri, "mime_type": f1_mime})
+        else:
+            f2_uri, f2_mime = _upload_omni_asset(last_frame, api_key=api_key, default_mime="image/png", sdk_client=sdk_client)
+            input_parts.append({"type": "image", "uri": f2_uri, "mime_type": f2_mime})
+    for img in imgs:
+        img_uri, img_mime = _upload_omni_asset(img, api_key=api_key, default_mime="image/png", sdk_client=sdk_client)
+        input_parts.append({"type": "image", "uri": img_uri, "mime_type": img_mime})
+    if extend_video:
+        ext_uri, ext_mime = _upload_omni_asset(
+            extend_video, api_key=api_key, default_mime="video/mp4", strip_audio=strip_audio, sdk_client=sdk_client
+        )
+        input_parts.append({"type": "video", "uri": ext_uri, "mime_type": ext_mime})
+    if video_path:
+        vid_uri, vid_mime = _upload_omni_asset(
+            video_path, api_key=api_key, default_mime="video/mp4", strip_audio=strip_audio, sdk_client=sdk_client
+        )
+        input_parts.append({"type": "video", "uri": vid_uri, "mime_type": vid_mime})
+    for rv in vids:
+        rv_uri, rv_mime = _upload_omni_asset(
+            rv, api_key=api_key, default_mime="video/mp4", strip_audio=strip_audio, sdk_client=sdk_client
+        )
+        input_parts.append({"type": "video", "uri": rv_uri, "mime_type": rv_mime})
+    input_parts.append({"type": "text", "text": prompt_text})
+
+    response_format: dict[str, Any] = {
+        "type": "video",
+        "delivery": "uri",
+        "resolution": res,
+    }
+    if task != "extend":
+        response_format["aspect_ratio"] = ar
+    if dur is not None:
+        response_format["duration"] = f"{dur}s"
+
+    payload: dict[str, Any] = {
+        "model": model,
+        "input": input_parts,
+        "response_format": response_format,
+    }
+    if task and not previous_interaction_id:
+        payload["generation_config"] = {"video_config": {"task": task}}
+    if previous_interaction_id:
+        payload["previous_interaction_id"] = previous_interaction_id
+
+    t0 = time.perf_counter()
+    if sdk_client is not None:
+        raw_resp = sdk_client.interactions.create(**payload)
+    else:
+        req = urllib.request.Request(
+            _GEMINI_INTERACTIONS_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                raw_resp = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")[:450]
+            raise RuntimeError(f"Gemini Omni HTTP {exc.code}: {body}") from exc
+    latency_s = round(time.perf_counter() - t0, 2)
+
+    interaction_id, vid_uri, vid_data, usage = _extract_omni_video_output(raw_resp)
     if vid_data:
         video_bytes = base64.b64decode(vid_data) if isinstance(vid_data, str) else bytes(vid_data)
     elif vid_uri:
-        video_bytes = client.files.download(file=vid_uri)
+        if sdk_client is not None:
+            video_bytes = sdk_client.files.download(file=vid_uri)
+        else:
+            video_bytes = _rest_download_gemini_file(vid_uri, api_key=api_key, timeout=timeout_sec)
     else:
-        raise RuntimeError("No output_video returned from gemini-omni-1.2-flash")
+        raise RuntimeError(f"No output_video returned from {model} (interaction_id={interaction_id}).")
+
+    native_seamless = bool(first_frame and last_frame and str(first_frame) == str(last_frame))
+    webm_out: Path | None = Path(also_webm) if also_webm else None
 
     with tempfile.TemporaryDirectory(dir=out_p.parent) as scratch:
         raw_mp4 = Path(scratch) / "source.mp4"
         raw_mp4.write_bytes(video_bytes)
-        encoded = Path(scratch) / "clip.webm"
-        if hold_sec is None:
-            _encode_loop(raw_mp4, encoded, width, duration_sec)
+        if out_p.suffix.lower() == ".webm":
+            if not shutil.which("ffmpeg"):
+                raise ValueError("Encoding .webm requires FFmpeg with libvpx-vp9.")
+            encoded = Path(scratch) / "clip.webm"
+            if hold_sec is not None:
+                _encode_shot(["-i", str(raw_mp4)], encoded, width or 720, dur or 4, hold_sec, keep_audio=keep_audio)
+            elif native_seamless or width is None:
+                _transcode_webm(raw_mp4, encoded, width=width, keep_audio=keep_audio)
+            else:
+                _encode_loop(raw_mp4, encoded, width, dur or 4)
+            encoded.replace(out_p)
         else:
-            _encode_shot(["-i", str(raw_mp4)], encoded, width, duration_sec, hold_sec)
-        encoded.replace(out_p)
-    return {
+            if not keep_audio and shutil.which("ffmpeg"):
+                muted = Path(scratch) / "muted.mp4"
+                subprocess.run(["ffmpeg", "-y", "-i", str(raw_mp4), "-c:v", "copy", "-an", str(muted)], capture_output=True, check=True)
+                muted.replace(out_p)
+            else:
+                raw_mp4.replace(out_p)
+
+        if webm_out is not None and shutil.which("ffmpeg"):
+            webm_out.parent.mkdir(parents=True, exist_ok=True)
+            _transcode_webm(out_p if out_p.suffix.lower() != ".webm" else raw_mp4, webm_out, width=width, keep_audio=keep_audio)
+
+    result: dict[str, Any] = {
         "ok": True,
+        "command": "omni",
         "backend": "gemini",
         "provider": "gemini-developer-api",
-        "model": "gemini-omni-1.2-flash",
-        "usage": _extract_usage(interaction),
+        "model": model,
+        "interaction_id": interaction_id,
+        "resolution": res,
+        "aspect_ratio": ar,
+        "duration_sec": dur,
+        "seamless_loop": native_seamless,
+        "keep_audio": keep_audio,
+        "latency_s": latency_s,
+        "usage": usage,
         "path": str(out_p),
         "bytes": out_p.stat().st_size,
         "sha256": _sha256_file(out_p),
     }
+    if webm_out is not None and webm_out.is_file():
+        result["webm_path"] = str(webm_out)
+        result["webm_bytes"] = webm_out.stat().st_size
+    return result
 
 
 def generate_omni_loop(
-    prompt: str, out_webm: str | Path, *, duration_sec: int = 4, width: int = 480
+    prompt: str,
+    out_webm: str | Path,
+    *,
+    duration_sec: int = 5,
+    width: int | None = None,
+    resolution: str = "720p",
+    aspect_ratio: str = "16:9",
+    first_frame: str | Path | None = None,
+    keep_audio: bool = False,
 ) -> dict[str, Any]:
-    """Keep the existing ambient loop API."""
-    return generate_omni_video(prompt, out_webm, duration_sec=duration_sec, width=width)
+    """Generate a seamless Omni loop (native zero-ghosting keyframe lock when first_frame is given)."""
+    return generate_omni_video(
+        prompt,
+        out_webm,
+        duration_sec=duration_sec,
+        resolution=resolution,
+        aspect_ratio=aspect_ratio,
+        first_frame=first_frame,
+        last_frame=first_frame,
+        width=width,
+        keep_audio=keep_audio,
+    )
 
 
 def _encode_loop(raw_mp4: Path, out_p: Path, width: int, duration_sec: int) -> None:
     xfade_d = 1.0
     body_d = max(2.0, float(duration_sec) - xfade_d)
     vf = (
-        f"[0:v]scale={width}:-2:flags=lanczos,fps=20,split[main][head];"
+        f"[0:v]scale={width}:-2:flags=lanczos,fps=24,split[main][head];"
         f"[main]trim=start={xfade_d}:end={duration_sec},setpts=PTS-STARTPTS[m];"
         f"[head]trim=start=0:end={xfade_d},setpts=PTS-STARTPTS[h];"
         f"[m][h]xfade=transition=fade:duration={xfade_d}:offset={max(0.5, body_d - xfade_d)}[v]"
@@ -1007,21 +1572,12 @@ def _encode_loop(raw_mp4: Path, out_p: Path, width: int, duration_sec: int) -> N
         "ffmpeg", "-y", "-i", str(raw_mp4),
         "-filter_complex", vf,
         "-map", "[v]", "-an",
-        "-c:v", "libvpx-vp9", "-b:v", "260k", "-crf", "36",
+        "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "28",
         str(out_p),
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-i", str(raw_mp4),
-                "-vf", f"scale={width}:-2:flags=lanczos,fps=20",
-                "-an", "-c:v", "libvpx-vp9", "-b:v", "260k", "-crf", "36",
-                str(out_p),
-            ],
-            check=True,
-            capture_output=True,
-        )
+        _transcode_webm(raw_mp4, out_p, width=width, keep_audio=False)
 
 
 def generate_lyria_loop(
@@ -1410,17 +1966,32 @@ def build_world_media_kit(
 
         if category == "videos":
             duration = entry["duration_sec"]
+            omni_kw = {
+                "resolution": entry.get("resolution", "720p"),
+                "aspect_ratio": entry.get("aspect_ratio", "16:9"),
+                "first_frame": entry.get("first_frame"),
+                "keep_audio": entry.get("keep_audio", False),
+            }
             if entry["mode"] == "shot":
                 hold = entry["hold_sec"]
                 res = (
-                    generate_omni_video(prompt, path, duration_sec=duration, width=448, hold_sec=hold)
+                    generate_omni_video(
+                        prompt,
+                        path,
+                        duration_sec=duration,
+                        width=720,
+                        hold_sec=hold,
+                        last_frame=entry.get("last_frame"),
+                        ref_images=entry.get("ref_images") or None,
+                        **omni_kw,
+                    )
                     if live
                     else _local_shot(path, duration, hold)
                 )
                 res.update(direction=prompt, duration_sec=duration, hold_sec=hold)
             else:
                 res = (
-                    generate_omni_loop(prompt, path, duration_sec=duration, width=448)
+                    generate_omni_loop(prompt, path, duration_sec=duration, width=720, **omni_kw)
                     if live
                     else synthesize_local_video_loop(name, prompt, path)
                 )

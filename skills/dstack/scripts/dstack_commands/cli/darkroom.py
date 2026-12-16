@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import json
-from pathlib import Path
 from typing import Any
 
-import dstack_bridges
 import dstack_darkroom
 
 from ..audit import AUDIT_PRESETS
@@ -21,7 +18,6 @@ from ..sandwich import (
     _SANDWICH_TYPE_LAYOUTS,
     build_hybrid_sandwich,
 )
-from ..spec import spec_check, spec_route
 from ._registry import Command, add_backend
 
 
@@ -210,32 +206,24 @@ def _add_sandwich(sub: Any) -> None:
 
 
 def _run_sandwich(args: argparse.Namespace) -> int | None:
-    if args.scenes_json:
-        result = dstack_bridges.build_parallax_story(
-            args.scenes_json,
-            args.out,
-            title=args.title,
-            brand=args.brand,
-        )
-    else:
-        if not args.plate:
-            raise ValueError("sandwich requires --plate (or --scenes-json for multi-scene parallax).")
-        result = build_hybrid_sandwich(
-            args.plate,
-            args.out,
-            title=args.title,
-            caption=args.caption,
-            substrate=args.substrate,
-            geometry=args.geometry,
-            type_layout=args.type_layout,
-            ink_hex=args.ink_hex,
-            blend=args.blend,
-            front_rule=args.front_rule,
-            recipe_json=args.recipe_json,
-            bg_plate=args.bg_plate,
-            optical_pass=args.optical_pass,
-            normal_map=args.normal_map,
-        )
+    if not args.plate:
+        raise ValueError("sandwich requires --plate.")
+    result = build_hybrid_sandwich(
+        args.plate,
+        args.out,
+        title=args.title,
+        caption=args.caption,
+        substrate=args.substrate,
+        geometry=args.geometry,
+        type_layout=args.type_layout,
+        ink_hex=args.ink_hex,
+        blend=args.blend,
+        front_rule=args.front_rule,
+        recipe_json=args.recipe_json,
+        bg_plate=args.bg_plate,
+        optical_pass=args.optical_pass,
+        normal_map=args.normal_map,
+    )
     return emit(result, gate=False)
 
 
@@ -291,6 +279,11 @@ def _add_svg_layer(sub: Any) -> None:
         action="store_true",
         help="Preserve external @import url(https://...) rules (stripped by default for offline zero-CDN compliance).",
     )
+    p_svgl.add_argument(
+        "--extrude-ready",
+        action="store_true",
+        help="Optimize SVG layer groups and closed filled contours for Three.js SVGLoader + ExtrudeGeometry 3D extrusion.",
+    )
 
 
 def _run_svg_layer(args: argparse.Namespace) -> int | None:
@@ -303,6 +296,7 @@ def _run_svg_layer(args: argparse.Namespace) -> int | None:
         prefix=args.prefix,
         strip_cdn=not args.keep_cdn,
         image_path=args.image,
+        extrude_ready=args.extrude_ready,
     )
     return emit(result)
 
@@ -361,135 +355,6 @@ def _run_rebake(args: argparse.Namespace) -> int | None:
         diff_heatmap_out=args.heatmap,
         jury_backend=args.jury_backend,
     )
-    return emit(result)
-
-
-def _add_taste(sub: Any) -> None:
-    p_taste = sub.add_parser(
-        "taste",
-        help="Manage Personal Taste Manifold (T+ canon / T- slop / H history), score candidates, or compute antipode jumps.",
-    )
-    p_taste.add_argument("manifold_path", help="Path to JSON taste manifold file.")
-    taste_sub = p_taste.add_subparsers(dest="taste_cmd", required=True)
-
-    p_tadd = taste_sub.add_parser(
-        "add", help="Embed and add an image anchor to T+ (positive), T- (negative), or history."
-    )
-    p_tadd.add_argument("image", help="Path to anchor image.")
-    p_tadd.add_argument(
-        "--pole",
-        choices=["positive", "negative", "history"],
-        default="positive",
-        help="Manifold pole: positive (T+ canon), negative (T- slop), or history (H portfolio).",
-    )
-    p_tadd.add_argument("--label", help="Optional short anchor label (defaults to image stem).")
-    p_tadd.add_argument("--notes", default="", help="Optional craft rationale note.")
-    add_backend(p_tadd)
-
-    p_tscore = taste_sub.add_parser(
-        "score", help="Score a candidate plate against T+ attraction, T- slop, and H novelty."
-    )
-    p_tscore.add_argument("image", help="Path to candidate image.")
-    p_tscore.add_argument("--lambda-slop", type=float, default=0.85, help="T- slop repulsion weight (default: 0.85).")
-    p_tscore.add_argument(
-        "--alpha-history", type=float, default=0.25, help="History similarity penalty weight (default: 0.25)."
-    )
-    add_backend(p_tscore)
-
-    p_tant = taste_sub.add_parser(
-        "antipode", help="Compute an antipode vector jumping out of T- slop and portfolio ruts."
-    )
-    p_tant.add_argument("--anchor-a", help="Optional first positive anchor label/id.")
-    p_tant.add_argument("--anchor-b", help="Optional second positive anchor label/id.")
-    add_backend(p_tant)
-
-
-def _run_taste(args: argparse.Namespace) -> int | None:
-    if args.taste_cmd == "add":
-        result = dstack_darkroom.taste_add(
-            args.manifold_path,
-            args.image,
-            pole=args.pole,
-            label=args.label,
-            notes=args.notes,
-            backend=args.backend,
-        )
-        return emit(result, gate=False)
-    if args.taste_cmd == "score":
-        result = dstack_darkroom.taste_score(
-            args.manifold_path,
-            args.image,
-            lambda_slop=args.lambda_slop,
-            alpha_history=args.alpha_history,
-            backend=args.backend,
-        )
-        # Strip raw 64-dim float vector from default CLI print? Keep full JSON compact or round floats:
-        out_view = dict(result)
-        if "vector" in out_view:
-            out_view["vector"] = [round(x, 4) for x in out_view["vector"]]
-        print(json.dumps(out_view, indent=2))
-        return 0 if out_view["ok"] else 1
-    if args.taste_cmd == "antipode":
-        result = dstack_darkroom.taste_antipode(
-            args.manifold_path,
-            anchor_a=args.anchor_a,
-            anchor_b=args.anchor_b,
-            backend=args.backend,
-        )
-        return emit(result, gate=False)
-
-
-def _add_jury(sub: Any) -> None:
-    p_jury = sub.add_parser(
-        "jury",
-        help="Run calibrated confidence-gated jury (local-calibrated-v6 or gemini-decision-1) emitting studio action route.",
-    )
-    p_jury.add_argument("image", help="Path to candidate plate or screenshot.")
-    p_jury.add_argument("--compare", help="Optional second candidate path to check pairwise taste ambiguity margin.")
-    p_jury.add_argument("--manifold", help="Optional taste manifold JSON to fold T+/T- TastePull into routing.")
-    p_jury.add_argument("--genome", help="Optional Visual Genome JSON path to condition jury questions and overrides.")
-    p_jury.add_argument(
-        "--preset",
-        choices=sorted(AUDIT_PRESETS.keys()),
-        default="editorial",
-        help="Perceptual audit preset (default: editorial).",
-    )
-    add_backend(p_jury)
-    p_jury.add_argument("--high-conf", type=float, default=0.85, help="High confidence threshold (default: 0.85).")
-    p_jury.add_argument(
-        "--low-conf",
-        type=float,
-        default=0.60,
-        help="Low confidence threshold yielding to HUMAN_TASTE_PINUP (default: 0.60).",
-    )
-    p_jury.add_argument(
-        "--spec",
-        help="Project directory with aesthetics.md, design.md and taste.md (see `spec draft`). Judges the render "
-        "against that spec: measured rules, approval, then eye rules. The built-in colour heuristics become advice.",
-    )
-
-
-def _run_jury(args: argparse.Namespace) -> int | None:
-    check = spec_check(args.spec, [args.image]) if getattr(args, "spec", None) else None
-    genome_obj = None
-    if getattr(args, "genome", None):
-        gp = Path(args.genome)
-        if not gp.is_file():
-            raise FileNotFoundError(f"Genome file not found: {gp}")
-        genome_obj = json.loads(gp.read_text(encoding="utf-8"))
-    result = dstack_darkroom.calibrate_jury(
-        args.image,
-        compare_path=args.compare,
-        manifold_path=args.manifold,
-        preset=args.preset,
-        genome=genome_obj,
-        backend=args.backend,
-        high_conf=args.high_conf,
-        low_conf=args.low_conf,
-        spec_questions=check["eye_rules"] if check else None,
-    )
-    if check is not None:
-        result = spec_route(result, check, result.get("spec_answers") or None, low_conf=args.low_conf)
     return emit(result)
 
 
@@ -620,13 +485,29 @@ def _add_shoot(sub: Any) -> None:
     )
     p_shoot.add_argument(
         "--optical-preset",
-        choices=["leica-500t-noir", "hasselblad-portra-daylight", "arri-cooke-anamorphic", "pentax67-velvia-dusk", "deadpan-surreal-35mm"],
+        choices=[
+            "leica-500t-noir",
+            "hasselblad-portra-daylight",
+            "arri-cooke-anamorphic",
+            "pentax67-velvia-dusk",
+            "deadpan-surreal-35mm",
+        ],
         default=None,
         help="Optional calibrated camera + lens + film stock + darkroom post-processing rig preset.",
     )
-    p_shoot.add_argument("--camera", default=None, help="Explicit camera body (e.g. 'Leica M6 TTL 35mm', 'Hasselblad 500C/M').")
-    p_shoot.add_argument("--lens", default=None, help="Explicit lens & aperture (e.g. 'Summilux-M 50mm f/1.4 ASPH at f/1.4').")
-    p_shoot.add_argument("--stock", "--film-stock", dest="film_stock", default=None, help="Explicit film stock or sensor profile (e.g. 'Kodak Vision3 500T pushed +1').")
+    p_shoot.add_argument(
+        "--camera", default=None, help="Explicit camera body (e.g. 'Leica M6 TTL 35mm', 'Hasselblad 500C/M')."
+    )
+    p_shoot.add_argument(
+        "--lens", default=None, help="Explicit lens & aperture (e.g. 'Summilux-M 50mm f/1.4 ASPH at f/1.4')."
+    )
+    p_shoot.add_argument(
+        "--stock",
+        "--film-stock",
+        dest="film_stock",
+        default=None,
+        help="Explicit film stock or sensor profile (e.g. 'Kodak Vision3 500T pushed +1').",
+    )
     p_shoot.add_argument(
         "--post",
         action="append",
@@ -722,8 +603,12 @@ def _add_refine(sub: Any) -> None:
         "refine",
         help="Iteratively edit a Stage 1 image in a stateful loop (Stage 0 -> Stage 1 -> Stage 2 ...) with pixel-diff, audit/jury gates, rollback, and loop_sheet.jpg.",
     )
-    p_ref.add_argument("--stage1", default=None, help="Initial Stage 1 image path (required when starting a new session).")
-    p_ref.add_argument("--out-dir", required=True, help="Output directory for stage plates, session JSON, and loop_sheet.jpg.")
+    p_ref.add_argument(
+        "--stage1", default=None, help="Initial Stage 1 image path (required when starting a new session)."
+    )
+    p_ref.add_argument(
+        "--out-dir", required=True, help="Output directory for stage plates, session JSON, and loop_sheet.jpg."
+    )
     p_ref.add_argument(
         "--edit",
         action="append",
@@ -747,14 +632,18 @@ def _add_refine(sub: Any) -> None:
         default=None,
         help="Branch the refine loop from a specific prior turn number in --session.",
     )
-    p_ref.add_argument("--mask", default=None, help="Optional hard-mask PNG (white edits, black preserves) applied across stages.")
+    p_ref.add_argument(
+        "--mask", default=None, help="Optional hard-mask PNG (white edits, black preserves) applied across stages."
+    )
     p_ref.add_argument(
         "--sref",
         action="append",
         default=[],
         help="Weighted style reference as 'handle_or_dna_json::weight' (repeatable).",
     )
-    p_ref.add_argument("--sref-mode", choices=["text", "hybrid"], default="text", help="SREF compilation mode (default: text).")
+    p_ref.add_argument(
+        "--sref-mode", choices=["text", "hybrid"], default="text", help="SREF compilation mode (default: text)."
+    )
     p_ref.add_argument("--sref-dir", default=None, help="Optional SREF library directory override.")
     p_ref.add_argument("--raw", action="store_true", help="Enable raw optical honesty lock across all stages.")
     p_ref.add_argument(
@@ -767,13 +656,21 @@ def _add_refine(sub: Any) -> None:
     p_ref.add_argument("--taste-md", default=None, help="Optional explicit path to a TASTE.md personalization file.")
     p_ref.add_argument(
         "--optical-preset",
-        choices=["leica-500t-noir", "hasselblad-portra-daylight", "arri-cooke-anamorphic", "pentax67-velvia-dusk", "deadpan-surreal-35mm"],
+        choices=[
+            "leica-500t-noir",
+            "hasselblad-portra-daylight",
+            "arri-cooke-anamorphic",
+            "pentax67-velvia-dusk",
+            "deadpan-surreal-35mm",
+        ],
         default=None,
         help="Optional calibrated camera + lens + film stock + darkroom post-processing rig preset.",
     )
     p_ref.add_argument("--camera", default=None, help="Explicit camera body preserved across refine stages.")
     p_ref.add_argument("--lens", default=None, help="Explicit lens & aperture preserved across refine stages.")
-    p_ref.add_argument("--stock", "--film-stock", dest="film_stock", default=None, help="Explicit film stock or sensor profile.")
+    p_ref.add_argument(
+        "--stock", "--film-stock", dest="film_stock", default=None, help="Explicit film stock or sensor profile."
+    )
     p_ref.add_argument(
         "--post",
         action="append",
@@ -781,7 +678,9 @@ def _add_refine(sub: Any) -> None:
         help="Explicit darkroom / DI post-processing technique applied across stages (repeatable).",
     )
     p_ref.add_argument("--palette", default=None, help="Optional comma-separated HEX pigment lock.")
-    p_ref.add_argument("--aspect-ratio", default=None, help="Optional aspect ratio override (inferred from Stage 1 if omitted).")
+    p_ref.add_argument(
+        "--aspect-ratio", default=None, help="Optional aspect ratio override (inferred from Stage 1 if omitted)."
+    )
     p_ref.add_argument(
         "--image-size", choices=["1K", "2K", "4K", "8K"], default="2K", help="Output resolution tier (default: 2K)."
     )
@@ -933,8 +832,12 @@ def _add_film_finish(sub: Any) -> None:
     )
     p_ff.add_argument("--halation", type=float, default=None, help="Optional halation strength override (0.0-1.0).")
     p_ff.add_argument("--grain", type=float, default=None, help="Optional silver-halide grain strength override.")
-    p_ff.add_argument("--vignette", type=float, default=None, help="Optional optical corner falloff override (0.0-0.8).")
-    p_ff.add_argument("--softness", type=float, default=None, help="Optional optical acutance softening blend (0.0-0.6).")
+    p_ff.add_argument(
+        "--vignette", type=float, default=None, help="Optional optical corner falloff override (0.0-0.8)."
+    )
+    p_ff.add_argument(
+        "--softness", type=float, default=None, help="Optional optical acutance softening blend (0.0-0.6)."
+    )
     p_ff.add_argument("--seed", type=int, default=42, help="Deterministic grain seed (default: 42).")
 
 
@@ -961,10 +864,18 @@ def _add_finish_audit(sub: Any) -> None:
         help="Adversarial optical finish, lighting motivation & surreal-integration critic returning PASS / REFINE_PATCH / RESHOOT_REQUIRED + actionable next_edit_patch.",
     )
     p_fa.add_argument("image", help="Rendered image path to audit.")
-    p_fa.add_argument("--brief", default="", help="Optional original brief/intent to check prop-source and surreal coherence.")
-    p_fa.add_argument("--min-score", type=int, default=4, help="Minimum score (1-5) required across all 4 axes to PASS (default: 4).")
+    p_fa.add_argument(
+        "--brief", default="", help="Optional original brief/intent to check prop-source and surreal coherence."
+    )
+    p_fa.add_argument(
+        "--min-score", type=int, default=4, help="Minimum score (1-5) required across all 4 axes to PASS (default: 4)."
+    )
     p_fa.add_argument("--backend", choices=["local", "gemini"], default="local", help="Audit backend (default: local).")
-    p_fa.add_argument("--model", default="gemini-4-hydrogen", help="Gemini vision model when --backend gemini (default: gemini-4-hydrogen).")
+    p_fa.add_argument(
+        "--model",
+        default="gemini-4-hydrogen",
+        help="Gemini vision model when --backend gemini (default: gemini-4-hydrogen).",
+    )
 
 
 def _run_finish_audit(args: argparse.Namespace) -> int | None:
@@ -988,8 +899,6 @@ COMMANDS: tuple[Command, ...] = (
     Command(("decompose",), _add_decompose, _run_decompose),
     Command(("svg-layer",), _add_svg_layer, _run_svg_layer),
     Command(("rebake",), _add_rebake, _run_rebake),
-    Command(("taste",), _add_taste, _run_taste),
-    Command(("jury",), _add_jury, _run_jury),
     Command(("dna",), _add_dna, _run_dna),
     Command(("shoot",), _add_shoot, _run_shoot),
     Command(("refine",), _add_refine, _run_refine),

@@ -686,7 +686,7 @@ def extract_world_dna(
     dna_doc: dict[str, Any] = {
         "ok": True,
         "command": "dna-extract",
-        "version": "7.7.0",
+        "version": "8.0.0",
         "name": name or (art_direction_analysis.get("world_premise") or "Atelier World DNA"),
         "backend": backend,
         "provider": used_provider,
