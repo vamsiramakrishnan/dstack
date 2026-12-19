@@ -26,7 +26,9 @@ def _add_search(sub: Any) -> None:
         help="Hybrid RRF style search (BM25 + text_vec/image_vec) with Lab harmony, competitive repulsion, Elo & anti-slop MMR.",
     )
     p.add_argument("query", nargs="?", default=None, help="Natural language style or compositional mechanism query.")
-    p.add_argument("--db", default=None, help="LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).")
+    p.add_argument(
+        "--db", default=None, help="LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance)."
+    )
     p.add_argument("--image", default=None, help="Reference image path for pure image_vec similarity search.")
     p.add_argument("--kind", default=None, help="Atom kind filter (blueprint, sref, optical_rig, palette, world).")
     p.add_argument("--family", default=None, help="Canonical aesthetic family filter.")
@@ -145,7 +147,9 @@ def _add_verify(sub: Any) -> None:
     )
     p.add_argument("style_id", help="Style ID to transfer-verify.")
     p.add_argument("--db", default=None)
-    p.add_argument("--probe", action="append", default=None, help="Custom probe subject (pass twice to override defaults).")
+    p.add_argument(
+        "--probe", action="append", default=None, help="Custom probe subject (pass twice to override defaults)."
+    )
     p.add_argument("--model", default="gemini-3.1-flash-lite-image")
     p.add_argument("--proof-sheet", default=None, help="Optional JPEG proof sheet path.")
     p.add_argument("--backend", choices=("local", "gemini"), default="local")
@@ -198,7 +202,9 @@ def _add_harvest(sub: Any) -> None:
         help="Run legally clean CC0/PD visual streaming, NB2-Lite render-proofs, Helium redistill, or auto-balance.",
     )
     p.add_argument("--db", default=None)
-    p.add_argument("--mode", choices=("stream", "render-proofs", "redistill-helium", "auto-balance"), default="auto-balance")
+    p.add_argument(
+        "--mode", choices=("stream", "render-proofs", "redistill-helium", "auto-balance"), default="auto-balance"
+    )
     p.add_argument("--backend", choices=("local", "gemini"), default="local")
     p.add_argument("--distill-model", default="gemini-4-helium")
     p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
@@ -303,19 +309,84 @@ def _run_atlas(args: argparse.Namespace) -> int | None:
 
 # Offline-safe mirror of commercially clean open visual sources so aesthetics-sources works even without LanceDB installed.
 _OFFLINE_SOURCE_REGISTRY: dict[str, dict[str, Any]] = {
-    "smithsonian-chndm": {"title": "Smithsonian Cooper Hewitt National Design Museum", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 57000},
-    "smithsonian-chndm-design": {"title": "Smithsonian Cooper Hewitt Graphic, Poster, Packaging & Product Design", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 18000},
-    "smithsonian-saam": {"title": "Smithsonian American Art Museum", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 28000},
-    "smithsonian-fsg": {"title": "Smithsonian National Museum of Asian Art", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 40000},
-    "smithsonian-nasm": {"title": "Smithsonian National Air and Space Museum", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 12000},
-    "smithsonian-nmah": {"title": "Smithsonian National Museum of American History", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 100000},
-    "cma-cc0": {"title": "Cleveland Museum of Art Open Access", "license": "CC0 1.0 (Cleveland Museum of Art)", "commercial_safe": True, "estimated_pool": 41907},
-    "nga-cc0": {"title": "National Gallery of Art Open Data", "license": "CC0 1.0 (National Gallery of Art)", "commercial_safe": True, "estimated_pool": 130000},
-    "wellcome-cc0": {"title": "Wellcome Collection Open Access (Scientific, Botanical & Poster Plates)", "license": "CC0 1.0 / Public Domain Mark (Wellcome Collection)", "commercial_safe": True, "estimated_pool": 120000},
-    "loc-habs": {"title": "Library of Congress HABS/HAER Architectural Drawings & Photography", "license": "Public Domain (US Government / Library of Congress)", "commercial_safe": True, "estimated_pool": 45000},
-    "openverse-cc0": {"title": "Openverse CC0 & Public Domain Mark Contemporary Visual Archive", "license": "CC0 1.0 / Public Domain Mark (Openverse)", "commercial_safe": True, "estimated_pool": 250000},
-    "hf-crello": {"title": "Hugging Face cyberagent/crello Graphic Design Layouts", "license": "CDLA-Permissive-2.0 (cyberagent/crello)", "commercial_safe": True, "estimated_pool": 19000},
-    "hf-poster100k": {"title": "Hugging Face PosterCraft/Poster100K (NC Research Opt-In)", "license": "CC-BY-NC-SA-4.0 (PosterCraft/Poster100K)", "commercial_safe": False, "estimated_pool": 100000},
+    "smithsonian-chndm": {
+        "title": "Smithsonian Cooper Hewitt National Design Museum",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 57000,
+    },
+    "smithsonian-chndm-design": {
+        "title": "Smithsonian Cooper Hewitt Graphic, Poster, Packaging & Product Design",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 18000,
+    },
+    "smithsonian-saam": {
+        "title": "Smithsonian American Art Museum",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 28000,
+    },
+    "smithsonian-fsg": {
+        "title": "Smithsonian National Museum of Asian Art",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 40000,
+    },
+    "smithsonian-nasm": {
+        "title": "Smithsonian National Air and Space Museum",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 12000,
+    },
+    "smithsonian-nmah": {
+        "title": "Smithsonian National Museum of American History",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 100000,
+    },
+    "cma-cc0": {
+        "title": "Cleveland Museum of Art Open Access",
+        "license": "CC0 1.0 (Cleveland Museum of Art)",
+        "commercial_safe": True,
+        "estimated_pool": 41907,
+    },
+    "nga-cc0": {
+        "title": "National Gallery of Art Open Data",
+        "license": "CC0 1.0 (National Gallery of Art)",
+        "commercial_safe": True,
+        "estimated_pool": 130000,
+    },
+    "wellcome-cc0": {
+        "title": "Wellcome Collection Open Access (Scientific, Botanical & Poster Plates)",
+        "license": "CC0 1.0 / Public Domain Mark (Wellcome Collection)",
+        "commercial_safe": True,
+        "estimated_pool": 120000,
+    },
+    "loc-habs": {
+        "title": "Library of Congress HABS/HAER Architectural Drawings & Photography",
+        "license": "Public Domain (US Government / Library of Congress)",
+        "commercial_safe": True,
+        "estimated_pool": 45000,
+    },
+    "openverse-cc0": {
+        "title": "Openverse CC0 & Public Domain Mark Contemporary Visual Archive",
+        "license": "CC0 1.0 / Public Domain Mark (Openverse)",
+        "commercial_safe": True,
+        "estimated_pool": 250000,
+    },
+    "hf-crello": {
+        "title": "Hugging Face cyberagent/crello Graphic Design Layouts",
+        "license": "CDLA-Permissive-2.0 (cyberagent/crello)",
+        "commercial_safe": True,
+        "estimated_pool": 19000,
+    },
+    "hf-poster100k": {
+        "title": "Hugging Face PosterCraft/Poster100K (NC Research Opt-In)",
+        "license": "CC-BY-NC-SA-4.0 (PosterCraft/Poster100K)",
+        "commercial_safe": False,
+        "estimated_pool": 100000,
+    },
 }
 
 
@@ -360,15 +431,40 @@ def _add_sync(sub: Any) -> None:
     p.add_argument("--db", default=None, help="Local LanceDB path (default: ~/.dstack/aesthetics.lance).")
     p.add_argument("--out-dir", default=None, help="Output bundle directory for `export`.")
     p.add_argument("--bundle-dir", default=None, help="Input bundle directory for `publish`.")
-    p.add_argument("--url", default=None, help="Public HTTPS Parquet/tarball URL, base URL, or local path for `pull`/`verify-remote`.")
-    p.add_argument("--target", choices=("git-repo", "github-release", "hf"), default="git-repo", help="Open hosting target for `publish`.")
-    p.add_argument("--host-kind", choices=("git-repo", "release"), default="git-repo", help="URL layout for `export` manifest.")
-    p.add_argument("--repo", default="vamsiramakrishnan/dstack-aesthetics-corpus", help="Open-data GitHub repo or Hugging Face dataset repo.")
+    p.add_argument(
+        "--url",
+        default=None,
+        help="Public HTTPS Parquet/tarball URL, base URL, or local path for `pull`/`verify-remote`.",
+    )
+    p.add_argument(
+        "--target",
+        choices=("git-repo", "github-release", "hf"),
+        default="git-repo",
+        help="Open hosting target for `publish`.",
+    )
+    p.add_argument(
+        "--host-kind", choices=("git-repo", "release"), default="git-repo", help="URL layout for `export` manifest."
+    )
+    p.add_argument(
+        "--repo",
+        default="vamsiramakrishnan/dstack-aesthetics-corpus",
+        help="Open-data GitHub repo or Hugging Face dataset repo.",
+    )
     p.add_argument("--branch", default="main", help="Git branch for git-repo hosting.")
-    p.add_argument("--tag", default=None, help="Release tag (optional for pull; defaults to aesthetics-corpus-v1 for export/release).")
-    p.add_argument("--mode", choices=("parquet", "lite", "lance-tar"), default="parquet", help="Download mode for `pull`.")
-    p.add_argument("--merge", action="store_true", help="Merge pulled styles into existing DB (preserves personal styles).")
-    p.add_argument("--include-personal", action="store_true", help="Include personal/private collection rows on `export`.")
+    p.add_argument(
+        "--tag",
+        default=None,
+        help="Release tag (optional for pull; defaults to aesthetics-corpus-v1 for export/release).",
+    )
+    p.add_argument(
+        "--mode", choices=("parquet", "lite", "lance-tar"), default="parquet", help="Download mode for `pull`."
+    )
+    p.add_argument(
+        "--merge", action="store_true", help="Merge pulled styles into existing DB (preserves personal styles)."
+    )
+    p.add_argument(
+        "--include-personal", action="store_true", help="Include personal/private collection rows on `export`."
+    )
     p.add_argument("--no-verify-sha256", action="store_true")
     p.add_argument("--no-atlas", action="store_true")
     p.add_argument("--no-lance-tar", action="store_true")

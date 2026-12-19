@@ -262,7 +262,8 @@
         { name: "portal-bundle", desc: "Bundle an HTML article and scroll-aligned Three.js PortalGL figures sharing one WebGL canvas." },
         { name: "cinema-scaffold", desc: "Scaffold an editable modular Three.js cinema project with shared model and shots." },
         { name: "cinema-bundle", desc: "Bundle cached Three.js, procedural foley audio, and all scenes into one zero-CDN HTML file." },
-        { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." }
+        { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." },
+        { name: "audio-flex", desc: "Bake causal band-limited Parseval envelopes and damped spring curves into 400Hz JSON for deterministic Three.js / renderAt(t) motion." }
       ]
     },
     checks: {
@@ -273,7 +274,8 @@
         { name: "pixel-audit", desc: "Measure luma, grain, calm ground ratio, accent share, hue clusters, and entropy against domain presets." },
         { name: "pixel-diff", desc: "Compute pixel-level CIE76 Delta E heatmap and verify protected regions stayed unchanged." },
         { name: "safe-zone", desc: "Check aspect ratio tolerances and render deterministic safe-margin/masthead guides." },
-        { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated MxN contact sheet." }
+        { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated MxN contact sheet." },
+        { name: "video-qa", desc: "Verify MP4 container vs H.264 VUI Rec.709 colorimetry, grain-immune tempo (center vs periphery), flash/cadence, and audio cue sync." }
       ]
     },
     review: {
@@ -283,7 +285,10 @@
         { name: "blind-pack", desc: "Seal 2 to 6 candidate renders into leak-free anonymous CANDIDATE X..U sheets for fresh-context subagent judging." },
         { name: "grade-ab", desc: "Unseal blind verdicts against answer_key.json and emit deterministic KEEP / REVERT / TUNE." },
         { name: "lint-critique", desc: "Reject empty aesthetic adjectives and AI slop filler phrases (--unslop) in critique text." },
-        { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." }
+        { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." },
+        { name: "script-rehearse", desc: "Generate an offline words-only rehearsal room from .srt or edit.json (phone/stage toggle, WPM, audio sync) before rendering." },
+        { name: "motion-pair", desc: "Generate a frame-aligned side-by-side video comparator with interactive ROI motion diff and optional --blind sealing." },
+        { name: "listen-room", desc: "Generate a constant-gain LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo." }
       ]
     },
     aesthetics: {

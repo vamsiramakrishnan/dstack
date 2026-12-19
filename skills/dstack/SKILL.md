@@ -43,19 +43,20 @@ Keep typography, controls, camera, layout, and shaders **editable in code**. Cal
 - **Nano Banana 3 (`darkroom`):** `shoot` (optical rig `<180`-word prompts + `--sref` chords), `refine` (stateful edit loop), `perceive` (pixel-aligned `depth`, `normals`, `segment`), `decompose` (`L0` de-occluded + `L1..LN` RGBA), `svg-layer --extrude-ready` (named `<g>` contours for Three.js `SVGLoader`), `film-finish` (deterministic 35mm halation/grain), `finish-audit`. See [Darkroom & Omni](references/darkroom-and-omni.md).
 - **Gemini Omni 1.2 Flash (`stage`):** `omni` (`720p`/`1080p`/`4k`, `16:9` & `9:16`, `3..15s`, `--first-frame` + `--seamless-loop` for zero-ghosting native loops mapped onto Three.js `VideoTexture`, `--image` R2V up to 6 refs, `--video-reference`, `--extend` up to `30s`, `--previous-interaction-id` turn-by-turn edits, native audio preserved by default).
 - **Three.js `0.187.0` Offline Add-Ons (`dstack_cli.py bundle`):** Zero-CDN offline bundling of `SVGLoader` + `ExtrudeGeometry`, `Line2`/`LineGeometry`/`LineMaterial`, `RectAreaLightUniformsLib`, `RoomEnvironment`, `LightProbeGenerator`, `GroundedSkybox`, `Reflector`, `Water2`, `LUTCubeLoader`/`LUTPass`, `EffectComposer`/`UnrealBloomPass`/`HalftonePass`, and `MeshPhysicalMaterial` (`transmission`, `ior`, `thickness`, `dispersion`). See [Three.js Interplay](references/threejs-interplay.md).
-- **Deterministic Physics Checks (`checks`):** `contrast`, `pixel-audit`, `pixel-diff`, `dom-audit --responsive --a11y`, `safe-zone`, `crop-cell`, `cinema-qa`. See [Checks & Stage](references/checks-and-stage.md).
+- **Deterministic Physics & Temporal Checks (`checks`):** `contrast`, `pixel-audit`, `pixel-diff`, `dom-audit --responsive --a11y`, `safe-zone`, `crop-cell`, `video-qa` (H.264 BT.709 VUI vs container, grain-immune tempo, flash/cadence, audio cue sync). See [Checks & Stage](references/checks-and-stage.md).
+- **Offline Review Rooms (`review`) & Audio-Flex (`stage`):** `script-rehearse` (`.srt`/`edit.json` pre-render rehearsal), `motion-pair` (frame-aligned ROI diff + `--blind`), `listen-room` (LUFS-matched A/B + mono + SFX solo), and `audio-flex` (causal 400Hz spring curves for [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js), [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), and [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js)).
 - **Multimodal AestheticsDB (`aesthetics`):** LanceDB style universe (`text_vec` + `image_vec` RRF, anti-slop MMR, CIE Lab harmony, `--away-from-image`/`--avoid-hex` competitive repulsion, closed-loop Elo `aesthetics-vote`, NB2-Lite `aesthetics-verify` transfer fidelity, multimodal `--attach-refs` NB3 payloads, Helium `aesthetics-inbox`/`aesthetics-harvest`, 2D `aesthetics-atlas`, and open Parquet/Lance `aesthetics-sync` pull/publish).
 
-## 4. Lean CLI Surface (39 Deterministic Primitives)
+## 4. Lean CLI Surface (44 Deterministic Primitives)
 
 Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every command prints JSON and exits `0` on pass, `1` on check fail, `2` on input/usage error.
 
 | Group | Commands |
 |---|---|
 | Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
-| Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
-| Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
-| Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
+| Stage (8) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex` |
+| Checks (7) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa` |
+| Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
 | Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
 ## 5. Sibling Skills & Gotchas

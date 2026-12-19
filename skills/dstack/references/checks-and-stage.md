@@ -27,10 +27,24 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   ```
 - **Safe-Zone & Contact-Sheet Cell Cropping:**
   `dstack_cli.py safe-zone` and `dstack_cli.py crop-cell` verify aspect tolerances and extract grid cells deterministically.
+- **Video Mastering, Colorimetry, Tempo & Audio Cue Sync (`video-qa`):**
+  ```bash
+  python3 scripts/dstack_cli.py video-qa <out>/master.mp4 --require-bt709 --tail 1.2 --cues <project>/contact.json --plan <project>/script.srt
+  python3 scripts/dstack_cli.py video-qa <out>/proof.mp4 --color-only --require-bt709
+  ```
+  Compares MP4 container colorimetry against the first coded H.264 SPS VUI bitstream, runs a grain-immune (`Δ > 16`) 10 Hz tempo check separating reading center vs. periphery (reporting weakest vs. strongest review windows rather than auto-failing deliberate pauses), flags photosensitive flash bursts and accidental pulldown cadence, and verifies decoded audio transients against declared cue times.
 
-## Stage & Multi-Scene Primitives
+## Stage, Audio-Flex & Offline Review Rooms
 
 - **`portal-bundle`**: Bundle a scrolling HTML article with scroll-aligned Three.js PortalGL figures sharing one WebGL context (`examples/gears` is the reference project).
 - **`world-media`**: Batch-build PBR swatches, seamless 360° domes, Omni 1.2 Flash video shots/loops, and Lyria audio stems from a JSON spec (`--backend local` offline or `--backend gemini` live).
 - **`cinema-scaffold` / `cinema-bundle` / `cinema-qa`**: Scaffold, bundle zero-CDN, and run WebGL `+32°/+16°` orbit QA on multi-scene playable 3D presentations exposing `window.renderAt(t)` and `window.__essay` for sibling `visual-essay-studio`.
-- **`comp-sheet` / `blind-pack` / `grade-ab`**: Pin up interactive zero-CDN comparison arenas and unseal blind verdicts during human or subagent selection.
+- **`audio-flex`**: Bake causal Parseval band-power envelopes (`sub`, `low`, `voice`, `perc`, `air` or custom `--band name:lo-hi`) and damped harmonic oscillator curves into deterministic `400 Hz` JSON (`dstack.audio-flex/v1`) consumed by [audio-flex-driver.js](../exemplars/blocks/audio-flex-driver.js) inside `window.renderAt(t)`:
+  ```bash
+  python3 scripts/dstack_cli.py audio-flex <project>/soundtrack.wav --out <out>/audio-flex.json
+  ```
+- **`comp-sheet` / `blind-pack` / `grade-ab`**: Pin up interactive zero-CDN image comparison arenas and unseal blind verdicts during human or subagent selection.
+- **`script-rehearse` / `motion-pair` / `listen-room`**: Zero-CDN offline HTML review rooms for time-based media:
+  - `dstack_cli.py script-rehearse <project>/script.srt --out <out>/rehearse.html` — rehearse words on mute (16:9 & 390px phone preview, WPM load, `carry` notes, optional `--audio`) before rendering frames.
+  - `dstack_cli.py motion-pair <out>/cand_a.mp4 <out>/cand_b.mp4 --out <out>/pair.html --blind` — frame-aligned side-by-side / overlay comparator with interactive ROI motion diff (`D`) and optional `grade-ab` blind ballot.
+  - `dstack_cli.py listen-room <out>/mix_a.wav <out>/mix_b.wav --out <out>/listen.html --blind` — constant-gain LUFS-matched blind A/B listening room with small-speaker mono simulation (`M`), optional `--picture` lock, cue loops (`--cues`), and isolated SFX stem solo (`--sfx`).
