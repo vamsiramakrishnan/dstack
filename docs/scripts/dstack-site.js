@@ -642,9 +642,9 @@
     checks: {
       example: "contrast \"#0E44B8\" \"#F4F0E8\"",
       commands: [
-        { name: "dom-audit", desc: "Sweep 1440x900, 768x1024, and 390x844 in Playwright Chromium for 0 overflow, 0 rbush text overlaps, and a11y." },
+        { name: "dom-audit", desc: "Sweep 1440x900, 768x1024, and 390x844 in Playwright Chromium for 0 overflow, 0 rbush text overlaps, a11y, and --craft sensibilities." },
         { name: "contrast", desc: "Measure exact WCAG 2.1 luminance ratio, CIE76 Lab Delta E, AA/AAA pass flags, and auto-suggested fg hex." },
-        { name: "pixel-audit", desc: "Measure luma, grain, calm ground ratio, accent share, hue clusters, and entropy against domain presets." },
+        { name: "pixel-audit", desc: "Measure luma, grain, calm ground ratio, accent share, hue clusters, and entropy (incl. swiss-grid, product-ui, dense-instrument)." },
         { name: "pixel-diff", desc: "Compute pixel-level CIE76 Delta E heatmap and verify protected regions stayed unchanged." },
         { name: "safe-zone", desc: "Check aspect ratio tolerances and render deterministic safe-margin/masthead guides." },
         { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated MxN contact sheet." }

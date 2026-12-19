@@ -44,7 +44,7 @@ def _add_pixel_audit(sub: Any) -> None:
         "--preset",
         choices=sorted(AUDIT_PRESETS.keys()),
         default="minimal",
-        help="Domain Tier 1 preset: minimal (default), editorial, chromatic-poster, dense-instrument, expressive-narrative, or atelier-world.",
+        help="Domain Tier 1 preset: minimal (default), editorial, swiss-grid, product-ui, dense-instrument, chromatic-poster, expressive-narrative, or atelier-world.",
     )
     p_audit.add_argument(
         "--min-calm",
@@ -267,6 +267,11 @@ def _add_dom_audit(sub: Any) -> None:
         action="store_true",
         help="Run automated DOM accessibility checks (img alt, control labels, tap target size, body font floor, reduced motion).",
     )
+    p_dom.add_argument(
+        "--craft",
+        action="store_true",
+        help="Run deterministic Design Sensibilities checks (Bringhurst measure/leading/tabular-nums, Kowalski motion hygiene, Refactoring UI border depth, Norman/Linear focus & semantics, Albers/WCAG computed contrast).",
+    )
 
 
 def _run_dom_audit(args: argparse.Namespace) -> int | None:
@@ -280,6 +285,7 @@ def _run_dom_audit(args: argparse.Namespace) -> int | None:
         viewport=(vw, vh),
         responsive=args.responsive,
         check_a11y=args.a11y,
+        check_craft=args.craft,
     )
     return emit(result)
 

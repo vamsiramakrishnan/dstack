@@ -25,9 +25,9 @@ from dstack_commands.cli import GROUPS, build_parser, iter_commands  # noqa: E40
 
 def test_v8_cli_surface_is_lean_and_complete():
     group_names = [g.__name__.split(".")[-1] for g in GROUPS]
-    assert group_names == ["darkroom", "stage", "checks", "review"]
+    assert group_names == ["darkroom", "stage", "checks", "review", "aesthetics"]
     cmd_names = {name for cmd in iter_commands() for name in cmd.names}
-    assert len(cmd_names) == 30
+    assert len(cmd_names) == 39
     for required in (
         "omni",
         "bundle",
@@ -174,6 +174,11 @@ def test_exemplar_shelf_and_blocks_exist():
         "optical-rig-shoot.sh",
         "tactile-atlas-stage.js",
         "motion-craft-timing.js",
+        "swiss-typographic-tokens.css",
+        "fluid-ui-motion.js",
+        "keyboard-command-surface.js",
+        "tufte-data-micro.js",
     ):
         assert (ex_dir / "blocks" / block).is_file()
     assert (ROOT / "skills/dstack/references/craft-grammar.md").is_file()
+    assert (ROOT / "skills/dstack/references/design-sensibilities.md").is_file()
