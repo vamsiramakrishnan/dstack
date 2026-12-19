@@ -2,8 +2,92 @@
   "use strict";
 
   /* ------------------------------------------------------------------
-   * 0. Motion Helpers (Reduced-Motion Safe View Transitions & Probes)
+   * 0. Tactile Motion Craft Helpers (from motion-craft-timing.js)
    * ------------------------------------------------------------------ */
+  function clamp01(x) {
+    return x < 0 ? 0 : x > 1 ? 1 : x;
+  }
+
+  function boilHash(step, seed) {
+    var s = seed === undefined ? 1 : seed;
+    var x = Math.sin(step * 127.1 + s * 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  function boilJitter(t, seed, amp, fps) {
+    var s = seed === undefined ? 1 : seed;
+    var a = amp === undefined ? 1.2 : amp;
+    var f = fps === undefined ? 12 : fps;
+    var step = Math.floor(t * f);
+    return {
+      dx: (boilHash(step, s) - 0.5) * 2 * a,
+      dy: (boilHash(step, s + 17) - 0.5) * 2 * a,
+      rot: (boilHash(step, s + 31) - 0.5) * 0.008 * a
+    };
+  }
+
+  function easeOutExpo(u) {
+    var c = clamp01(u);
+    return c === 1 ? 1 : 1 - Math.pow(2, -10 * c);
+  }
+
+  function drawGreasePencilRing(ctx, cx, cy, rx, ry, progress, t, opts) {
+    var o = opts || {};
+    var color = o.color || "#194A8D";
+    var lineWidth = o.lineWidth || 3.2;
+    var seed = o.seed || 7;
+    var alpha = o.alpha === undefined ? 0.84 : o.alpha;
+    var p = clamp01(progress);
+    if (p <= 0.002) return;
+
+    var step = Math.floor(t * 12);
+    var totalAngle = Math.PI * 2.14 * p;
+    var segments = Math.max(10, Math.floor(64 * p));
+
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.beginPath();
+      for (var i = 0; i <= segments; i++) {
+        var f = i / segments;
+        var ang = -Math.PI * 0.65 + totalAngle * f;
+        var wob = (boilHash(step + i * 3 + pass * 19, seed) - 0.5) * 3.1;
+        var rShift = 1 + 0.042 * Math.sin(ang * 2.3 + seed) + wob / Math.max(24, rx);
+        var x = cx + Math.cos(ang) * rx * rShift + pass * 1.25;
+        var y = cy + Math.sin(ang) * ry * rShift - pass * 0.85;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = pass === 0 ? alpha : alpha * 0.4;
+      ctx.lineWidth = pass === 0 ? lineWidth : lineWidth * 0.55;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHighlighterSwipe(ctx, x, y, w, h, progress, t, opts) {
+    var o = opts || {};
+    var color = o.color || "rgba(229, 185, 58, 0.42)";
+    var seed = o.seed || 3;
+    var p = easeOutExpo(progress);
+    if (p <= 0.002) return;
+    var j = boilJitter(t, seed, 0.85, 12);
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + j.dx, y + 2 + j.dy);
+    ctx.lineTo(x + w * p + j.dx, y - 1.5 + j.dy);
+    ctx.lineTo(x + w * p - 5 + j.dx, y + h + 1.5 + j.dy);
+    ctx.lineTo(x - 4 + j.dx, y + h - 1 + j.dy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function prefersReducedMotion() {
     return typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -40,7 +124,7 @@
   }
 
   /* ------------------------------------------------------------------
-   * 1. Masthead Scroll Polish, Scroll Progress Fallback & Mobile Nav
+   * 1. Masthead Scroll State, Progress Fallback & Mobile Drawer
    * ------------------------------------------------------------------ */
   var masthead = document.getElementById("site-masthead");
   var navToggle = document.getElementById("nav-toggle");
@@ -81,7 +165,7 @@
     syncScrollChrome();
   })();
 
-  /* Progressive IntersectionObserver fallback when CSS view() timeline is unsupported */
+  /* IntersectionObserver reveal fallback when CSS view() timeline is unsupported */
   (function initScrollRevealFallback() {
     if (prefersReducedMotion()) return;
     var hasNativeView = Boolean(
@@ -91,7 +175,7 @@
     if (hasNativeView || typeof window.IntersectionObserver !== "function") return;
 
     var targets = Array.from(document.querySelectorAll(
-      ".band-head, .loop-step, .table-wrap, .showcase-card, .plate-card, .skill-row, .cli-explorer, .split-box, .install-panel, .req-card"
+      ".showcase-card, .skill-row, .manifesto-col"
     ));
     if (!targets.length) return;
 
@@ -136,11 +220,8 @@
 
   if (navToggle && primaryNav) {
     navToggle.addEventListener("click", function () {
-      if (primaryNav.classList.contains("is-open")) {
-        closeMobileNav(false);
-      } else {
-        openMobileNav();
-      }
+      if (primaryNav.classList.contains("is-open")) closeMobileNav(false);
+      else openMobileNav();
     });
 
     primaryNav.querySelectorAll("a").forEach(function (link) {
@@ -176,104 +257,668 @@
   }
 
   /* ------------------------------------------------------------------
-   * 2. Hero 4-Surface Specimen Switcher (with View Transitions)
+   * 2. ACT I (Left): 12fps Tactile Grease-Pencil Ring & Ochre Highlighter
    * ------------------------------------------------------------------ */
-  var SURFACE_SPECIMENS = {
+  var heroMarkCanvas = document.getElementById("hero-mark-canvas");
+  var hlPhrase = document.querySelector(".hl-phrase");
+  var ringPhrase = document.querySelector(".ring-phrase");
+  var boilToggle = document.getElementById("boil-toggle");
+
+  var boilPaused = prefersReducedMotion();
+  var heroVisible = true;
+  var introProgress = prefersReducedMotion() ? 1 : 0;
+  var introStart = null;
+  var boilRafId = null;
+  var lastBoilStep = -1;
+
+  function sizeCanvasDpr(canvas) {
+    if (!canvas) return null;
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(1, Math.round(rect.width));
+    var h = Math.max(1, Math.round(rect.height));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h, rect: rect };
+  }
+
+  function drawHeroMarks(t) {
+    if (!heroMarkCanvas || !hlPhrase) return;
+    var info = sizeCanvasDpr(heroMarkCanvas);
+    if (!info) return;
+    var ctx = info.ctx;
+    var base = info.rect;
+    ctx.clearRect(0, 0, info.w, info.h);
+
+    var p = prefersReducedMotion() ? 1 : introProgress;
+
+    /* Ochre multiply highlighter swipe behind "parts that work." */
+    var hlRects = hlPhrase.getClientRects();
+    for (var i = 0; i < hlRects.length; i++) {
+      var r = hlRects[i];
+      if (r.width < 4 || r.height < 4) continue;
+      var rx = r.left - base.left - 3;
+      var ry = r.top - base.top + r.height * 0.44;
+      var rw = r.width + 8;
+      var rh = r.height * 0.50;
+      drawHighlighterSwipe(ctx, rx, ry, rw, rh, clamp01(p * 1.15 - i * 0.12), t, {
+        color: "rgba(229, 185, 58, 0.42)",
+        seed: 3 + i * 7
+      });
+    }
+
+    /* Hand-drawn Prussian blue grease-pencil ring around "Keep" */
+    if (ringPhrase) {
+      var rr = ringPhrase.getBoundingClientRect();
+      if (rr.width > 6 && rr.height > 6) {
+        var cx = rr.left - base.left + rr.width * 0.50;
+        var cy = rr.top - base.top + rr.height * 0.53;
+        var radX = rr.width * 0.54 + 3;
+        var radY = rr.height * 0.47 + 3;
+        drawGreasePencilRing(ctx, cx, cy, radX, radY, clamp01((p - 0.15) / 0.85), t, {
+          color: "#194A8D",
+          lineWidth: 2.4,
+          seed: 19,
+          alpha: 0.72
+        });
+      }
+    }
+  }
+
+  function currentBoilTime() {
+    if (prefersReducedMotion() || boilPaused) return 0;
+    return performance.now() / 1000;
+  }
+
+  function updateBoilToggleLabel() {
+    if (!boilToggle) return;
+    if (prefersReducedMotion()) {
+      boilToggle.hidden = true;
+      return;
+    }
+    boilToggle.textContent = boilPaused ? "Play motion" : "Pause motion";
+  }
+
+  function boilTick(now) {
+    boilRafId = null;
+    if (prefersReducedMotion() || boilPaused || !heroVisible) return;
+
+    if (introStart === null) introStart = now;
+    var elapsed = (now - introStart) / 1000;
+    var prevIntro = introProgress;
+    introProgress = clamp01(elapsed / 0.85);
+
+    var step = Math.floor(elapsed * 12);
+    if (step !== lastBoilStep || prevIntro < 1) {
+      lastBoilStep = step;
+      drawHeroMarks(elapsed);
+    }
+
+    boilRafId = window.requestAnimationFrame(boilTick);
+  }
+
+  function startBoilLoop() {
+    if (prefersReducedMotion() || boilPaused || !heroVisible || boilRafId !== null) return;
+    boilRafId = window.requestAnimationFrame(boilTick);
+  }
+
+  if (boilToggle) {
+    boilToggle.addEventListener("click", function () {
+      boilPaused = !boilPaused;
+      updateBoilToggleLabel();
+      if (!boilPaused) {
+        startBoilLoop();
+      } else {
+        if (boilRafId !== null) {
+          window.cancelAnimationFrame(boilRafId);
+          boilRafId = null;
+        }
+        drawHeroMarks(0);
+      }
+    });
+  }
+
+  updateBoilToggleLabel();
+
+  if (prefersReducedMotion()) {
+    drawHeroMarks(0);
+  } else {
+    window.requestAnimationFrame(function () {
+      drawHeroMarks(0);
+      startBoilLoop();
+    });
+  }
+
+  var resizeTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      drawHeroMarks(currentBoilTime());
+    }, 60);
+  }, { passive: true });
+
+  var coverSection = document.querySelector(".cover-act");
+  if (coverSection && typeof window.IntersectionObserver === "function") {
+    var heroObs = new IntersectionObserver(function (entries) {
+      heroVisible = entries[0] ? entries[0].isIntersecting : true;
+      if (heroVisible && !boilPaused && !prefersReducedMotion()) {
+        startBoilLoop();
+      }
+    }, { threshold: 0.02 });
+    heroObs.observe(coverSection);
+  }
+
+  /* ------------------------------------------------------------------
+   * 3. GRAFT #1 — Interactive Optical Split-Wipe Comparator & 2x Loupe
+   * ------------------------------------------------------------------ */
+  var SURFACE_PAIRS = {
     experience: {
-      img: "assets/plates/00_agents_cinema_3d.jpg",
-      width: 1400,
-      height: 875,
-      alt: "Playable 3D Atlas of Agentic Systems rendered with Nano Banana 3 PBR materials and Three.js.",
-      title: "Experience · Playable 3D Atlas (15 Worlds)",
-      cmd: "dstack_cli.py world-media \u2192 cinema-bundle \u2192 cinema-qa",
-      receipt: "Orbit +32 deg / +16 deg verified · 0.4x to 2.35x dolly · counterfactual toggles",
+      imgA: "assets/plates/13_atelier_beaded_rangefinder.jpg",
+      imgB: "assets/plates/15_nb3_perceive_3d_normals.jpg",
+      width: 787,
+      height: 1400,
+      fit: "cover",
+      posX: 0.5,
+      posY: 0.56,
+      altA: "Machined brass rangefinder with Huichol glass beadwork on travertine stone in raking studio light.",
+      altB: "Pixel-aligned tangent-space 3D surface normals of the brass rangefinder camera inferred via dstack perceive.",
+      labelA: "A \u00b7 ALBEDO STILL (2K)",
+      labelB: "B \u00b7 PERCEIVED 3D NORMALS",
+      title: "Experience \u00b7 Albedo vs. Perceived 3D Normals & Playable Atlas",
+      cmd: "perceive --mode normals \u00b7 world-media \u2192 cinema-bundle \u2192 cinema-qa",
+      receipt: "Pixel-aligned 1530\u00d72720 normals \u00b7 Orbit +32 deg / +16 deg verified \u00b7 0.4x to 2.35x dolly",
       href: "agents-cinema.html",
       cta: "Open 3D Cinema Atlas"
     },
     persuade: {
-      img: "assets/plates/19_spec_review_loop.jpg",
-      width: 1400,
-      height: 815,
-      alt: "Tide Line coastal almanac poster undergoing v7.4.0 spec validation and 5-reviewer loop.",
-      title: "Persuade · Project Spec & Review Loop (v7.4.0)",
-      cmd: "dstack_cli.py spec draft \u2192 spec validate \u2192 review pack \u2192 merge",
-      receipt: "spec validate: ok=true (0 errors) · 5 fresh reviewers · 2 clean rounds \u2192 CONVERGED",
+      imgA: "assets/plates/10_master_cover_juice.jpg",
+      imgB: "assets/plates/11_master_cover_crush.jpg",
+      width: 1045,
+      height: 1400,
+      fit: "cover",
+      posX: 0.5,
+      posY: 0.34,
+      altA: "JUICE editorial cover proof with cobalt backdrop and blood-orange caustics.",
+      altB: "CRUSH editorial cover proof with amber backdrop and pomegranate specular drip.",
+      labelA: "A \u00b7 JUICE MASTER",
+      labelB: "B \u00b7 CRUSH MASTER",
+      title: "Persuade \u00b7 Chromatic Cover Dyads & Spec Review Loop (v7.4.0)",
+      cmd: "pixel-audit --preset chromatic-poster \u00b7 spec validate \u2192 review pack",
+      receipt: "Two-hue separation Delta E >= 40 \u00b7 5 fresh reviewers \u00b7 2 clean rounds \u2192 CONVERGED",
       href: "demos/spec-review-loop.html",
       cta: "Open Spec & Review Loop"
     },
     operate: {
-      img: "assets/plates/18_operate_invoice_discrepancy.jpg",
+      imgA: "assets/plates/18_operate_invoice_discrepancy.jpg",
+      imgB: "assets/plates/19_spec_review_loop.jpg",
       width: 1400,
       height: 815,
-      alt: "Operate Mode invoice price discrepancy workbench showing Treatment A, Treatment B, and mobile view.",
-      title: "Operate · Invoice Discrepancy Workbench",
-      cmd: "dstack_cli.py pitch-worlds --mode operate \u2192 dom-audit --responsive --a11y",
-      receipt: "2 treatments over identical facts · 503 failure & retry · 0 overflows at 390px",
+      fit: "contain",
+      posX: 0.5,
+      posY: 0.5,
+      altA: "Operate Mode invoice price discrepancy workbench showing Treatment A, Treatment B, and mobile view.",
+      altB: "Project Spec and Fresh-Reviewer Loop showing 8x8 A1:H8 findings and converged blind gate.",
+      labelA: "A \u00b7 SPLIT LEDGER",
+      labelB: "B \u00b7 MEASURED GATE",
+      title: "Operate \u00b7 Invoice Discrepancy Workbench vs. Measured Spec Gate",
+      cmd: "pitch-worlds --mode operate \u2192 dom-audit --responsive --a11y",
+      receipt: "2 treatments over identical PO-88210 facts \u00b7 HTTP 503 retry \u00b7 0 overflows at 390px",
       href: "demos/invoice-discrepancy-operate.html",
       cta: "Open Operate Workbench"
     },
     read: {
-      img: "assets/plates/20_scoped_editorial_series.jpg",
+      imgA: "assets/plates/20_scoped_editorial_series.jpg",
+      imgB: "assets/plates/17_image_first_web_transmutation.jpg",
       width: 1400,
       height: 815,
-      alt: "Read Mode editorial passage with live Notan contrast instrument and Estuary/Channel scoped revision.",
-      title: "Read · Scoped Editorial Series Studio",
-      cmd: "dstack_cli.py revise --asset cover \u2192 pixel-diff \u2192 accept-revision",
-      receipt: "65ch reading measure · Notan & Delta E readout · 0.00% drift outside locked box",
+      fit: "contain",
+      posX: 0.5,
+      posY: 0.5,
+      altA: "Read Mode Scoped Editorial Series Studio showing Estuary and Channel editions and region locks.",
+      altB: "Saturday Morning Run Watercolor Field Atlas transmuted into live responsive SVG DOM.",
+      labelA: "A \u00b7 SCOPED SERIES",
+      labelB: "B \u00b7 TRANSMUTED DOM",
+      title: "Read \u00b7 Scoped Editorial Series vs. Image-First Transmutation",
+      cmd: "revise --asset cover \u2192 pixel-diff \u00b7 dream-web \u2192 transmute-web",
+      receipt: "65ch reading measure \u00b7 15.42:1 WCAG AA tokens \u00b7 0.00% drift outside locked box",
       href: "demos/scoped-editorial-series.html",
       cta: "Open Scoped Series Studio"
     }
   };
 
-  var surfaceTabs = Array.from(document.querySelectorAll(".surface-tab"));
-  var heroFrame = document.querySelector(".specimen-frame-box");
-  var heroMeta = document.querySelector(".specimen-meta-bar");
-  var heroImg = document.getElementById("hero-specimen-img");
+  var shutterStage = document.getElementById("shutter-stage");
+  var vernierRuler = document.getElementById("vernier-ruler");
+  var shutterImgA = document.getElementById("shutter-img-a");
+  var shutterImgB = document.getElementById("shutter-img-b");
+  var shutterLabelA = document.getElementById("shutter-label-a");
+  var shutterLabelB = document.getElementById("shutter-label-b");
+  var shutterBlade = document.getElementById("shutter-blade");
+  var shutterReadout = document.getElementById("shutter-readout");
+  var loupeToggle = document.getElementById("loupe-toggle");
+  var shutterLoupe = document.getElementById("shutter-loupe");
+  var loupeViewA = document.getElementById("loupe-view-a");
+  var loupeViewB = document.getElementById("loupe-view-b");
+  var loupeCut = document.getElementById("loupe-cut");
+
   var heroTitle = document.getElementById("hero-specimen-title");
   var heroCmd = document.getElementById("hero-specimen-cmd");
   var heroReceipt = document.getElementById("hero-specimen-receipt");
   var heroLaunch = document.getElementById("hero-specimen-launch");
   var heroLaunchLabel = heroLaunch ? heroLaunch.querySelector(".btn-label") : null;
+  var surfaceTabs = Array.from(document.querySelectorAll(".surface-tab"));
+
+  var activeSurfaceKey = "experience";
+  var splitPercent = 52;
+  var loupeEnabled = false;
+  var LOUPE_SIZE = 176;
+  var LOUPE_ZOOM = 2;
+
+  function setSplitPercent(pct) {
+    var clamped = Math.max(6, Math.min(94, pct));
+    splitPercent = clamped;
+    var pctStr = clamped.toFixed(2) + "%";
+    if (shutterStage) {
+      shutterStage.style.setProperty("--split", pctStr);
+    }
+    if (vernierRuler) {
+      vernierRuler.style.setProperty("--split", pctStr);
+    }
+    if (shutterBlade) {
+      shutterBlade.setAttribute("aria-valuenow", String(Math.round(clamped)));
+    }
+    if (shutterReadout) {
+      shutterReadout.textContent = Math.round(clamped) + "%";
+    }
+  }
+
+  function syncLoupeImages() {
+    var spec = SURFACE_PAIRS[activeSurfaceKey];
+    if (!spec || !loupeViewA || !loupeViewB) return;
+    loupeViewA.style.backgroundImage = "url('" + spec.imgA + "')";
+    loupeViewB.style.backgroundImage = "url('" + spec.imgB + "')";
+  }
+
+  function updateLoupeAt(clientX, clientY) {
+    if (!loupeEnabled || !shutterStage || !shutterLoupe) return;
+    var spec = SURFACE_PAIRS[activeSurfaceKey];
+    if (!spec) return;
+    var rect = shutterStage.getBoundingClientRect();
+    var px = clientX - rect.left;
+    var py = clientY - rect.top;
+    if (px < 0 || py < 0 || px > rect.width || py > rect.height) {
+      shutterLoupe.classList.remove("is-visible");
+      return;
+    }
+
+    var nw = (shutterImgA && shutterImgA.naturalWidth) || spec.width;
+    var nh = (shutterImgA && shutterImgA.naturalHeight) || spec.height;
+    var scale = spec.fit === "contain"
+      ? Math.min(rect.width / nw, rect.height / nh)
+      : Math.max(rect.width / nw, rect.height / nh);
+    var rw = nw * scale;
+    var rh = nh * scale;
+    var ox = (rect.width - rw) * spec.posX;
+    var oy = (rect.height - rh) * spec.posY;
+    var ix = px - ox;
+    var iy = py - oy;
+
+    var bgW = rw * LOUPE_ZOOM;
+    var bgH = rh * LOUPE_ZOOM;
+    var bgX = (LOUPE_SIZE / 2) - (ix * LOUPE_ZOOM);
+    var bgY = (LOUPE_SIZE / 2) - (iy * LOUPE_ZOOM);
+    var bgSize = bgW.toFixed(1) + "px " + bgH.toFixed(1) + "px";
+    var bgPos = bgX.toFixed(1) + "px " + bgY.toFixed(1) + "px";
+
+    loupeViewA.style.backgroundSize = bgSize;
+    loupeViewA.style.backgroundPosition = bgPos;
+    loupeViewB.style.backgroundSize = bgSize;
+    loupeViewB.style.backgroundPosition = bgPos;
+
+    var bladeX = (splitPercent / 100) * rect.width;
+    var localBladeX = bladeX - (px - LOUPE_SIZE / 2);
+    var clampedCut = Math.max(0, Math.min(LOUPE_SIZE, localBladeX));
+    loupeViewA.style.clipPath = "inset(0 " + (LOUPE_SIZE - clampedCut).toFixed(1) + "px 0 0)";
+
+    if (loupeCut) {
+      if (localBladeX > 2 && localBladeX < LOUPE_SIZE - 2) {
+        loupeCut.style.display = "block";
+        loupeCut.style.left = localBladeX.toFixed(1) + "px";
+      } else {
+        loupeCut.style.display = "none";
+      }
+    }
+
+    shutterLoupe.style.transform =
+      "translate3d(" + (px - LOUPE_SIZE / 2).toFixed(1) + "px, " + (py - LOUPE_SIZE / 2).toFixed(1) + "px, 0)";
+    shutterLoupe.classList.add("is-visible");
+  }
+
+  function applySurfacePair(key, animate) {
+    var spec = SURFACE_PAIRS[key];
+    if (!spec || !shutterStage) return;
+    activeSurfaceKey = key;
+
+    surfaceTabs.forEach(function (t) {
+      t.setAttribute("aria-selected", String(t.dataset.surface === key));
+    });
+
+    var apply = function () {
+      shutterStage.dataset.fit = spec.fit;
+      shutterStage.style.setProperty("--img-pos-x", Math.round(spec.posX * 100) + "%");
+      shutterStage.style.setProperty("--img-pos-y", Math.round(spec.posY * 100) + "%");
+
+      shutterImgA.src = spec.imgA;
+      shutterImgA.width = spec.width;
+      shutterImgA.height = spec.height;
+      shutterImgA.alt = spec.altA;
+
+      shutterImgB.src = spec.imgB;
+      shutterImgB.width = spec.width;
+      shutterImgB.height = spec.height;
+      shutterImgB.alt = spec.altB;
+
+      if (shutterLabelA) shutterLabelA.textContent = spec.labelA;
+      if (shutterLabelB) shutterLabelB.textContent = spec.labelB;
+      if (heroTitle) heroTitle.textContent = spec.title;
+      if (heroCmd) heroCmd.textContent = spec.cmd;
+      if (heroReceipt) heroReceipt.textContent = spec.receipt;
+      if (heroLaunch) heroLaunch.href = spec.href;
+      if (heroLaunchLabel) {
+        heroLaunchLabel.textContent = spec.cta;
+      } else if (heroLaunch) {
+        heroLaunch.textContent = spec.cta + " \u2192";
+      }
+      syncLoupeImages();
+    };
+
+    if (!animate) {
+      apply();
+      return;
+    }
+
+    withViewTransition(apply, {
+      beforeStart: function () {
+        shutterStage.style.viewTransitionName = "shutter-stage";
+      },
+      cleanup: function () {
+        shutterStage.style.viewTransitionName = "";
+      }
+    });
+  }
 
   surfaceTabs.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var key = btn.dataset.surface;
-      var spec = SURFACE_SPECIMENS[key];
-      if (!spec || btn.getAttribute("aria-selected") === "true") return;
-
-      surfaceTabs.forEach(function (t) {
-        t.setAttribute("aria-selected", String(t === btn));
-      });
-
-      withViewTransition(function () {
-        heroImg.src = spec.img;
-        heroImg.width = spec.width;
-        heroImg.height = spec.height;
-        heroImg.alt = spec.alt;
-        heroTitle.textContent = spec.title;
-        heroCmd.textContent = spec.cmd;
-        heroReceipt.textContent = spec.receipt;
-        heroLaunch.href = spec.href;
-        if (heroLaunchLabel) {
-          heroLaunchLabel.textContent = spec.cta;
-        } else {
-          heroLaunch.textContent = spec.cta + " \u2192";
-        }
-      }, {
-        beforeStart: function () {
-          if (heroFrame) heroFrame.style.viewTransitionName = "hero-specimen-frame";
-          if (heroMeta) heroMeta.style.viewTransitionName = "hero-specimen-meta";
-        },
-        cleanup: function () {
-          if (heroFrame) heroFrame.style.viewTransitionName = "";
-          if (heroMeta) heroMeta.style.viewTransitionName = "";
-        }
-      });
+      if (btn.getAttribute("aria-selected") === "true") return;
+      applySurfacePair(btn.dataset.surface, true);
     });
   });
 
+  if (loupeToggle && shutterStage && shutterLoupe) {
+    loupeToggle.addEventListener("click", function () {
+      loupeEnabled = !loupeEnabled;
+      loupeToggle.setAttribute("aria-pressed", String(loupeEnabled));
+      shutterStage.classList.toggle("loupe-active", loupeEnabled);
+      if (!loupeEnabled) {
+        shutterLoupe.classList.remove("is-visible");
+      } else {
+        syncLoupeImages();
+        var rect = shutterStage.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          updateLoupeAt(rect.left + rect.width * (splitPercent / 100), rect.top + rect.height * 0.48);
+        }
+      }
+    });
+  }
+
+  if (shutterStage && shutterBlade) {
+    var draggingShutter = false;
+    var activePointerId = null;
+
+    function updateSplitFromClientX(clientX) {
+      var rect = shutterStage.getBoundingClientRect();
+      if (!rect.width) return;
+      var pct = ((clientX - rect.left) / rect.width) * 100;
+      setSplitPercent(pct);
+    }
+
+    shutterStage.addEventListener("pointerdown", function (e) {
+      if (e.button && e.button !== 0) return;
+      draggingShutter = true;
+      activePointerId = e.pointerId;
+      shutterStage.classList.add("is-dragging");
+      if (typeof shutterStage.setPointerCapture === "function") {
+        try { shutterStage.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      updateSplitFromClientX(e.clientX);
+      if (loupeEnabled) updateLoupeAt(e.clientX, e.clientY);
+    });
+
+    shutterStage.addEventListener("pointermove", function (e) {
+      if (draggingShutter && e.pointerId === activePointerId) {
+        updateSplitFromClientX(e.clientX);
+      }
+      if (loupeEnabled && (e.pointerType !== "touch" || draggingShutter)) {
+        updateLoupeAt(e.clientX, e.clientY);
+      }
+    });
+
+    function endShutterDrag(e) {
+      if (!draggingShutter || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      draggingShutter = false;
+      activePointerId = null;
+      shutterStage.classList.remove("is-dragging");
+      if (typeof shutterStage.releasePointerCapture === "function") {
+        try { shutterStage.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+
+    shutterStage.addEventListener("pointerup", endShutterDrag);
+    shutterStage.addEventListener("pointercancel", endShutterDrag);
+    shutterStage.addEventListener("pointerleave", function () {
+      if (shutterLoupe && !draggingShutter) shutterLoupe.classList.remove("is-visible");
+    });
+
+    shutterBlade.addEventListener("keydown", function (e) {
+      var step = e.shiftKey ? 10 : 3;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setSplitPercent(splitPercent - step);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setSplitPercent(splitPercent + step);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setSplitPercent(6);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setSplitPercent(94);
+      }
+    });
+  }
+
+  applySurfacePair("experience", false);
+  setSplitPercent(52);
+
+  /* 8-Exemplar Turn-1 Calibration Ribbon Live Readout */
+  var exemplarSlices = Array.from(document.querySelectorAll(".exemplar-slice"));
+  var exemplarStatusLive = document.getElementById("exemplar-status-live");
+  exemplarSlices.forEach(function (slice) {
+    var updateExemplar = function () {
+      exemplarSlices.forEach(function (el) {
+        el.classList.toggle("is-active", el === slice);
+      });
+      if (!exemplarStatusLive) return;
+      exemplarStatusLive.textContent =
+        slice.dataset.exCode + " \u00b7 " + slice.dataset.exName + " \u00b7 " + slice.dataset.exBlock;
+    };
+    slice.addEventListener("mouseenter", updateExemplar);
+    slice.addEventListener("focus", updateExemplar);
+    slice.addEventListener("click", updateExemplar);
+  });
+
   /* ------------------------------------------------------------------
-   * 3. Optical Darkroom Stage Filters + Pointer Specular Spotlight
+   * 4. ACT II: Scroll-Pinned Monograph Chapter Synchronizer
+   * ------------------------------------------------------------------ */
+  var WORKFLOW_PLATES = {
+    "01": {
+      img: "assets/plates/07_muse_8plate_editorial_series.jpg",
+      w: 1400,
+      h: 958,
+      alt: "MUSE eight-plate editorial series spanning light and dark polarities",
+      code: "FIG. 01 \u00b7 PROPOSE",
+      cmd: "pitch-worlds \u00b7 dream-web \u00b7 genome",
+      title: "Coordinated structural alternatives across opposing light and dark polarities",
+      desc: "Render structurally different directions over identical data before committing tokens or layout geometry.",
+      marker: "8 DIRECTIONAL POLARITIES",
+      ring: { cx: 292, cy: 195, rx: 116, ry: 78 },
+      tether: { x1: 392, y1: 145, x2: 520, y2: 74 }
+    },
+    "02": {
+      img: "assets/plates/06_visual_genome_blind_pinup.jpg",
+      w: 1400,
+      h: 655,
+      alt: "Sealed blind pin-up comparing Candidate X, Candidate Y, and Candidate Z",
+      code: "FIG. 02 \u00b7 CHOOSE",
+      cmd: "comp-sheet --blind \u00b7 read-proof",
+      title: "Anonymous X, Y, Z blind pin-up with sealed answer key",
+      desc: "Judge candidates cold without label bias and record the designer's exact reasoning verbatim.",
+      marker: "SEALED X / Y / Z VOTE",
+      ring: { cx: 298, cy: 198, rx: 94, ry: 88 },
+      tether: { x1: 378, y1: 145, x2: 518, y2: 78 }
+    },
+    "03": {
+      img: "assets/plates/17_image_first_web_transmutation.jpg",
+      w: 1400,
+      h: 815,
+      alt: "Dream to Decompose to Live Responsive DOM transmutation proof sheet",
+      code: "FIG. 03 \u00b7 GROUND (v7.4)",
+      cmd: "spec draft \u2192 spec validate",
+      title: "Measured image studies distilled into aesthetics.md, design.md, and taste.md",
+      desc: "Lock contrast bounds, typography measures, and user-owned intent rows before building the delivery surface.",
+      marker: "0 SPEC ERRORS \u00b7 15.42:1",
+      ring: { cx: 430, cy: 215, rx: 122, ry: 95 },
+      tether: { x1: 495, y1: 132, x2: 535, y2: 74 }
+    },
+    "04": {
+      img: "assets/plates/19_spec_review_loop.jpg",
+      w: 1400,
+      h: 815,
+      alt: "Project Spec and Fresh-Reviewer Review Loop proof sheet",
+      code: "FIG. 04 \u00b7 BUILD & REVIEW (v7.4)",
+      cmd: "jury --spec \u00b7 review pack/merge",
+      title: "Five isolated fresh reviewers on an 8\u00d78 A1:H8 coordinate grid",
+      desc: "Two consecutive clean rounds on the same render and spec close the review with deterministic receipts.",
+      marker: "8x8 A1:H8 GRID GATE",
+      ring: { cx: 222, cy: 205, rx: 112, ry: 92 },
+      tether: { x1: 320, y1: 148, x2: 516, y2: 78 }
+    },
+    "05": {
+      img: "assets/plates/20_scoped_editorial_series.jpg",
+      w: 1400,
+      h: 815,
+      alt: "Read Mode Scoped Editorial Series Studio composite proof sheet",
+      code: "FIG. 05 \u00b7 REVISE",
+      cmd: "review challenge \u00b7 pixel-diff \u00b7 accept",
+      title: "Opposite-order blind challenge & 0.00% drift outside locked regions",
+      desc: "Keep the original on a split verdict and promote a design lesson only after explicit approval.",
+      marker: "0.00% PROTECTED DRIFT",
+      ring: { cx: 365, cy: 196, rx: 118, ry: 88 },
+      tether: { x1: 455, y1: 130, x2: 528, y2: 74 }
+    }
+  };
+
+  var workflowSteps = Array.from(document.querySelectorAll("#workflow-chapters .loop-step"));
+  var stepJumpBtns = Array.from(document.querySelectorAll("[data-step-jump]"));
+  var wfImg = document.getElementById("workflow-figure-img");
+  var wfCode = document.getElementById("workflow-fig-code");
+  var wfCmd = document.getElementById("workflow-fig-cmd");
+  var wfTitle = document.getElementById("workflow-fig-title");
+  var wfDesc = document.getElementById("workflow-fig-desc");
+  var wfMarker = document.getElementById("workflow-marker-note");
+  var wfRing = document.getElementById("wf-ring");
+  var wfTether = document.getElementById("wf-tether");
+  var wfDot = document.getElementById("wf-dot");
+  var activeWorkflowStep = "01";
+
+  function setWorkflowStep(stepKey) {
+    var data = WORKFLOW_PLATES[stepKey];
+    if (!data || stepKey === activeWorkflowStep) return;
+    activeWorkflowStep = stepKey;
+
+    workflowSteps.forEach(function (el) {
+      el.classList.toggle("is-active", el.dataset.step === stepKey);
+    });
+    stepJumpBtns.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.stepJump === stepKey));
+    });
+
+    if (wfImg) {
+      wfImg.src = data.img;
+      wfImg.width = data.w;
+      wfImg.height = data.h;
+      wfImg.alt = data.alt;
+    }
+    if (wfCode) wfCode.textContent = data.code;
+    if (wfCmd) wfCmd.textContent = data.cmd;
+    if (wfTitle) wfTitle.textContent = data.title;
+    if (wfDesc) wfDesc.textContent = data.desc;
+    if (wfMarker) wfMarker.textContent = data.marker;
+    if (wfRing) {
+      wfRing.setAttribute("cx", String(data.ring.cx));
+      wfRing.setAttribute("cy", String(data.ring.cy));
+      wfRing.setAttribute("rx", String(data.ring.rx));
+      wfRing.setAttribute("ry", String(data.ring.ry));
+    }
+    if (wfTether) {
+      wfTether.setAttribute("x1", String(data.tether.x1));
+      wfTether.setAttribute("y1", String(data.tether.y1));
+      wfTether.setAttribute("x2", String(data.tether.x2));
+      wfTether.setAttribute("y2", String(data.tether.y2));
+    }
+    if (wfDot) {
+      wfDot.setAttribute("cx", String(data.tether.x2));
+      wfDot.setAttribute("cy", String(data.tether.y2));
+    }
+  }
+
+  workflowSteps.forEach(function (stepEl) {
+    stepEl.addEventListener("click", function () {
+      setWorkflowStep(stepEl.dataset.step);
+    });
+    stepEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setWorkflowStep(stepEl.dataset.step);
+      }
+    });
+  });
+
+  stepJumpBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setWorkflowStep(btn.dataset.stepJump);
+    });
+  });
+
+  if (workflowSteps.length && typeof window.IntersectionObserver === "function") {
+    var stepObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          setWorkflowStep(entry.target.dataset.step);
+        }
+      });
+    }, { rootMargin: "-30% 0px -48% 0px", threshold: 0.1 });
+
+    workflowSteps.forEach(function (el) {
+      stepObs.observe(el);
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * 5. ACT III: Showcases Filter
    * ------------------------------------------------------------------ */
   var showcaseFilters = Array.from(document.querySelectorAll("[data-showcase-filter]"));
   var showcaseCards = Array.from(document.querySelectorAll(".showcase-card"));
@@ -320,26 +965,62 @@
     });
   });
 
-  if (showcaseGrid && typeof window.matchMedia === "function" &&
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    showcaseGrid.addEventListener("pointermove", function (e) {
-      if (prefersReducedMotion()) return;
-      var card = e.target && typeof e.target.closest === "function"
-        ? e.target.closest(".showcase-card")
-        : null;
-      if (!card) return;
-      var rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", Math.round(e.clientX - rect.left) + "px");
-      card.style.setProperty("--my", Math.round(e.clientY - rect.top) + "px");
-    }, { passive: true });
-  }
-
   /* ------------------------------------------------------------------
-   * 4. Studio Proof Plates Filter & Native <dialog> Lightbox
+   * 6. GRAFT #2 — ACT IV: 35mm Contact-Sheet Filmstrip & Museum Lightbox
    * ------------------------------------------------------------------ */
   var plateFilters = Array.from(document.querySelectorAll("[data-plate-filter]"));
   var plateCards = Array.from(document.querySelectorAll(".plate-card"));
+  var platesStrip = document.getElementById("plates-grid");
   var plateStatus = document.getElementById("plate-filter-status");
+  var stripPrev = document.getElementById("strip-prev");
+  var stripNext = document.getElementById("strip-next");
+
+  var stripDragged = false;
+
+  if (platesStrip) {
+    var isDown = false;
+    var startX = 0;
+    var startScroll = 0;
+
+    platesStrip.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || (e.button && e.button !== 0)) return;
+      isDown = true;
+      stripDragged = false;
+      startX = e.clientX;
+      startScroll = platesStrip.scrollLeft;
+    });
+
+    window.addEventListener("pointermove", function (e) {
+      if (!isDown) return;
+      var dx = e.clientX - startX;
+      if (Math.abs(dx) > 6) {
+        stripDragged = true;
+        platesStrip.classList.add("is-grabbing");
+        platesStrip.scrollLeft = startScroll - dx;
+      }
+    });
+
+    window.addEventListener("pointerup", function () {
+      if (!isDown) return;
+      isDown = false;
+      platesStrip.classList.remove("is-grabbing");
+      setTimeout(function () { stripDragged = false; }, 0);
+    });
+
+    if (stripPrev) {
+      stripPrev.addEventListener("click", function () {
+        var step = Math.max(300, Math.round(platesStrip.clientWidth * 0.65));
+        platesStrip.scrollBy({ left: -step, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      });
+    }
+
+    if (stripNext) {
+      stripNext.addEventListener("click", function () {
+        var step = Math.max(300, Math.round(platesStrip.clientWidth * 0.65));
+        platesStrip.scrollBy({ left: step, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      });
+    }
+  }
 
   plateFilters.forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -361,18 +1042,8 @@
         if (plateStatus) {
           plateStatus.textContent = "Showing " + visibleCount + " of " + plateCards.length + " proof plates";
         }
-      }, {
-        beforeStart: function () {
-          plateCards.forEach(function (card, idx) {
-            card.style.viewTransitionName = "pl-" + idx;
-            card.style.viewTransitionClass = "filter-card";
-          });
-        },
-        cleanup: function () {
-          plateCards.forEach(function (card) {
-            card.style.viewTransitionName = "";
-            card.style.viewTransitionClass = "";
-          });
+        if (platesStrip) {
+          platesStrip.scrollLeft = 0;
         }
       });
     });
@@ -390,7 +1061,6 @@
   var lbNext = document.getElementById("lightbox-next");
   var activePlateIdx = 0;
 
-  /* Probe reliable top-layer exit support (overlay + discrete display) */
   var cachedDisplayTransitionSupport;
   function canTransitionDisplay() {
     if (cachedDisplayTransitionSupport !== undefined) return cachedDisplayTransitionSupport;
@@ -428,7 +1098,7 @@
     }
     Promise.race([
       Promise.allSettled(anims.map(function (a) { return a.finished; })),
-      new Promise(function (resolve) { setTimeout(resolve, 500); })
+      new Promise(function (resolve) { setTimeout(resolve, 450); })
     ]).then(function () {
       if (!lightbox.hasAttribute("data-closing")) return;
       lightbox.removeAttribute("data-closing");
@@ -522,21 +1192,13 @@
     var btn = card.querySelector(".plate-trigger");
     if (!btn) return;
     btn.addEventListener("click", function () {
+      if (stripDragged) return;
       openLightboxFromCard(card);
     });
   });
 
-  if (lbPrev) {
-    lbPrev.addEventListener("click", function () {
-      stepLightbox(-1);
-    });
-  }
-
-  if (lbNext) {
-    lbNext.addEventListener("click", function () {
-      stepLightbox(1);
-    });
-  }
+  if (lbPrev) lbPrev.addEventListener("click", function () { stepLightbox(-1); });
+  if (lbNext) lbNext.addEventListener("click", function () { stepLightbox(1); });
 
   if (lightbox) {
     lightbox.addEventListener("keydown", function (e) {
@@ -550,14 +1212,12 @@
       }
     });
 
-    // Only intercept cancel when exit animation fallback is required (never under reduced motion)
     lightbox.addEventListener("cancel", function (e) {
       if (prefersReducedMotion() || supportsTopLayerExit()) return;
       e.preventDefault();
       closeLightboxAnimated();
     });
 
-    // Touch / pointer swipe navigation on lightbox plate frame
     var imgWrap = lightbox.querySelector(".lightbox-img-wrap");
     if (imgWrap) {
       var swipeStartX = null;
@@ -591,7 +1251,6 @@
       });
     }
 
-    // Progressive enhancement click-outside fallback when closedBy is unsupported
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       var outside = function (e, dlg) {
         var r = dlg.getBoundingClientRect();
@@ -608,7 +1267,7 @@
   }
 
   /* ------------------------------------------------------------------
-   * 5. Interactive 5-Group CLI Explorer (v8.1.0 — 44 Lean Primitives)
+   * 7. ACT V: Interactive 5-Group CLI Dictionary (v8.1.0 — 44 Lean Primitives)
    * ------------------------------------------------------------------ */
   var CLI_GROUPS = {
     darkroom: {
@@ -737,7 +1396,7 @@
   renderCliGroup("darkroom", false);
 
   /* ------------------------------------------------------------------
-   * 6. Install Tabs & Copy Buttons
+   * 8. Install Tabs & Copy Buttons (Exact "Copy manually" fallback)
    * ------------------------------------------------------------------ */
   var INSTALL_SNIPPETS = {
     antigravity: {
@@ -837,7 +1496,6 @@
         btn.textContent = "Copied";
         btn.classList.add("is-copied");
       } catch (_) {
-        // Clipboard access can be unavailable in local previews or denied by the browser.
         window.getSelection().selectAllChildren(code);
         btn.textContent = "Copy manually";
         btn.classList.add("is-manual");
