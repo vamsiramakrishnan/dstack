@@ -12,6 +12,7 @@ from ..audit import AUDIT_PRESETS, contrast_check, pixel_audit
 from ..common import emit
 from ..compare import pixel_diff
 from ..framing import crop_cell, safe_zone
+from ..temporal import video_qa
 from ._registry import Command
 
 
@@ -290,6 +291,68 @@ def _run_dom_audit(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_video_qa(sub: Any) -> None:
+    p_vqa = sub.add_parser(
+        "video-qa",
+        help="Inspect MP4 Rec.709 H.264 VUI colorimetry, grain-immune tempo (center vs periphery), flash/cadence, and audio cue sync.",
+    )
+    p_vqa.add_argument("video", help="Path to exported MP4/video file.")
+    p_vqa.add_argument(
+        "--tail",
+        type=float,
+        default=1.2,
+        help="Final logo/hold seconds excluded from tempo weak-window scan (default: 1.2).",
+    )
+    p_vqa.add_argument(
+        "--window",
+        type=float,
+        default=1.4,
+        help="Review window length in seconds for quietest/strongest comparisons (default: 1.4).",
+    )
+    p_vqa.add_argument(
+        "--threshold",
+        type=int,
+        default=16,
+        help="Per-channel 8-bit RGB delta threshold to ignore film grain (default: 16).",
+    )
+    p_vqa.add_argument(
+        "--cues",
+        default=None,
+        help="Optional contact.json, edit.json, or .srt path to verify decoded audio transient alignment.",
+    )
+    p_vqa.add_argument(
+        "--plan",
+        default=None,
+        help="Optional edit.json or .srt path to include reading-rate and carry-coverage summary.",
+    )
+    p_vqa.add_argument("--fps", type=float, default=None, help="Optional frame rate override for frame-indexed cues.")
+    p_vqa.add_argument(
+        "--require-bt709",
+        action="store_true",
+        help="Fail exit code if container or coded H.264 VUI is not tagged Rec.709.",
+    )
+    p_vqa.add_argument(
+        "--color-only",
+        action="store_true",
+        help="Fast pre-render check verifying only container vs first coded H.264 VUI color tags.",
+    )
+
+
+def _run_video_qa(args: argparse.Namespace) -> int | None:
+    result = video_qa(
+        args.video,
+        tail=args.tail,
+        window=args.window,
+        threshold=args.threshold,
+        cues_path=args.cues,
+        plan_path=args.plan,
+        fps=args.fps,
+        require_bt709=args.require_bt709,
+        color_only=args.color_only,
+    )
+    return emit(result)
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("contrast",), _add_contrast, _run_contrast),
     Command(("pixel-audit",), _add_pixel_audit, _run_pixel_audit),
@@ -297,4 +360,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("safe-zone",), _add_safe_zone, _run_safe_zone),
     Command(("crop-cell",), _add_crop_cell, _run_crop_cell),
     Command(("dom-audit",), _add_dom_audit, _run_dom_audit),
+    Command(("video-qa",), _add_video_qa, _run_video_qa),
 )

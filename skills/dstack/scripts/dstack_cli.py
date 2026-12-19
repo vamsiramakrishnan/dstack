@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["pillow>=10.0.0"]
 # ///
-"""dstack v8.0.0 command-line toolkit — lean deterministic media, Three.js bundling, and pixel/DOM primitives.
+"""dstack v8.1.0 command-line toolkit — lean deterministic media, Three.js bundling, temporal QA, and pixel/DOM primitives.
 
 Run ``python3 dstack_cli.py --help`` for the command list and ``<command> --help`` for each
 command's options.
@@ -31,6 +31,10 @@ import dstack_media  # noqa: E402,F401
 import dstack_studio  # noqa: E402,F401
 import dstack_tooling  # noqa: E402,F401
 
+from dstack_commands.audio_flex import (  # noqa: E402,F401
+    bake_audio_flex,
+    parse_band_specs,
+)
 from dstack_commands.audit import (  # noqa: E402,F401
     _OVERRIDE_ALIASES,
     _TIER0_KEYS,
@@ -97,8 +101,22 @@ from dstack_commands.framing import (  # noqa: E402,F401
 from dstack_commands.matte import (  # noqa: E402,F401
     extract_matte,
 )
+from dstack_commands.rooms import (  # noqa: E402,F401
+    listen_room,
+    motion_pair,
+    script_rehearse,
+)
 from dstack_commands.sandwich import (  # noqa: E402,F401
     build_hybrid_sandwich,
+)
+from dstack_commands.temporal import (  # noqa: E402,F401
+    analyze_flash_and_cadence,
+    analyze_tempo,
+    check_color_headers,
+    load_edit_plan,
+    parse_srt,
+    verify_audio_sync,
+    video_qa,
 )
 
 if __name__ == "__main__":

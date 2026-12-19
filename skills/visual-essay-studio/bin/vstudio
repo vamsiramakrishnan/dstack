@@ -318,6 +318,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mp4.add_argument("--sec", type=float, default=12.0)
     p_mp4.add_argument("--wav", default=None, help="Optional 48kHz stereo WAV path")
     p_mp4.add_argument("--frame-dir", default=None, help="Directory for rendered JPEG frames")
+    p_mp4.add_argument("--shutter-samples", type=int, default=1, help="Subframe linear-light motion-blur samples per frame (default: 1)")
+    p_mp4.add_argument("--shutter", type=float, default=0.42, help="Shutter angle fraction 0..1 (default: 0.42)")
+    p_mp4.add_argument("--cut-frames", default=None, help="Comma-separated hard-cut frame indices for cut-safe forward shutter")
     p_mp4.add_argument("--preview", action="store_true", help="Render 5 preview frames only (no MP4 encode)")
     p_mp4.add_argument("--dry-run", action="store_true")
 
@@ -326,8 +329,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_mg.add_argument("--sample-fps", type=float, default=2.0)
     p_mg.add_argument("--loop", action="store_true", help="Also verify loop seam continuity")
 
-    p_ag = sub.add_parser("audio-gate", help="Verify audio presence, post-AAC true peak, LUFS, and A/V sync")
+    p_ag = sub.add_parser("audio-gate", help="Verify audio presence, post-AAC true peak, LUFS, A/V sync, and optional cue hits")
     p_ag.add_argument("target", help="WAV or MP4 media file")
+    p_ag.add_argument("--cues", default=None, help="Optional contact.json, edit.json, or .srt path for transient sync check")
+    p_ag.add_argument("--fps", type=float, default=24.0, help="Frame rate for frame-indexed cues (default: 24)")
 
     p_snd = sub.add_parser("soundtrack", help="Synthesize deterministic 48kHz 16-bit stereo PCM WAV soundtrack")
     p_snd.add_argument("out_wav", help="Output WAV path")
@@ -520,6 +525,9 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     tmp_frames = tempfile.mkdtemp(prefix="vstudio_frames_")
                     frame_dir = tmp_frames
+            cut_set: set[int] | None = None
+            if args.cut_frames:
+                cut_set = {int(x.strip()) for x in args.cut_frames.split(",") if x.strip()}
             try:
                 render_res = cinema.render_frames(
                     args.html_path,
@@ -529,6 +537,9 @@ def main(argv: list[str] | None = None) -> int:
                     sec=args.sec,
                     preview_only=args.preview,
                     dry_run=args.dry_run,
+                    shutter_samples=args.shutter_samples,
+                    shutter=args.shutter,
+                    cut_frames=cut_set,
                 )
                 if args.preview:
                     return _emit(render_res)
@@ -547,7 +558,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "motion-gate":
             return _emit(cinema.motion_gate(args.target, sample_fps=args.sample_fps, check_loop=args.loop))
         if args.cmd == "audio-gate":
-            return _emit(cinema.audio_gate(args.target))
+            return _emit(cinema.audio_gate(args.target, cues_path=args.cues, fps=args.fps))
         if args.cmd == "soundtrack":
             return _emit(
                 audio.synthesize_wav(

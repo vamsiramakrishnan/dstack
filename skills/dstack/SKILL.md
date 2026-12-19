@@ -3,12 +3,12 @@ name: dstack
 description: 'Use when directing a visual essay, editorial poster, interactive 3D stage, product UI, or generative media piece in Antigravity. Combines visual-first exemplars, atomic code blocks, Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0 add-ons, and a harness-native evolutionary coding loop. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 8.0.0
+    version: 8.1.0
 license: MIT
 compatibility: "Python >=3.12 and Pillow. WebGL capture and DOM audits use Playwright + Chromium. Offline Three.js 0.187.0 + add-ons bundling uses Node >=20 (install via ./install.sh --with-runtime). Live 1P Google model calls (--backend gemini) require GEMINI_API_KEY."
 ---
 
-# dstack v8.0 — Code-First, Visual-First Evolutionary Studio
+# dstack v8.1 — Code-First, Visual-First Evolutionary Studio
 
 Never start from prose checklists or blank boilerplate. Calibrate your eye visually on Turn 1, anchor product/editorial craft in the [24-Lineage Design Sensibilities Canon](references/design-sensibilities.md), borrow orthogonal code blocks, dispatch parallel mutations via native subagents, and keep only what wins blind visual inspection and deterministic gates.
 
@@ -47,19 +47,20 @@ Keep typography, grids, controls, motion curves, camera, and shaders **editable 
 - **Nano Banana 3 (`darkroom`):** `shoot` (optical rig `<180`-word prompts + `--sref` chords), `refine` (stateful edit loop), `perceive` (`depth`, `normals`, `segment`), `decompose` (`L0` + RGBA layers), `svg-layer --extrude-ready`, `film-finish`, `finish-audit`. See [Darkroom & Omni](references/darkroom-and-omni.md).
 - **Gemini Omni 1.2 Flash (`stage`):** `omni` (`720p`/`1080p`/`4k`, `16:9`/`9:16`, `3..15s`, `--first-frame` + `--seamless-loop` for `VideoTexture`, R2V `--image`/`--video-reference`, `--extend` to `30s`, `--previous-interaction-id`).
 - **Three.js `0.187.0` Offline Add-Ons (`dstack_cli.py bundle`):** Zero-CDN `SVGLoader` + `ExtrudeGeometry`, `Line2`, `RectAreaLightUniformsLib`, `RoomEnvironment`, `Reflector`, `Water2`, `LUTPass`, `EffectComposer`, `MeshPhysicalMaterial`. See [Three.js Interplay](references/threejs-interplay.md).
-- **Deterministic Physics & Craft Checks (`checks`):** `contrast`, `pixel-audit` (incl. `swiss-grid`, `product-ui`, `dense-instrument`), `pixel-diff`, `dom-audit --responsive --a11y --craft`, `safe-zone`, `crop-cell`, `cinema-qa`. See [Checks & Stage](references/checks-and-stage.md).
+- **Deterministic Physics, Craft & Temporal Checks (`checks`):** `contrast`, `pixel-audit` (incl. `swiss-grid`, `product-ui`, `dense-instrument`), `pixel-diff`, `dom-audit --responsive --a11y --craft`, `safe-zone`, `crop-cell`, `cinema-qa`, `video-qa` (Rec.709 H.264 VUI vs container, grain-immune tempo, flash/cadence, audio cue sync). See [Checks & Stage](references/checks-and-stage.md).
+- **Offline Review Rooms (`review`) & Audio-Flex (`stage`):** `script-rehearse`, `motion-pair` (ROI diff + `--blind`), `listen-room` (LUFS A/B + mono + SFX solo), and `audio-flex` (causal 400Hz spring curves for [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js), [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), and [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js)).
 - **Multimodal AestheticsDB (`aesthetics`):** LanceDB style universe (`text_vec` + `image_vec` RRF, anti-slop MMR, CIE Lab harmony, `--away-from-image`/`--avoid-hex` repulsion, Elo `aesthetics-vote`, `aesthetics-verify`, `--attach-refs`, `aesthetics-inbox`/`aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync`).
 
-## 4. Lean CLI Surface (39 Deterministic Primitives)
+## 4. Lean CLI Surface (44 Deterministic Primitives)
 
 Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every command prints JSON and exits `0` on pass, `1` on check fail, `2` on input/usage error.
 
 | Group | Commands |
 |---|---|
 | Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
-| Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
-| Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
-| Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
+| Stage (8) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex` |
+| Checks (7) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa` |
+| Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
 | Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
 ## 5. Sibling Skills & Gotchas

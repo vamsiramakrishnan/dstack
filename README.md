@@ -53,16 +53,17 @@ python "$cli" contrast "#1b1611" "#f5edd9"
 python "$cli" blind-pack cand_a.png cand_b.png out/blind/
 ```
 
-Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **30 deterministic primitives across 4 groups**:
+Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **44 deterministic primitives across 5 groups**:
 
 | Group | Commands |
 |---|---|
 | Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
-| Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
-| Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
-| Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
+| Stage (8) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex` |
+| Checks (7) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa` |
+| Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
+| Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
-## Common workflows (v8.0.0)
+## Common workflows (v8.1.0)
 
 - **Turn-1 Visual Calibration, 24-Lineage Sensibilities & Craft Routing.** Open [exemplars/INDEX.jpg](skills/dstack/exemplars/INDEX.jpg) and anchor UI, editorial, information, and motion decisions in the [24-Lineage Design Sensibilities Canon](skills/dstack/references/design-sensibilities.md) (Müller-Brockmann, Bringhurst, Dondis, Albers, Sanzo Wada, Dieter Rams, Paul Rand, IBM Guide, Vignelli NYC Subway, SBB CFF FFS, Kenya Hara, Tufte, Susan Kare, Don Norman, Steve Krug, Apple HIG, Bret Victor, WWDC 2018 Fluid Interfaces, Refactoring UI, Teenage Engineering, Bloomberg Terminal, Linear, Stripe, Emil Kowalski's AI for UI). Commit to a Craft Tuple from [Craft Grammar](skills/dstack/references/craft-grammar.md) and borrow 2–3 orthogonal blocks from `skills/dstack/exemplars/blocks/` (including `swiss-typographic-tokens.css`, `fluid-ui-motion.js`, `keyboard-command-surface.js`, and `tufte-data-micro.js`).
 - **Harness-Native Evolutionary Loop + Tier-1 Anti-Slop Auto-Veto.** Dispatch 2–3 structurally distinct variants in parallel (`invoke_subagent` / `/swarm`) with at least one **Wildcard** rejecting dark rounded-card defaults, pack renders with `blind-pack`, and run a fresh-context blind reviewer enforcing the Tier-1 Anti-Slop Auto-Veto + `lint-critique --unslop`. See [Evolution Loop](skills/dstack/references/evolution-loop.md).

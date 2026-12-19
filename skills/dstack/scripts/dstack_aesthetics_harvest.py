@@ -26,7 +26,8 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -368,7 +369,7 @@ def harvest_nasa_media(limit: int = 30, *, workers: int = 8) -> list[dict[str, A
         except Exception:
             continue
         for it in data.get("collection", {}).get("items", []):
-            href = next((l.get("href") for l in (it.get("links") or []) if l.get("href", "").endswith(".jpg")), None)
+            href = next((link.get("href") for link in (it.get("links") or []) if link.get("href", "").endswith(".jpg")), None)
             title = ((it.get("data") or [{}])[0].get("title") or q)[:100]
             if href:
                 urls.append((href, title))
