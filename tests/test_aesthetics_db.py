@@ -511,9 +511,10 @@ class TestAestheticsLanceDB(unittest.TestCase):
         self.assertIn("aesthetics", group_keys)
         aesthetics_grp = next(g for g in dstack_cli.GROUPS if g.__name__.endswith(".aesthetics"))
         cmd_names = {n for c in aesthetics_grp.COMMANDS for n in c.names}
-        self.assertEqual(len(cmd_names), 8)
+        self.assertEqual(len(cmd_names), 9)
         self.assertIn("aesthetics-sources", cmd_names)
         self.assertIn("aesthetics-atlas", cmd_names)
+        self.assertIn("aesthetics-sync", cmd_names)
         # Verify docs/index.html & docs/scripts/dstack-site.js stay strictly synchronized
         docs_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
         docs_js = (ROOT / "docs" / "scripts" / "dstack-site.js").read_text(encoding="utf-8")
@@ -521,6 +522,72 @@ class TestAestheticsLanceDB(unittest.TestCase):
         self.assertIn(f"Aesthetics ({len(cmd_names)})", docs_html)
         for cname in cmd_names:
             self.assertIn(f'"{cname}"', docs_js)
+
+    def test_open_storage_export_pull_merge_and_duckdb_verify(self) -> None:
+        import dstack_aesthetics_sync as sync
+
+        # Insert one personal record that MUST be excluded from public commercial-clean exports!
+        self.db.upsert([{
+            "id": "personal/private-brand-ref",
+            "title": "Private Client Moodboard",
+            "collection": "personal",
+            "source": "inbox:private",
+            "license": "Personal Reference (User Inbox)",
+            "prompt_text": "Private unreleased brand study.",
+            "text_vec": da.embed_style_text("private unreleased brand study", backend="local", dim=128),
+        }])
+        self.assertEqual(self.db.stats()["total_styles"], 5)
+
+        bundle_dir = self.tmp_dir / "open_bundle"
+        exp = sync.export_corpus_bundle(
+            db_path=self.db_path,
+            out_dir=bundle_dir,
+            github_repo="vamsiramakrishnan/dstack",
+            release_tag="aesthetics-corpus-test",
+        )
+        self.assertTrue(exp["ok"])
+        self.assertEqual(exp["total_styles"], 4)  # personal record strictly excluded!
+        self.assertEqual(exp["excluded_private_or_nc_rows"], 1)
+        self.assertTrue((bundle_dir / "aesthetics-corpus.parquet").is_file())
+        self.assertTrue((bundle_dir / "aesthetics-corpus-lite.parquet").is_file())
+        self.assertTrue((bundle_dir / "aesthetics-lance.tar.gz").is_file())
+        self.assertTrue((bundle_dir / "aesthetics-atlas.html").is_file())
+        self.assertTrue((bundle_dir / "manifest.json").is_file())
+        self.assertTrue((bundle_dir / "README.md").is_file())
+
+        # 1. Pull Parquet from bundle directory with SHA-256 verification
+        pulled_pq = self.tmp_dir / "pulled_pq.lance"
+        p1 = sync.pull_corpus(db_path=pulled_pq, url=str(bundle_dir), mode="parquet", verify_sha256=True)
+        self.assertTrue(p1["ok"])
+        self.assertTrue(p1["sha256_verified"])
+        self.assertEqual(p1["total_styles"], 4)
+        self.assertEqual(p1["visual_styles"], 2)
+
+        # 2. Pull with --merge preserves existing personal records while adding public styles!
+        pdb = ddb.AestheticsDB(pulled_pq)
+        pdb.upsert([{
+            "id": "personal/kept-on-merge",
+            "title": "Kept Personal Style",
+            "collection": "personal",
+            "prompt_text": "Personal matte watercolor blueprint.",
+            "text_vec": da.embed_style_text("personal watercolor", backend="local", dim=128),
+        }])
+        p_merge = sync.pull_corpus(db_path=pulled_pq, url=str(bundle_dir), mode="parquet", merge=True)
+        self.assertEqual(p_merge["total_styles"], 5)
+        self.assertEqual(pdb.get("personal/kept-on-merge")["collection"], "personal")
+
+        # 3. Pull pre-indexed LanceDB tarball with SHA-256 verification
+        pulled_tar = self.tmp_dir / "pulled_tar.lance"
+        p2 = sync.pull_corpus(db_path=pulled_tar, url=str(bundle_dir), mode="lance-tar", verify_sha256=True)
+        self.assertTrue(p2["ok"])
+        self.assertTrue(p2["sha256_verified"])
+        self.assertEqual(p2["total_styles"], 4)
+
+        # 4. DuckDB zero-copy SQL verification directly on Parquet file
+        ver = sync.verify_remote_parquet(str(bundle_dir / "aesthetics-corpus-lite.parquet"))
+        self.assertTrue(ver["ok"])
+        self.assertEqual(ver["total_rows"], 4)
+        self.assertEqual(ver["visual_rows"], 2)
 
 
 if __name__ == "__main__":

@@ -777,8 +777,11 @@ def render_proof_image(
             "image_size": image_size,
         },
     }
+    import random
+    import time
+
     last_err: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(5):
         try:
             data, latency_s = ddr._nb3_interactions_post(payload, api_key=key, timeout=timeout)
             media = [m for m in ddr._extract_interaction_media(data) if "svg" not in m["mime_type"].lower()]
@@ -787,7 +790,10 @@ def render_proof_image(
             return media[0]["raw"], latency_s
         except Exception as exc:
             last_err = exc
-            if attempt == 0:
+            if attempt < 4:
+                msg = str(exc)
+                delay = (2.8 * (2**attempt) + random.uniform(0.3, 1.5)) if ("429" in msg or "RESOURCE_EXHAUSTED" in msg) else (1.2 * (attempt + 1))
+                time.sleep(min(25.0, delay))
                 continue
     raise last_err or RuntimeError(f"Proof render failed for model={model}")
 
@@ -933,7 +939,13 @@ class AestheticsDB:
         except Exception:
             tbl.create_fts_index("fts_text", use_tantivy=False, replace=True)
 
-    def ensure_indexes(self, *, min_rows_for_ann: int = 256, compact: bool = True) -> dict[str, Any]:
+    def ensure_indexes(
+        self,
+        *,
+        min_rows_for_ann: int = 256,
+        compact: bool = True,
+        prune_old_versions: bool = False,
+    ) -> dict[str, Any]:
         """Build FTS, scalar BTree/Bitmap, and IVF_HNSW_SQ vector ANN indexes for fast 50k+ queries."""
         tbl = self.open_table()
         n = tbl.count_rows()
@@ -1011,10 +1023,16 @@ class AestheticsDB:
         optimized = False
         if compact:
             try:
-                tbl.optimize()
+                from datetime import timedelta
+
+                tbl.optimize(cleanup_older_than=timedelta(seconds=0 if prune_old_versions else 300))
                 optimized = True
             except Exception:
-                optimized = False
+                try:
+                    tbl.optimize()
+                    optimized = True
+                except Exception:
+                    optimized = False
 
         return {"ok": True, "rows": n, "built": built, "skipped": skipped, "optimized": optimized, "version": tbl.version}
 

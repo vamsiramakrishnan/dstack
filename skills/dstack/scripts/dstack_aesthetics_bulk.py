@@ -442,7 +442,7 @@ def stream_cma_cc0(
 
     for idx, tp in enumerate(CMA_STRATA):
         # Stride skip across collections so each wave taps fresh eras/regions
-        skip = (skip_offset + idx * 17) % 300
+        skip = (skip_offset + idx * 17) % 1800
         url = (
             "https://openaccess-api.clevelandart.org/api/artworks/"
             f"?has_image=1&cc0=1&type={urllib.parse.quote(tp)}&limit={per_type}&skip={skip}"
@@ -903,12 +903,14 @@ def stream_smithsonian_chndm_design(
 
 
 WELLCOME_QUERIES: tuple[str, ...] = (
-    "botanical illustration engraving",
-    "scientific instrument astronomical diagram",
-    "health poster graphic typography",
-    "apothecary ceramic jar packaging",
-    "anatomical colour lithograph chart",
-    "architectural blueprint plan diagram",
+    "botanical engraving",
+    "astronomy diagram",
+    "vintage poster",
+    "apothecary ceramic jar",
+    "anatomy colour lithograph",
+    "architectural blueprint plan",
+    "alchemical woodcut",
+    "microscope specimen plate",
 )
 
 
@@ -923,7 +925,7 @@ def stream_wellcome_cc0(
     seen = seen_keys or set()
     candidates: list[dict[str, Any]] = []
     per_q = max(8, math.ceil((limit * 2.0) / len(WELLCOME_QUERIES)))
-    page = (wave % 6) + 1
+    page = (wave % 12) + 1
 
     for q in WELLCOME_QUERIES:
         url = (
@@ -1010,6 +1012,9 @@ LOC_HABS_QUERIES: tuple[str, ...] = (
     "steel bridge truss engineering",
     "staircase geometric interior",
     "industrial factory skylight",
+    "lighthouse stone masonry",
+    "observatory dome architecture",
+    "art deco theater lobby",
 )
 
 
@@ -1024,7 +1029,7 @@ def stream_loc_habs(
     seen = seen_keys or set()
     candidates: list[dict[str, Any]] = []
     per_q = max(6, math.ceil((limit * 1.8) / len(LOC_HABS_QUERIES)))
-    page = (wave % 5) + 1
+    page = (wave % 12) + 1
 
     for q in LOC_HABS_QUERIES:
         url = (

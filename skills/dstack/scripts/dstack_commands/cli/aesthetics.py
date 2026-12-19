@@ -351,6 +351,90 @@ def _run_sources(args: argparse.Namespace) -> int | None:
     return emit(out, gate=False)
 
 
+def _add_sync(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-sync",
+        help="Export, pull, publish (GitHub open-data repo / Releases / Hugging Face), or remotely verify open AestheticsDB Parquet/Lance bundles.",
+    )
+    p.add_argument("action", choices=("export", "pull", "publish", "verify-remote"), help="Open storage sync action.")
+    p.add_argument("--db", default=None, help="Local LanceDB path (default: ~/.dstack/aesthetics.lance).")
+    p.add_argument("--out-dir", default=None, help="Output bundle directory for `export`.")
+    p.add_argument("--bundle-dir", default=None, help="Input bundle directory for `publish`.")
+    p.add_argument("--url", default=None, help="Public HTTPS Parquet/tarball URL, base URL, or local path for `pull`/`verify-remote`.")
+    p.add_argument("--target", choices=("git-repo", "github-release", "hf"), default="git-repo", help="Open hosting target for `publish`.")
+    p.add_argument("--host-kind", choices=("git-repo", "release"), default="git-repo", help="URL layout for `export` manifest.")
+    p.add_argument("--repo", default="vamsiramakrishnan/dstack-aesthetics-corpus", help="Open-data GitHub repo or Hugging Face dataset repo.")
+    p.add_argument("--branch", default="main", help="Git branch for git-repo hosting.")
+    p.add_argument("--tag", default=None, help="Release tag (optional for pull; defaults to aesthetics-corpus-v1 for export/release).")
+    p.add_argument("--mode", choices=("parquet", "lite", "lance-tar"), default="parquet", help="Download mode for `pull`.")
+    p.add_argument("--merge", action="store_true", help="Merge pulled styles into existing DB (preserves personal styles).")
+    p.add_argument("--include-personal", action="store_true", help="Include personal/private collection rows on `export`.")
+    p.add_argument("--no-verify-sha256", action="store_true")
+    p.add_argument("--no-atlas", action="store_true")
+    p.add_argument("--no-lance-tar", action="store_true")
+    p.add_argument("--no-pages", action="store_true")
+    p.add_argument("--title", default=None)
+    p.add_argument("--private", action="store_true")
+
+
+def _run_sync(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_sync as sync
+
+    if args.action == "export":
+        if not args.out_dir:
+            raise ValueError("aesthetics-sync export requires --out-dir <dir>.")
+        res = sync.export_corpus_bundle(
+            db_path=args.db,
+            out_dir=args.out_dir,
+            github_repo=args.repo,
+            release_tag=args.tag or sync.DEFAULT_RELEASE_TAG,
+            host_kind=args.host_kind,
+            branch=args.branch,
+            include_personal=args.include_personal,
+            include_atlas=not args.no_atlas,
+            include_lance_tar=not args.no_lance_tar,
+        )
+    elif args.action == "pull":
+        res = sync.pull_corpus(
+            db_path=args.db,
+            url=args.url,
+            github_repo=args.repo,
+            branch=args.branch,
+            release_tag=args.tag,
+            mode=args.mode,
+            verify_sha256=not args.no_verify_sha256,
+            merge=args.merge,
+        )
+    elif args.action == "publish":
+        bdir = args.bundle_dir or args.out_dir
+        if not bdir:
+            raise ValueError("aesthetics-sync publish requires --bundle-dir <dir>.")
+        if args.target == "git-repo":
+            res = sync.publish_git_repo(
+                bdir,
+                repo=args.repo,
+                branch=args.branch,
+                commit_message=args.title,
+                enable_pages=not args.no_pages,
+            )
+        elif args.target == "github-release":
+            res = sync.publish_github_release(
+                bdir,
+                github_repo=args.repo,
+                release_tag=args.tag or sync.DEFAULT_RELEASE_TAG,
+                title=args.title,
+            )
+        else:
+            res = sync.publish_huggingface_dataset(bdir, hf_repo=args.repo, private=args.private)
+    elif args.action == "verify-remote":
+        if not args.url:
+            raise ValueError("aesthetics-sync verify-remote requires --url <parquet_url>.")
+        res = sync.verify_remote_parquet(args.url)
+    else:
+        raise ValueError(f"Unknown aesthetics-sync action: {args.action}")
+    return emit(res, gate=False)
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("aesthetics-search",), _add_search, _run_search),
     Command(("aesthetics-compile",), _add_compile, _run_compile),
@@ -360,4 +444,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("aesthetics-harvest",), _add_harvest, _run_harvest),
     Command(("aesthetics-atlas",), _add_atlas, _run_atlas),
     Command(("aesthetics-sources",), _add_sources, _run_sources),
+    Command(("aesthetics-sync",), _add_sync, _run_sync),
 )

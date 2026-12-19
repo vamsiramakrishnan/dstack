@@ -236,9 +236,11 @@ def _post_json(
     payload: dict[str, Any],
     *,
     api_key: str,
-    timeout: int = 45,
-    max_retries: int = 3,
+    timeout: int = 60,
+    max_retries: int = 6,
 ) -> dict[str, Any]:
+    import random
+
     body = json.dumps(payload).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
@@ -255,13 +257,20 @@ def _post_json(
             detail = exc.read().decode("utf-8", errors="ignore")[:300]
             last_err = RuntimeError(f"HTTP {exc.code} from {url}: {detail}")
             if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < max_retries:
-                time.sleep(0.8 * (2**attempt))
+                ra = exc.headers.get("Retry-After") if exc.headers else None
+                if ra and str(ra).strip().isdigit():
+                    delay = min(30.0, float(ra))
+                elif exc.code == 429:
+                    delay = min(28.0, (2.5 * (2**attempt)) + random.uniform(0.3, 1.5))
+                else:
+                    delay = min(16.0, (1.0 * (2**attempt)) + random.uniform(0.1, 0.7))
+                time.sleep(delay)
                 continue
             raise last_err from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             last_err = RuntimeError(f"Network error calling {url}: {exc}")
             if attempt + 1 < max_retries:
-                time.sleep(0.8 * (2**attempt))
+                time.sleep(min(12.0, 1.2 * (2**attempt)))
                 continue
             raise last_err from exc
     raise last_err or RuntimeError(f"Request failed for {url}")
