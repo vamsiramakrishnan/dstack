@@ -25,12 +25,13 @@ from dstack_commands.cli import GROUPS, build_parser, iter_commands  # noqa: E40
 
 def test_v8_cli_surface_is_lean_and_complete():
     group_names = [g.__name__.split(".")[-1] for g in GROUPS]
-    assert group_names == ["darkroom", "stage", "checks", "review"]
+    assert group_names == ["darkroom", "stage", "checks", "review", "aesthetics"]
     cmd_names = {name for cmd in iter_commands() for name in cmd.names}
-    assert len(cmd_names) == 30
+    assert len(cmd_names) == 44
     for required in (
         "omni",
         "bundle",
+        "audio-flex",
         "svg-layer",
         "decompose",
         "perceive",
@@ -42,13 +43,19 @@ def test_v8_cli_surface_is_lean_and_complete():
         "pixel-audit",
         "pixel-diff",
         "dom-audit",
+        "video-qa",
         "blind-pack",
         "comp-sheet",
         "grade-ab",
         "lint-critique",
         "diversity-check",
+        "script-rehearse",
+        "motion-pair",
+        "listen-room",
         "cinema-bundle",
         "portal-bundle",
+        "aesthetics-search",
+        "aesthetics-sync",
     ):
         assert required in cmd_names
     parser = build_parser()
@@ -174,6 +181,9 @@ def test_exemplar_shelf_and_blocks_exist():
         "optical-rig-shoot.sh",
         "tactile-atlas-stage.js",
         "motion-craft-timing.js",
+        "depth-front-and-spill.glsl.js",
+        "audio-flex-driver.js",
+        "kinetic-type-continuity.js",
     ):
         assert (ex_dir / "blocks" / block).is_file()
     assert (ROOT / "skills/dstack/references/craft-grammar.md").is_file()

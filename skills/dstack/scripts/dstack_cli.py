@@ -31,6 +31,10 @@ import dstack_media  # noqa: E402,F401
 import dstack_studio  # noqa: E402,F401
 import dstack_tooling  # noqa: E402,F401
 
+from dstack_commands.audio_flex import (  # noqa: E402,F401
+    bake_audio_flex,
+    parse_band_specs,
+)
 from dstack_commands.audit import (  # noqa: E402,F401
     _OVERRIDE_ALIASES,
     _TIER0_KEYS,
@@ -97,8 +101,22 @@ from dstack_commands.framing import (  # noqa: E402,F401
 from dstack_commands.matte import (  # noqa: E402,F401
     extract_matte,
 )
+from dstack_commands.rooms import (  # noqa: E402,F401
+    listen_room,
+    motion_pair,
+    script_rehearse,
+)
 from dstack_commands.sandwich import (  # noqa: E402,F401
     build_hybrid_sandwich,
+)
+from dstack_commands.temporal import (  # noqa: E402,F401
+    analyze_flash_and_cadence,
+    analyze_tempo,
+    check_color_headers,
+    load_edit_plan,
+    parse_srt,
+    verify_audio_sync,
+    video_qa,
 )
 
 if __name__ == "__main__":

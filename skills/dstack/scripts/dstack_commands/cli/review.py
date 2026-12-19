@@ -11,6 +11,7 @@ from ..common import _load_json_file, _parse_csv_list, emit
 from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
+from ..rooms import listen_room, motion_pair, script_rehearse
 from ._registry import Command
 
 
@@ -171,10 +172,117 @@ def _run_diversity_check(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_script_rehearse(sub: Any) -> None:
+    p = sub.add_parser(
+        "script-rehearse",
+        help="Generate a zero-CDN offline words-only rehearsal room from an .srt or edit.json plan before rendering.",
+    )
+    p.add_argument("plan", help="Path to .srt subtitle file or edit.json beat map.")
+    p.add_argument("--out", required=True, help="Output HTML file path.")
+    p.add_argument("--audio", default=None, help="Optional soundtrack or narration audio path.")
+    p.add_argument("--fps", type=float, default=60.0, help="Timeline frame rate for frame-indexed plans (default: 60).")
+    p.add_argument("--title", default=None, help="Optional HTML title override.")
+    p.add_argument("--no-embed", action="store_true", help="Reference audio via relative path instead of data URI.")
+
+
+def _run_script_rehearse(args: argparse.Namespace) -> int | None:
+    result = script_rehearse(
+        args.plan,
+        args.out,
+        audio_path=args.audio,
+        fps=args.fps,
+        title=args.title,
+        embed_media=not args.no_embed,
+    )
+    return emit(result, gate=False)
+
+
+def _add_motion_pair(sub: Any) -> None:
+    p = sub.add_parser(
+        "motion-pair",
+        help="Generate a zero-CDN frame-aligned side-by-side motion comparator with ROI diff and optional blind sealing.",
+    )
+    p.add_argument("clip_a", help="Path to first video clip (MP4/WebM).")
+    p.add_argument("clip_b", help="Path to second video clip (MP4/WebM).")
+    p.add_argument("--out", required=True, help="Output HTML file path.")
+    p.add_argument("--frame-a", type=int, default=0, help="Aligned event frame index in clip A (default: 0).")
+    p.add_argument("--frame-b", type=int, default=0, help="Aligned event frame index in clip B (default: 0).")
+    p.add_argument("--label-a", default=None, help="Optional label for clip A.")
+    p.add_argument("--label-b", default=None, help="Optional label for clip B.")
+    p.add_argument("--blind", action="store_true", help="Seal into CANDIDATE X/Y and write answer_key.json.")
+    p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind mode.")
+    p.add_argument("--key-out", default=None, help="Optional path for answer_key.json in --blind mode.")
+    p.add_argument("--title", default="Motion Pair Studio", help="Header title.")
+    p.add_argument("--no-embed", action="store_true", help="Reference clips via relative paths instead of data URIs.")
+
+
+def _run_motion_pair(args: argparse.Namespace) -> int | None:
+    result = motion_pair(
+        args.clip_a,
+        args.clip_b,
+        args.out,
+        frame_a=args.frame_a,
+        frame_b=args.frame_b,
+        label_a=args.label_a,
+        label_b=args.label_b,
+        blind=args.blind,
+        seed=args.seed,
+        key_out=args.key_out,
+        title=args.title,
+        embed_media=not args.no_embed,
+    )
+    return emit(result, gate=False)
+
+
+def _add_listen_room(sub: Any) -> None:
+    p = sub.add_parser(
+        "listen-room",
+        help="Generate a zero-CDN LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo.",
+    )
+    p.add_argument("tracks", nargs="+", help="Two or more audio track paths (WAV/MP3/M4A).")
+    p.add_argument("--out", required=True, help="Output HTML file path.")
+    p.add_argument("--labels", default=None, help="Comma-separated labels matching track count.")
+    p.add_argument("--picture", default=None, help="Optional locked MP4 picture to audition mixes against.")
+    p.add_argument("--cues", default=None, help="Optional .srt, edit.json, or contact.json for cue-loop chips.")
+    p.add_argument("--sfx", default=None, help="Optional isolated post-fader SFX stem WAV for solo/mute check.")
+    p.add_argument(
+        "--target-lufs", type=float, default=-14.0, help="Constant-gain loudness match target (default: -14)."
+    )
+    p.add_argument("--fps", type=float, default=60.0, help="Frame rate for frame-indexed cues (default: 60).")
+    p.add_argument("--blind", action="store_true", help="Seal into TRACK X..U and write answer_key.json.")
+    p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind mode.")
+    p.add_argument("--key-out", default=None, help="Optional path for answer_key.json in --blind mode.")
+    p.add_argument("--title", default="Listening Room", help="Header title.")
+    p.add_argument("--no-embed", action="store_true", help="Reference media via relative paths instead of data URIs.")
+
+
+def _run_listen_room(args: argparse.Namespace) -> int | None:
+    parsed_labels = _parse_csv_list(args.labels) if args.labels is not None else None
+    result = listen_room(
+        args.tracks,
+        args.out,
+        labels=parsed_labels,
+        picture_path=args.picture,
+        cues_path=args.cues,
+        sfx_path=args.sfx,
+        target_lufs=args.target_lufs,
+        fps=args.fps,
+        blind=args.blind,
+        seed=args.seed,
+        key_out=args.key_out,
+        title=args.title,
+        embed_media=not args.no_embed,
+    )
+    return emit(result, gate=False)
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
     Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
     Command(("grade-ab",), _add_grade_ab, _run_grade_ab),
     Command(("lint-critique",), _add_lint_critique, _run_lint_critique),
     Command(("diversity-check",), _add_diversity_check, _run_diversity_check),
+    Command(("script-rehearse",), _add_script_rehearse, _run_script_rehearse),
+    Command(("motion-pair",), _add_motion_pair, _run_motion_pair),
+    Command(("listen-room",), _add_listen_room, _run_listen_room),
 )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import re
@@ -20,6 +21,52 @@ from urllib.parse import quote
 from PIL import Image, ImageChops, ImageStat
 
 from . import StudioError
+
+_SRGB_TO_LIN = [
+    (i / 255.0) / 12.92 if (i / 255.0) <= 0.04045 else (((i / 255.0) + 0.055) / 1.055) ** 2.4
+    for i in range(256)
+]
+
+
+def _lin_to_srgb_byte(v: float) -> int:
+    c = 0.0 if v <= 0.0 else (1.0 if v >= 1.0 else v)
+    s = 12.92 * c if c <= 0.0031308 else 1.055 * (c ** (1.0 / 2.4)) - 0.055
+    return max(0, min(255, int(round(s * 255.0))))
+
+
+def shutter_times(
+    frame_idx: int,
+    fps: float,
+    *,
+    samples: int = 1,
+    shutter: float = 0.42,
+    cut: bool = False,
+) -> tuple[float, ...]:
+    """Cut-safe subframe exposure timestamps; opens forward on frame 0 and hard cuts to prevent double-exposure."""
+    if samples < 1 or fps <= 0 or not (0.0 <= shutter <= 1.0):
+        raise StudioError("invalid_input", f"Invalid shutter config: samples={samples}, fps={fps}, shutter={shutter}")
+    if samples == 1:
+        return (frame_idx / fps,)
+    bias = 0.0 if (frame_idx == 0 or cut) else -0.5
+    return tuple(max(0.0, (frame_idx + shutter * ((j + 0.5) / samples + bias)) / fps) for j in range(samples))
+
+
+def _accumulate_linear_rgb(images: list[Image.Image]) -> Image.Image:
+    """Average subframe RGB images in linear light so motion blur avoids dark sRGB haloing."""
+    if len(images) == 1:
+        return images[0]
+    w, h = images[0].size
+    n = float(len(images))
+    raw_list = [im.convert("RGB").tobytes() for im in images]
+    total_len = w * h * 3
+    lut = _SRGB_TO_LIN
+    out = bytearray(total_len)
+    for idx in range(total_len):
+        acc = 0.0
+        for raw in raw_list:
+            acc += lut[raw[idx]]
+        out[idx] = _lin_to_srgb_byte(acc / n)
+    return Image.frombytes("RGB", (w, h), bytes(out))
 
 SIZE_PRESETS: dict[str, tuple[int, int]] = {
     "landscape": (1280, 720),
@@ -144,6 +191,9 @@ def render_frames(
     sec: float = 10.0,
     preview_only: bool = False,
     dry_run: bool = False,
+    shutter_samples: int = 1,
+    shutter: float = 0.42,
+    cut_frames: set[int] | None = None,
 ) -> dict[str, Any]:
     """Render deterministic frames from an HTML essay via window.renderAt(t) or window.__ESSAY__."""
     abs_html, _html_url = _resolve_html_url(html_path)
@@ -157,11 +207,14 @@ def render_frames(
         raise StudioError("invalid_input", f"fps must be > 0, got {fps}")
     if sec <= 0.0:
         raise StudioError("invalid_input", f"sec must be > 0, got {sec}")
+    if shutter_samples < 1:
+        raise StudioError("invalid_input", f"shutter_samples must be >= 1, got {shutter_samples}")
 
     width, height = SIZE_PRESETS[size]
     total_frames = max(1, int(round(sec * fps)))
     dt = 1.0 / fps
     abs_dir = os.path.abspath(frame_dir)
+    cuts = set(cut_frames or ())
 
     sample_indices = (
         sorted({min(total_frames - 1, int(round(frac * (total_frames - 1)))) for frac in (0.0, 0.25, 0.5, 0.75, 1.0)})
@@ -182,6 +235,8 @@ def render_frames(
             "total_frames": total_frames,
             "frames_to_render": len(sample_indices),
             "preview_only": preview_only,
+            "shutter_samples": shutter_samples,
+            "shutter": shutter,
         }
 
     sync_playwright = _import_playwright()
@@ -227,27 +282,57 @@ def render_frames(
                         )
 
                     for out_idx, f_idx in enumerate(sample_indices):
-                        t_sec = f_idx * dt
-                        page.evaluate(
-                            """([tSec, dtSec, durSec]) => {
-                              if (typeof window.renderAt === 'function') {
-                                window.renderAt(tSec);
-                              } else if (window.__essay && typeof window.__essay.renderAt === 'function') {
-                                window.__essay.renderAt(tSec);
-                              } else if (window.__ESSAY__) {
-                                if (window.__ESSAY__.snapScene) {
-                                  try { window.__ESSAY__.snapScene(Math.min(1, tSec / Math.max(0.001, durSec))); } catch {}
-                                }
-                                if (window.__ESSAY__.step) window.__ESSAY__.step(dtSec, true);
-                              }
-                            }""",
-                            [t_sec, dt, sec],
+                        sub_times = shutter_times(
+                            f_idx,
+                            fps,
+                            samples=shutter_samples,
+                            shutter=shutter,
+                            cut=(f_idx in cuts),
                         )
-                        shot_b64 = cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 93})["data"]
                         fname = f"preview_{out_idx:02d}_f{f_idx:05d}.jpg" if preview_only else f"f_{f_idx:05d}.jpg"
                         fpath = os.path.join(abs_dir, fname)
-                        with open(fpath, "wb") as fp:
-                            fp.write(base64.b64decode(shot_b64))
+                        if len(sub_times) == 1:
+                            t_sec = sub_times[0]
+                            page.evaluate(
+                                """([tSec, dtSec, durSec]) => {
+                                  if (typeof window.renderAt === 'function') {
+                                    window.renderAt(tSec);
+                                  } else if (window.__essay && typeof window.__essay.renderAt === 'function') {
+                                    window.__essay.renderAt(tSec);
+                                  } else if (window.__ESSAY__) {
+                                    if (window.__ESSAY__.snapScene) {
+                                      try { window.__ESSAY__.snapScene(Math.min(1, tSec / Math.max(0.001, durSec))); } catch {}
+                                    }
+                                    if (window.__ESSAY__.step) window.__ESSAY__.step(dtSec, true);
+                                  }
+                                }""",
+                                [t_sec, dt, sec],
+                            )
+                            shot_b64 = cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 93})["data"]
+                            with open(fpath, "wb") as fp:
+                                fp.write(base64.b64decode(shot_b64))
+                        else:
+                            sub_imgs: list[Image.Image] = []
+                            for t_sub in sub_times:
+                                page.evaluate(
+                                    """([tSec, dtSec, durSec]) => {
+                                      if (typeof window.renderAt === 'function') {
+                                        window.renderAt(tSec);
+                                      } else if (window.__essay && typeof window.__essay.renderAt === 'function') {
+                                        window.__essay.renderAt(tSec);
+                                      } else if (window.__ESSAY__) {
+                                        if (window.__ESSAY__.snapScene) {
+                                          try { window.__ESSAY__.snapScene(Math.min(1, tSec / Math.max(0.001, durSec))); } catch {}
+                                        }
+                                        if (window.__ESSAY__.step) window.__ESSAY__.step(dtSec, true);
+                                      }
+                                    }""",
+                                    [t_sub, dt / len(sub_times), sec],
+                                )
+                                shot_b64 = cdp.send("Page.captureScreenshot", {"format": "png"})["data"]
+                                sub_imgs.append(Image.open(io.BytesIO(base64.b64decode(shot_b64))).convert("RGB"))
+                            blended = _accumulate_linear_rgb(sub_imgs)
+                            blended.save(fpath, format="JPEG", quality=93, subsampling=0)
                         rendered_paths.append(fpath)
                 finally:
                     browser.close()
@@ -272,6 +357,7 @@ def render_frames(
         "duration_sec": sec,
         "frames_rendered": len(rendered_paths),
         "preview_only": preview_only,
+        "shutter_samples": shutter_samples,
         "sanity": sanity,
         "sample_files": rendered_paths[:5],
     }
@@ -286,7 +372,7 @@ def encode_mp4(
     total_dur: float | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Encode rendered JPEG frames (+ optional WAV soundtrack) to H.264/AAC MP4 via FFmpeg."""
+    """Encode rendered JPEG frames (+ optional WAV soundtrack) to Rec.709 H.264/AAC MP4 via FFmpeg."""
     ffmpeg_bin = _require_bin("ffmpeg")
     abs_frames = os.path.abspath(frame_dir)
     abs_mp4 = os.path.abspath(out_mp4)
@@ -327,7 +413,7 @@ def encode_mp4(
 
     cmd += [
         "-vf",
-        f"fade=t=in:st=0:d=0.25:color=#060913,fade=t=out:st={fade_out_st:.2f}:d=0.90:color=#060913",
+        f"fade=t=in:st=0:d=0.25:color=#060913,fade=t=out:st={fade_out_st:.2f}:d=0.90:color=#060913,scale=in_range=full:out_color_matrix=bt709:out_range=tv",
         "-c:v",
         "libx264",
         "-profile:v",
@@ -340,6 +426,16 @@ def encode_mp4(
         "21",
         "-preset",
         "slow",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-color_range",
+        "tv",
+        "-x264-params",
+        "colorprim=bt709:transfer=bt709:colormatrix=bt709",
         "-r",
         str(fps),
     ]
@@ -553,14 +649,54 @@ def motion_gate(
         if check_loop:
             report["loop_seam_delta"] = loop_seam
             report["loop_seam_ok"] = loop_ok
+        if os.path.isfile(abs_target):
+            temporal_mod = _load_dstack_temporal()
+            if temporal_mod is not None:
+                try:
+                    t_res = temporal_mod.analyze_tempo(abs_target)
+                    report["tempo"] = {k: v for k, v in t_res.items() if k != "samples"}
+                except Exception:
+                    pass
+                try:
+                    c_res = temporal_mod.check_color_headers(abs_target)
+                    report["color_headers"] = {
+                        "is_bt709_container": c_res["is_bt709_container"],
+                        "is_bt709_vui": c_res["is_bt709_vui"],
+                        "container_vui_match": c_res["container_vui_match"],
+                        "warnings": c_res["warnings"],
+                    }
+                except Exception:
+                    pass
         return report
     finally:
         if tmp_dir:
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
-def audio_gate(target: str) -> dict[str, Any]:
-    """Verify post-AAC True Peak (<= -2.0 dBTP via ebur128), integrated LUFS, headroom, and A/V sync."""
+def _load_dstack_temporal():
+    """Import sibling dstack_commands.temporal when sibling dstack skill is available."""
+    import importlib
+    import sys
+
+    candidates = []
+    env_dir = os.environ.get("DSTACK_SKILLS_DIR")
+    if env_dir:
+        candidates.append(os.path.join(os.path.abspath(env_dir), "dstack", "scripts"))
+    skill_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+    candidates.append(os.path.join(os.path.dirname(skill_root), "dstack", "scripts"))
+    for cand in candidates:
+        if os.path.isdir(os.path.join(cand, "dstack_commands")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            try:
+                return importlib.import_module("dstack_commands.temporal")
+            except Exception:
+                return None
+    return None
+
+
+def audio_gate(target: str, *, cues_path: str | None = None, fps: float = 24.0) -> dict[str, Any]:
+    """Verify post-AAC True Peak (<= -2.0 dBTP via ebur128), integrated LUFS, headroom, A/V sync, and optional cue hits."""
     abs_target = os.path.abspath(target)
     if not os.path.isfile(abs_target):
         raise StudioError("not_found", f"Media file not found: {abs_target}")
@@ -644,7 +780,18 @@ def audio_gate(target: str) -> dict[str, Any]:
     if drift is not None and drift > 0.25:
         errors.append(f"Audio/video duration drift too high: {drift}s (> 0.25s)")
 
-    return {
+    cue_sync: dict[str, Any] | None = None
+    if cues_path is not None:
+        temporal_mod = _load_dstack_temporal()
+        if temporal_mod is None:
+            raise StudioError("missing_dep", "Sibling dstack_commands.temporal is required for --cues verification.")
+        cue_sync = temporal_mod.verify_audio_sync(abs_target, cues_path, fps=fps)
+        if not cue_sync.get("ok", True):
+            warnings.append(
+                f"{cue_sync.get('misaligned_count', 0)} audio cue(s) outside +/-{cue_sync.get('tolerance_ms', 35)}ms."
+            )
+
+    payload: dict[str, Any] = {
         "ok": len(errors) == 0,
         "target": abs_target,
         "codec": a_stream.get("codec_name"),
@@ -660,3 +807,6 @@ def audio_gate(target: str) -> dict[str, Any]:
         "errors": errors,
         "warnings": warnings,
     }
+    if cue_sync is not None:
+        payload["cue_sync"] = cue_sync
+    return payload

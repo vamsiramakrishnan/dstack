@@ -39,6 +39,8 @@ Available `--addons` groups:
    Call `RectAreaLightUniformsLib.init()` for gallery-grade key/rim softboxes, `RoomEnvironment` PMREM for physically coherent metallic reflections, `MeshPhysicalMaterial` (`transmission`, `ior`, `thickness`, `dispersion`) for refractive architectural glass, and `Line2` for crisp variable-width Swiss callout leaders. See [studio-rect-lights-and-lines.js](../exemplars/blocks/studio-rect-lights-and-lines.js).
 4. **Decomposed Planes + GLSL Optics:**
    Combine NB3 `decompose` RGBA foregrounds with custom GLSL [reeded-glass-pom.glsl.js](../exemplars/blocks/reeded-glass-pom.glsl.js) or [caustics-and-fresnel.glsl.js](../exemplars/blocks/caustics-and-fresnel.glsl.js).
+5. **Depth-Ordered Advancing Mattes, Audio-Flex & Kinetic Continuity:**
+   Drive linear-light transitions from NB3 `perceive --mode depth`/`normals` with [depth-front-and-spill.glsl.js](../exemplars/blocks/depth-front-and-spill.glsl.js), bind deterministic `dstack_cli.py audio-flex` curves and cut-safe subframe `shutterTimes` with [audio-flex-driver.js](../exemplars/blocks/audio-flex-driver.js), and enforce stationary anchor words + 3D projected label clearance (`quadGap2D`) via [kinetic-type-continuity.js](../exemplars/blocks/kinetic-type-continuity.js).
 
 ## 3. WebGL Craft & Headless Performance Rules
 - Use `THREE.ACESFilmicToneMapping` (or `AgXToneMapping`) with `SRGBColorSpace` on color/video textures; leave depth and normal maps in linear space.

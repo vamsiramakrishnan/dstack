@@ -53,14 +53,15 @@ python "$cli" contrast "#1b1611" "#f5edd9"
 python "$cli" blind-pack cand_a.png cand_b.png out/blind/
 ```
 
-Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **30 deterministic primitives across 4 groups**:
+Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **44 deterministic primitives across 5 groups**:
 
 | Group | Commands |
 |---|---|
 | Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
-| Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
-| Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
-| Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
+| Stage (8) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex` |
+| Checks (7) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa` |
+| Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
+| Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
 ## Common workflows (v8.0.0)
 

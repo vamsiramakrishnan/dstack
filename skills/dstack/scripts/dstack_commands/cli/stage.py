@@ -9,6 +9,7 @@ from typing import Any
 import dstack_bundle
 import dstack_cinema
 
+from ..audio_flex import bake_audio_flex, parse_band_specs
 from ..common import _load_json_file, _parse_csv_list, emit
 from ._registry import Command
 
@@ -288,6 +289,48 @@ def _run_cinema_qa(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_audio_flex(sub: Any) -> None:
+    p = sub.add_parser(
+        "audio-flex",
+        help="Bake causal band-limited Parseval envelopes and damped spring curves into 400Hz JSON for renderAt(t) and Three.js.",
+    )
+    p.add_argument("media", help="Path to WAV, MP3, or MP4 file with an audio stream.")
+    p.add_argument("--out", required=True, help="Output JSON curve path (dstack.audio-flex/v1).")
+    p.add_argument(
+        "--band",
+        action="append",
+        default=[],
+        dest="bands",
+        help="Custom band spec name:low-high in Hz (repeatable; default: sub, low, voice, perc, air).",
+    )
+    p.add_argument("--control-hz", type=float, default=400.0, help="Envelope/spring control rate in Hz (default: 400).")
+    p.add_argument("--window-ms", type=float, default=30.0, help="Causal FFT Hann window in ms (default: 30).")
+    p.add_argument("--attack-ms", type=float, default=4.0, help="Envelope attack time in ms (default: 4).")
+    p.add_argument("--release-ms", type=float, default=55.0, help="Envelope release time in ms (default: 55).")
+    p.add_argument("--spring-hz", type=float, default=14.0, help="Damped spring natural frequency in Hz (default: 14).")
+    p.add_argument("--damping", type=float, default=0.36, help="Spring damping ratio zeta (default: 0.36).")
+    p.add_argument("--floor-db", type=float, default=-50.0, help="Noise floor in dB (default: -50).")
+    p.add_argument("--top-db", type=float, default=-16.0, help="Full-scale saturation ceiling in dB (default: -16).")
+
+
+def _run_audio_flex(args: argparse.Namespace) -> int | None:
+    bands = parse_band_specs(args.bands) if args.bands else None
+    result = bake_audio_flex(
+        args.media,
+        args.out,
+        bands=bands,
+        control_hz=args.control_hz,
+        window_ms=args.window_ms,
+        attack_ms=args.attack_ms,
+        release_ms=args.release_ms,
+        floor_db=args.floor_db,
+        top_db=args.top_db,
+        spring_hz=args.spring_hz,
+        damping=args.damping,
+    )
+    return emit(result, gate=False)
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("omni",), _add_omni, _run_omni),
     Command(("bundle",), _add_bundle, _run_bundle),
@@ -296,4 +339,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("cinema-scaffold",), _add_cinema_scaffold, _run_cinema_scaffold),
     Command(("cinema-bundle",), _add_cinema_bundle, _run_cinema_bundle),
     Command(("cinema-qa",), _add_cinema_qa, _run_cinema_qa),
+    Command(("audio-flex",), _add_audio_flex, _run_audio_flex),
 )
