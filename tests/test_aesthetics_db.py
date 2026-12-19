@@ -330,6 +330,198 @@ class TestAestheticsLanceDB(unittest.TestCase):
         parsed = json.loads(ddb._extract_json_text(fake_resp))
         self.assertEqual(parsed["id"], "blueprint/test-helium")
 
+    def test_elo_vote_competitive_repulsion_and_cie_lab_harmony(self) -> None:
+        # 1. Elo vote persists wins/losses and shifts rating cleanly
+        v = self.db.record_vote(
+            "print/cyanotype-botanical",
+            ["spatial/anamorphic-perspective-type", "rig/hasselblad-portra-daylight"],
+            k_factor=32.0,
+        )
+        self.assertTrue(v["ok"])
+        self.assertGreater(v["winner"]["elo_after"], 1525.0)
+        self.assertEqual(v["winner"]["elo_wins"], 2)
+        rec = self.db.get("print/cyanotype-botanical")
+        self.assertGreater(rec["scores"]["elo_rating"], 1525.0)
+        self.assertEqual(rec["scores"]["elo_wins"], 2)
+        loser_rec = self.db.get("spatial/anamorphic-perspective-type")
+        self.assertLess(loser_rec["scores"]["elo_rating"], 1490.0)
+        self.assertEqual(loser_rec["scores"]["elo_losses"], 1)
+
+        # 2. Competitive hex repulsion (--avoid-hex) drops Prussian blue cyanotype
+        avoid_res = self.db.search(None, avoid_hex="#0E3B7C", min_avoid_de=22.0, k=5, backend="local", anti_slop=True)
+        avoid_ids = [h["id"] for h in avoid_res["hits"]]
+        self.assertNotIn("print/cyanotype-botanical", avoid_ids)
+        self.assertIn("spatial/anamorphic-perspective-type", avoid_ids)
+
+        # 3. Competitive visual repulsion (--away-from-image) drops the blue reference plate itself
+        repel_res = self.db.search(
+            None,
+            away_from_image=self.img_blue_path,
+            repel_ceiling=0.90,
+            require_visual=True,
+            k=5,
+            backend="local",
+            anti_slop=True,
+        )
+        repel_ids = [h["id"] for h in repel_res["hits"]]
+        self.assertNotIn("print/cyanotype-botanical", repel_ids)
+        self.assertIn("spatial/anamorphic-perspective-type", repel_ids)
+        self.assertGreaterEqual(repel_res["repel_dropped"], 1)
+
+        # 4. CIE Lab complementary harmony maps blue toward warm orange/terracotta opponent
+        targets = ddb.lab_harmony_targets("#0E3B7C", harmony="complementary")
+        base_lab = ddb.hex_to_lab("#0E3B7C")
+        self.assertAlmostEqual(targets[0][1], -base_lab[1], places=4)
+        self.assertAlmostEqual(targets[0][2], -base_lab[2], places=4)
+
+    def test_multimodal_nb3_payload_compile_and_verify_transfer(self) -> None:
+        payload_path = self.tmp_dir / "nb3_payload.json"
+        comp = self.db.compile_blueprint(
+            "spatial/anamorphic-perspective-type",
+            slot_values={"TITLE": "TURN", "SPATIAL_SYSTEM": "shadows"},
+            sref_specs=["print/cyanotype-botanical::0.8"],
+            attach_refs=True,
+            nb3_aspect_ratio="9:16",
+            nb3_image_size="2K",
+            emit_nb3_payload=payload_path,
+        )
+        self.assertTrue(payload_path.is_file())
+        self.assertEqual(len(comp["attached_refs"]), 1)
+        self.assertEqual(comp["attached_refs"][0]["id"], "print/cyanotype-botanical")
+        saved = json.loads(payload_path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["model"], "gemini-nano-banana-3")
+        self.assertEqual(saved["response_format"]["aspect_ratio"], "9:16")
+        self.assertIsInstance(saved["input"], list)
+        self.assertEqual(saved["input"][0]["type"], "text")
+        self.assertIn("MULTIMODAL STYLE TRANSFER PROTOCOL", saved["input"][0]["text"])
+        self.assertEqual(saved["input"][1]["type"], "image")
+        self.assertEqual(saved["input"][1]["mime_type"], "image/jpeg")
+
+        # Render-verified transfer fidelity (offline local proof synthesis)
+        proof_jpg = self.tmp_dir / "transfer_proof.jpg"
+        vt = self.db.verify_transfer(
+            "spatial/anamorphic-perspective-type",
+            backend="local",
+            proof_sheet=proof_jpg,
+        )
+        self.assertTrue(vt["ok"])
+        self.assertGreaterEqual(vt["transfer_fidelity"], 0.0)
+        self.assertLessEqual(vt["transfer_fidelity"], 1.0)
+        self.assertTrue(proof_jpg.is_file())
+        # Verify transfer_fidelity persisted in LanceDB
+        updated = self.db.get("spatial/anamorphic-perspective-type")
+        self.assertAlmostEqual(updated["scores"]["transfer_fidelity"], vt["transfer_fidelity"], places=3)
+
+    def test_schema_migration_and_inbox_ingestion(self) -> None:
+        import lancedb
+        import pyarrow as pa
+
+        # Build a legacy table missing collection, transfer_fidelity, elo_wins, elo_losses
+        mig_path = self.tmp_dir / "legacy.lance"
+        full_schema = ddb.build_arrow_schema(128)
+        drop_cols = {"collection", "transfer_fidelity", "elo_wins", "elo_losses"}
+        legacy_schema = pa.schema([f for f in full_schema if f.name not in drop_cols])
+        row = ddb.normalize_record({
+            "id": "legacy/plate-1",
+            "title": "Legacy Plate",
+            "prompt_text": "Matte linen botanical engraving with fine copperplate hatching.",
+            "text_vec": da.embed_style_text("linen botanical copperplate", backend="local", dim=128),
+        }, dim=128)
+        legacy_row = {k: v for k, v in row.items() if k not in drop_cols}
+        conn = lancedb.connect(str(mig_path))
+        conn.create_table(ddb.TABLE_NAME, data=[legacy_row], schema=legacy_schema, mode="overwrite")
+
+        # Opening via AestheticsDB must auto-migrate in-place without losing rows
+        mdb = ddb.AestheticsDB(mig_path, dim=128)
+        rec = mdb.get("legacy/plate-1")
+        self.assertEqual(rec["collection"], "public-cc0")
+        self.assertEqual(rec["scores"]["elo_wins"], 0)
+        self.assertEqual(rec["scores"]["transfer_fidelity"], -1.0)
+
+        # Personal drop-in inbox ingestion (.txt prompt, X bookmark .json, .png image)
+        inbox = self.tmp_dir / "my_inbox"
+        inbox.mkdir()
+        (inbox / "terracotta.txt").write_text(
+            "Anamorphic perspective cast terracotta louvers arranged along a 45-degree colonnade with physical shadow occlusion and raking daylight, matte mineral pigment #C84B31 on archival travertine, Hasselblad medium-format film grain.",
+            encoding="utf-8",
+        )
+        (inbox / "x_bookmarks.json").write_text(
+            json.dumps([
+                {
+                    "tweet": {
+                        "full_text": "RT @designer: Brutalist poured concrete atrium with recessed negative-space stencil typography, physical occlusion shadows, architectural daylight perspective, and subtle 35mm film grain https://t.co/abc123 #architecture"
+                    }
+                }
+            ]),
+            encoding="utf-8",
+        )
+        # Create a textured high-contrast PNG plate with tactile grain
+        from PIL import ImageDraw
+
+        im = Image.new("RGB", (320, 320), (242, 236, 224))
+        dr = ImageDraw.Draw(im)
+        dr.rectangle((28, 28, 175, 290), fill=(28, 34, 46))
+        dr.ellipse((150, 70, 295, 215), fill=(198, 72, 46))
+        px = im.load()
+        for y in range(320):
+            for x in range(320):
+                r, g, b = px[x, y]
+                n = ((x * 13 + y * 29) % 23) - 11
+                px[x, y] = (max(0, min(255, r + n)), max(0, min(255, g + n)), max(0, min(255, b + n)))
+        im.save(inbox / "specimen.png", format="PNG")
+
+        res = mdb.ingest_inbox(inbox, collection="personal", backend="local", dup_cos_ceiling=0.98)
+        self.assertTrue(res["ok"])
+        self.assertGreaterEqual(res["accepted"], 2)
+        personal_hits = mdb.search(None, collection="personal", k=10, backend="local", anti_slop=False)
+        self.assertGreaterEqual(personal_hits["count"], 2)
+
+    def test_nb2_render_proofs_helium_redistill_atlas_and_cli(self) -> None:
+        import dstack_aesthetics_atlas as atlas
+        import dstack_aesthetics_bulk as dbulk
+        from dstack_commands import cli as dstack_cli
+
+        # 1. Bootstrap missing visual proof for text-only optical_rig row in self.db
+        st_before = self.db.stats()
+        self.assertEqual(st_before["with_image_vec_and_thumb"], 2)
+        pr_rep = dbulk.render_missing_proofs(
+            db_path=self.db_path,
+            limit=2,
+            families=["photographic_darkroom"],
+            backend="local",
+            workers=2,
+        )
+        self.assertTrue(pr_rep["ok"])
+        self.assertEqual(pr_rep["bootstrapped_visual"], 1)
+        self.assertEqual(self.db.stats()["with_image_vec_and_thumb"], 3)
+
+        # 2. Export self-contained interactive 2D Taste-Space Atlas HTML
+        atlas_html = self.tmp_dir / "taste_atlas.html"
+        at_rep = atlas.build_taste_atlas(db_path=self.db_path, out_html=atlas_html)
+        self.assertTrue(at_rep["ok"])
+        self.assertEqual(at_rep["total_nodes"], 4)
+        self.assertEqual(at_rep["visual_nodes"], 3)
+        html_txt = atlas_html.read_text(encoding="utf-8")
+        self.assertIn("AestheticsDB Taste-Space Atlas", html_txt)
+        self.assertIn("spatial/anamorphic-perspective-type", html_txt)
+        self.assertIn("data:image/webp;base64,", html_txt)
+
+        # 3. Verify first-class dstack_cli aesthetics group & docs/index.html parity
+        group_keys = [g.__name__.split(".")[-1] for g in dstack_cli.GROUPS]
+        self.assertIn("aesthetics", group_keys)
+        aesthetics_grp = next(g for g in dstack_cli.GROUPS if g.__name__.endswith(".aesthetics"))
+        cmd_names = {n for c in aesthetics_grp.COMMANDS for n in c.names}
+        self.assertEqual(len(cmd_names), 8)
+        self.assertIn("aesthetics-sources", cmd_names)
+        self.assertIn("aesthetics-atlas", cmd_names)
+        # Verify docs/index.html & docs/scripts/dstack-site.js stay strictly synchronized
+        docs_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        docs_js = (ROOT / "docs" / "scripts" / "dstack-site.js").read_text(encoding="utf-8")
+        self.assertIn('data-cli-group="aesthetics"', docs_html)
+        self.assertIn(f"Aesthetics ({len(cmd_names)})", docs_html)
+        for cname in cmd_names:
+            self.assertIn(f'"{cname}"', docs_js)
+
 
 if __name__ == "__main__":
     unittest.main()

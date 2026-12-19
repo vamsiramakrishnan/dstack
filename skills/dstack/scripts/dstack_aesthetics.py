@@ -548,7 +548,7 @@ def _local_embed_text(text: str, dim: int = 128) -> list[float]:
 def _local_embed_image(img_bytes: bytes, dim: int = 128) -> list[float]:
     """Deterministic spatial-color-edge histogram embedding for offline image tests."""
     im = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((32, 32), Image.Resampling.BILINEAR)
-    px = list(im.getdata())
+    px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
     vec = [0.0] * dim
     for idx, (r, g, b) in enumerate(px):
         cell = (idx // 32 // 8) * 4 + ((idx % 32) // 8)  # 4x4 grid = 16 cells
@@ -596,7 +596,8 @@ def _local_decide_image(img_bytes: bytes) -> dict[str, Any]:
     gray = small.convert("L")
     std_luma = ImageStat.Stat(gray).stddev[0] / 255.0
     # Synthetic flat UI/gradient heuristics for offline tests
-    colors = len(set(small.getdata()))
+    pxs = small.get_flattened_data() if hasattr(small, "get_flattened_data") else small.getdata()
+    colors = len(set(pxs))
     looks_flat = colors < 80 or std_luma < 0.09
     p_slop = 0.85 if looks_flat else 0.12
     p_craft = 0.15 if looks_flat else 0.86

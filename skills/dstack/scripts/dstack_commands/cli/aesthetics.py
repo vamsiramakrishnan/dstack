@@ -1,0 +1,363 @@
+"""Aesthetics: LanceDB multimodal style universe, Elo loop, transfer proofs, gap-fillers & 2D Taste-Space Atlas."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+from typing import Any
+
+from ..common import emit
+from ._registry import Command
+
+
+def _parse_kv(items: list[str] | None) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for raw in items or ():
+        if "=" not in raw:
+            raise ValueError(f"Expected KEY=VALUE for --set, got '{raw}'")
+        k, v = raw.split("=", 1)
+        out[k.strip()] = v.strip()
+    return out
+
+
+def _add_search(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-search",
+        help="Hybrid RRF style search (BM25 + text_vec/image_vec) with Lab harmony, competitive repulsion, Elo & anti-slop MMR.",
+    )
+    p.add_argument("query", nargs="?", default=None, help="Natural language style or compositional mechanism query.")
+    p.add_argument("--db", default=None, help="LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).")
+    p.add_argument("--image", default=None, help="Reference image path for pure image_vec similarity search.")
+    p.add_argument("--kind", default=None, help="Atom kind filter (blueprint, sref, optical_rig, palette, world).")
+    p.add_argument("--family", default=None, help="Canonical aesthetic family filter.")
+    p.add_argument("--collection", default=None, help="Collection namespace filter (e.g. public-cc0, personal).")
+    p.add_argument("--key", dest="key_luminance", choices=("low-key", "mid", "high-key"), default=None)
+    p.add_argument("--near-hex", default=None, help="Brand hex anchor for CIE Lab matching (e.g. #C84B31).")
+    p.add_argument("--harmony", choices=("none", "complementary", "split-complementary", "analogous"), default="none")
+    p.add_argument("--max-de", type=float, default=24.0)
+    p.add_argument("--avoid-hex", default=None, help="Comma-separated competitor hex colors to repel.")
+    p.add_argument("--min-avoid-de", type=float, default=22.0)
+    p.add_argument("--away-from-image", default=None, help="Competitor image path to visually repel via image_vec.")
+    p.add_argument("--repel-ceiling", type=float, default=0.78)
+    p.add_argument("--visual-only", action="store_true", help="Restrict results to visual styles with thumbnails.")
+    p.add_argument("--k", type=int, default=6)
+    p.add_argument("--no-anti-slop", action="store_true")
+    p.add_argument("--no-wildcard", action="store_true")
+    p.add_argument("--sheet", default=None, help="Optional JPEG path for contact sheet.")
+    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+
+
+def _run_search(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_db as ddb
+
+    db = ddb.AestheticsDB(args.db)
+    res = db.search(
+        args.query,
+        image_path=args.image,
+        kind=args.kind,
+        family=args.family,
+        collection=args.collection,
+        key_luminance=args.key_luminance,
+        near_hex=args.near_hex,
+        harmony=args.harmony,
+        max_de=args.max_de,
+        avoid_hex=args.avoid_hex,
+        min_avoid_de=args.min_avoid_de,
+        away_from_image=args.away_from_image,
+        repel_ceiling=args.repel_ceiling,
+        require_visual=args.visual_only,
+        k=args.k,
+        anti_slop=not args.no_anti_slop,
+        wildcard_slot=not args.no_wildcard,
+        backend=args.backend,
+        sheet_out=args.sheet,
+    )
+    return emit(res, gate=False)
+
+
+def _add_compile(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-compile",
+        help="Compile a blueprint + slots + weighted SREF chord + optical rig (+ optional multimodal NB3 payload).",
+    )
+    p.add_argument("style_id", help="Blueprint or style ID in AestheticsDB.")
+    p.add_argument("--db", default=None)
+    p.add_argument("--set", dest="sets", action="append", help="Slot assignment KEY=VALUE (repeatable).")
+    p.add_argument("--sref", dest="srefs", action="append", help="Orthogonal SREF ID or ID::weight (repeatable).")
+    p.add_argument("--optical", default=None, help="Optional optical_rig style ID.")
+    p.add_argument("--attach-refs", action="store_true", help="Attach base64 JPEG reference plates from LanceDB.")
+    p.add_argument("--emit-nb3-payload", default=None, help="Write ready-to-POST Nano Banana 3 JSON payload to path.")
+    p.add_argument("--aspect", default="3:4")
+    p.add_argument("--size", default="2K")
+    p.add_argument("--thinking", default="HIGH", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"))
+    p.add_argument("--out", default=None, help="Optional path to save compiled metadata JSON.")
+
+
+def _run_compile(args: argparse.Namespace) -> int | None:
+    import json
+
+    import dstack_aesthetics_db as ddb
+
+    db = ddb.AestheticsDB(args.db)
+    res = db.compile_blueprint(
+        args.style_id,
+        slot_values=_parse_kv(args.sets),
+        sref_specs=args.srefs,
+        optical_id=args.optical,
+        attach_refs=args.attach_refs,
+        nb3_aspect_ratio=args.aspect,
+        nb3_image_size=args.size,
+        nb3_thinking_level=args.thinking,
+        emit_nb3_payload=args.emit_nb3_payload,
+    )
+    if args.out:
+        Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out = dict(res)
+    if "nb3_payload" in out:
+        out["nb3_payload_ready"] = True
+        out.pop("nb3_payload", None)
+    return emit(out, gate=False)
+
+
+def _add_vote(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-vote",
+        help="Record a blind A/B or multi-way taste verdict to update persistent Elo ratings in AestheticsDB.",
+    )
+    p.add_argument("--db", default=None)
+    p.add_argument("--winner", required=True, help="Winning style ID.")
+    p.add_argument("--losers", required=True, help="Comma-separated losing style IDs.")
+    p.add_argument("--k-factor", type=float, default=32.0)
+
+
+def _run_vote(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_db as ddb
+
+    db = ddb.AestheticsDB(args.db)
+    losers = [x.strip() for x in args.losers.split(",") if x.strip()]
+    return emit(db.record_vote(args.winner, losers, k_factor=args.k_factor), gate=False)
+
+
+def _add_verify(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-verify",
+        help="Render 2 unrelated 1K probe subjects via Nano Banana 2 Lite and persist empirical transfer_fidelity.",
+    )
+    p.add_argument("style_id", help="Style ID to transfer-verify.")
+    p.add_argument("--db", default=None)
+    p.add_argument("--probe", action="append", default=None, help="Custom probe subject (pass twice to override defaults).")
+    p.add_argument("--model", default="gemini-3.1-flash-lite-image")
+    p.add_argument("--proof-sheet", default=None, help="Optional JPEG proof sheet path.")
+    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+
+
+def _run_verify(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_db as ddb
+
+    db = ddb.AestheticsDB(args.db)
+    res = db.verify_transfer(
+        args.style_id,
+        probes=args.probe,
+        backend=args.backend,
+        model=args.model,
+        proof_sheet=args.proof_sheet,
+    )
+    return emit(res, gate=False)
+
+
+def _add_inbox(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-inbox",
+        help="Ingest a personal drop-in folder (.txt/.md prompts, X bookmark .json, .jpg/.png/.webp plates) via Helium + Decision-2.",
+    )
+    p.add_argument("inbox_dir", help="Folder containing personal prompts, bookmark JSON exports, or reference images.")
+    p.add_argument("--db", default=None)
+    p.add_argument("--collection", default="personal")
+    p.add_argument("--distill-model", default="gemini-4-helium")
+    p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
+    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+
+
+def _run_inbox(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_db as ddb
+
+    db = ddb.AestheticsDB(args.db)
+    res = db.ingest_inbox(
+        args.inbox_dir,
+        collection=args.collection,
+        backend=args.backend,
+        distill_model=args.distill_model,
+        thinking_level=None if args.thinking_level == "NONE" else args.thinking_level,
+    )
+    return emit(res, gate=False)
+
+
+def _add_harvest(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-harvest",
+        help="Run legally clean CC0/PD visual streaming, NB2-Lite render-proofs, Helium redistill, or auto-balance.",
+    )
+    p.add_argument("--db", default=None)
+    p.add_argument("--mode", choices=("stream", "render-proofs", "redistill-helium", "auto-balance"), default="auto-balance")
+    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+    p.add_argument("--distill-model", default="gemini-4-helium")
+    p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
+    p.add_argument("--proof-model", default="gemini-3.1-flash-lite-image")
+    p.add_argument("--chndm-design", type=int, default=35)
+    p.add_argument("--wellcome", type=int, default=35)
+    p.add_argument("--loc-habs", type=int, default=30)
+    p.add_argument("--openverse", type=int, default=30)
+    p.add_argument("--proof-limit", type=int, default=60)
+    p.add_argument("--redistill-limit", type=int, default=60)
+    p.add_argument("--families", default=None)
+    p.add_argument("--target-per-family", type=int, default=30)
+    p.add_argument("--gap-per-source", type=int, default=30)
+    p.add_argument("--wave", type=int, default=0)
+    p.add_argument("--workers", type=int, default=10)
+    p.add_argument("--report-out", default=None)
+
+
+def _run_harvest(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_bulk as bulk
+
+    tl = None if args.thinking_level == "NONE" else args.thinking_level
+    if args.mode == "render-proofs":
+        fams = [x.strip() for x in args.families.split(",") if x.strip()] if args.families else None
+        res = bulk.render_missing_proofs(
+            db_path=args.db,
+            limit=args.proof_limit,
+            families=fams,
+            proof_model=args.proof_model,
+            backend=args.backend,
+            workers=args.workers,
+            report_out=args.report_out,
+        )
+    elif args.mode == "redistill-helium":
+        res = bulk.redistill_with_helium(
+            db_path=args.db,
+            limit=args.redistill_limit,
+            distill_model=args.distill_model,
+            thinking_level=tl,
+            backend=args.backend,
+            workers=args.workers,
+            report_out=args.report_out,
+        )
+    elif args.mode == "auto-balance":
+        res = bulk.run_auto_balance(
+            db_path=args.db,
+            target_visual_per_family=args.target_per_family,
+            proof_limit=args.proof_limit,
+            gap_stream_per_source=args.gap_per_source,
+            wave=args.wave,
+            backend=args.backend,
+            distill_model=args.distill_model,
+            thinking_level=tl,
+            proof_model=args.proof_model,
+            workers=args.workers,
+            report_out=args.report_out,
+        )
+    else:
+        res = bulk.run_bulk_visual_stream(
+            db_path=args.db,
+            backend=args.backend,
+            distill_model=args.distill_model,
+            thinking_level=tl,
+            smithsonian_units=(),
+            cma_limit=0,
+            nga_limit=0,
+            chndm_design_limit=args.chndm_design,
+            wellcome_limit=args.wellcome,
+            loc_habs_limit=args.loc_habs,
+            openverse_limit=args.openverse,
+            wave=args.wave,
+            workers=args.workers,
+            report_out=args.report_out,
+        )
+    return emit(res, gate=False)
+
+
+def _add_atlas(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-atlas",
+        help="Export a self-contained interactive 2D Visual Taste-Space Atlas HTML moodboard + SREF chord builder.",
+    )
+    p.add_argument("--db", default=None)
+    p.add_argument("--out", required=True, help="Output self-contained HTML file path.")
+    p.add_argument("--title", default="dstack AestheticsDB — 2D Visual Taste-Space Atlas")
+    p.add_argument("--max-items", type=int, default=2000)
+    p.add_argument("--thumb-dim", type=int, default=128)
+
+
+def _run_atlas(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics_atlas as atlas
+
+    res = atlas.build_taste_atlas(
+        db_path=args.db,
+        out_html=args.out,
+        title=args.title,
+        max_items=args.max_items,
+        thumb_dim=args.thumb_dim,
+    )
+    return emit(res, gate=False)
+
+
+# Offline-safe mirror of commercially clean open visual sources so aesthetics-sources works even without LanceDB installed.
+_OFFLINE_SOURCE_REGISTRY: dict[str, dict[str, Any]] = {
+    "smithsonian-chndm": {"title": "Smithsonian Cooper Hewitt National Design Museum", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 57000},
+    "smithsonian-chndm-design": {"title": "Smithsonian Cooper Hewitt Graphic, Poster, Packaging & Product Design", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 18000},
+    "smithsonian-saam": {"title": "Smithsonian American Art Museum", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 28000},
+    "smithsonian-fsg": {"title": "Smithsonian National Museum of Asian Art", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 40000},
+    "smithsonian-nasm": {"title": "Smithsonian National Air and Space Museum", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 12000},
+    "smithsonian-nmah": {"title": "Smithsonian National Museum of American History", "license": "CC0 1.0 (Smithsonian Open Access)", "commercial_safe": True, "estimated_pool": 100000},
+    "cma-cc0": {"title": "Cleveland Museum of Art Open Access", "license": "CC0 1.0 (Cleveland Museum of Art)", "commercial_safe": True, "estimated_pool": 41907},
+    "nga-cc0": {"title": "National Gallery of Art Open Data", "license": "CC0 1.0 (National Gallery of Art)", "commercial_safe": True, "estimated_pool": 130000},
+    "wellcome-cc0": {"title": "Wellcome Collection Open Access (Scientific, Botanical & Poster Plates)", "license": "CC0 1.0 / Public Domain Mark (Wellcome Collection)", "commercial_safe": True, "estimated_pool": 120000},
+    "loc-habs": {"title": "Library of Congress HABS/HAER Architectural Drawings & Photography", "license": "Public Domain (US Government / Library of Congress)", "commercial_safe": True, "estimated_pool": 45000},
+    "openverse-cc0": {"title": "Openverse CC0 & Public Domain Mark Contemporary Visual Archive", "license": "CC0 1.0 / Public Domain Mark (Openverse)", "commercial_safe": True, "estimated_pool": 250000},
+    "hf-crello": {"title": "Hugging Face cyberagent/crello Graphic Design Layouts", "license": "CDLA-Permissive-2.0 (cyberagent/crello)", "commercial_safe": True, "estimated_pool": 19000},
+    "hf-poster100k": {"title": "Hugging Face PosterCraft/Poster100K (NC Research Opt-In)", "license": "CC-BY-NC-SA-4.0 (PosterCraft/Poster100K)", "commercial_safe": False, "estimated_pool": 100000},
+}
+
+
+def _add_sources(sub: Any) -> None:
+    p = sub.add_parser(
+        "aesthetics-sources",
+        help="List commercially clean CC0/PD visual sources and optional local AestheticsDB telemetry (offline-safe).",
+    )
+    p.add_argument("--db", default=None, help="Optional LanceDB path for --stats.")
+    p.add_argument("--stats", action="store_true", help="Include live AestheticsDB stats when DB exists.")
+
+
+def _run_sources(args: argparse.Namespace) -> int | None:
+    try:
+        import dstack_aesthetics_bulk as bulk
+
+        sources = bulk.BULK_SOURCE_REGISTRY
+    except Exception:
+        sources = _OFFLINE_SOURCE_REGISTRY
+
+    commercial_clean = {k: v for k, v in sources.items() if v.get("commercial_safe")}
+    out: dict[str, Any] = {
+        "ok": True,
+        "commercial_clean_sources": len(commercial_clean),
+        "total_estimated_cc0_pd_pool": sum(int(v.get("estimated_pool", 0)) for v in commercial_clean.values()),
+        "sources": sources,
+    }
+    if args.stats:
+        import dstack_aesthetics_db as ddb
+
+        db = ddb.AestheticsDB(args.db)
+        out["db_stats"] = db.stats() if db.has_table() else {"initialized": False, "db_path": str(db.db_path)}
+    return emit(out, gate=False)
+
+
+COMMANDS: tuple[Command, ...] = (
+    Command(("aesthetics-search",), _add_search, _run_search),
+    Command(("aesthetics-compile",), _add_compile, _run_compile),
+    Command(("aesthetics-vote",), _add_vote, _run_vote),
+    Command(("aesthetics-verify",), _add_verify, _run_verify),
+    Command(("aesthetics-inbox",), _add_inbox, _run_inbox),
+    Command(("aesthetics-harvest",), _add_harvest, _run_harvest),
+    Command(("aesthetics-atlas",), _add_atlas, _run_atlas),
+    Command(("aesthetics-sources",), _add_sources, _run_sources),
+)

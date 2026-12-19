@@ -1,10 +1,11 @@
 """Argument parsing and dispatch for ``dstack_cli.py`` (v8.0.0 lean primitive surface).
 
-Four focused command groups:
+Five focused command groups:
 - ``darkroom``: Nano Banana 3 photography, optical finishing, perception, layer decomposition, and SVG layers.
 - ``stage``: Gemini Omni 1.2 Flash video, offline Three.js 0.187.0 add-on bundler, PortalGL, and 3D cinema stages.
 - ``checks``: Deterministic color contrast, pixel telemetry, CIE76 diff heatmaps, safe zones, and Playwright DOM audits.
 - ``review``: Minimal blind contact-sheet and measurement helpers for Antigravity subagent judging.
+- ``aesthetics``: LanceDB multimodal style universe, Elo feedback, transfer proofs, CC0 gap-fillers & 2D Taste-Space Atlas.
 """
 
 from __future__ import annotations
@@ -13,10 +14,10 @@ import argparse
 import json
 import sys
 
-from . import checks, darkroom, review, stage
+from . import aesthetics, checks, darkroom, review, stage
 from ._registry import Command
 
-GROUPS = (darkroom, stage, checks, review)
+GROUPS = (darkroom, stage, checks, review, aesthetics)
 
 EXIT_CODES = """exit codes:
   0  pass, or the operation succeeded
@@ -31,7 +32,7 @@ def iter_commands() -> list[Command]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dstack_cli.py",
-        description="Lean deterministic primitives for Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0, and visual QA.",
+        description="Lean deterministic primitives for Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0, AestheticsDB, and visual QA.",
         epilog=EXIT_CODES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -52,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         code = args.handler(args)
-    except (ValueError, OSError, RuntimeError) as exc:
+    except (ValueError, KeyError, OSError, RuntimeError) as exc:
         return _fail(str(exc))
     if code is None:
         return _fail(f"Unknown command: {args.command}")

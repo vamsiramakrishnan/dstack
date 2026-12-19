@@ -28,6 +28,7 @@ import sys
 import urllib.request
 from collections import Counter
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,7 @@ TABLE_NAME = "styles"
 DEFAULT_DB_PATH = Path.home() / ".dstack" / "aesthetics.lance"
 DEFAULT_DISTILL_MODEL = "gemini-4-helium"
 DEFAULT_DISTILL_THINKING_LEVEL = "LOW"
+DEFAULT_PROOF_MODEL = "gemini-3.1-flash-lite-image"
 
 
 def resolve_db_path(db_path: str | Path | None = None) -> Path:
@@ -90,6 +92,30 @@ def hex_to_lab(hx: str) -> tuple[float, float, float]:
 
 def delta_e76(lab_a: tuple[float, float, float], lab_b: tuple[float, float, float]) -> float:
     return math.sqrt((lab_a[0] - lab_b[0]) ** 2 + (lab_a[1] - lab_b[1]) ** 2 + (lab_a[2] - lab_b[2]) ** 2)
+
+
+def _rotate_lab_hue(lab: tuple[float, float, float], deg: float) -> tuple[float, float, float]:
+    rad = math.radians(deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+    l_val, a_val, b_val = lab
+    return (l_val, a_val * ca - b_val * sa, a_val * sa + b_val * ca)
+
+
+def lab_harmony_targets(hx: str, harmony: str = "none") -> list[tuple[float, float, float]]:
+    """Return one or more target CIE Lab coordinates for direct, complementary, split-complementary, or analogous matching."""
+    base = hex_to_lab(hx)
+    mode = (harmony or "none").strip().lower()
+    if mode in ("", "none", "direct"):
+        return [base]
+    if mode == "complementary":
+        # Include both strict iso-luminance opponent and balanced complementary lightness so deep hues match in-gamut palettes
+        bal_l = max(42.0, min(78.0, 100.0 - base[0]))
+        return [(base[0], -base[1], -base[2]), (bal_l, -base[1] * 0.85, -base[2] * 0.85)]
+    if mode == "split-complementary":
+        return [_rotate_lab_hue(base, 150.0), _rotate_lab_hue(base, 210.0)]
+    if mode == "analogous":
+        return [_rotate_lab_hue(base, -30.0), _rotate_lab_hue(base, 30.0)]
+    raise ValueError(f"Unknown harmony mode '{harmony}'; expected none, complementary, split-complementary, or analogous")
 
 
 def measure_image_plate(img_bytes: bytes, *, thumb_max_dim: int = 320, min_dim: int = 220) -> dict[str, Any]:
@@ -194,6 +220,10 @@ def build_arrow_schema(dim: int = da.DEFAULT_EMBED_DIM) -> pa.Schema:
         pa.field("p_visual_slop", pa.float32()),
         pa.field("visual_craft_score", pa.float32()),
         pa.field("elo_rating", pa.float32()),
+        pa.field("elo_wins", pa.int32()),
+        pa.field("elo_losses", pa.int32()),
+        pa.field("transfer_fidelity", pa.float32()),
+        pa.field("collection", pa.string()),
         pa.field("has_image_vec", pa.bool_()),
         pa.field("text_vec", pa.list_(pa.float32(), dim)),
         pa.field("image_vec", pa.list_(pa.float32(), dim)),
@@ -261,6 +291,9 @@ def normalize_record(doc: dict[str, Any], *, dim: int = da.DEFAULT_EMBED_DIM) ->
 
     pred_fam = str(scores.get("predicted_family") or doc.get("predicted_family") or doc.get("family") or "other")
     fam = str(doc.get("family") or pred_fam)
+    src = str(doc.get("source") or "curated")
+    default_col = "personal" if src.startswith(("inbox", "personal")) else "public-cc0"
+    collection = str(doc.get("collection") or default_col).strip() or "public-cc0"
 
     text_sref = doc.get("text_sref") or {}
     slots = doc.get("slots") or {}
@@ -275,6 +308,7 @@ def normalize_record(doc: dict[str, Any], *, dim: int = da.DEFAULT_EMBED_DIM) ->
         str(doc.get("kind", "blueprint")),
         fam,
         pred_fam,
+        collection,
         " ".join(str(x) for x in medium),
         " ".join(str(x) for x in substrate),
         " ".join(str(x) for x in lineage),
@@ -304,7 +338,7 @@ def normalize_record(doc: dict[str, Any], *, dim: int = da.DEFAULT_EMBED_DIM) ->
         "typography_role": str(doc.get("typography_role") or "none"),
         "substrate_json": json.dumps(substrate, ensure_ascii=False),
         "lineage_json": json.dumps(lineage, ensure_ascii=False),
-        "source": str(doc.get("source") or "curated"),
+        "source": src,
         "source_url": str(doc.get("source_url") or ""),
         "license": str(doc.get("license") or "CC0 / Original"),
         "prompt_text": prompt_text,
@@ -329,6 +363,10 @@ def normalize_record(doc: dict[str, Any], *, dim: int = da.DEFAULT_EMBED_DIM) ->
         "p_visual_slop": float(img_scores.get("p_visual_slop", doc.get("p_visual_slop", -1.0))),
         "visual_craft_score": float(img_scores.get("visual_craft_score", doc.get("visual_craft_score", -1.0))),
         "elo_rating": float(doc.get("elo_rating", 1500.0)),
+        "elo_wins": int(doc.get("elo_wins", 0)),
+        "elo_losses": int(doc.get("elo_losses", 0)),
+        "transfer_fidelity": float(doc.get("transfer_fidelity", -1.0)),
+        "collection": collection,
         "has_image_vec": has_img_vec,
         "text_vec": _pad_vec(doc.get("text_vec"), dim),
         "image_vec": _pad_vec(raw_img_vec, dim) if has_img_vec else [0.0] * dim,
@@ -338,12 +376,13 @@ def normalize_record(doc: dict[str, Any], *, dim: int = da.DEFAULT_EMBED_DIM) ->
 
 
 def _row_to_public_handle(row: dict[str, Any], *, score: float | None = None) -> dict[str, Any]:
-    """Token-lean (~45 token) handle returned by search/wildcard for progressive agent disclosure."""
+    """Token-lean (~50 token) handle returned by search/wildcard for progressive agent disclosure."""
     out: dict[str, Any] = {
         "id": row["id"],
         "kind": row["kind"],
         "title": row["title"],
         "family": row["predicted_family"] or row["family"],
+        "collection": row.get("collection") or "public-cc0",
         "summary": row["summary"][:150],
         "slots": list(json.loads(row.get("slots_json") or "{}").keys()),
         "palette": json.loads(row.get("palette_hexes_json") or "[]")[:4],
@@ -351,11 +390,19 @@ def _row_to_public_handle(row: dict[str, Any], *, score: float | None = None) ->
         "quality": round(float(row.get("quality_score", 0.0)), 3),
         "p_slop": round(float(row.get("p_slop", 0.0)), 3),
         "craft": round(float(row.get("craft_score", 0.0)), 2),
+        "elo": round(float(row.get("elo_rating", 1500.0)), 1),
         "has_thumb": bool(row.get("has_image_vec")),
         "source": row.get("source"),
     }
+    tf = float(row.get("transfer_fidelity", -1.0))
+    if tf >= 0.0:
+        out["transfer_fidelity"] = round(tf, 3)
     if score is not None:
         out["match_score"] = round(float(score), 4)
+    if row.get("_color_de") is not None:
+        out["color_de"] = row["_color_de"]
+    if row.get("_repel_dist") is not None:
+        out["repel_dist"] = row["_repel_dist"]
     if row.get("is_wildcard"):
         out["is_wildcard"] = True
     return out
@@ -369,6 +416,7 @@ def _row_to_full_record(row: dict[str, Any]) -> dict[str, Any]:
         "summary": row["summary"],
         "family": row["family"],
         "predicted_family": row["predicted_family"],
+        "collection": row.get("collection") or "public-cc0",
         "medium": json.loads(row.get("medium_json") or "[]"),
         "aspect_ratios": json.loads(row.get("aspect_ratios_json") or "[]"),
         "typography_role": row.get("typography_role"),
@@ -396,6 +444,9 @@ def _row_to_full_record(row: dict[str, Any]) -> dict[str, Any]:
             "p_visual_slop": round(float(row["p_visual_slop"]), 4),
             "visual_craft_score": round(float(row["visual_craft_score"]), 4),
             "elo_rating": round(float(row["elo_rating"]), 1),
+            "elo_wins": int(row.get("elo_wins", 0)),
+            "elo_losses": int(row.get("elo_losses", 0)),
+            "transfer_fidelity": round(float(row.get("transfer_fidelity", -1.0)), 4),
         },
         "has_image_vec": bool(row.get("has_image_vec")),
     }
@@ -528,7 +579,7 @@ def distill_image_to_blueprint(
             "typography_role": "none",
             "substrate": ["paper-grain"],
             "lineage": ["archival"],
-            "prompt_text": f"Tactile physical surface study anchored on {', '.join(plate_stats['palette_hexes'][:3])} with {plate_stats['key_luminance']} exposure.",
+            "prompt_text": f"Measured archival plate with physical shadow occlusion, raking directional lighting, optical lens perspective, and matte paper substrate anchored on {', '.join(plate_stats['palette_hexes'][:3])} with {plate_stats['key_luminance']} exposure.",
             "slots": {"SUBJECT_FOCUS": {"type": "string", "examples": ["object", "architecture"]}},
             "branch_rules": {},
             "text_sref": {
@@ -653,26 +704,199 @@ def render_search_contact_sheet(
 
 
 # ---------------------------------------------------------------------------
+# Fast 1K Proof Synthesis (Nano Banana 2 Lite) & Transfer Proof Sheet
+# ---------------------------------------------------------------------------
+
+DEFAULT_TRANSFER_PROBES: tuple[str, str] = (
+    "a precision cast-aluminum espresso machine resting on a honed travertine plinth",
+    "a cantilevered timber-and-glass mountain observatory perched on an alpine granite ridge",
+)
+
+
+def _synthesize_local_proof_jpeg(seed_text: str, *, size: int = 512) -> bytes:
+    """Deterministic offline procedural craft plate for --backend local testing (no API calls)."""
+    digest = hashlib.blake2b(seed_text.encode("utf-8"), digest_size=16).digest()
+    hexes = _infer_hexes_from_text(seed_text)
+    if len(hexes) >= 2:
+        c0 = tuple(int(hexes[0].lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
+        c1 = tuple(int(hexes[1].lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
+    else:
+        c0 = (18 + (digest[0] % 56), 20 + (digest[1] % 56), 24 + (digest[2] % 56))
+        c1 = (196 + (digest[3] % 52), 192 + (digest[4] % 52), 184 + (digest[5] % 52))
+    accent = (
+        max(18, min(235, 255 - c0[0])),
+        max(18, min(235, (c1[1] + digest[6]) % 220 + 20)),
+        max(18, min(235, (c0[2] + digest[7]) % 220 + 20)),
+    )
+    im = Image.new("RGB", (size, size), c0)
+    draw = ImageDraw.Draw(im)
+    # Architectural light gradient bands & structural bars so contrast_std > 0.12
+    step = max(8, size // 24)
+    for idx, y in enumerate(range(0, size, step)):
+        t = idx / max(1, (size // step))
+        col = tuple(int(c0[k] * (1.0 - 0.55 * t) + c1[k] * (0.55 * t)) for k in range(3))
+        draw.rectangle((0, y, size, y + step), fill=col)
+    m = size // 7
+    draw.rectangle((m, m, size - m, size - m), outline=c1, width=6)
+    draw.polygon([(m + 18, size - m - 18), (size // 2, m + 24), (size - m - 18, size - m - 18)], fill=accent)
+    draw.ellipse((size // 3, size // 3, (2 * size) // 3, (2 * size) // 3), outline=c0, width=5)
+    px = im.load()
+    for y in range(size):
+        for x in range(size):
+            r, g, b = px[x, y]
+            n = ((x * 17 + y * 31 + digest[0]) % 25) - 12
+            px[x, y] = (max(0, min(255, r + n)), max(0, min(255, g + n)), max(0, min(255, b + n)))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=88)
+    return buf.getvalue()
+
+
+def render_proof_image(
+    prompt: str,
+    *,
+    backend: str = "gemini",
+    model: str = DEFAULT_PROOF_MODEL,
+    aspect_ratio: str = "1:1",
+    image_size: str = "1K",
+    api_key: str | None = None,
+    timeout: int = 90,
+) -> tuple[bytes, float]:
+    """Render a fast 1K visual proof plate via Nano Banana 2 Lite (or deterministic Pillow plate offline)."""
+    if backend == "local":
+        return _synthesize_local_proof_jpeg(prompt), 0.01
+    import dstack_darkroom as ddr
+
+    key = da._require_api_key(api_key)
+    payload: dict[str, Any] = {
+        "model": model,
+        "input": prompt,
+        "response_modalities": ["image"],
+        "response_format": {
+            "type": "image",
+            "aspect_ratio": aspect_ratio,
+            "image_size": image_size,
+        },
+    }
+    last_err: Exception | None = None
+    for attempt in range(2):
+        try:
+            data, latency_s = ddr._nb3_interactions_post(payload, api_key=key, timeout=timeout)
+            media = [m for m in ddr._extract_interaction_media(data) if "svg" not in m["mime_type"].lower()]
+            if not media:
+                raise RuntimeError(f"Proof model '{model}' returned no raster image media.")
+            return media[0]["raw"], latency_s
+        except Exception as exc:
+            last_err = exc
+            if attempt == 0:
+                continue
+    raise last_err or RuntimeError(f"Proof render failed for model={model}")
+
+
+def render_transfer_proof_sheet(
+    style_title: str,
+    style_id: str,
+    panels: Sequence[tuple[str, bytes, str]],
+    out_path: str | Path,
+    *,
+    summary_line: str = "",
+) -> str:
+    """Render a clean side-by-side JPEG proof sheet comparing Original (if any) vs Transfer Probes."""
+    n = max(1, len(panels))
+    pw, ph = 340, 380
+    pad = 16
+    hdr_h = 56
+    sheet = Image.new("RGB", (n * pw + (n + 1) * pad, ph + hdr_h + pad), (244, 241, 234))
+    draw = ImageDraw.Draw(sheet)
+    safe_title = f"Transfer Proof: {style_title[:48]} ({style_id[:40]})".encode("ascii", "replace").decode("ascii")
+    draw.text((pad, 10), safe_title, fill=(20, 20, 22))
+    if summary_line:
+        safe_sum = summary_line[:112].encode("ascii", "replace").decode("ascii")
+        draw.text((pad, 30), safe_sum, fill=(44, 118, 78))
+
+    for idx, (label, img_bytes, stats_line) in enumerate(panels):
+        x = pad + idx * (pw + pad)
+        y = hdr_h
+        draw.rectangle((x, y, x + pw, y + ph), fill=(255, 254, 250), outline=(44, 118, 78), width=2)
+        if img_bytes:
+            with Image.open(io.BytesIO(img_bytes)) as tim:
+                im = tim.convert("RGB")
+                im.thumbnail((pw - 12, ph - 58), Image.Resampling.LANCZOS)
+                ox = x + (pw - im.width) // 2
+                oy = y + 6 + ((ph - 58) - im.height) // 2
+                sheet.paste(im, (ox, oy))
+        safe_lbl = label[:44].encode("ascii", "replace").decode("ascii")
+        safe_st = stats_line[:44].encode("ascii", "replace").decode("ascii")
+        draw.text((x + 8, y + ph - 44), safe_lbl, fill=(20, 20, 22))
+        draw.text((x + 8, y + ph - 24), safe_st, fill=(82, 84, 90))
+
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out, format="JPEG", quality=90)
+    return str(out)
+
+
+def _clean_social_bookmark_text(raw: str) -> str:
+    """Strip X/Twitter @handles, t.co links, hashtags, and RT fluff from exported bookmark text."""
+    txt = str(raw or "")
+    txt = re.sub(r"^RT\s+@\w+:\s*", "", txt.strip())
+    txt = re.sub(r"https?://\S+", "", txt)
+    txt = re.sub(r"(?<!\w)@\w+", "", txt)
+    txt = re.sub(r"(?<!\w)#[A-Za-z0-9_]+", "", txt)
+    txt = re.sub(r"\s+", " ", txt).strip()
+    return txt
+
+
+# ---------------------------------------------------------------------------
 # AestheticsDB — LanceDB Engine
 # ---------------------------------------------------------------------------
+
+_MIGRATION_COLUMNS: dict[str, str] = {
+    "elo_wins": "CAST(0 AS INT)",
+    "elo_losses": "CAST(0 AS INT)",
+    "transfer_fidelity": "CAST(-1.0 AS FLOAT)",
+    "collection": "CAST('public-cc0' AS STRING)",
+}
 
 
 class AestheticsDB:
     """LanceDB-backed multimodal aesthetics store with RRF hybrid search and anti-slop MMR."""
 
-    def __init__(self, db_path: str | Path | None = None, *, dim: int = da.DEFAULT_EMBED_DIM) -> None:
+    def __init__(self, db_path: str | Path | None = None, *, dim: int | None = None) -> None:
         self.db_path = resolve_db_path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.dim = dim
         self.db = lancedb.connect(str(self.db_path))
+        if dim is not None:
+            self.dim = int(dim)
+        else:
+            detected = da.DEFAULT_EMBED_DIM
+            if self.has_table():
+                try:
+                    tbl = self.db.open_table(TABLE_NAME)
+                    field = tbl.schema.field("text_vec")
+                    if hasattr(field.type, "list_size") and field.type.list_size > 0:
+                        detected = int(field.type.list_size)
+                except Exception:
+                    pass
+            self.dim = detected
 
     def has_table(self) -> bool:
         return TABLE_NAME in self.db.list_tables().tables
 
+    @staticmethod
+    def _migrate_schema(tbl: Any) -> list[str]:
+        """Non-destructively add new columns to legacy LanceDB tables in-place."""
+        existing = set(tbl.schema.names)
+        missing = {col: expr for col, expr in _MIGRATION_COLUMNS.items() if col not in existing}
+        if missing:
+            tbl.add_columns(missing)
+        return sorted(missing.keys())
+
     def open_table(self) -> Any:
         if not self.has_table():
             raise FileNotFoundError(f"Aesthetics DB table '{TABLE_NAME}' not initialized at {self.db_path}")
-        return self.db.open_table(TABLE_NAME)
+        tbl = self.db.open_table(TABLE_NAME)
+        self._migrate_schema(tbl)
+        return tbl
 
     def create_or_overwrite(self, records: Sequence[dict[str, Any]]) -> dict[str, Any]:
         rows = [normalize_record(r, dim=self.dim) for r in records]
@@ -724,7 +948,7 @@ class AestheticsDB:
         try:
             from lancedb.index import BTree, Bitmap
 
-            for col in ("id", "kind", "predicted_family", "source", "p_slop", "craft_score"):
+            for col in ("id", "kind", "predicted_family", "source", "collection", "p_slop", "craft_score"):
                 try:
                     tbl.create_index(col, config=BTree(), replace=True)
                     built.append(f"btree:{col}")
@@ -796,13 +1020,14 @@ class AestheticsDB:
 
     def _select_meta_columns(self, *, include_thumb: bool = False, include_image_vec: bool = False) -> list[str]:
         cols = [
-            "id", "kind", "title", "summary", "family", "predicted_family",
+            "id", "kind", "title", "summary", "family", "predicted_family", "collection",
             "medium_json", "aspect_ratios_json", "typography_role", "substrate_json", "lineage_json",
             "source", "source_url", "license", "prompt_text", "slots_json", "branch_rules_json",
             "text_sref_json", "invariants_json", "anti_slop_json", "palette_hexes_json", "primary_hex",
             "lab_l", "lab_a", "lab_b", "mean_luma", "contrast_std", "key_luminance",
             "p_slop", "p_mechanism", "p_subject_leakage", "craft_score", "quality_score",
-            "p_visual_slop", "visual_craft_score", "elo_rating", "has_image_vec", "text_vec",
+            "p_visual_slop", "visual_craft_score", "elo_rating", "elo_wins", "elo_losses",
+            "transfer_fidelity", "has_image_vec", "text_vec",
         ]
         if include_image_vec:
             cols.append("image_vec")
@@ -828,11 +1053,87 @@ class AestheticsDB:
             raise KeyError(f"Style '{style_id}' not found in {self.db_path}")
         return _row_to_full_record(hits[0])
 
+    def record_vote(
+        self,
+        winner_id: str,
+        loser_ids: Sequence[str],
+        *,
+        k_factor: float = 32.0,
+    ) -> dict[str, Any]:
+        """Record a blind A/B or multi-way taste verdict and update persistent Elo ratings in LanceDB."""
+        clean_losers = [lid.strip() for lid in loser_ids if lid and lid.strip() and lid.strip() != winner_id.strip()]
+        if not clean_losers:
+            raise ValueError("record_vote requires at least one loser_id distinct from winner_id.")
+        tbl = self.open_table()
+        all_ids = [winner_id.strip(), *clean_losers]
+        ids_sql = ", ".join("'" + sid.replace("'", "''") + "'" for sid in all_ids)
+        rows = (
+            tbl.search()
+            .where(f"id IN ({ids_sql})")
+            .select(["id", "title", "elo_rating", "elo_wins", "elo_losses"])
+            .limit(len(all_ids))
+            .to_list()
+        )
+        by_id = {r["id"]: r for r in rows}
+        if winner_id.strip() not in by_id:
+            raise KeyError(f"Winner style '{winner_id}' not found in {self.db_path}")
+        missing_losers = [lid for lid in clean_losers if lid not in by_id]
+        if missing_losers:
+            raise KeyError(f"Loser style(s) not found in {self.db_path}: {missing_losers}")
+
+        w_row = by_id[winner_id.strip()]
+        r_w = float(w_row.get("elo_rating", 1500.0))
+        w_before = r_w
+        w_wins = int(w_row.get("elo_wins", 0))
+        w_losses = int(w_row.get("elo_losses", 0))
+
+        loser_updates: list[dict[str, Any]] = []
+        for lid in clean_losers:
+            l_row = by_id[lid]
+            r_l = float(l_row.get("elo_rating", 1500.0))
+            exp_w = 1.0 / (1.0 + 10.0 ** ((r_l - r_w) / 400.0))
+            delta = float(k_factor) * (1.0 - exp_w)
+            r_w += delta
+            r_l_new = r_l - delta
+            w_wins += 1
+            l_losses = int(l_row.get("elo_losses", 0)) + 1
+            esc_l = lid.replace("'", "''")
+            tbl.update(
+                where=f"id = '{esc_l}'",
+                values={"elo_rating": float(round(r_l_new, 2)), "elo_losses": l_losses},
+            )
+            loser_updates.append({
+                "id": lid,
+                "elo_before": round(r_l, 1),
+                "elo_after": round(r_l_new, 1),
+                "delta": round(-delta, 2),
+                "elo_losses": l_losses,
+            })
+
+        esc_w = winner_id.strip().replace("'", "''")
+        tbl.update(
+            where=f"id = '{esc_w}'",
+            values={"elo_rating": float(round(r_w, 2)), "elo_wins": w_wins, "elo_losses": w_losses},
+        )
+        return {
+            "ok": True,
+            "winner": {
+                "id": winner_id.strip(),
+                "elo_before": round(w_before, 1),
+                "elo_after": round(r_w, 1),
+                "delta": round(r_w - w_before, 2),
+                "elo_wins": w_wins,
+            },
+            "losers": loser_updates,
+            "k_factor": k_factor,
+        }
+
     def _build_where(
         self,
         *,
         kind: str | None = None,
         family: str | None = None,
+        collection: str | None = None,
         key_luminance: str | None = None,
         anti_slop: bool = True,
         max_slop_prob: float = 0.35,
@@ -846,6 +1147,9 @@ class AestheticsDB:
         if family:
             fam_esc = family.replace("'", "''")
             clauses.append(f"(family = '{fam_esc}' OR predicted_family = '{fam_esc}')")
+        if collection:
+            col_esc = collection.replace("'", "''")
+            clauses.append(f"collection = '{col_esc}'")
         if key_luminance:
             clauses.append(f"key_luminance = '{key_luminance.replace(chr(39), chr(39)*2)}'")
         if anti_slop:
@@ -863,9 +1167,16 @@ class AestheticsDB:
         image_path: str | Path | None = None,
         kind: str | None = None,
         family: str | None = None,
+        collection: str | None = None,
         key_luminance: str | None = None,
         near_hex: str | None = None,
+        harmony: str = "none",
         max_de: float = 24.0,
+        avoid_hex: str | Sequence[str] | None = None,
+        min_avoid_de: float = 22.0,
+        away_from_image: str | Path | None = None,
+        repel_ceiling: float = 0.78,
+        require_visual: bool = False,
         k: int = 6,
         anti_slop: bool = True,
         mmr_lambda: float = 0.45,
@@ -875,18 +1186,20 @@ class AestheticsDB:
         backend: str = "gemini",
         sheet_out: str | Path | None = None,
     ) -> dict[str, Any]:
-        """Hybrid RRF search (BM25 FTS + modality-pure vector ANN) with Lab color filter and anti-slop MMR."""
+        """Hybrid RRF search (BM25 + vector ANN) with Lab harmony, competitive repulsion, Elo weighting, and anti-slop MMR."""
         tbl = self.open_table()
         image_mode = image_path is not None
+        need_img_vec = image_mode or (away_from_image is not None)
         where_sql = self._build_where(
             kind=kind,
             family=family,
+            collection=collection,
             key_luminance=key_luminance,
             anti_slop=anti_slop,
-            require_image_vec=image_mode,
+            require_image_vec=(image_mode or require_visual),
         )
-        pool_limit = max(40, k * 8)
-        cols = self._select_meta_columns(include_image_vec=image_mode)
+        pool_limit = max(60, k * 10)
+        cols = self._select_meta_columns(include_image_vec=need_img_vec)
         vec_col = "image_vec" if image_mode else "text_vec"
 
         rrf_scores: dict[str, float] = {}
@@ -927,7 +1240,7 @@ class AestheticsDB:
                 pass
         else:
             # Facet/color browse without text/image query
-            b_builder = tbl.search().select(cols).limit(max(200, pool_limit))
+            b_builder = tbl.search().select(cols).limit(max(240, pool_limit))
             if where_sql:
                 b_builder = b_builder.where(where_sql)
             for r in b_builder.to_list():
@@ -936,29 +1249,90 @@ class AestheticsDB:
 
         candidates = list(rows_by_id.values())
 
-        # Optional CIE Lab Delta-E color filter
+        # Optional CIE Lab Delta-E color filter (direct or complementary/split-complementary/analogous harmony)
         if near_hex:
-            target_lab = hex_to_lab(near_hex)
+            target_labs = lab_harmony_targets(near_hex, harmony=harmony)
             filtered = []
             for r in candidates:
                 hexes = json.loads(r.get("palette_hexes_json") or "[]")
-                best_de = delta_e76((float(r["lab_l"]), float(r["lab_a"]), float(r["lab_b"])), target_lab)
+                row_labs = [(float(r["lab_l"]), float(r["lab_a"]), float(r["lab_b"]))]
                 for hx in hexes:
                     try:
-                        best_de = min(best_de, delta_e76(hex_to_lab(hx), target_lab))
+                        row_labs.append(hex_to_lab(hx))
                     except ValueError:
                         continue
+                best_de = min(delta_e76(rl, tl) for rl in row_labs for tl in target_labs)
                 if best_de <= max_de:
                     r["_color_de"] = round(best_de, 2)
                     filtered.append(r)
             candidates = filtered
 
+        # Optional competitive palette repulsion (--avoid-hex)
+        avoid_list: list[str] = []
+        if isinstance(avoid_hex, str) and avoid_hex.strip():
+            avoid_list = [h.strip() for h in avoid_hex.split(",") if h.strip()]
+        elif isinstance(avoid_hex, Sequence) and not isinstance(avoid_hex, str):
+            avoid_list = [str(h).strip() for h in avoid_hex if str(h).strip()]
+        if avoid_list:
+            avoid_labs = [hex_to_lab(hx) for hx in avoid_list]
+            kept = []
+            for r in candidates:
+                hexes = json.loads(r.get("palette_hexes_json") or "[]")
+                row_labs = [(float(r["lab_l"]), float(r["lab_a"]), float(r["lab_b"]))]
+                for hx in hexes:
+                    try:
+                        row_labs.append(hex_to_lab(hx))
+                    except ValueError:
+                        continue
+                min_de = min(delta_e76(rl, al) for rl in row_labs for al in avoid_labs)
+                if min_de >= min_avoid_de:
+                    kept.append(r)
+            candidates = kept
+
+        # Optional competitive visual repulsion (--away-from-image)
+        repel_dropped = 0
+        if away_from_image is not None:
+            repel_bytes = Path(away_from_image).read_bytes()
+            repel_vec = _pad_vec(da.embed_style_image(repel_bytes, backend=backend, dim=self.dim), self.dim)
+            kept = []
+            for r in candidates:
+                if r.get("has_image_vec"):
+                    sim = da.cosine_sim(r["image_vec"], repel_vec)
+                    if sim >= repel_ceiling:
+                        repel_dropped += 1
+                        continue
+                    r["_repel_dist"] = round(1.0 - sim, 4)
+                kept.append(r)
+            candidates = kept
+
         if not candidates:
-            return {"ok": True, "query": query, "count": 0, "hits": []}
+            return {
+                "ok": True,
+                "query": query,
+                "collection": collection,
+                "harmony": harmony if near_hex else None,
+                "repel_dropped": repel_dropped,
+                "count": 0,
+                "vendi_score": 0.0,
+                "unique_families": 0,
+                "hits": [],
+            }
+
+        def _effective_quality(row: dict[str, Any]) -> float:
+            base_q = float(row.get("quality_score", 0.5))
+            elo = float(row.get("elo_rating", 1500.0))
+            elo_norm = 1.0 / (1.0 + math.exp(-(elo - 1500.0) / 160.0))
+            tf = float(row.get("transfer_fidelity", -1.0))
+            tf_bonus = 0.05 * (tf - 0.5) if tf >= 0.0 else 0.0
+            repel_bonus = 0.06 * float(row.get("_repel_dist", 0.0)) if away_from_image is not None else 0.0
+            return 0.80 * base_q + 0.20 * elo_norm + tf_bonus + repel_bonus
 
         # Normalize relevance scores into [0, 1] and apply diversity-regularized anti-slop MMR
         max_rrf = max(rrf_scores.get(c["id"], 0.0) for c in candidates) or 1.0
-        candidates.sort(key=lambda r: (rrf_scores.get(r["id"], 0.0), float(r["quality_score"])), reverse=True)
+        candidates.sort(
+            key=lambda r: (0.72 * (rrf_scores.get(r["id"], 0.0) / max_rrf) + 0.28 * _effective_quality(r)),
+            reverse=True,
+        )
 
         selected: list[dict[str, Any]] = [candidates[0]]
         remaining = candidates[1:]
@@ -973,7 +1347,7 @@ class AestheticsDB:
                 if max_sim >= dup_cos_ceiling:
                     continue
                 rel = rrf_scores.get(cand["id"], 0.0) / max_rrf
-                qual = float(cand["quality_score"])
+                qual = _effective_quality(cand)
                 min_dist = 1.0 - max_sim
                 fam = cand.get("predicted_family") or cand.get("family")
                 fam_b = family_novelty_bonus if (fam and fam not in seen_fams) else 0.0
@@ -1015,6 +1389,11 @@ class AestheticsDB:
             "ok": True,
             "query": query,
             "image_query": str(image_path) if image_path else None,
+            "away_from_image": str(away_from_image) if away_from_image else None,
+            "repel_dropped": repel_dropped,
+            "collection": collection,
+            "harmony": harmony if near_hex else None,
+            "avoid_hex": avoid_list or None,
             "modality": "image_vec" if image_mode else "text_vec+bm25_rrf",
             "candidate_pool": len(candidates),
             "count": len(selected),
@@ -1097,8 +1476,14 @@ class AestheticsDB:
         slot_values: dict[str, str] | None = None,
         sref_specs: Sequence[str] | None = None,
         optical_id: str | None = None,
+        attach_refs: bool = False,
+        nb3_aspect_ratio: str = "3:4",
+        nb3_image_size: str = "2K",
+        nb3_thinking_level: str = "HIGH",
+        nb3_model: str = "gemini-nano-banana-3",
+        emit_nb3_payload: str | Path | None = None,
     ) -> dict[str, Any]:
-        """Compile a blueprint + chosen slots + orthogonal SREF chord + optical rig into a lean NB3 prompt."""
+        """Compile a blueprint + chosen slots + orthogonal SREF chord + optical rig (+ optional multimodal NB3 payload)."""
         bp = self.get(style_id)
         slots_schema = bp.get("slots") or {}
         branch_rules = bp.get("branch_rules") or {}
@@ -1199,7 +1584,91 @@ class AestheticsDB:
             lines.append("AVOID: " + "; ".join(str(x) for x in anti_slop[:4]) + ".")
 
         compiled_prompt = "\n".join(lines)
-        return {
+
+        # Optional multimodal Nano Banana 3 Interactions payload with role-scoped reference plates
+        attached_refs: list[dict[str, Any]] = []
+        nb3_payload: dict[str, Any] | None = None
+        nb3_payload_path: str | None = None
+        if attach_refs or emit_nb3_payload:
+            tbl = self.open_table()
+            ref_targets: list[tuple[str, str]] = [
+                (m["id"], m["role"]) for m in sref_chord_meta
+            ]
+            if not ref_targets and bp.get("has_image_vec"):
+                ref_targets = [(bp["id"], "MATERIAL & ATMOSPHERE")]
+
+            ref_blocks: list[dict[str, Any]] = []
+            ref_directives: list[str] = []
+            if ref_targets:
+                ids_sql = ", ".join("'" + sid.replace("'", "''") + "'" for sid, _ in ref_targets)
+                trows = (
+                    tbl.search()
+                    .where(f"id IN ({ids_sql})")
+                    .select(["id", "thumb_webp"])
+                    .limit(len(ref_targets))
+                    .to_list()
+                )
+                tmap = {tr["id"]: tr.get("thumb_webp") or b"" for tr in trows}
+                for sid, role in ref_targets:
+                    raw_webp = tmap.get(sid, b"")
+                    if not raw_webp:
+                        continue
+                    with Image.open(io.BytesIO(raw_webp)) as tim:
+                        rgb = tim.convert("RGB")
+                        w, h = rgb.size
+                        jbuf = io.BytesIO()
+                        rgb.save(jbuf, format="JPEG", quality=90)
+                        jbytes = jbuf.getvalue()
+                    ref_idx = len(ref_blocks) + 1
+                    ref_directives.append(
+                        f"Reference plate #{ref_idx} ({sid}) supplies {role} ONLY; ignore its literal depicted subject."
+                    )
+                    ref_blocks.append({
+                        "type": "image",
+                        "data": base64.b64encode(jbytes).decode("ascii"),
+                        "mime_type": "image/jpeg",
+                    })
+                    attached_refs.append({
+                        "ref_index": ref_idx,
+                        "id": sid,
+                        "role": role,
+                        "mime_type": "image/jpeg",
+                        "width": w,
+                        "height": h,
+                        "bytes": len(jbytes),
+                    })
+
+            multimodal_prompt = compiled_prompt
+            if ref_directives:
+                multimodal_prompt = (
+                    "[MULTIMODAL STYLE TRANSFER PROTOCOL]\n"
+                    + "\n".join(ref_directives)
+                    + "\n\n"
+                    + compiled_prompt
+                )
+            nb3_input: Any = (
+                [{"type": "text", "text": multimodal_prompt}, *ref_blocks]
+                if ref_blocks
+                else multimodal_prompt
+            )
+            nb3_payload = {
+                "model": nb3_model,
+                "input": nb3_input,
+                "response_modalities": ["image"],
+                "generation_config": {"thinking_level": nb3_thinking_level},
+                "response_format": {
+                    "type": "image",
+                    "aspect_ratio": nb3_aspect_ratio,
+                    "image_size": nb3_image_size,
+                },
+            }
+            if emit_nb3_payload:
+                ep = Path(emit_nb3_payload)
+                ep.parent.mkdir(parents=True, exist_ok=True)
+                ep.write_text(json.dumps(nb3_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                nb3_payload_path = str(ep)
+
+        out: dict[str, Any] = {
             "ok": True,
             "blueprint_id": bp["id"],
             "resolved_slots": resolved_slots,
@@ -1210,6 +1679,151 @@ class AestheticsDB:
             "palette_hexes": palette_hexes,
             "word_count": len(compiled_prompt.split()),
             "compiled_prompt": compiled_prompt,
+        }
+        if nb3_payload is not None:
+            out["attached_refs"] = attached_refs
+            out["nb3_payload_path"] = nb3_payload_path
+            out["nb3_payload"] = nb3_payload
+        return out
+
+    def verify_transfer(
+        self,
+        style_id: str,
+        *,
+        probes: Sequence[str] | None = None,
+        backend: str = "gemini",
+        model: str = DEFAULT_PROOF_MODEL,
+        proof_sheet: str | Path | None = None,
+    ) -> dict[str, Any]:
+        """Render 2 unrelated probe subjects via Nano Banana 2 Lite to empirically measure style transfer_fidelity."""
+        tbl = self.open_table()
+        esc = style_id.replace("'", "''")
+        hits = (
+            tbl.search()
+            .where(f"id = '{esc}'")
+            .select(self._select_meta_columns(include_thumb=True, include_image_vec=True))
+            .limit(1)
+            .to_list()
+        )
+        if not hits:
+            raise KeyError(f"Style '{style_id}' not found in {self.db_path}")
+        row = hits[0]
+        rec = _row_to_full_record(row)
+        probe_list = list(probes) if probes and len(probes) >= 2 else list(DEFAULT_TRANSFER_PROBES)
+        probe_list = probe_list[:2]
+
+        base_compiled = self.compile_blueprint(style_id)["compiled_prompt"]
+        ts = rec.get("text_sref") or {}
+        sref_cue = "; ".join(f"{k}: {v}" for k, v in ts.items() if v)
+
+        def _make_probe_prompt(subject: str) -> str:
+            parts = [
+                f"Render a museum-grade visual plate depicting this exact new subject: {subject}.",
+                "Apply ONLY the physical medium, lighting geometry, optics, color palette, and compositional discipline below; ignore any unrelated historical subject matter.",
+                base_compiled,
+            ]
+            if sref_cue and "[ORTHOGONAL SREF CHORD]" not in base_compiled:
+                parts.append(f"STYLE GRAMMAR: {sref_cue}")
+            return "\n\n".join(parts)
+
+        probe_prompts = [_make_probe_prompt(subj) for subj in probe_list]
+
+        def _run_probe(idx_subj_prompt: tuple[int, str, str]) -> dict[str, Any]:
+            idx, subj, pr = idx_subj_prompt
+            raw_bytes, lat = render_proof_image(pr, backend=backend, model=model, aspect_ratio="1:1", image_size="1K")
+            vec = _pad_vec(da.embed_style_image(raw_bytes, backend=backend, dim=self.dim), self.dim)
+            if backend == "local":
+                dec = da._local_decide_image(raw_bytes)
+            else:
+                b64 = da._prepare_jpeg_b64(raw_bytes, max_dim=768, quality=85)
+                dec = da.call_decision_model(
+                    [
+                        {"type": "text", "text": "Evaluate this generated transfer proof plate for tactile craft and absence of AI slop."},
+                        {"type": "image", "data": b64, "mime_type": "image/jpeg", "resolution": "medium"},
+                    ],
+                    da.STYLE_IMAGE_QUESTIONS,
+                )
+            isc = da.compute_image_quality_score(dec["answers"])
+            return {
+                "probe_index": idx,
+                "subject": subj,
+                "latency_s": lat,
+                "img_bytes": raw_bytes,
+                "image_vec": vec,
+                "image_scores": isc,
+            }
+
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            results = list(ex.map(_run_probe, [(i + 1, probe_list[i], probe_prompts[i]) for i in range(2)]))
+
+        v0, v1 = results[0]["image_vec"], results[1]["image_vec"]
+        cross_sim = da.cosine_sim(v0, v1)
+        anchor_sim: float | None = None
+        if row.get("has_image_vec"):
+            anchor_sim = 0.5 * (da.cosine_sim(v0, row["image_vec"]) + da.cosine_sim(v1, row["image_vec"]))
+
+        consistency_raw = (0.5 * cross_sim + 0.5 * anchor_sim) if anchor_sim is not None else cross_sim
+        # Map cosine [0.25, 0.88] -> [0.0, 1.0]; penalize near-identical collapse (>0.93 = subject leakage!)
+        consistency_score = max(0.0, min(1.0, (consistency_raw - 0.25) / 0.63))
+        leakage_penalty = max(0.0, (cross_sim - 0.93) * 4.0)
+        mean_vq = 0.5 * (results[0]["image_scores"]["visual_quality_score"] + results[1]["image_scores"]["visual_quality_score"])
+        mean_craft = 0.5 * (results[0]["image_scores"]["visual_craft_score"] + results[1]["image_scores"]["visual_craft_score"])
+        mean_slop = 0.5 * (results[0]["image_scores"]["p_visual_slop"] + results[1]["image_scores"]["p_visual_slop"])
+
+        transfer_fidelity = round(
+            max(0.0, min(1.0, 0.45 * consistency_score + 0.35 * mean_vq + 0.20 * (1.0 - mean_slop) - leakage_penalty)),
+            4,
+        )
+
+        # Persist verified transfer_fidelity in LanceDB
+        tbl.update(where=f"id = '{esc}'", values={"transfer_fidelity": float(transfer_fidelity)})
+
+        sheet_path = None
+        if proof_sheet:
+            panels: list[tuple[str, bytes, str]] = []
+            orig_thumb = row.get("thumb_webp") or b""
+            if orig_thumb:
+                panels.append(("Original Plate", orig_thumb, f"family={rec['predicted_family']}"))
+            for r in results:
+                isc = r["image_scores"]
+                panels.append((
+                    f"Probe {r['probe_index']}: {r['subject'][:26]}",
+                    r["img_bytes"],
+                    f"craft={isc['visual_craft_score']:.2f}/4 slop={isc['p_visual_slop']:.3f} ({r['latency_s']}s)",
+                ))
+            summary_line = (
+                f"transfer_fidelity={transfer_fidelity:.3f} | cross_sim={cross_sim:.3f}"
+                + (f" | anchor_sim={anchor_sim:.3f}" if anchor_sim is not None else "")
+                + f" | mean_craft={mean_craft:.2f}/4 | mean_slop={mean_slop:.3f}"
+            )
+            sheet_path = render_transfer_proof_sheet(
+                rec["title"], rec["id"], panels, proof_sheet, summary_line=summary_line
+            )
+
+        return {
+            "ok": True,
+            "style_id": rec["id"],
+            "title": rec["title"],
+            "model": model,
+            "backend": backend,
+            "transfer_fidelity": transfer_fidelity,
+            "cross_probe_sim": round(cross_sim, 4),
+            "anchor_sim": round(anchor_sim, 4) if anchor_sim is not None else None,
+            "leakage_penalty": round(leakage_penalty, 4),
+            "mean_visual_craft": round(mean_craft, 4),
+            "mean_visual_slop": round(mean_slop, 4),
+            "proof_sheet": sheet_path,
+            "probes": [
+                {
+                    "probe_index": r["probe_index"],
+                    "subject": r["subject"],
+                    "latency_s": r["latency_s"],
+                    "visual_craft_score": r["image_scores"]["visual_craft_score"],
+                    "p_visual_slop": r["image_scores"]["p_visual_slop"],
+                    "visual_quality_score": r["image_scores"]["visual_quality_score"],
+                }
+                for r in results
+            ],
         }
 
     def check_duplicate(
@@ -1283,6 +1897,7 @@ class AestheticsDB:
         distill_model: str = DEFAULT_DISTILL_MODEL,
         thinking_level: str | None = DEFAULT_DISTILL_THINKING_LEVEL,
         source: str = "user-prompt",
+        collection: str = "personal",
         max_slop_prob: float = 0.35,
         max_leakage_prob: float = 0.55,
         min_craft_score: float = 2.0,
@@ -1292,6 +1907,7 @@ class AestheticsDB:
         """Distill (via Gemini 4 Helium by default), anti-slop gate, deduplicate, and commit a raw prompt into LanceDB."""
         bp = distill_raw_prompt(raw_prompt, backend=backend, model=distill_model, thinking_level=thinking_level)
         bp["source"] = source
+        bp["collection"] = collection
         ev = da.evaluate_style_text(bp, backend=backend, embed_dim=self.dim)
         bp["scores"] = ev["scores"]
         bp["text_vec"] = ev["text_vec"]
@@ -1309,20 +1925,200 @@ class AestheticsDB:
             return {"ok": False, "accepted": False, "stage": dup["stage"], "id": bp["id"], "duplicate": dup}
 
         res = self.upsert([bp])
-        return {"ok": True, "accepted": True, "id": bp["id"], "scores": ev["scores"], "dedup": dup, "db": res}
+        return {"ok": True, "accepted": True, "id": bp["id"], "collection": collection, "scores": ev["scores"], "dedup": dup, "db": res}
+
+    def ingest_inbox(
+        self,
+        inbox_dir: str | Path,
+        *,
+        collection: str = "personal",
+        backend: str = "gemini",
+        distill_model: str = DEFAULT_DISTILL_MODEL,
+        thinking_level: str | None = DEFAULT_DISTILL_THINKING_LEVEL,
+        dup_cos_ceiling: float = 0.88,
+    ) -> dict[str, Any]:
+        """Walk a personal drop-in folder (.txt/.md prompts, .json X bookmarks, .jpg/.png/.webp plates) and ingest via Helium + Decision-2."""
+        root = Path(inbox_dir).expanduser()
+        if not root.is_dir():
+            raise FileNotFoundError(f"Inbox directory not found: {root}")
+
+        items: list[dict[str, Any]] = []
+        accepted = 0
+        rejected = 0
+
+        files = sorted(p for p in root.rglob("*") if p.is_file() and not p.name.startswith("."))
+        for fp in files:
+            ext = fp.suffix.lower()
+            rel = str(fp.relative_to(root))
+
+            if ext in (".txt", ".md"):
+                raw = fp.read_text(encoding="utf-8", errors="ignore").strip()
+                if len(raw) < 25:
+                    rejected += 1
+                    items.append({"file": rel, "type": "prompt", "accepted": False, "reason": "too_short"})
+                    continue
+                res = self.ingest_prompt(
+                    raw,
+                    backend=backend,
+                    distill_model=distill_model,
+                    thinking_level=thinking_level,
+                    source=f"inbox:{rel}",
+                    collection=collection,
+                    dup_cos_ceiling=dup_cos_ceiling,
+                )
+                ok = bool(res.get("accepted"))
+                accepted += 1 if ok else 0
+                rejected += 0 if ok else 1
+                items.append({"file": rel, "type": "prompt", "accepted": ok, "id": res.get("id"), "stage": res.get("stage", "committed")})
+
+            elif ext == ".json":
+                try:
+                    data = json.loads(fp.read_text(encoding="utf-8", errors="ignore"))
+                except Exception as exc:
+                    rejected += 1
+                    items.append({"file": rel, "type": "bookmark_json", "accepted": False, "reason": f"invalid_json: {exc}"})
+                    continue
+                entries = data if isinstance(data, list) else (data.get("bookmarks") or data.get("items") or [data])
+                for e_idx, entry in enumerate(entries):
+                    if isinstance(entry, str):
+                        raw_txt = entry
+                    elif isinstance(entry, dict):
+                        tw = entry.get("tweet") if isinstance(entry.get("tweet"), dict) else {}
+                        raw_txt = (
+                            entry.get("prompt")
+                            or entry.get("full_text")
+                            or entry.get("text")
+                            or entry.get("content")
+                            or tw.get("full_text")
+                            or tw.get("text")
+                            or ""
+                        )
+                    else:
+                        continue
+                    cleaned = _clean_social_bookmark_text(str(raw_txt))
+                    if len(cleaned) < 35:
+                        rejected += 1
+                        items.append({"file": f"{rel}#{e_idx}", "type": "bookmark", "accepted": False, "reason": "too_short_after_clean"})
+                        continue
+                    res = self.ingest_prompt(
+                        cleaned,
+                        backend=backend,
+                        distill_model=distill_model,
+                        thinking_level=thinking_level,
+                        source=f"inbox-bookmark:{rel}#{e_idx}",
+                        collection=collection,
+                        dup_cos_ceiling=dup_cos_ceiling,
+                    )
+                    ok = bool(res.get("accepted"))
+                    accepted += 1 if ok else 0
+                    rejected += 0 if ok else 1
+                    items.append({
+                        "file": f"{rel}#{e_idx}",
+                        "type": "bookmark",
+                        "accepted": ok,
+                        "id": res.get("id"),
+                        "stage": res.get("stage", "committed"),
+                    })
+
+            elif ext in (".jpg", ".jpeg", ".png", ".webp"):
+                try:
+                    raw_img = fp.read_bytes()
+                    pstats = measure_image_plate(raw_img, thumb_max_dim=320, min_dim=220)
+                except Exception as exc:
+                    rejected += 1
+                    items.append({"file": rel, "type": "image", "accepted": False, "reason": str(exc)})
+                    continue
+
+                img_vec = _pad_vec(da.embed_style_image(raw_img, backend=backend, dim=self.dim), self.dim)
+                img_dup = self.check_duplicate({"id": f"inbox/{fp.stem}", "image_vec": img_vec}, vec_col="image_vec", dup_cos_ceiling=dup_cos_ceiling, backend=backend)
+                if img_dup["is_duplicate"]:
+                    rejected += 1
+                    items.append({"file": rel, "type": "image", "accepted": False, "stage": img_dup["stage"], "closest_id": img_dup.get("closest_id")})
+                    continue
+
+                if backend == "local":
+                    dec = da._local_decide_image(raw_img)
+                else:
+                    b64 = da._prepare_jpeg_b64(raw_img, max_dim=768, quality=85)
+                    dec = da.call_decision_model(
+                        [
+                            {"type": "text", "text": "Evaluate this reference image strictly as an aesthetic style plate."},
+                            {"type": "image", "data": b64, "mime_type": "image/jpeg", "resolution": "medium"},
+                        ],
+                        da.STYLE_IMAGE_QUESTIONS,
+                    )
+                isc = da.compute_image_quality_score(dec["answers"])
+                if isc["p_visual_slop"] > 0.40 or isc["visual_craft_score"] < 2.0:
+                    rejected += 1
+                    items.append({"file": rel, "type": "image", "accepted": False, "stage": "pixel_anti_slop_gate", "image_scores": isc})
+                    continue
+
+                bp = distill_image_to_blueprint(
+                    raw_img,
+                    pstats,
+                    source_hint=fp.stem.replace("_", " ").replace("-", " "),
+                    backend=backend,
+                    model=distill_model,
+                    thinking_level=thinking_level,
+                )
+                bp.update({
+                    "source": f"inbox-image:{rel}",
+                    "collection": collection,
+                    "license": "Personal Reference (User Inbox)",
+                    "palette_hexes": pstats["palette_hexes"],
+                    "primary_hex": pstats["primary_hex"],
+                    "primary_lab": pstats["primary_lab"],
+                    "mean_luma": pstats["mean_luma"],
+                    "contrast_std": pstats["contrast_std"],
+                    "key_luminance": pstats["key_luminance"],
+                    "thumb_webp": pstats["thumb_webp"],
+                    "image_vec": img_vec,
+                    "image_scores": isc,
+                })
+                ev = da.evaluate_style_text(bp, backend=backend, embed_dim=self.dim)
+                bp["scores"] = ev["scores"]
+                bp["text_vec"] = ev["text_vec"]
+
+                if not da.passes_anti_slop_gate(ev["scores"]):
+                    rejected += 1
+                    items.append({"file": rel, "type": "image", "accepted": False, "stage": "text_anti_slop_gate", "id": bp["id"], "scores": ev["scores"]})
+                    continue
+
+                txt_dup = self.check_duplicate(bp, vec_col="text_vec", dup_cos_ceiling=dup_cos_ceiling, backend=backend)
+                if txt_dup["is_duplicate"]:
+                    rejected += 1
+                    items.append({"file": rel, "type": "image", "accepted": False, "stage": txt_dup["stage"], "id": bp["id"], "closest_id": txt_dup.get("closest_id")})
+                    continue
+
+                self.upsert([bp])
+                accepted += 1
+                items.append({"file": rel, "type": "image", "accepted": True, "id": bp["id"], "scores": ev["scores"]})
+
+        return {
+            "ok": True,
+            "inbox_dir": str(root),
+            "collection": collection,
+            "scanned_files": len(files),
+            "accepted": accepted,
+            "rejected": rejected,
+            "items": items,
+        }
 
     def stats(self) -> dict[str, Any]:
         tbl = self.open_table()
         n = tbl.count_rows()
         rows = tbl.search().select([
-            "id", "kind", "family", "predicted_family", "source", "license", "key_luminance",
+            "id", "kind", "family", "predicted_family", "collection", "source", "license", "key_luminance",
             "p_slop", "p_subject_leakage", "craft_score", "quality_score",
+            "elo_rating", "elo_wins", "elo_losses", "transfer_fidelity",
             "has_image_vec", "text_vec",
         ]).limit(max(1, n)).to_list()
         by_kind = Counter(r["kind"] for r in rows)
         by_source = Counter(r["source"] for r in rows)
         by_license = Counter(r.get("license") or "Unknown" for r in rows)
+        by_collection = Counter(r.get("collection") or "public-cc0" for r in rows)
         by_family = Counter(r["predicted_family"] or r["family"] for r in rows)
+        visual_by_family = Counter((r["predicted_family"] or r["family"]) for r in rows if r.get("has_image_vec"))
         by_key = Counter(r["key_luminance"] for r in rows)
 
         # Shannon entropy across families
@@ -1335,6 +2131,9 @@ class AestheticsDB:
         sample_step = max(1, len(rows) // 60)
         sample_vecs = [r["text_vec"] for r in rows[::sample_step][:60]]
         vendi_sample = da.compute_vendi_score(sample_vecs) if len(sample_vecs) >= 2 else 1.0
+
+        verified_tf = [float(r["transfer_fidelity"]) for r in rows if float(r.get("transfer_fidelity", -1.0)) >= 0.0]
+        elo_voted = [r for r in rows if int(r.get("elo_wins", 0)) + int(r.get("elo_losses", 0)) > 0]
 
         try:
             idx_names = [getattr(ix, "name", str(ix)) for ix in tbl.list_indices()]
@@ -1349,12 +2148,17 @@ class AestheticsDB:
             "version": tbl.version,
             "total_styles": n,
             "with_image_vec_and_thumb": sum(1 for r in rows if r["has_image_vec"]),
+            "verified_transfer_count": len(verified_tf),
+            "mean_transfer_fidelity": round(statistics.fmean(verified_tf), 4) if verified_tf else None,
+            "elo_rated_count": len(elo_voted),
             "disk_mb": round(disk_bytes / (1024 * 1024), 2),
             "indices": idx_names,
             "by_kind": dict(by_kind.most_common()),
+            "by_collection": dict(by_collection.most_common()),
             "by_source": dict(by_source.most_common()),
             "by_license": dict(by_license.most_common()),
             "by_family": dict(by_family.most_common()),
+            "visual_by_family": dict(visual_by_family.most_common()),
             "by_key_luminance": dict(by_key.most_common()),
             "family_entropy_bits": round(fam_entropy, 3),
             "sample60_vendi_score": vendi_sample,
@@ -1382,19 +2186,26 @@ def _parse_kv(items: Sequence[str] | None) -> dict[str, str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="dstack_aesthetics_db.py",
-        description="LanceDB multimodal Aesthetics DB — hybrid RRF search, anti-slop MMR, wildcards, compilation & ingestion.",
+        description="LanceDB multimodal Aesthetics DB — hybrid RRF search, Elo, repulsion, transfer-verify, compilation & inbox.",
     )
     ap.add_argument("--db", default=None, help="Path to LanceDB directory (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_search = sub.add_parser("search", help="Hybrid RRF search with Lab color filter, anti-slop MMR, and visual contact sheet.")
+    p_search = sub.add_parser("search", help="Hybrid RRF search with Lab harmony, competitive repulsion, Elo, anti-slop MMR, and contact sheet.")
     p_search.add_argument("query", nargs="?", default=None, help="Natural language style/mechanic query.")
     p_search.add_argument("--image", default=None, help="Optional reference image path for pure image_vec visual search.")
     p_search.add_argument("--kind", default=None)
     p_search.add_argument("--family", default=None)
+    p_search.add_argument("--collection", default=None, help="Filter by collection namespace (e.g. public-cc0, personal).")
     p_search.add_argument("--key", dest="key_luminance", choices=("low-key", "mid", "high-key"), default=None)
     p_search.add_argument("--near-hex", default=None, help="Filter by CIE Lab proximity to brand hex (e.g. #C84B31).")
+    p_search.add_argument("--harmony", choices=("none", "complementary", "split-complementary", "analogous"), default="none")
     p_search.add_argument("--max-de", type=float, default=24.0)
+    p_search.add_argument("--avoid-hex", default=None, help="Comma-separated competitor hex colors to repel (e.g. #1DA1F2,#FF00FF).")
+    p_search.add_argument("--min-avoid-de", type=float, default=22.0)
+    p_search.add_argument("--away-from-image", default=None, help="Competitor image path to visually repel via image_vec.")
+    p_search.add_argument("--repel-ceiling", type=float, default=0.78)
+    p_search.add_argument("--visual-only", action="store_true", help="Restrict results to styles with visual thumbnails & image_vec.")
     p_search.add_argument("--k", type=int, default=6)
     p_search.add_argument("--no-anti-slop", action="store_true")
     p_search.add_argument("--no-wildcard", action="store_true")
@@ -1411,25 +2222,50 @@ def main(argv: list[str] | None = None) -> int:
     p_wc.add_argument("--family", default=None)
     p_wc.add_argument("--sheet", default=None)
 
-    p_comp = sub.add_parser("compile", help="Compile a blueprint + slots + SREF chord + optical rig into a lean NB3 prompt.")
+    p_vote = sub.add_parser("vote", help="Record a blind A/B or multi-way taste verdict to update persistent Elo ratings.")
+    p_vote.add_argument("--winner", required=True, help="Winning style ID.")
+    p_vote.add_argument("--losers", required=True, help="Comma-separated losing style IDs.")
+    p_vote.add_argument("--k-factor", type=float, default=32.0)
+
+    p_comp = sub.add_parser("compile", help="Compile a blueprint + slots + SREF chord + optical rig (+ optional multimodal NB3 payload).")
     p_comp.add_argument("style_id")
     p_comp.add_argument("--set", dest="sets", action="append", help="Slot assignment KEY=VALUE (repeatable).")
     p_comp.add_argument("--sref", dest="srefs", action="append", help="Orthogonal SREF ID or ID::weight (repeatable).")
     p_comp.add_argument("--optical", default=None, help="Optional optical_rig style ID.")
+    p_comp.add_argument("--attach-refs", action="store_true", help="Attach base64 JPEG reference plates from LanceDB into an NB3 payload.")
+    p_comp.add_argument("--emit-nb3-payload", default=None, help="Write ready-to-POST Nano Banana 3 Interactions JSON payload to path.")
+    p_comp.add_argument("--aspect", default="3:4", help="NB3 aspect ratio (default: 3:4).")
+    p_comp.add_argument("--size", default="2K", help="NB3 image size (default: 2K).")
+    p_comp.add_argument("--thinking", default="HIGH", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"))
     p_comp.add_argument("--out", default=None, help="Optional path to save compiled JSON.")
+
+    p_vt = sub.add_parser("verify-transfer", help="Render 2 unrelated 1K probes via NB2-Lite and persist empirical transfer_fidelity.")
+    p_vt.add_argument("style_id")
+    p_vt.add_argument("--probe", action="append", default=None, help="Custom probe subject (specify twice to override defaults).")
+    p_vt.add_argument("--model", default=DEFAULT_PROOF_MODEL)
+    p_vt.add_argument("--proof-sheet", default=None, help="Optional JPEG path for Original vs Probe 1 vs Probe 2 sheet.")
+    p_vt.add_argument("--backend", choices=("local", "gemini"), default="gemini")
 
     p_ing = sub.add_parser("ingest-prompt", help="Distill (via Gemini 4 Helium), gate, deduplicate, and ingest a raw Nano Banana prompt.")
     p_ing.add_argument("prompt_file", help="Path to prompt text file (or '-' for stdin).")
     p_ing.add_argument("--source", default="user-prompt")
+    p_ing.add_argument("--collection", default="personal")
     p_ing.add_argument("--distill-model", default=DEFAULT_DISTILL_MODEL)
     p_ing.add_argument("--thinking-level", default=DEFAULT_DISTILL_THINKING_LEVEL, choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
     p_ing.add_argument("--backend", choices=("local", "gemini"), default="gemini")
+
+    p_inb = sub.add_parser("ingest-inbox", help="Ingest a personal drop-in folder (.txt/.md, X bookmark .json, .jpg/.png/.webp plates).")
+    p_inb.add_argument("inbox_dir")
+    p_inb.add_argument("--collection", default="personal")
+    p_inb.add_argument("--distill-model", default=DEFAULT_DISTILL_MODEL)
+    p_inb.add_argument("--thinking-level", default=DEFAULT_DISTILL_THINKING_LEVEL, choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
+    p_inb.add_argument("--backend", choices=("local", "gemini"), default="gemini")
 
     p_opt = sub.add_parser("optimize", help="Build FTS, scalar BTree/Bitmap, and IVF_HNSW_SQ vector ANN indexes and compact fragments.")
     p_opt.add_argument("--min-rows-ann", type=int, default=256)
     p_opt.add_argument("--no-compact", action="store_true")
 
-    sub.add_parser("stats", help="Print DB telemetry, license provenance, family entropy, Vendi score, and disk footprint.")
+    sub.add_parser("stats", help="Print DB telemetry, license provenance, collection/family counts, Elo/transfer metrics, and disk footprint.")
 
     args = ap.parse_args(argv)
     db = AestheticsDB(args.db)
@@ -1440,9 +2276,16 @@ def main(argv: list[str] | None = None) -> int:
             image_path=args.image,
             kind=args.kind,
             family=args.family,
+            collection=args.collection,
             key_luminance=args.key_luminance,
             near_hex=args.near_hex,
+            harmony=args.harmony,
             max_de=args.max_de,
+            avoid_hex=args.avoid_hex,
+            min_avoid_de=args.min_avoid_de,
+            away_from_image=args.away_from_image,
+            repel_ceiling=args.repel_ceiling,
+            require_visual=args.visual_only,
             k=args.k,
             anti_slop=not args.no_anti_slop,
             wildcard_slot=not args.no_wildcard,
@@ -1462,15 +2305,42 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
+    if args.cmd == "vote":
+        losers = [x.strip() for x in args.losers.split(",") if x.strip()]
+        res = db.record_vote(args.winner, losers, k_factor=args.k_factor)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
     if args.cmd == "compile":
         res = db.compile_blueprint(
             args.style_id,
             slot_values=_parse_kv(args.sets),
             sref_specs=args.srefs,
             optical_id=args.optical,
+            attach_refs=args.attach_refs,
+            nb3_aspect_ratio=args.aspect,
+            nb3_image_size=args.size,
+            nb3_thinking_level=args.thinking,
+            emit_nb3_payload=args.emit_nb3_payload,
         )
         if args.out:
             Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # Keep stdout concise by omitting huge inline base64 payload when written to file
+        stdout_res = dict(res)
+        if "nb3_payload" in stdout_res:
+            stdout_res["nb3_payload_ready"] = True
+            stdout_res.pop("nb3_payload", None)
+        print(json.dumps(stdout_res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "verify-transfer":
+        res = db.verify_transfer(
+            args.style_id,
+            probes=args.probe,
+            backend=args.backend,
+            model=args.model,
+            proof_sheet=args.proof_sheet,
+        )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
@@ -1482,9 +2352,21 @@ def main(argv: list[str] | None = None) -> int:
             distill_model=args.distill_model,
             thinking_level=None if args.thinking_level == "NONE" else args.thinking_level,
             source=args.source,
+            collection=args.collection,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res.get("accepted") else 1
+
+    if args.cmd == "ingest-inbox":
+        res = db.ingest_inbox(
+            args.inbox_dir,
+            collection=args.collection,
+            backend=args.backend,
+            distill_model=args.distill_model,
+            thinking_level=None if args.thinking_level == "NONE" else args.thinking_level,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
 
     if args.cmd == "optimize":
         res = db.ensure_indexes(min_rows_for_ann=args.min_rows_ann, compact=not args.no_compact)

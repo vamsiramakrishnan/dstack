@@ -116,6 +116,31 @@ BULK_SOURCE_REGISTRY: dict[str, dict[str, Any]] = {
         "commercial_safe": True,
         "estimated_pool": 130000,
     },
+    "smithsonian-chndm-design": {
+        "title": "Smithsonian Cooper Hewitt Graphic, Poster, Packaging & Product Design",
+        "license": "CC0 1.0 (Smithsonian Open Access)",
+        "commercial_safe": True,
+        "estimated_pool": 18000,
+        "unit": "chndm",
+    },
+    "wellcome-cc0": {
+        "title": "Wellcome Collection Open Access (Scientific, Botanical & Poster Plates)",
+        "license": "CC0 1.0 / Public Domain Mark (Wellcome Collection)",
+        "commercial_safe": True,
+        "estimated_pool": 120000,
+    },
+    "loc-habs": {
+        "title": "Library of Congress HABS/HAER Architectural Drawings & Photography",
+        "license": "Public Domain (US Government / Library of Congress)",
+        "commercial_safe": True,
+        "estimated_pool": 45000,
+    },
+    "openverse-cc0": {
+        "title": "Openverse CC0 & Public Domain Mark Contemporary Visual Archive",
+        "license": "CC0 1.0 / Public Domain Mark (Openverse)",
+        "commercial_safe": True,
+        "estimated_pool": 250000,
+    },
     "hf-crello": {
         "title": "Hugging Face cyberagent/crello Graphic Design Layouts",
         "license": "CDLA-Permissive-2.0 (cyberagent/crello)",
@@ -746,6 +771,434 @@ def stream_hf_poster100k_duckdb(
 
 
 # ---------------------------------------------------------------------------
+# Gap-Filler Connectors: Cooper Hewitt Design, Wellcome CC0, LoC HABS, Openverse CC0
+# ---------------------------------------------------------------------------
+
+CHNDM_DESIGN_KEYWORDS: tuple[str, ...] = (
+    "poster",
+    "graphic",
+    "packaging",
+    "package",
+    "book cover",
+    "book jacket",
+    "typography",
+    "typeface",
+    "brochure",
+    "catalogue",
+    "label",
+    "industrial",
+    "product",
+    "lamp",
+    "lighting",
+    "clock",
+    "radio",
+    "camera",
+    "chair",
+    "teapot",
+    "bottle",
+    "vessel",
+    "signage",
+)
+
+
+def stream_smithsonian_chndm_design(
+    *,
+    limit: int = 60,
+    shard_count: int = 48,
+    shard_offset: int = 0,
+    seen_keys: set[str] | None = None,
+    workers: int = 8,
+) -> list[dict[str, Any]]:
+    """Stream strictly CC0 Cooper Hewitt graphic, poster, packaging, typography & industrial product designs."""
+    seen = seen_keys or set()
+    shards = _strided_hex_shards(shard_count, offset=shard_offset)
+    type_counts: Counter[str] = Counter()
+    candidates: list[dict[str, Any]] = []
+    target_meta = int(limit * 1.8) + 12
+    max_per_bucket = max(5, limit // 5)
+
+    for sh in shards:
+        if len(candidates) >= target_meta:
+            break
+        url = f"https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/chndm/{sh}.txt"
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=18) as resp:
+                for raw_line in resp:
+                    if len(candidates) >= target_meta:
+                        break
+                    try:
+                        doc = json.loads(raw_line)
+                    except Exception:
+                        continue
+                    dnr = (doc.get("content") or {}).get("descriptiveNonRepeating") or {}
+                    media = ((dnr.get("online_media") or {}).get("media")) or []
+                    if not media:
+                        continue
+                    m0 = media[0]
+                    if ((m0.get("usage") or {}).get("access") or "").upper() != "CC0":
+                        continue
+                    img_base = str(m0.get("content") or m0.get("thumbnail") or "").strip()
+                    if not img_base.startswith("http"):
+                        continue
+
+                    idx_st = (doc.get("content") or {}).get("indexedStructured") or {}
+                    obj_types = [str(x) for x in (idx_st.get("object_type") or []) if x]
+                    topics = [str(x) for x in (idx_st.get("topic") or []) if x]
+                    title = str(((dnr.get("title") or {}).get("content")) or "")[:110]
+                    haystack = " ".join([*obj_types, *topics, title]).lower()
+                    matched_kw = next((kw for kw in CHNDM_DESIGN_KEYWORDS if kw in haystack), None)
+                    if not matched_kw:
+                        continue
+
+                    rec_id = str(doc.get("id") or dnr.get("record_ID") or m0.get("idsId") or "")
+                    ckey = f"smithsonian-chndm-design:{rec_id or img_base}"
+                    if ckey in seen or f"smithsonian-chndm:{rec_id or img_base}" in seen:
+                        continue
+                    if type_counts[matched_kw] >= max_per_bucket:
+                        continue
+
+                    primary_type = obj_types[0] if obj_types else matched_kw.title()
+                    dl_url = img_base + ("&max=640" if "?" in img_base else "?max=640")
+                    type_counts[matched_kw] += 1
+                    candidates.append({
+                        "checkpoint_key": ckey,
+                        "source": "smithsonian-chndm-design",
+                        "source_url": str(dnr.get("record_link") or img_base),
+                        "license": "CC0 1.0 (Smithsonian Open Access)",
+                        "title_hint": f"{primary_type}: {title}",
+                        "medium_hint": matched_kw,
+                        "dl_url": dl_url,
+                    })
+        except Exception:
+            continue
+
+    def _dl(cand: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            raw = _http_get(cand["dl_url"], timeout=14, retries=1)
+            h = hashlib.blake2b(raw[:4096], digest_size=6).hexdigest()
+            return {
+                "seed_id": f"smithsonian-chndm-design/{h}",
+                "checkpoint_key": cand["checkpoint_key"],
+                "source": cand["source"],
+                "source_url": cand["source_url"],
+                "license": cand["license"],
+                "title_hint": cand["title_hint"][:140],
+                "medium_hint": cand["medium_hint"],
+                "img_bytes": raw,
+            }
+        except Exception:
+            return None
+
+    out: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for res in ex.map(_dl, candidates):
+            if res and res["seed_id"] not in seen_ids:
+                seen_ids.add(res["seed_id"])
+                out.append(res)
+                if len(out) >= limit:
+                    break
+    return out
+
+
+WELLCOME_QUERIES: tuple[str, ...] = (
+    "botanical illustration engraving",
+    "scientific instrument astronomical diagram",
+    "health poster graphic typography",
+    "apothecary ceramic jar packaging",
+    "anatomical colour lithograph chart",
+    "architectural blueprint plan diagram",
+)
+
+
+def stream_wellcome_cc0(
+    *,
+    limit: int = 60,
+    wave: int = 0,
+    seen_keys: set[str] | None = None,
+    workers: int = 8,
+) -> list[dict[str, Any]]:
+    """Stream strictly CC0 / Public Domain Mark scientific, botanical & poster plates from Wellcome Collection."""
+    seen = seen_keys or set()
+    candidates: list[dict[str, Any]] = []
+    per_q = max(8, math.ceil((limit * 2.0) / len(WELLCOME_QUERIES)))
+    page = (wave % 6) + 1
+
+    for q in WELLCOME_QUERIES:
+        url = (
+            "https://api.wellcomecollection.org/catalogue/v2/images"
+            f"?query={urllib.parse.quote(q)}&pageSize={min(50, per_q * 2)}&page={page}"
+        )
+        try:
+            data = _http_get_json(url, timeout=16, retries=2)
+        except Exception:
+            continue
+        added_q = 0
+        for item in data.get("results") or []:
+            thumb = item.get("thumbnail") or {}
+            lic_id = str((thumb.get("license") or {}).get("id") or "").lower()
+            if lic_id not in ("cc0", "pdm"):
+                continue
+            turl = str(thumb.get("url") or "").strip()
+            if not turl.startswith("http"):
+                continue
+            wid = str(item.get("id") or turl)
+            ckey = f"wellcome-cc0:{wid}"
+            if ckey in seen:
+                continue
+            # Wellcome API returns IIIF info.json URLs; resolve to crisp 640px JPEG endpoints
+            if turl.endswith("/info.json"):
+                base_iiif = turl[: -len("/info.json")]
+                dl_url = f"{base_iiif}/full/640,/0/default.jpg"
+                fb_url = f"{base_iiif}/full/400,/0/default.jpg"
+            else:
+                dl_url = re.sub(r"/full/[^/]+/0/default\.jpg", "/full/640,/0/default.jpg", turl)
+                fb_url = turl
+            src_title = str((item.get("source") or {}).get("title") or q)[:100]
+            candidates.append({
+                "checkpoint_key": ckey,
+                "source": "wellcome-cc0",
+                "source_url": f"https://wellcomecollection.org/works/{(item.get('source') or {}).get('id', wid)}",
+                "license": f"{lic_id.upper()} (Wellcome Collection)",
+                "title_hint": f"Wellcome {q.split()[0]}: {src_title}",
+                "medium_hint": q.split()[0],
+                "dl_url": dl_url,
+                "fallback_url": fb_url,
+            })
+            added_q += 1
+            if added_q >= per_q:
+                break
+
+    def _dl(cand: dict[str, Any]) -> dict[str, Any] | None:
+        raw: bytes | None = None
+        for u in (cand["dl_url"], cand["fallback_url"]):
+            try:
+                raw = _http_get(u, timeout=15, retries=1)
+                break
+            except Exception:
+                continue
+        if not raw:
+            return None
+        h = hashlib.blake2b(raw[:4096], digest_size=6).hexdigest()
+        return {
+            "seed_id": f"wellcome-cc0/{h}",
+            "checkpoint_key": cand["checkpoint_key"],
+            "source": "wellcome-cc0",
+            "source_url": cand["source_url"],
+            "license": cand["license"],
+            "title_hint": cand["title_hint"][:140],
+            "medium_hint": cand["medium_hint"],
+            "img_bytes": raw,
+        }
+
+    out: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for res in ex.map(_dl, candidates[: int(limit * 1.6)]):
+            if res and res["seed_id"] not in seen_ids:
+                seen_ids.add(res["seed_id"])
+                out.append(res)
+                if len(out) >= limit:
+                    break
+    return out
+
+
+LOC_HABS_QUERIES: tuple[str, ...] = (
+    "measured drawing elevation",
+    "modernist concrete facade",
+    "steel bridge truss engineering",
+    "staircase geometric interior",
+    "industrial factory skylight",
+)
+
+
+def stream_loc_habs(
+    *,
+    limit: int = 50,
+    wave: int = 0,
+    seen_keys: set[str] | None = None,
+    workers: int = 8,
+) -> list[dict[str, Any]]:
+    """Stream US Government Public Domain architectural drawings & photos from Library of Congress HABS/HAER."""
+    seen = seen_keys or set()
+    candidates: list[dict[str, Any]] = []
+    per_q = max(6, math.ceil((limit * 1.8) / len(LOC_HABS_QUERIES)))
+    page = (wave % 5) + 1
+
+    for q in LOC_HABS_QUERIES:
+        url = (
+            "https://www.loc.gov/pictures/search/"
+            f"?q={urllib.parse.quote(q)}&co=hh&fo=json&c={min(40, per_q * 2)}&sp={page}"
+        )
+        try:
+            data = _http_get_json(url, timeout=16, retries=2)
+        except Exception:
+            continue
+        added_q = 0
+        for item in data.get("results") or []:
+            img = item.get("image") or {}
+            full_u = str(img.get("full") or img.get("thumb") or "").strip()
+            if not full_u:
+                continue
+            if full_u.startswith("//"):
+                full_u = "https:" + full_u
+            if not full_u.startswith("http"):
+                continue
+            pk = str(item.get("pk") or item.get("call_number") or full_u)
+            ckey = f"loc-habs:{pk}"
+            if ckey in seen:
+                continue
+            title = str(item.get("title") or q)[:100]
+            link_item = str((item.get("links") or {}).get("item") or full_u)
+            if link_item.startswith("//"):
+                link_item = "https:" + link_item
+            candidates.append({
+                "checkpoint_key": ckey,
+                "source": "loc-habs",
+                "source_url": link_item,
+                "license": "Public Domain (US Gov / LoC HABS)",
+                "title_hint": f"HABS architectural: {title}",
+                "medium_hint": "architectural-survey",
+                "dl_url": full_u,
+            })
+            added_q += 1
+            if added_q >= per_q:
+                break
+
+    def _dl(cand: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            raw = _http_get(cand["dl_url"], timeout=15, retries=1)
+            h = hashlib.blake2b(raw[:4096], digest_size=6).hexdigest()
+            return {
+                "seed_id": f"loc-habs/{h}",
+                "checkpoint_key": cand["checkpoint_key"],
+                "source": "loc-habs",
+                "source_url": cand["source_url"],
+                "license": cand["license"],
+                "title_hint": cand["title_hint"][:140],
+                "medium_hint": cand["medium_hint"],
+                "img_bytes": raw,
+            }
+        except Exception:
+            return None
+
+    out: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for res in ex.map(_dl, candidates[: int(limit * 1.6)]):
+            if res and res["seed_id"] not in seen_ids:
+                seen_ids.add(res["seed_id"])
+                out.append(res)
+                if len(out) >= limit:
+                    break
+    return out
+
+
+OPENVERSE_QUERIES: tuple[str, ...] = (
+    "brutalist concrete architecture shadow",
+    "cinematic night fog street lighting",
+    "minimalist industrial design object",
+    "architectural typography signage facade",
+    "editorial magazine grid typography",
+)
+
+
+def stream_openverse_cc0(
+    *,
+    limit: int = 50,
+    wave: int = 0,
+    seen_keys: set[str] | None = None,
+    workers: int = 8,
+) -> list[dict[str, Any]]:
+    """Stream strictly CC0 / Public Domain Mark contemporary architecture, lighting & industrial photos via Openverse."""
+    seen = seen_keys or set()
+    candidates: list[dict[str, Any]] = []
+    per_q = max(6, math.ceil((limit * 1.8) / len(OPENVERSE_QUERIES)))
+    page = (wave % 4) + 1
+
+    tok = os.environ.get("OPENVERSE_ACCESS_TOKEN", "").strip()
+    headers = dict(UA)
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+
+    for q_idx, q in enumerate(OPENVERSE_QUERIES):
+        if q_idx > 0 and not tok:
+            time.sleep(0.8)
+        url = (
+            "https://api.openverse.org/v1/images/"
+            f"?q={urllib.parse.quote(q)}&license=cc0,pdm&page_size={min(20, per_q * 2)}&page={page}"
+        )
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=16) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            continue
+        added_q = 0
+        for item in data.get("results") or []:
+            lic = str(item.get("license") or "").lower()
+            if lic not in ("cc0", "pdm"):
+                continue
+            thumb_u = str(item.get("thumbnail") or "").strip()
+            orig_u = str(item.get("url") or "").strip()
+            dl_u = thumb_u if thumb_u.startswith("http") else orig_u
+            if not dl_u.startswith("http"):
+                continue
+            oid = str(item.get("id") or dl_u)
+            ckey = f"openverse-cc0:{oid}"
+            if ckey in seen:
+                continue
+            title = str(item.get("title") or q)[:95]
+            candidates.append({
+                "checkpoint_key": ckey,
+                "source": "openverse-cc0",
+                "source_url": str(item.get("foreign_landing_url") or orig_u or dl_u),
+                "license": f"{lic.upper()} (Openverse)",
+                "title_hint": f"Contemporary {q.split()[0]}: {title}",
+                "medium_hint": q.split()[0],
+                "dl_url": dl_u,
+                "fallback_url": orig_u if orig_u.startswith("http") else dl_u,
+            })
+            added_q += 1
+            if added_q >= per_q:
+                break
+
+    def _dl(cand: dict[str, Any]) -> dict[str, Any] | None:
+        raw: bytes | None = None
+        for u in (cand["dl_url"], cand["fallback_url"]):
+            try:
+                raw = _http_get(u, timeout=14, retries=1)
+                break
+            except Exception:
+                continue
+        if not raw:
+            return None
+        h = hashlib.blake2b(raw[:4096], digest_size=6).hexdigest()
+        return {
+            "seed_id": f"openverse-cc0/{h}",
+            "checkpoint_key": cand["checkpoint_key"],
+            "source": "openverse-cc0",
+            "source_url": cand["source_url"],
+            "license": cand["license"],
+            "title_hint": cand["title_hint"][:140],
+            "medium_hint": cand["medium_hint"],
+            "img_bytes": raw,
+        }
+
+    out: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for res in ex.map(_dl, candidates[: int(limit * 1.6)]):
+            if res and res["seed_id"] not in seen_ids:
+                seen_ids.add(res["seed_id"])
+                out.append(res)
+                if len(out) >= limit:
+                    break
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 5-Stage Pre-Distillation Gating, Clustering & Checkpointed Ingestion Engine
 # ---------------------------------------------------------------------------
 
@@ -860,6 +1313,10 @@ def run_bulk_visual_stream(
     ),
     cma_limit: int = 70,
     nga_limit: int = 70,
+    chndm_design_limit: int = 0,
+    wellcome_limit: int = 0,
+    loc_habs_limit: int = 0,
+    openverse_limit: int = 0,
     crello_limit: int = 0,
     poster100k_limit: int = 0,
     include_nc_research: bool = False,
@@ -958,9 +1415,9 @@ def run_bulk_visual_stream(
             src = str(it.get("source") or "preloaded")
             funnel["raw_by_source"][src] = funnel["raw_by_source"].get(src, 0) + 1
     else:
-        print(f"[Bulk 1/5] Streaming legally clean CC0 / CDLA-Permissive-2.0 visual plates (wave={wave})...", flush=True)
+        print(f"[Bulk 1/5] Streaming legally clean CC0 / Public Domain visual plates (wave={wave})...", flush=True)
         jobs: list[tuple[str, Any]] = []
-        with ThreadPoolExecutor(max_workers=6) as ex:
+        with ThreadPoolExecutor(max_workers=8) as ex:
             for unit, lim in smithsonian_units:
                 if lim > 0:
                     jobs.append((
@@ -976,6 +1433,33 @@ def run_bulk_visual_stream(
                             workers=6,
                         ),
                     ))
+            if chndm_design_limit > 0:
+                jobs.append((
+                    "smithsonian-chndm-design",
+                    ex.submit(
+                        stream_smithsonian_chndm_design,
+                        limit=chndm_design_limit,
+                        shard_count=48,
+                        shard_offset=(wave * 23) % 256,
+                        seen_keys=seen_keys,
+                        workers=6,
+                    ),
+                ))
+            if wellcome_limit > 0:
+                jobs.append((
+                    "wellcome-cc0",
+                    ex.submit(stream_wellcome_cc0, limit=wellcome_limit, wave=wave, seen_keys=seen_keys, workers=6),
+                ))
+            if loc_habs_limit > 0:
+                jobs.append((
+                    "loc-habs",
+                    ex.submit(stream_loc_habs, limit=loc_habs_limit, wave=wave, seen_keys=seen_keys, workers=6),
+                ))
+            if openverse_limit > 0:
+                jobs.append((
+                    "openverse-cc0",
+                    ex.submit(stream_openverse_cc0, limit=openverse_limit, wave=wave, seen_keys=seen_keys, workers=6),
+                ))
             if cma_limit > 0:
                 jobs.append((
                     "cma-cc0",
@@ -1002,10 +1486,10 @@ def run_bulk_visual_stream(
                     got = fut.result()
                     funnel["raw_by_source"][name] = len(got)
                     raw_items.extend(got)
-                    print(f"  + {name:20s}: {len(got):4d} raw images", flush=True)
+                    print(f"  + {name:26s}: {len(got):4d} raw images", flush=True)
                 except Exception as exc:
                     funnel["raw_by_source"][name] = 0
-                    print(f"  ! {name:20s}: failed ({exc})", flush=True)
+                    print(f"  ! {name:26s}: failed ({exc})", flush=True)
 
     funnel["raw_streamed"] = len(raw_items)
     if not raw_items:
@@ -1337,12 +1821,496 @@ def run_bulk_visual_stream(
     return report
 
 
+# ---------------------------------------------------------------------------
+# NB2-Lite Visual Proof Bootstrapper, Helium Re-Distiller & Auto-Balancer
+# ---------------------------------------------------------------------------
+
+
+def _row_to_upsert_doc(row: dict[str, Any]) -> dict[str, Any]:
+    """Convert a raw LanceDB row back into a lossless normalize_record-compatible dict."""
+    return {
+        "id": row["id"],
+        "kind": row["kind"],
+        "title": row["title"],
+        "summary": row["summary"],
+        "family": row["family"],
+        "predicted_family": row["predicted_family"],
+        "collection": row.get("collection") or "public-cc0",
+        "medium": json.loads(row.get("medium_json") or "[]"),
+        "aspect_ratios": json.loads(row.get("aspect_ratios_json") or '["3:4"]'),
+        "typography_role": row.get("typography_role") or "none",
+        "substrate": json.loads(row.get("substrate_json") or "[]"),
+        "lineage": json.loads(row.get("lineage_json") or "[]"),
+        "source": row.get("source") or "curated",
+        "source_url": row.get("source_url") or "",
+        "license": row.get("license") or "CC0 / Original",
+        "prompt_text": row.get("prompt_text") or "",
+        "slots": json.loads(row.get("slots_json") or "{}"),
+        "branch_rules": json.loads(row.get("branch_rules_json") or "{}"),
+        "text_sref": json.loads(row.get("text_sref_json") or "{}"),
+        "invariants": json.loads(row.get("invariants_json") or "[]"),
+        "anti_slop": json.loads(row.get("anti_slop_json") or "[]"),
+        "palette_hexes": json.loads(row.get("palette_hexes_json") or "[]"),
+        "primary_hex": row.get("primary_hex") or "",
+        "primary_lab": [float(row.get("lab_l", 50.0)), float(row.get("lab_a", 0.0)), float(row.get("lab_b", 0.0))],
+        "mean_luma": float(row.get("mean_luma", 0.5)),
+        "contrast_std": float(row.get("contrast_std", 0.0)),
+        "key_luminance": row.get("key_luminance") or "mid",
+        "scores": {
+            "p_slop": float(row.get("p_slop", 0.05)),
+            "p_mechanism": float(row.get("p_mechanism", 0.90)),
+            "p_subject_leakage": float(row.get("p_subject_leakage", 0.05)),
+            "craft_score": float(row.get("craft_score", 3.2)),
+            "quality_score": float(row.get("quality_score", 0.85)),
+            "predicted_family": row.get("predicted_family") or row.get("family") or "other",
+        },
+        "image_scores": {
+            "p_visual_slop": float(row.get("p_visual_slop", -1.0)),
+            "visual_craft_score": float(row.get("visual_craft_score", -1.0)),
+        },
+        "elo_rating": float(row.get("elo_rating", 1500.0)),
+        "elo_wins": int(row.get("elo_wins", 0)),
+        "elo_losses": int(row.get("elo_losses", 0)),
+        "transfer_fidelity": float(row.get("transfer_fidelity", -1.0)),
+        "text_vec": row.get("text_vec"),
+        "image_vec": row.get("image_vec") if row.get("has_image_vec") else None,
+        "thumb_webp": row.get("thumb_webp") or b"",
+    }
+
+
+def render_missing_proofs(
+    *,
+    db_path: str | Path | None = None,
+    limit: int = 80,
+    families: Sequence[str] | None = None,
+    kinds: Sequence[str] | None = None,
+    proof_model: str = ddb.DEFAULT_PROOF_MODEL,
+    backend: str = "gemini",
+    workers: int = 10,
+    report_out: str | Path | None = None,
+) -> dict[str, Any]:
+    """Bootstrap image_vec + WebP thumbs for text-only styles via fast Nano Banana 2 Lite 1K proof renders."""
+    t0 = time.time()
+    db = ddb.AestheticsDB(db_path)
+    tbl = db.open_table()
+    n_total = tbl.count_rows()
+    cols = db._select_meta_columns(include_thumb=True, include_image_vec=True)
+    all_rows = tbl.search().select(cols).limit(max(1, n_total)).to_list()
+
+    vis_counts: Counter[str] = Counter(
+        (r.get("predicted_family") or r.get("family") or "other")
+        for r in all_rows
+        if r.get("has_image_vec")
+    )
+
+    fam_filter = {f.strip() for f in (families or ()) if f.strip()}
+    kind_filter = {k.strip() for k in (kinds or ()) if k.strip()}
+
+    missing = [
+        r for r in all_rows
+        if not r.get("has_image_vec")
+        and (not fam_filter or (r.get("predicted_family") or r.get("family")) in fam_filter)
+        and (not kind_filter or r.get("kind") in kind_filter)
+    ]
+
+    # Prioritize visually starved families and blueprints with highest text quality first
+    kind_prio = {"blueprint": 0, "sref": 1, "world": 2, "optical_rig": 3, "palette": 4}
+    missing.sort(
+        key=lambda r: (
+            vis_counts.get(r.get("predicted_family") or r.get("family") or "other", 0),
+            kind_prio.get(r.get("kind", "sref"), 5),
+            -float(r.get("quality_score", 0.0)),
+        )
+    )
+    batch = missing[: max(0, limit)]
+    print(
+        f"[Render-Proofs] Bootstrapping {len(batch)}/{len(missing)} text-only styles via {proof_model} (workers={workers})...",
+        flush=True,
+    )
+
+    def _build_proof_prompt(row: dict[str, Any]) -> str:
+        kind = row.get("kind", "blueprint")
+        if kind == "blueprint":
+            try:
+                compiled = db.compile_blueprint(row["id"])["compiled_prompt"]
+            except Exception:
+                compiled = row.get("prompt_text") or row.get("summary") or row["title"]
+            return (
+                "Create a crisp, museum-grade 1:1 visual specimen plate faithfully demonstrating this exact aesthetic blueprint:\n\n"
+                + compiled
+            )
+        if kind == "palette":
+            hexes = json.loads(row.get("palette_hexes_json") or "[]")
+            return (
+                f"Create a tactile architectural material still-life specimen board showcasing this exact color chord ({', '.join(hexes[:5])}): "
+                f"{row.get('prompt_text') or row.get('summary')}. Clean studio daylight, matte mineral and paper swatches, zero text labels."
+            )
+        return (
+            f"Create a museum-grade physical craft specimen plate demonstrating this aesthetic grammar ({row.get('title')}): "
+            f"{row.get('prompt_text') or row.get('summary')}. No generic AI gloss, no watermarks."
+        )
+
+    def _proof_one(row: dict[str, Any]) -> dict[str, Any]:
+        prompt = _build_proof_prompt(row)
+        try:
+            raw_img, lat = ddb.render_proof_image(prompt, backend=backend, model=proof_model, aspect_ratio="1:1", image_size="1K")
+            pstats = ddb.measure_image_plate(raw_img, thumb_max_dim=320, min_dim=220)
+            img_vec = ddb._pad_vec(da.embed_style_image(raw_img, backend=backend, dim=db.dim), db.dim)
+            if backend == "local":
+                dec = da._local_decide_image(raw_img)
+            else:
+                b64 = da._prepare_jpeg_b64(raw_img, max_dim=768, quality=85)
+                dec = da.call_decision_model(
+                    [
+                        {"type": "text", "text": "Evaluate this generated aesthetic proof plate for craft and absence of AI slop."},
+                        {"type": "image", "data": b64, "mime_type": "image/jpeg", "resolution": "medium"},
+                    ],
+                    da.STYLE_IMAGE_QUESTIONS,
+                )
+            isc = da.compute_image_quality_score(dec["answers"])
+            return {
+                "ok": True,
+                "row": row,
+                "plate_stats": pstats,
+                "image_vec": img_vec,
+                "image_scores": isc,
+                "latency_s": lat,
+                "dec_tokens": int((dec.get("usage") or {}).get("total_input_tokens", 0)),
+            }
+        except Exception as exc:
+            return {"ok": False, "id": row["id"], "error": str(exc)}
+
+    updated_docs: list[dict[str, Any]] = []
+    failed = 0
+    slop_dropped = 0
+    latencies: list[float] = []
+    dec_tokens = 0
+    by_family_bootstrapped: Counter[str] = Counter()
+
+    if batch:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            for res in ex.map(_proof_one, batch):
+                if not res.get("ok"):
+                    failed += 1
+                    continue
+                dec_tokens += res["dec_tokens"]
+                latencies.append(res["latency_s"])
+                isc = res["image_scores"]
+                if isc["p_visual_slop"] > 0.45 or isc["visual_craft_score"] < 1.8:
+                    slop_dropped += 1
+                    continue
+                row = res["row"]
+                ps = res["plate_stats"]
+                doc = _row_to_upsert_doc(row)
+                doc["image_vec"] = res["image_vec"]
+                doc["thumb_webp"] = ps["thumb_webp"]
+                doc["image_scores"] = isc
+                if not doc["primary_hex"]:
+                    doc["palette_hexes"] = ps["palette_hexes"]
+                    doc["primary_hex"] = ps["primary_hex"]
+                    doc["primary_lab"] = ps["primary_lab"]
+                    doc["mean_luma"] = ps["mean_luma"]
+                    doc["contrast_std"] = ps["contrast_std"]
+                    doc["key_luminance"] = ps["key_luminance"]
+                updated_docs.append(doc)
+                fam = row.get("predicted_family") or row.get("family") or "other"
+                by_family_bootstrapped[fam] += 1
+
+    commit_res = db.upsert(updated_docs) if updated_docs else {"ok": True, "upserted": 0}
+    idx_res = db.ensure_indexes() if updated_docs else {"ok": True, "skipped": True}
+    db_stats = db.stats()
+
+    report = {
+        "ok": True,
+        "mode": "render-proofs",
+        "model": proof_model,
+        "backend": backend,
+        "elapsed_sec": round(time.time() - t0, 2),
+        "candidates_missing_visual": len(missing),
+        "attempted": len(batch),
+        "bootstrapped_visual": len(updated_docs),
+        "slop_dropped": slop_dropped,
+        "failed": failed,
+        "mean_render_latency_s": round(sum(latencies) / len(latencies), 2) if latencies else 0.0,
+        "decision2_input_tokens": dec_tokens,
+        "by_family_bootstrapped": dict(by_family_bootstrapped.most_common()),
+        "db_commit": commit_res,
+        "indexes": idx_res,
+        "db_stats": db_stats,
+    }
+    if report_out:
+        rp = Path(report_out)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return report
+
+
+def redistill_with_helium(
+    *,
+    db_path: str | Path | None = None,
+    limit: int = 80,
+    distill_model: str = ddb.DEFAULT_DISTILL_MODEL,
+    thinking_level: str | None = ddb.DEFAULT_DISTILL_THINKING_LEVEL,
+    backend: str = "gemini",
+    workers: int = 10,
+    checkpoint_path: Path | None = DEFAULT_CHECKPOINT_PATH,
+    report_out: str | Path | None = None,
+) -> dict[str, Any]:
+    """Upgrade legacy Flash-Lite visual rows in-place using Gemini 4 Helium from stored WebP thumbnails."""
+    t0 = time.time()
+    db = ddb.AestheticsDB(db_path)
+    tbl = db.open_table()
+    n_total = tbl.count_rows()
+    cols = db._select_meta_columns(include_thumb=True, include_image_vec=True)
+    all_rows = tbl.search().where("has_image_vec = true").select(cols).limit(max(1, n_total)).to_list()
+
+    # Track IDs already distilled by target model in checkpoint JSONL
+    already_upgraded: set[str] = set()
+    if checkpoint_path and checkpoint_path.is_file():
+        for line in checkpoint_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if not line.strip():
+                continue
+            try:
+                obj = json.loads(line)
+                if obj.get("distill_model") == distill_model and obj.get("id"):
+                    already_upgraded.add(str(obj["id"]))
+            except Exception:
+                continue
+
+    # Target harvested visual rows (museum/open archives) that are not yet Helium-upgraded, lowest quality first
+    harvest_prefixes = ("smithsonian-", "cma-", "nga-", "hf-", "wellcome-", "loc-", "openverse-", "met-", "artic-")
+    candidates = [
+        r for r in all_rows
+        if (r.get("thumb_webp") or b"")
+        and r["id"] not in already_upgraded
+        and str(r.get("source") or "").startswith(harvest_prefixes)
+    ]
+    candidates.sort(key=lambda r: float(r.get("quality_score", 0.0)))
+    batch = candidates[: max(0, limit)]
+    print(
+        f"[Redistill-Helium] Upgrading {len(batch)}/{len(candidates)} legacy visual rows with {distill_model} (thinking={thinking_level})...",
+        flush=True,
+    )
+
+    distill_usage = {"model": distill_model, "input_tokens": 0, "thoughts_tokens": 0, "output_tokens": 0}
+
+    def _redistill_one(row: dict[str, Any]) -> dict[str, Any] | None:
+        raw_webp = row.get("thumb_webp") or b""
+        if not raw_webp:
+            return None
+        try:
+            with Image.open(io.BytesIO(raw_webp)) as im:
+                rgb = im.convert("RGB")
+                jbuf = io.BytesIO()
+                rgb.save(jbuf, format="JPEG", quality=90)
+                jbytes = jbuf.getvalue()
+            pstats = {
+                "palette_hexes": json.loads(row.get("palette_hexes_json") or "[]") or ["#808080"],
+                "key_luminance": row.get("key_luminance") or "mid",
+                "aspect_ratio": (json.loads(row.get("aspect_ratios_json") or '["1:1"]') or ["1:1"])[0],
+            }
+            new_bp = ddb.distill_image_to_blueprint(
+                jbytes,
+                pstats,
+                source_hint=str(row.get("title") or ""),
+                backend=backend,
+                model=distill_model,
+                thinking_level=thinking_level,
+            )
+            doc = _row_to_upsert_doc(row)
+            # Preserve stable ID, Elo, collection, source, image_vec, thumb_webp, Lab; upgrade distilled craft text!
+            for k in (
+                "kind", "title", "summary", "medium", "typography_role", "substrate", "lineage",
+                "prompt_text", "slots", "branch_rules", "text_sref", "invariants", "anti_slop",
+            ):
+                if new_bp.get(k) not in (None, "", []):
+                    doc[k] = new_bp[k]
+            doc["_old_quality"] = float(row.get("quality_score", 0.0))
+            doc["_old_craft"] = float(row.get("craft_score", 0.0))
+            doc["_old_slop"] = float(row.get("p_slop", 0.0))
+            doc["_distill_usage"] = new_bp.get("_distill_usage") or {}
+            return doc
+        except Exception:
+            return None
+
+    distilled_docs: list[dict[str, Any]] = []
+    failed = 0
+    if batch:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            for res in ex.map(_redistill_one, batch):
+                if res is None:
+                    failed += 1
+                else:
+                    du = res.get("_distill_usage") or {}
+                    distill_usage["input_tokens"] += int(du.get("input_tokens", 0))
+                    distill_usage["thoughts_tokens"] += int(du.get("thoughts_tokens", 0))
+                    distill_usage["output_tokens"] += int(du.get("output_tokens", 0))
+                    distilled_docs.append(res)
+
+    upgraded: list[dict[str, Any]] = []
+    rejected_regression = 0
+    dec_tokens = 0
+    cp_entries: list[dict[str, Any]] = []
+    old_qs: list[float] = []
+    new_qs: list[float] = []
+
+    if distilled_docs:
+        evaluated, text_usage = da.batch_evaluate_corpus(distilled_docs, backend=backend, embed_dim=db.dim, max_workers=workers)
+        dec_tokens = text_usage["decision_input_tokens"]
+        for doc in evaluated:
+            sc = doc["scores"]
+            old_q = float(doc.pop("_old_quality", 0.0))
+            doc.pop("_old_craft", None)
+            doc.pop("_old_slop", None)
+            doc.pop("_distill_usage", None)
+            if not da.passes_anti_slop_gate(sc, max_slop_prob=0.35, max_leakage_prob=0.55, min_craft_score=2.2):
+                rejected_regression += 1
+                continue
+            # Accept upgrade unless it substantially regresses below legacy quality
+            if sc["quality_score"] + 0.02 < old_q:
+                rejected_regression += 1
+                continue
+            old_qs.append(old_q)
+            new_qs.append(float(sc["quality_score"]))
+            upgraded.append(doc)
+            cp_entries.append({
+                "key": f"redistill:{doc['id']}",
+                "id": doc["id"],
+                "status": "redistilled",
+                "distill_model": distill_model,
+                "old_quality": round(old_q, 4),
+                "new_quality": sc["quality_score"],
+                "craft": sc["craft_score"],
+                "p_slop": sc["p_slop"],
+            })
+
+    commit_res = db.upsert(upgraded) if upgraded else {"ok": True, "upserted": 0}
+    idx_res = db.ensure_indexes() if upgraded else {"ok": True, "skipped": True}
+    append_checkpoint(checkpoint_path, cp_entries)
+    db_stats = db.stats()
+
+    report = {
+        "ok": True,
+        "mode": "redistill-helium",
+        "distill_model": distill_model,
+        "thinking_level": thinking_level,
+        "backend": backend,
+        "elapsed_sec": round(time.time() - t0, 2),
+        "eligible_legacy_rows": len(candidates),
+        "attempted": len(batch),
+        "upgraded_rows": len(upgraded),
+        "rejected_regression": rejected_regression,
+        "failed": failed,
+        "mean_quality_before": round(sum(old_qs) / len(old_qs), 4) if old_qs else None,
+        "mean_quality_after": round(sum(new_qs) / len(new_qs), 4) if new_qs else None,
+        "quality_delta": round((sum(new_qs) - sum(old_qs)) / len(old_qs), 4) if old_qs else 0.0,
+        "distill_usage": distill_usage,
+        "decision2_input_tokens": dec_tokens,
+        "db_commit": commit_res,
+        "indexes": idx_res,
+        "db_stats": db_stats,
+    }
+    if report_out:
+        rp = Path(report_out)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return report
+
+
+def run_auto_balance(
+    *,
+    db_path: str | Path | None = None,
+    target_visual_per_family: int = 30,
+    proof_limit: int = 60,
+    gap_stream_per_source: int = 35,
+    wave: int = 0,
+    backend: str = "gemini",
+    distill_model: str = ddb.DEFAULT_DISTILL_MODEL,
+    thinking_level: str | None = ddb.DEFAULT_DISTILL_THINKING_LEVEL,
+    proof_model: str = ddb.DEFAULT_PROOF_MODEL,
+    workers: int = 10,
+    checkpoint_path: Path | None = DEFAULT_CHECKPOINT_PATH,
+    report_out: str | Path | None = None,
+) -> dict[str, Any]:
+    """Detect visually starved families in AestheticsDB and automatically run gap-fillers + NB2-Lite proofs."""
+    db = ddb.AestheticsDB(db_path)
+    st_before = db.stats()
+    vis_by_fam = st_before.get("visual_by_family") or {}
+    deficits = {
+        fam: max(0, target_visual_per_family - int(vis_by_fam.get(fam, 0)))
+        for fam in da.STYLE_FAMILIES
+        if int(vis_by_fam.get(fam, 0)) < target_visual_per_family
+    }
+    starved = sorted(deficits.keys(), key=lambda f: -deficits[f])
+    print(f"[Auto-Balance] Visually starved families (<{target_visual_per_family}): {deficits}", flush=True)
+
+    stream_rep: dict[str, Any] | None = None
+    if gap_stream_per_source > 0 and starved:
+        chndm_d = gap_stream_per_source if any(f in starved for f in ("editorial_grid", "packaging_industrial", "spatial_optical_type")) else 0
+        wellc = gap_stream_per_source if any(f in starved for f in ("scientific_cartographic", "printmaking_archival", "packaging_industrial")) else 0
+        loch = gap_stream_per_source if any(f in starved for f in ("architectural_technical", "spatial_optical_type")) else 0
+        openv = gap_stream_per_source if any(f in starved for f in ("cinematic_lighting", "spatial_optical_type", "packaging_industrial")) else 0
+        if any((chndm_d, wellc, loch, openv)):
+            stream_rep = run_bulk_visual_stream(
+                db_path=db_path,
+                backend=backend,
+                distill_model=distill_model,
+                thinking_level=thinking_level,
+                smithsonian_units=(),
+                cma_limit=0,
+                nga_limit=0,
+                chndm_design_limit=chndm_d,
+                wellcome_limit=wellc,
+                loc_habs_limit=loch,
+                openverse_limit=openv,
+                wave=wave,
+                workers=workers,
+                checkpoint_path=checkpoint_path,
+            )
+
+    proof_rep = None
+    if proof_limit > 0:
+        proof_rep = render_missing_proofs(
+            db_path=db_path,
+            limit=proof_limit,
+            families=starved or None,
+            proof_model=proof_model,
+            backend=backend,
+            workers=workers,
+        )
+
+    st_after = db.stats()
+    report = {
+        "ok": True,
+        "mode": "auto-balance",
+        "target_visual_per_family": target_visual_per_family,
+        "deficits_before": deficits,
+        "stream_report": stream_rep,
+        "proof_report": proof_rep,
+        "visual_by_family_before": vis_by_fam,
+        "visual_by_family_after": st_after.get("visual_by_family"),
+        "total_visual_before": st_before.get("with_image_vec_and_thumb"),
+        "total_visual_after": st_after.get("with_image_vec_and_thumb"),
+    }
+    if report_out:
+        rp = Path(report_out)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="dstack_aesthetics_bulk.py",
-        description="Legally clean bulk visual streamer (Smithsonian CC0, CMA CC0, NGA CC0, optional HF Crello) -> AestheticsDB via Gemini 4 Helium.",
+        description="Legally clean bulk visual streamer, NB2-Lite proof bootstrapper, Helium re-distiller & auto-balancer for AestheticsDB.",
     )
     ap.add_argument("--db", default=None, help="Target LanceDB path (default: ~/.dstack/aesthetics.lance).")
+    ap.add_argument(
+        "--mode",
+        choices=("stream", "render-proofs", "redistill-helium", "auto-balance"),
+        default="stream",
+        help="Execution mode (default: stream).",
+    )
     ap.add_argument("--backend", choices=("local", "gemini"), default="gemini")
     ap.add_argument("--distill-model", default=ddb.DEFAULT_DISTILL_MODEL, help=f"Vision distillation model (default: {ddb.DEFAULT_DISTILL_MODEL}).")
     ap.add_argument(
@@ -1351,19 +2319,30 @@ def main(argv: list[str] | None = None) -> int:
         choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"),
         help=f"Thinking level for distillation model (default: {ddb.DEFAULT_DISTILL_THINKING_LEVEL}).",
     )
+    ap.add_argument("--proof-model", default=ddb.DEFAULT_PROOF_MODEL, help=f"Proof render model (default: {ddb.DEFAULT_PROOF_MODEL}).")
     ap.add_argument("--list-sources", action="store_true", help="Print legally clean source registry with licenses & pool sizes.")
     ap.add_argument("--chndm", type=int, default=70, help="Cooper Hewitt Smithsonian Design Museum CC0 raw quota.")
+    ap.add_argument("--chndm-design", type=int, default=0, help="Targeted Cooper Hewitt Posters/Packaging/Product/Typography CC0 quota.")
     ap.add_argument("--saam", type=int, default=35, help="Smithsonian American Art Museum CC0 raw quota.")
     ap.add_argument("--fsg", type=int, default=35, help="Smithsonian National Museum of Asian Art CC0 raw quota.")
     ap.add_argument("--nasm", type=int, default=20, help="Smithsonian Air & Space Museum CC0 raw quota.")
     ap.add_argument("--nmah", type=int, default=30, help="Smithsonian National Museum of American History CC0 raw quota.")
     ap.add_argument("--cma", type=int, default=70, help="Cleveland Museum of Art CC0 raw quota.")
     ap.add_argument("--nga", type=int, default=70, help="National Gallery of Art CC0 raw quota.")
+    ap.add_argument("--wellcome", type=int, default=0, help="Wellcome Collection CC0/PDM scientific/botanical/poster quota.")
+    ap.add_argument("--loc-habs", type=int, default=0, help="Library of Congress HABS/HAER Public Domain architectural quota.")
+    ap.add_argument("--openverse", type=int, default=0, help="Openverse CC0/PDM contemporary visual archive quota.")
     ap.add_argument("--crello", type=int, default=0, help="HF cyberagent/crello (CDLA-Permissive-2.0) raw quota (default 0; 94% template slop).")
     ap.add_argument("--include-nc-research", action="store_true", help="Opt in to non-commercial research datasets (PosterCraft/Poster100K).")
     ap.add_argument("--poster100k", type=int, default=0, help="PosterCraft/Poster100K quota (requires --include-nc-research).")
     ap.add_argument("--visual-budget", type=int, default=0, help="Optional farthest-point cap after Stage 1 visual dedup (0 = keep all).")
     ap.add_argument("--visual-only", action="store_true", help="Skip vision distillation for ultra-fast 50k image_vec indexing.")
+    ap.add_argument("--proof-limit", type=int, default=80, help="Max text-only styles to bootstrap via render-proofs / auto-balance.")
+    ap.add_argument("--redistill-limit", type=int, default=80, help="Max legacy visual rows to upgrade in redistill-helium.")
+    ap.add_argument("--families", default=None, help="Comma-separated families to target in render-proofs.")
+    ap.add_argument("--kinds", default=None, help="Comma-separated kinds to target in render-proofs.")
+    ap.add_argument("--target-per-family", type=int, default=30, help="Minimum visual styles per family for auto-balance.")
+    ap.add_argument("--gap-per-source", type=int, default=35, help="Raw images per gap-filler source for auto-balance.")
     ap.add_argument("--wave", type=int, default=0, help="Deterministic wave index for resumable multi-wave scaling (0, 1, 2, ...).")
     ap.add_argument("--workers", type=int, default=10)
     ap.add_argument("--checkpoint", default=str(DEFAULT_CHECKPOINT_PATH), help="Resumable JSONL checkpoint path (pass 'none' to disable).")
@@ -1375,11 +2354,61 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     cp = None if str(args.checkpoint).lower() == "none" else Path(args.checkpoint).expanduser()
+    tl = None if args.thinking_level == "NONE" else args.thinking_level
+
+    if args.mode == "render-proofs":
+        fams = [x.strip() for x in args.families.split(",") if x.strip()] if args.families else None
+        knds = [x.strip() for x in args.kinds.split(",") if x.strip()] if args.kinds else None
+        rep = render_missing_proofs(
+            db_path=args.db,
+            limit=args.proof_limit,
+            families=fams,
+            kinds=knds,
+            proof_model=args.proof_model,
+            backend=args.backend,
+            workers=args.workers,
+            report_out=args.report_out,
+        )
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.mode == "redistill-helium":
+        rep = redistill_with_helium(
+            db_path=args.db,
+            limit=args.redistill_limit,
+            distill_model=args.distill_model,
+            thinking_level=tl,
+            backend=args.backend,
+            workers=args.workers,
+            checkpoint_path=cp,
+            report_out=args.report_out,
+        )
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.mode == "auto-balance":
+        rep = run_auto_balance(
+            db_path=args.db,
+            target_visual_per_family=args.target_per_family,
+            proof_limit=args.proof_limit,
+            gap_stream_per_source=args.gap_per_source,
+            wave=args.wave,
+            backend=args.backend,
+            distill_model=args.distill_model,
+            thinking_level=tl,
+            proof_model=args.proof_model,
+            workers=args.workers,
+            checkpoint_path=cp,
+            report_out=args.report_out,
+        )
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+
     rep = run_bulk_visual_stream(
         db_path=args.db,
         backend=args.backend,
         distill_model=args.distill_model,
-        thinking_level=None if args.thinking_level == "NONE" else args.thinking_level,
+        thinking_level=tl,
         smithsonian_units=(
             ("chndm", args.chndm),
             ("saam", args.saam),
@@ -1389,6 +2418,10 @@ def main(argv: list[str] | None = None) -> int:
         ),
         cma_limit=args.cma,
         nga_limit=args.nga,
+        chndm_design_limit=args.chndm_design,
+        wellcome_limit=args.wellcome,
+        loc_habs_limit=args.loc_habs,
+        openverse_limit=args.openverse,
         crello_limit=args.crello,
         poster100k_limit=args.poster100k,
         include_nc_research=args.include_nc_research,

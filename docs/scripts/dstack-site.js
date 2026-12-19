@@ -234,7 +234,7 @@
   }
 
   /* ------------------------------------------------------------------
-   * 4. Interactive 4-Group CLI Explorer (v8.0.0 — 30 Lean Primitives)
+   * 4. Interactive 5-Group CLI Explorer (v8.0.0 — 38 Lean Primitives)
    * ------------------------------------------------------------------ */
   var CLI_GROUPS = {
     darkroom: {
@@ -284,6 +284,19 @@
         { name: "grade-ab", desc: "Unseal blind verdicts against answer_key.json and emit deterministic KEEP / REVERT / TUNE." },
         { name: "lint-critique", desc: "Reject empty aesthetic adjectives and AI slop filler phrases (--unslop) in critique text." },
         { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." }
+      ]
+    },
+    aesthetics: {
+      example: "aesthetics-sources",
+      commands: [
+        { name: "aesthetics-search", desc: "Hybrid RRF style search (BM25 + text_vec/image_vec) with Lab harmony, competitive repulsion, Elo & anti-slop MMR." },
+        { name: "aesthetics-compile", desc: "Compile blueprint + slots + weighted SREF chord + multimodal --attach-refs Nano Banana 3 JSON payload." },
+        { name: "aesthetics-vote", desc: "Record blind A/B taste verdicts to update persistent Elo ratings in LanceDB." },
+        { name: "aesthetics-verify", desc: "Render 2 unrelated 1K probe subjects via NB2-Lite and persist empirical style transfer_fidelity." },
+        { name: "aesthetics-inbox", desc: "Ingest personal prompts, X bookmark JSON exports, and reference plates via Gemini 4 Helium + Decision 2." },
+        { name: "aesthetics-harvest", desc: "Stream CC0/PD gap-fillers, bootstrap NB2-Lite render-proofs, Helium redistill, or auto-balance starved families." },
+        { name: "aesthetics-atlas", desc: "Export a self-contained interactive 2D Visual Taste-Space Atlas HTML moodboard and live SREF chord builder." },
+        { name: "aesthetics-sources", desc: "List commercially clean CC0/Public Domain visual archives with license provenance and optional DB stats." }
       ]
     }
   };

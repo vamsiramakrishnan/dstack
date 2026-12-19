@@ -44,8 +44,9 @@ Keep typography, controls, camera, layout, and shaders **editable in code**. Cal
 - **Gemini Omni 1.2 Flash (`stage`):** `omni` (`720p`/`1080p`/`4k`, `16:9` & `9:16`, `3..15s`, `--first-frame` + `--seamless-loop` for zero-ghosting native loops mapped onto Three.js `VideoTexture`, `--image` R2V up to 6 refs, `--video-reference`, `--extend` up to `30s`, `--previous-interaction-id` turn-by-turn edits, native audio preserved by default).
 - **Three.js `0.187.0` Offline Add-Ons (`dstack_cli.py bundle`):** Zero-CDN offline bundling of `SVGLoader` + `ExtrudeGeometry`, `Line2`/`LineGeometry`/`LineMaterial`, `RectAreaLightUniformsLib`, `RoomEnvironment`, `LightProbeGenerator`, `GroundedSkybox`, `Reflector`, `Water2`, `LUTCubeLoader`/`LUTPass`, `EffectComposer`/`UnrealBloomPass`/`HalftonePass`, and `MeshPhysicalMaterial` (`transmission`, `ior`, `thickness`, `dispersion`). See [Three.js Interplay](references/threejs-interplay.md).
 - **Deterministic Physics Checks (`checks`):** `contrast`, `pixel-audit`, `pixel-diff`, `dom-audit --responsive --a11y`, `safe-zone`, `crop-cell`, `cinema-qa`. See [Checks & Stage](references/checks-and-stage.md).
+- **Multimodal AestheticsDB (`aesthetics`):** LanceDB style universe (`text_vec` + `image_vec` RRF, anti-slop MMR, CIE Lab harmony, `--away-from-image`/`--avoid-hex` competitive repulsion, closed-loop Elo `aesthetics-vote`, NB2-Lite `aesthetics-verify` transfer fidelity, multimodal `--attach-refs` NB3 payloads, Helium `aesthetics-inbox`/`aesthetics-harvest`, and interactive 2D `aesthetics-atlas`).
 
-## 4. Lean CLI Surface (30 Deterministic Primitives)
+## 4. Lean CLI Surface (38 Deterministic Primitives)
 
 Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every command prints JSON and exits `0` on pass, `1` on check fail, `2` on input/usage error.
 
@@ -55,6 +56,7 @@ Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every comma
 | Stage (7) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa` |
 | Checks (6) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit` |
 | Review (5) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check` |
+| Aesthetics (8) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources` |
 
 ## 5. Sibling Skills & Gotchas
 
