@@ -1,0 +1,220 @@
+{
+  "ok": true,
+  "backend": "gemini",
+  "distill_model": "gemini-4-helium",
+  "thinking_level": "LOW",
+  "wave": 1,
+  "visual_only": false,
+  "commercial_clean_only": true,
+  "elapsed_sec": 132.22,
+  "db_commit": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "upserted": 61,
+    "total_rows": 830,
+    "version": 41
+  },
+  "indexes": {
+    "ok": true,
+    "rows": 830,
+    "built": [
+      "fts:fts_text",
+      "btree:id",
+      "btree:kind",
+      "btree:predicted_family",
+      "btree:source",
+      "btree:p_slop",
+      "btree:craft_score",
+      "bitmap:has_image_vec",
+      "bitmap:key_luminance",
+      "ivf_hnsw_sq:text_vec(p=28)",
+      "ivf_hnsw_sq:image_vec(p=19)"
+    ],
+    "skipped": [],
+    "optimized": true,
+    "version": 55
+  },
+  "funnel": {
+    "existing_before": 769,
+    "existing_visual_before": 303,
+    "raw_by_source": {
+      "smithsonian-chndm": 30,
+      "smithsonian-saam": 15,
+      "smithsonian-fsg": 15,
+      "smithsonian-nasm": 5,
+      "smithsonian-nmah": 10,
+      "cma-cc0": 25,
+      "nga-cc0": 25
+    },
+    "raw_streamed": 125,
+    "stage0_decode_or_minres_dropped": 7,
+    "stage0_low_contrast_dropped": 1,
+    "stage0_dhash_dup_dropped": 5,
+    "stage1_visual_embed_failed": 0,
+    "stage1_visual_dedup_dropped": 7,
+    "stage1_farthest_point_thinned": 0,
+    "stage2_pixel_slop_dropped": 5,
+    "stage2_pixel_passed": 100,
+    "stage3_distill_failed": 0,
+    "stage3_distilled_ok": 100,
+    "stage4_text_slop_dropped": 0,
+    "stage4_subject_leakage_dropped": 0,
+    "stage4_low_craft_dropped": 0,
+    "stage4_text_dedup_ceiling_dropped": 14,
+    "stage4_gray_zone_arbiter_checked": 48,
+    "stage4_gray_zone_arbiter_dropped": 25,
+    "stage4_gray_zone_arbiter_cleared": 23,
+    "committed_new": 61,
+    "committed_by_source": {
+      "cma-cc0": 15,
+      "smithsonian-chndm": 14,
+      "nga-cc0": 12,
+      "smithsonian-saam": 11,
+      "smithsonian-fsg": 4,
+      "smithsonian-nasm": 3,
+      "smithsonian-nmah": 2
+    },
+    "total_after": 830
+  },
+  "new_batch_quality": {
+    "count": 61,
+    "mean_quality_score": 0.9142,
+    "mean_p_slop": 0.0213,
+    "mean_p_subject_leakage": 0.042,
+    "mean_craft_score": 3.572
+  },
+  "distill_usage": {
+    "model": "gemini-4-helium",
+    "thinking_level": "LOW",
+    "input_tokens": 171819,
+    "thoughts_tokens": 45256,
+    "output_tokens": 89525
+  },
+  "decision2_usage": {
+    "decision_input_tokens": 299572,
+    "decision_output_tokens": 0,
+    "estimated_decision2_cost_usd": 0.02996
+  },
+  "scale_economics": {
+    "distill_model": "gemini-4-helium",
+    "observed_net_yield_rate": 0.488,
+    "decision2_tokens_per_committed_style": 4911.0,
+    "distill_tokens_per_committed_style": {
+      "input": 2816.7,
+      "thoughts_plus_output": 2209.5
+    },
+    "projections": {
+      "1000": {
+        "raw_images_to_stream": 2050,
+        "est_decision2_usd": 0.49,
+        "est_distill_input_mtok": 2.82,
+        "est_distill_output_plus_thoughts_mtok": 2.21,
+        "est_lancedb_disk_mb": 24.0
+      },
+      "5000": {
+        "raw_images_to_stream": 10246,
+        "est_decision2_usd": 2.46,
+        "est_distill_input_mtok": 14.08,
+        "est_distill_output_plus_thoughts_mtok": 11.05,
+        "est_lancedb_disk_mb": 120.0
+      },
+      "10000": {
+        "raw_images_to_stream": 20492,
+        "est_decision2_usd": 4.91,
+        "est_distill_input_mtok": 28.17,
+        "est_distill_output_plus_thoughts_mtok": 22.1,
+        "est_lancedb_disk_mb": 240.0
+      },
+      "50000": {
+        "raw_images_to_stream": 102460,
+        "est_decision2_usd": 24.56,
+        "est_distill_input_mtok": 140.84,
+        "est_distill_output_plus_thoughts_mtok": 110.48,
+        "est_lancedb_disk_mb": 1200.0
+      }
+    }
+  },
+  "db_stats": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "table": "styles",
+    "version": 55,
+    "total_styles": 830,
+    "with_image_vec_and_thumb": 364,
+    "disk_mb": 40.13,
+    "indices": [
+      "craft_score_idx",
+      "fts_text_idx",
+      "has_image_vec_idx",
+      "id_idx",
+      "image_vec_idx",
+      "key_luminance_idx",
+      "kind_idx",
+      "p_slop_idx",
+      "predicted_family_idx",
+      "source_idx",
+      "text_vec_idx"
+    ],
+    "by_kind": {
+      "blueprint": 770,
+      "sref": 39,
+      "world": 9,
+      "palette": 7,
+      "optical_rig": 5
+    },
+    "by_source": {
+      "world-traditions": 339,
+      "smithsonian-chndm": 76,
+      "cma-cc0": 70,
+      "dstack-canon": 60,
+      "nga-cc0": 50,
+      "taxonomic-matrix": 46,
+      "smithsonian-saam": 43,
+      "smithsonian-fsg": 26,
+      "loc-artist-posters": 22,
+      "smithsonian-nmah": 16,
+      "loc-fsa-kodachrome": 13,
+      "smithsonian-nasm": 12,
+      "dstack-exemplar": 11,
+      "visual-essay-world": 9,
+      "loc-wpa-posters": 8,
+      "visual-essay-palette": 7,
+      "dstack-optical-rig": 5,
+      "nasa-pd": 5,
+      "loc-japanese-prints": 5,
+      "loc-maps": 5,
+      "hf-crello": 2
+    },
+    "by_license": {
+      "MIT / Original": 477,
+      "CC0 1.0 (Smithsonian Open Access)": 173,
+      "CC0 1.0 (Cleveland Museum of Art)": 70,
+      "Public Domain (Library of Congress)": 53,
+      "CC0 1.0 (National Gallery of Art)": 50,
+      "Public Domain (NASA)": 5,
+      "CDLA-Permissive-2.0 (cyberagent/crello)": 2
+    },
+    "by_family": {
+      "material_craft_3d": 202,
+      "printmaking_archival": 197,
+      "photographic_darkroom": 130,
+      "architectural_technical": 78,
+      "scientific_cartographic": 59,
+      "editorial_grid": 40,
+      "spatial_optical_type": 37,
+      "packaging_industrial": 33,
+      "motion_illustration": 29,
+      "cinematic_lighting": 25
+    },
+    "by_key_luminance": {
+      "mid": 295,
+      "low-key": 285,
+      "high-key": 250
+    },
+    "family_entropy_bits": 2.916,
+    "sample60_vendi_score": 8.473,
+    "mean_quality_score": 0.8671,
+    "mean_p_slop": 0.0339,
+    "mean_craft_score": 3.3872
+  }
+}

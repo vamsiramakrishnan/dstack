@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "backend": "gemini",
+  "elapsed_sec": 250.97,
+  "db_commit": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "rows": 165,
+    "version": 2
+  },
+  "funnel": {
+    "ch1_text_seeds": 81,
+    "ch1_shipped_plates": 12,
+    "ch2_visual_raw": 142,
+    "ch2_decode_or_minres_dropped": 19,
+    "ch2_visual_dedup_dropped": 22,
+    "ch2_visual_slop_dropped": 14,
+    "ch2_distill_failed": 0,
+    "ch2_distilled_ok": 99,
+    "ch3_matrix_raw": 260,
+    "gate_text_slop_dropped": 0,
+    "gate_subject_leakage_dropped": 8,
+    "gate_low_craft_dropped": 0,
+    "gate_text_dedup_ceiling_dropped": 112,
+    "gate_gray_zone_arbiter_checked": 174,
+    "gate_gray_zone_arbiter_dropped": 155,
+    "gate_gray_zone_arbiter_cleared": 19,
+    "committed_total": 165
+  },
+  "decision2_usage": {
+    "decision_input_tokens": 842427,
+    "decision_output_tokens": 0,
+    "estimated_decision2_cost_usd": 0.08424
+  },
+  "db_stats": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "table": "styles",
+    "version": 2,
+    "total_styles": 165,
+    "with_image_vec_and_thumb": 51,
+    "disk_mb": 1.98,
+    "by_kind": {
+      "blueprint": 157,
+      "world": 5,
+      "optical_rig": 2,
+      "palette": 1
+    },
+    "by_source": {
+      "dstack-canon": 60,
+      "taxonomic-matrix": 46,
+      "loc-artist-posters": 22,
+      "loc-fsa-kodachrome": 13,
+      "dstack-exemplar": 11,
+      "visual-essay-world": 5,
+      "nasa-pd": 5,
+      "dstack-optical-rig": 2,
+      "visual-essay-palette": 1
+    },
+    "by_family": {
+      "photographic_darkroom": 37,
+      "printmaking_archival": 32,
+      "spatial_optical_type": 31,
+      "editorial_grid": 14,
+      "scientific_cartographic": 13,
+      "material_craft_3d": 9,
+      "architectural_technical": 9,
+      "motion_illustration": 8,
+      "packaging_industrial": 6,
+      "cinematic_lighting": 6
+    },
+    "by_key_luminance": {
+      "mid": 77,
+      "low-key": 65,
+      "high-key": 23
+    },
+    "family_entropy_bits": 3.004,
+    "sample60_vendi_score": 7.012,
+    "mean_quality_score": 0.8797,
+    "mean_p_slop": 0.0318,
+    "mean_craft_score": 3.4494
+  }
+}

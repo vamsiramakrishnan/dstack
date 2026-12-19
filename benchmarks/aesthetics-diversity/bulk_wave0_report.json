@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "backend": "gemini",
+  "wave": 0,
+  "visual_only": false,
+  "commercial_clean_only": true,
+  "elapsed_sec": 413.08,
+  "db_commit": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "upserted": 234,
+    "total_rows": 769,
+    "version": 25
+  },
+  "indexes": {
+    "ok": true,
+    "rows": 769,
+    "built": [
+      "fts:fts_text",
+      "btree:id",
+      "btree:kind",
+      "btree:predicted_family",
+      "btree:source",
+      "btree:p_slop",
+      "btree:craft_score",
+      "bitmap:has_image_vec",
+      "bitmap:key_luminance",
+      "ivf_hnsw_sq:text_vec(p=27)",
+      "ivf_hnsw_sq:image_vec(p=17)"
+    ],
+    "skipped": [],
+    "optimized": true,
+    "version": 39
+  },
+  "funnel": {
+    "existing_before": 535,
+    "existing_visual_before": 69,
+    "raw_by_source": {
+      "smithsonian-chndm": 100,
+      "smithsonian-saam": 50,
+      "smithsonian-fsg": 50,
+      "smithsonian-nasm": 30,
+      "smithsonian-nmah": 40,
+      "cma-cc0": 100,
+      "nga-cc0": 100,
+      "hf-crello": 100
+    },
+    "raw_streamed": 570,
+    "stage0_decode_or_minres_dropped": 19,
+    "stage0_low_contrast_dropped": 4,
+    "stage0_dhash_dup_dropped": 14,
+    "stage1_visual_embed_failed": 0,
+    "stage1_visual_dedup_dropped": 32,
+    "stage1_farthest_point_thinned": 0,
+    "stage2_pixel_slop_dropped": 114,
+    "stage2_pixel_passed": 385,
+    "stage3_distill_failed": 0,
+    "stage3_distilled_ok": 385,
+    "stage4_text_slop_dropped": 0,
+    "stage4_subject_leakage_dropped": 1,
+    "stage4_low_craft_dropped": 0,
+    "stage4_text_dedup_ceiling_dropped": 67,
+    "stage4_gray_zone_arbiter_checked": 139,
+    "stage4_gray_zone_arbiter_dropped": 83,
+    "stage4_gray_zone_arbiter_cleared": 56,
+    "committed_new": 234,
+    "committed_by_source": {
+      "smithsonian-chndm": 62,
+      "cma-cc0": 55,
+      "nga-cc0": 38,
+      "smithsonian-saam": 32,
+      "smithsonian-fsg": 22,
+      "smithsonian-nmah": 14,
+      "smithsonian-nasm": 9,
+      "hf-crello": 2
+    },
+    "total_after": 769
+  },
+  "decision2_usage": {
+    "decision_input_tokens": 1200483,
+    "decision_output_tokens": 0,
+    "estimated_decision2_cost_usd": 0.12005
+  },
+  "scale_economics": {
+    "observed_net_yield_rate": 0.4105,
+    "decision2_tokens_per_committed_style": 5130.3,
+    "projections": {
+      "1000": {
+        "raw_images_to_stream": 2436,
+        "est_decision2_usd": 0.51,
+        "est_distill_flash_lite_usd": 0.44,
+        "est_lancedb_disk_mb": 20.0
+      },
+      "5000": {
+        "raw_images_to_stream": 12180,
+        "est_decision2_usd": 2.57,
+        "est_distill_flash_lite_usd": 2.2,
+        "est_lancedb_disk_mb": 100.0
+      },
+      "10000": {
+        "raw_images_to_stream": 24359,
+        "est_decision2_usd": 5.13,
+        "est_distill_flash_lite_usd": 4.39,
+        "est_lancedb_disk_mb": 200.0
+      },
+      "50000": {
+        "raw_images_to_stream": 121795,
+        "est_decision2_usd": 25.65,
+        "est_distill_flash_lite_usd": 21.96,
+        "est_lancedb_disk_mb": 1000.0
+      }
+    }
+  },
+  "db_stats": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "table": "styles",
+    "version": 39,
+    "total_styles": 769,
+    "with_image_vec_and_thumb": 303,
+    "disk_mb": 24.47,
+    "indices": [
+      "craft_score_idx",
+      "fts_text_idx",
+      "has_image_vec_idx",
+      "id_idx",
+      "image_vec_idx",
+      "key_luminance_idx",
+      "kind_idx",
+      "p_slop_idx",
+      "predicted_family_idx",
+      "source_idx",
+      "text_vec_idx"
+    ],
+    "by_kind": {
+      "blueprint": 748,
+      "world": 9,
+      "palette": 7,
+      "optical_rig": 5
+    },
+    "by_source": {
+      "world-traditions": 339,
+      "smithsonian-chndm": 62,
+      "dstack-canon": 60,
+      "cma-cc0": 55,
+      "taxonomic-matrix": 46,
+      "nga-cc0": 38,
+      "smithsonian-saam": 32,
+      "loc-artist-posters": 22,
+      "smithsonian-fsg": 22,
+      "smithsonian-nmah": 14,
+      "loc-fsa-kodachrome": 13,
+      "dstack-exemplar": 11,
+      "visual-essay-world": 9,
+      "smithsonian-nasm": 9,
+      "loc-wpa-posters": 8,
+      "visual-essay-palette": 7,
+      "dstack-optical-rig": 5,
+      "nasa-pd": 5,
+      "loc-japanese-prints": 5,
+      "loc-maps": 5,
+      "hf-crello": 2
+    },
+    "by_license": {
+      "MIT / Original": 477,
+      "CC0 1.0 (Smithsonian Open Access)": 139,
+      "CC0 1.0 (Cleveland Museum of Art)": 55,
+      "Public Domain (Library of Congress)": 53,
+      "CC0 1.0 (National Gallery of Art)": 38,
+      "Public Domain (NASA)": 5,
+      "CDLA-Permissive-2.0 (cyberagent/crello)": 2
+    },
+    "by_family": {
+      "material_craft_3d": 181,
+      "printmaking_archival": 171,
+      "photographic_darkroom": 120,
+      "architectural_technical": 77,
+      "scientific_cartographic": 59,
+      "editorial_grid": 40,
+      "spatial_optical_type": 37,
+      "packaging_industrial": 33,
+      "motion_illustration": 26,
+      "cinematic_lighting": 25
+    },
+    "by_key_luminance": {
+      "low-key": 276,
+      "mid": 267,
+      "high-key": 226
+    },
+    "family_entropy_bits": 2.962,
+    "sample60_vendi_score": 8.2306,
+    "mean_quality_score": 0.8633,
+    "mean_p_slop": 0.0349,
+    "mean_craft_score": 3.3725
+  }
+}

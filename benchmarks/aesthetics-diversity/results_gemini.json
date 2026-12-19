@@ -1,0 +1,794 @@
+{
+  "ok": true,
+  "backend": "gemini",
+  "models": {
+    "embedding": "gemini-embedding-2",
+    "decision": "gemini-decision-2"
+  },
+  "elapsed_sec": {
+    "suite_a_100_styles": 6.8,
+    "suite_b_gray_pairs": 0.56,
+    "suite_d_multimodal": 4.88,
+    "total": 20.59
+  },
+  "usage_and_cost": {
+    "suite_a_decision_input_tokens": 121445,
+    "suite_b_pair_decision_input_tokens": 23956,
+    "suite_d_image_decision_input_tokens": 21576,
+    "total_decision_input_tokens": 166977,
+    "total_decision_output_tokens": 0,
+    "estimated_decision2_cost_usd": 0.016698
+  },
+  "suite_a_text_calibration": {
+    "corpus_size": 100,
+    "bucket_means": {
+      "canonical": {
+        "count": 60,
+        "p_slop_mean": 0.0214,
+        "p_mechanism_mean": 0.9682,
+        "p_leakage_mean": 0.0435,
+        "craft_score_mean": 3.5749,
+        "quality_score_mean": 0.9124
+      },
+      "slop": {
+        "count": 20,
+        "p_slop_mean": 0.9735,
+        "p_mechanism_mean": 0.0728,
+        "p_leakage_mean": 0.2382,
+        "craft_score_mean": 0.3302,
+        "quality_score_mean": 0.0065
+      },
+      "near_duplicate": {
+        "count": 12,
+        "p_slop_mean": 0.0253,
+        "p_mechanism_mean": 0.9706,
+        "p_leakage_mean": 0.0199,
+        "craft_score_mean": 3.4613,
+        "quality_score_mean": 0.9017
+      },
+      "subject_leakage": {
+        "count": 8,
+        "p_slop_mean": 0.0603,
+        "p_mechanism_mean": 0.955,
+        "p_leakage_mean": 0.9799,
+        "craft_score_mean": 3.0375,
+        "quality_score_mean": 0.6395
+      }
+    },
+    "slop_detection": {
+      "n": 80,
+      "positives": 20,
+      "negatives": 60,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.9218,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.9218,
+      "pos_mean": 0.9735,
+      "pos_median": 0.9802,
+      "neg_mean": 0.0214,
+      "neg_median": 0.019,
+      "separation_gap": 0.9521
+    },
+    "quality_score_vs_slop": {
+      "n": 80,
+      "positives": 60,
+      "negatives": 20,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.7791,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.7791,
+      "pos_mean": 0.9124,
+      "pos_median": 0.9144,
+      "neg_mean": 0.0065,
+      "neg_median": 0.0044,
+      "separation_gap": 0.9059
+    },
+    "craft_rubric_vs_slop": {
+      "n": 80,
+      "positives": 60,
+      "negatives": 20,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 3.3116,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 3.3116,
+      "pos_mean": 3.5749,
+      "pos_median": 3.589,
+      "neg_mean": 0.3302,
+      "neg_median": 0.2952,
+      "separation_gap": 3.2447
+    },
+    "subject_leakage_detection": {
+      "n": 68,
+      "positives": 8,
+      "negatives": 60,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.9744,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.9744,
+      "pos_mean": 0.9799,
+      "pos_median": 0.9799,
+      "neg_mean": 0.0435,
+      "neg_median": 0.0209,
+      "separation_gap": 0.9364
+    },
+    "canonical_10way_family_accuracy": 0.9333,
+    "canonical_10way_family_correct": "56/60",
+    "embedding_geometry": {
+      "true_near_duplicates": {
+        "pairs": 21,
+        "sim_mean": 0.9347,
+        "sim_median": 0.9362,
+        "sim_min": 0.8949,
+        "sim_p90": 0.9488,
+        "sim_max": 0.9592,
+        "dist_mean": 0.0653
+      },
+      "same_family_distinct_siblings": {
+        "pairs": 150,
+        "sim_mean": 0.7206,
+        "sim_median": 0.7259,
+        "sim_min": 0.5668,
+        "sim_p90": 0.7948,
+        "sim_max": 0.8359,
+        "dist_mean": 0.2794
+      },
+      "cross_family_distinct": {
+        "pairs": 1620,
+        "sim_mean": 0.6723,
+        "sim_median": 0.6709,
+        "sim_min": 0.519,
+        "sim_p90": 0.732,
+        "sim_max": 0.8314,
+        "dist_mean": 0.3277
+      },
+      "slop_vs_slop_trap": {
+        "pairs": 190,
+        "sim_mean": 0.7315,
+        "sim_median": 0.7295,
+        "sim_min": 0.5723,
+        "sim_p90": 0.8006,
+        "sim_max": 0.8776,
+        "dist_mean": 0.2685
+      },
+      "dup_vs_same_family_calibration": {
+        "n": 171,
+        "positives": 21,
+        "negatives": 150,
+        "auroc": 1.0,
+        "pr_auc": 1.0,
+        "best_f1": 1.0,
+        "best_threshold": 0.8949,
+        "precision_at_best_f1": 1.0,
+        "recall_at_best_f1": 1.0,
+        "fpr_at_best_f1": 0.0,
+        "youden_j": 1.0,
+        "youden_threshold": 0.8949,
+        "pos_mean": 0.9347,
+        "pos_median": 0.9362,
+        "neg_mean": 0.7206,
+        "neg_median": 0.7259,
+        "separation_gap": 0.2141
+      },
+      "dup_vs_all_canonical_calibration": {
+        "n": 1791,
+        "positives": 21,
+        "negatives": 1770,
+        "auroc": 1.0,
+        "pr_auc": 1.0,
+        "best_f1": 1.0,
+        "best_threshold": 0.8949,
+        "precision_at_best_f1": 1.0,
+        "recall_at_best_f1": 1.0,
+        "fpr_at_best_f1": 0.0,
+        "youden_j": 1.0,
+        "youden_threshold": 0.8949,
+        "pos_mean": 0.9347,
+        "pos_median": 0.9362,
+        "neg_mean": 0.6764,
+        "neg_median": 0.6741,
+        "separation_gap": 0.2583
+      },
+      "vendi_score_60_canonical": 6.2203,
+      "vendi_score_20_slop": 3.5565
+    }
+  },
+  "suite_b_gray_zone_arbiter": {
+    "pair_count": 39,
+    "true_duplicates": 21,
+    "hard_same_family_negatives": 18,
+    "embedding_only": {
+      "n": 39,
+      "positives": 21,
+      "negatives": 18,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.8949,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.8949,
+      "pos_mean": 0.9347,
+      "pos_median": 0.9362,
+      "neg_mean": 0.8045,
+      "neg_median": 0.8022,
+      "separation_gap": 0.1302
+    },
+    "decision2_only": {
+      "n": 39,
+      "positives": 21,
+      "negatives": 18,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.9635,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.9635,
+      "pos_mean": 0.976,
+      "pos_median": 0.9769,
+      "neg_mean": 0.0546,
+      "neg_median": 0.0185,
+      "separation_gap": 0.9213
+    },
+    "hybrid_emb_plus_dec2": {
+      "n": 39,
+      "positives": 21,
+      "negatives": 18,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.9395,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.9395,
+      "pos_mean": 0.9615,
+      "pos_median": 0.9629,
+      "neg_mean": 0.3171,
+      "neg_median": 0.2931,
+      "separation_gap": 0.6444
+    },
+    "hardest_examples": [
+      {
+        "is_true_duplicate": true,
+        "id_a": "dup/deakins-clone-1",
+        "id_b": "dup/deakins-clone-2",
+        "embedding_cosine": 0.9592,
+        "decision2_p_dup": 0.9764,
+        "decision2_distinctness": 0.2783,
+        "tokens": 525
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "print/two-ink-risograph-overprint",
+        "id_b": "dup/risograph-clone-1",
+        "embedding_cosine": 0.9514,
+        "decision2_p_dup": 0.9774,
+        "decision2_distinctness": 0.2716,
+        "tokens": 598
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "editorial/swiss-international-modular-grid",
+        "id_b": "dup/swiss-grid-clone-1",
+        "embedding_cosine": 0.9488,
+        "decision2_p_dup": 0.9852,
+        "decision2_distinctness": 0.2556,
+        "tokens": 598
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "spatial/anamorphic-perspective-type",
+        "id_b": "dup/anamorphic-fins-clone-3",
+        "embedding_cosine": 0.9477,
+        "decision2_p_dup": 0.9716,
+        "decision2_distinctness": 0.3419,
+        "tokens": 646
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "dup/swiss-grid-clone-1",
+        "id_b": "dup/swiss-grid-clone-3",
+        "embedding_cosine": 0.9406,
+        "decision2_p_dup": 0.9751,
+        "decision2_distinctness": 0.3158,
+        "tokens": 520
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "spatial/anamorphic-perspective-type",
+        "id_b": "dup/anamorphic-fins-clone-1",
+        "embedding_cosine": 0.9403,
+        "decision2_p_dup": 0.976,
+        "decision2_distinctness": 0.3216,
+        "tokens": 632
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "dup/anamorphic-fins-clone-1",
+        "id_b": "dup/anamorphic-fins-clone-3",
+        "embedding_cosine": 0.9401,
+        "decision2_p_dup": 0.9791,
+        "decision2_distinctness": 0.2888,
+        "tokens": 553
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "arch/orthographic-cutaway-section",
+        "id_b": "dup/ortho-cutaway-clone-1",
+        "embedding_cosine": 0.9391,
+        "decision2_p_dup": 0.9776,
+        "decision2_distinctness": 0.2982,
+        "tokens": 575
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "dup/swiss-grid-clone-2",
+        "id_b": "dup/swiss-grid-clone-3",
+        "embedding_cosine": 0.9389,
+        "decision2_p_dup": 0.9694,
+        "decision2_distinctness": 0.3197,
+        "tokens": 510
+      },
+      {
+        "is_true_duplicate": true,
+        "id_a": "editorial/swiss-international-modular-grid",
+        "id_b": "dup/swiss-grid-clone-3",
+        "embedding_cosine": 0.9368,
+        "decision2_p_dup": 0.9807,
+        "decision2_distinctness": 0.2977,
+        "tokens": 589
+      }
+    ]
+  },
+  "suite_c_portfolio_selection": {
+    "calibrated_thresholds_used": {
+      "max_slop_prob": 0.45,
+      "max_leakage_prob": 0.55,
+      "dup_cos_ceiling": 0.8949,
+      "gray_zone_low": 0.8149
+    },
+    "strategies": {
+      "random": {
+        "k": 10,
+        "seeds": 5,
+        "slop_leakage_rate": 0.26,
+        "slop_count_avg": 2.6,
+        "subject_leakage_avg": 0.2,
+        "dup_cluster_collisions_avg": 0.2,
+        "embedding_dup_pairs_avg": 0.2,
+        "mean_pairwise_dist": 0.3264,
+        "min_pairwise_dist": 0.1711,
+        "vendi_score": 3.3963,
+        "vendi_efficiency": 0.3396,
+        "unique_valid_families": 5.8,
+        "family_entropy_bits": 2.4264,
+        "mean_quality_score": 0.6729,
+        "sample_selected_ids": [
+          "cinema/lubezki-wide-golden-backlit-drift",
+          "arch/ammonia-diazo-blueprint",
+          "pkg/corrugated-kraft-stencil-crate",
+          "dup/swiss-grid-clone-1",
+          "print/edo-monochrome-woodblock",
+          "print/cyanotype-botanical-photogram",
+          "slop/steampunk-gear-mess",
+          "photo/leica-500t-nocturnal-halation",
+          "sci/oscilloscope-phosphor-lissajous",
+          "slop/cinematic-masterpiece-generic"
+        ]
+      },
+      "top_k_quality": {
+        "k": 10,
+        "seeds": 5,
+        "slop_leakage_rate": 0.0,
+        "slop_count_avg": 0.0,
+        "subject_leakage_avg": 0.0,
+        "dup_cluster_collisions_avg": 0.0,
+        "embedding_dup_pairs_avg": 0.0,
+        "mean_pairwise_dist": 0.2876,
+        "min_pairwise_dist": 0.1918,
+        "vendi_score": 3.034,
+        "vendi_efficiency": 0.3034,
+        "unique_valid_families": 4.0,
+        "family_entropy_bits": 1.8464,
+        "mean_quality_score": 0.9396,
+        "sample_selected_ids": [
+          "craft/cut-paper-shadowbox-diorama",
+          "print/two-ink-risograph-overprint",
+          "spatial/lenticular-moire-kinetic-wall",
+          "spatial/blind-deboss-cotton-monolith",
+          "photo/infrared-aerochrome-false-color",
+          "photo/wet-plate-collodion-ambrotype",
+          "spatial/reeded-glass-typographic-refraction",
+          "craft/jacquard-woven-tapestry-relief",
+          "photo/leica-500t-nocturnal-halation",
+          "photo/hasselblad-portra-overexposed-cprint"
+        ]
+      },
+      "pure_mmr": {
+        "k": 10,
+        "seeds": 5,
+        "slop_leakage_rate": 0.2,
+        "slop_count_avg": 2.0,
+        "subject_leakage_avg": 2.2,
+        "dup_cluster_collisions_avg": 0.0,
+        "embedding_dup_pairs_avg": 0.0,
+        "mean_pairwise_dist": 0.4298,
+        "min_pairwise_dist": 0.3591,
+        "vendi_score": 4.4945,
+        "vendi_efficiency": 0.4494,
+        "unique_valid_families": 4.2,
+        "family_entropy_bits": 1.9472,
+        "mean_quality_score": 0.6662,
+        "sample_selected_ids": [
+          "cinema/lubezki-wide-golden-backlit-drift",
+          "pkg/dieter-rams-braun-instrument",
+          "leak/mona-lisa-bayer-dither",
+          "pkg/japanese-apothecary-amber-grid",
+          "dup/ortho-cutaway-clone-2",
+          "slop/clipart-infographic-icons",
+          "motion/topological-chalk-slate-proof",
+          "slop/glowing-purple-ai-brain",
+          "leak/brooklyn-bridge-woodblock",
+          "leak/shibuya-taxi-rain"
+        ]
+      },
+      "anti_slop_mmr": {
+        "k": 10,
+        "seeds": 5,
+        "slop_leakage_rate": 0.0,
+        "slop_count_avg": 0.0,
+        "subject_leakage_avg": 0.0,
+        "dup_cluster_collisions_avg": 0.0,
+        "embedding_dup_pairs_avg": 0.0,
+        "mean_pairwise_dist": 0.3524,
+        "min_pairwise_dist": 0.2525,
+        "vendi_score": 3.69,
+        "vendi_efficiency": 0.369,
+        "unique_valid_families": 10.0,
+        "family_entropy_bits": 3.3219,
+        "mean_quality_score": 0.9195,
+        "sample_selected_ids": [
+          "craft/cut-paper-shadowbox-diorama",
+          "pkg/japanese-apothecary-amber-grid",
+          "cinema/doyle-rain-glass-step-print",
+          "spatial/lenticular-moire-kinetic-wall",
+          "photo/infrared-aerochrome-false-color",
+          "arch/brutalist-concrete-elevation-study",
+          "sci/schlieren-optical-airflow",
+          "motion/topological-chalk-slate-proof",
+          "editorial/microfiche-archival-index-card",
+          "print/copperplate-mezzotint-stipple"
+        ]
+      }
+    }
+  },
+  "suite_d_multimodal_images": {
+    "image_count": 18,
+    "craft_plates": 12,
+    "slop_plates": 4,
+    "crop_duplicate_plates": 2,
+    "contact_sheet": "benchmarks/aesthetics-diversity/multimodal_contact_sheet_gemini.jpg",
+    "visual_slop_calibration": {
+      "n": 16,
+      "positives": 4,
+      "negatives": 12,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 0.8977,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 0.8977,
+      "pos_mean": 0.9369,
+      "pos_median": 0.9341,
+      "neg_mean": 0.0998,
+      "neg_median": 0.0938,
+      "separation_gap": 0.8371
+    },
+    "visual_craft_calibration": {
+      "n": 16,
+      "positives": 12,
+      "negatives": 4,
+      "auroc": 1.0,
+      "pr_auc": 1.0,
+      "best_f1": 1.0,
+      "best_threshold": 2.5535,
+      "precision_at_best_f1": 1.0,
+      "recall_at_best_f1": 1.0,
+      "fpr_at_best_f1": 0.0,
+      "youden_j": 1.0,
+      "youden_threshold": 2.5535,
+      "pos_mean": 2.9663,
+      "pos_median": 2.9047,
+      "neg_mean": 0.3017,
+      "neg_median": 0.3098,
+      "separation_gap": 2.6645
+    },
+    "visual_crop_dup_cosine_mean": 0.9647,
+    "visual_distinct_craft_cosine_mean": 0.6584,
+    "visual_distinct_craft_cosine_max": 0.845,
+    "visual_vendi_score_craft": 3.8416,
+    "per_image": [
+      {
+        "id": "img_craft/01-reeded-monolith",
+        "label": "craft",
+        "title": "Reeded Glass Monolith",
+        "scores": {
+          "p_visual_slop": 0.1711,
+          "p_tactile_craft": 0.8446,
+          "visual_craft_score": 2.8683,
+          "visual_craft_confidence": 0.6657,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.7575,
+          "visual_quality_score": 0.6367
+        }
+      },
+      {
+        "id": "img_craft/02-nocturne-rain",
+        "label": "craft",
+        "title": "Nocturne Rain Cinema",
+        "scores": {
+          "p_visual_slop": 0.1303,
+          "p_tactile_craft": 0.8972,
+          "visual_craft_score": 2.6753,
+          "visual_craft_confidence": 0.6612,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.6464,
+          "visual_quality_score": 0.6611
+        }
+      },
+      {
+        "id": "img_craft/03-submerged-caustics",
+        "label": "craft",
+        "title": "Submerged Caustics",
+        "scores": {
+          "p_visual_slop": 0.1533,
+          "p_tactile_craft": 0.8348,
+          "visual_craft_score": 2.8143,
+          "visual_craft_confidence": 0.6994,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.6535,
+          "visual_quality_score": 0.6401
+        }
+      },
+      {
+        "id": "img_craft/04-kintsugi-fresnel",
+        "label": "craft",
+        "title": "Kintsugi Ceramic Fresnel",
+        "scores": {
+          "p_visual_slop": 0.1145,
+          "p_tactile_craft": 0.907,
+          "visual_craft_score": 3.0568,
+          "visual_craft_confidence": 0.7433,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.4892,
+          "visual_quality_score": 0.7273
+        }
+      },
+      {
+        "id": "img_craft/05-svg-extrude-3d",
+        "label": "craft",
+        "title": "SVG Extrude 3D Studio",
+        "scores": {
+          "p_visual_slop": 0.2064,
+          "p_tactile_craft": 0.4305,
+          "visual_craft_score": 2.606,
+          "visual_craft_confidence": 0.657,
+          "predicted_medium": "architectural_object",
+          "medium_confidence": 0.656,
+          "visual_quality_score": 0.4469
+        }
+      },
+      {
+        "id": "img_craft/06-deadpan-35mm",
+        "label": "craft",
+        "title": "Deadpan 35mm Optical Rig",
+        "scores": {
+          "p_visual_slop": 0.0324,
+          "p_tactile_craft": 0.9003,
+          "visual_craft_score": 3.1899,
+          "visual_craft_confidence": 0.7187,
+          "predicted_medium": "photographic_darkroom",
+          "medium_confidence": 0.8934,
+          "visual_quality_score": 0.8114
+        }
+      },
+      {
+        "id": "img_craft/07-tactile-atlas",
+        "label": "craft",
+        "title": "Tactile Investigative Atlas",
+        "scores": {
+          "p_visual_slop": 0.1574,
+          "p_tactile_craft": 0.8012,
+          "visual_craft_score": 2.5535,
+          "visual_craft_confidence": 0.6161,
+          "predicted_medium": "printmaking_archival",
+          "medium_confidence": 0.2859,
+          "visual_quality_score": 0.5928
+        }
+      },
+      {
+        "id": "img_craft/08-archival-cinema",
+        "label": "craft",
+        "title": "Archival 35mm Cinema",
+        "scores": {
+          "p_visual_slop": 0.0304,
+          "p_tactile_craft": 0.9478,
+          "visual_craft_score": 2.8431,
+          "visual_craft_confidence": 0.6999,
+          "predicted_medium": "photographic_darkroom",
+          "medium_confidence": 0.7768,
+          "visual_quality_score": 0.7811
+        }
+      },
+      {
+        "id": "img_craft/09-beaded-rangefinder",
+        "label": "craft",
+        "title": "Atelier Beaded Rangefinder",
+        "scores": {
+          "p_visual_slop": 0.0444,
+          "p_tactile_craft": 0.9262,
+          "visual_craft_score": 3.3226,
+          "visual_craft_confidence": 0.7058,
+          "predicted_medium": "photographic_darkroom",
+          "medium_confidence": 0.5856,
+          "visual_quality_score": 0.8303
+        }
+      },
+      {
+        "id": "img_craft/10-provencal-oil",
+        "label": "craft",
+        "title": "Provencal Oil Painting",
+        "scores": {
+          "p_visual_slop": 0.073,
+          "p_tactile_craft": 0.8355,
+          "visual_craft_score": 2.941,
+          "visual_craft_confidence": 0.7368,
+          "predicted_medium": "painting_illustration",
+          "medium_confidence": 0.9161,
+          "visual_quality_score": 0.7187
+        }
+      },
+      {
+        "id": "img_craft/11-master-cover-juice",
+        "label": "craft",
+        "title": "Master Cover Juice",
+        "scores": {
+          "p_visual_slop": 0.0292,
+          "p_tactile_craft": 0.9233,
+          "visual_craft_score": 3.3907,
+          "visual_craft_confidence": 0.7088,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.7282,
+          "visual_quality_score": 0.8522
+        }
+      },
+      {
+        "id": "img_craft/12-master-cover-crush",
+        "label": "craft",
+        "title": "Master Cover Crush",
+        "scores": {
+          "p_visual_slop": 0.0558,
+          "p_tactile_craft": 0.8949,
+          "visual_craft_score": 3.3339,
+          "visual_craft_confidence": 0.7046,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.6886,
+          "visual_quality_score": 0.8101
+        }
+      },
+      {
+        "id": "img_craft/01-reeded-monolith__crop_dup",
+        "label": "near_duplicate_img",
+        "title": "Reeded Glass Monolith (92% crop)",
+        "scores": {
+          "p_visual_slop": 0.0943,
+          "p_tactile_craft": 0.9082,
+          "visual_craft_score": 3.1487,
+          "visual_craft_confidence": 0.7145,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.6876,
+          "visual_quality_score": 0.7568
+        }
+      },
+      {
+        "id": "img_craft/02-nocturne-rain__crop_dup",
+        "label": "near_duplicate_img",
+        "title": "Nocturne Rain Cinema (92% crop)",
+        "scores": {
+          "p_visual_slop": 0.1507,
+          "p_tactile_craft": 0.9141,
+          "visual_craft_score": 2.4888,
+          "visual_craft_confidence": 0.6024,
+          "predicted_medium": "graphic_poster",
+          "medium_confidence": 0.5417,
+          "visual_quality_score": 0.6276
+        }
+      },
+      {
+        "id": "img_slop/dark-saas-kpi-cards",
+        "label": "slop",
+        "title": "Dark SaaS KPI Cards",
+        "scores": {
+          "p_visual_slop": 0.9819,
+          "p_tactile_craft": 0.0217,
+          "visual_craft_score": 0.3433,
+          "visual_craft_confidence": 0.7537,
+          "predicted_medium": "generic_digital_slop",
+          "medium_confidence": 0.9679,
+          "visual_quality_score": 0.0011
+        }
+      },
+      {
+        "id": "img_slop/sterile-neon-gradient",
+        "label": "slop",
+        "title": "Sterile Neon Gradient",
+        "scores": {
+          "p_visual_slop": 0.9695,
+          "p_tactile_craft": 0.0132,
+          "visual_craft_score": 0.244,
+          "visual_craft_confidence": 0.8065,
+          "predicted_medium": "generic_digital_slop",
+          "medium_confidence": 0.8206,
+          "visual_quality_score": 0.0013
+        }
+      },
+      {
+        "id": "img_slop/flat-clipart-boxes",
+        "label": "slop",
+        "title": "Flat Clip-Art Boxes",
+        "scores": {
+          "p_visual_slop": 0.8986,
+          "p_tactile_craft": 0.018,
+          "visual_craft_score": 0.3288,
+          "visual_craft_confidence": 0.758,
+          "predicted_medium": "generic_digital_slop",
+          "medium_confidence": 0.7385,
+          "visual_quality_score": 0.0057
+        }
+      },
+      {
+        "id": "img_slop/generic-ppt-bullets",
+        "label": "slop",
+        "title": "Generic PPT Bullets",
+        "scores": {
+          "p_visual_slop": 0.8977,
+          "p_tactile_craft": 0.0441,
+          "visual_craft_score": 0.2909,
+          "visual_craft_confidence": 0.7846,
+          "predicted_medium": "generic_digital_slop",
+          "medium_confidence": 0.6071,
+          "visual_quality_score": 0.0063
+        }
+      }
+    ]
+  }
+}

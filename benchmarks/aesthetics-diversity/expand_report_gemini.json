@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "mode": "expand",
+  "backend": "gemini",
+  "elapsed_sec": 398.41,
+  "db_commit": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "upserted": 357,
+    "total_rows": 522,
+    "version": 5
+  },
+  "funnel": {
+    "existing_before": 165,
+    "visual_raw": 131,
+    "visual_decode_or_minres_dropped": 0,
+    "visual_slop_dropped": 0,
+    "visual_dedup_dropped": 48,
+    "visual_distilled_ok": 83,
+    "traditions_raw": 378,
+    "gate_text_slop_dropped": 0,
+    "gate_subject_leakage_dropped": 27,
+    "gate_low_craft_dropped": 0,
+    "gate_text_dedup_ceiling_dropped": 50,
+    "gate_gray_zone_arbiter_checked": 74,
+    "gate_gray_zone_arbiter_dropped": 27,
+    "gate_gray_zone_arbiter_cleared": 47,
+    "newly_committed": 357,
+    "total_after": 522
+  },
+  "decision2_usage": {
+    "decision_input_tokens": 796762,
+    "decision_output_tokens": 0,
+    "estimated_decision2_cost_usd": 0.07968
+  },
+  "db_stats": {
+    "ok": true,
+    "db_path": "/home/antigravity/.dstack/aesthetics.lance",
+    "table": "styles",
+    "version": 5,
+    "total_styles": 522,
+    "with_image_vec_and_thumb": 69,
+    "disk_mb": 5.11,
+    "by_kind": {
+      "blueprint": 514,
+      "world": 5,
+      "optical_rig": 2,
+      "palette": 1
+    },
+    "by_source": {
+      "world-traditions": 339,
+      "dstack-canon": 60,
+      "taxonomic-matrix": 46,
+      "loc-artist-posters": 22,
+      "loc-fsa-kodachrome": 13,
+      "dstack-exemplar": 11,
+      "loc-wpa-posters": 8,
+      "visual-essay-world": 5,
+      "nasa-pd": 5,
+      "loc-japanese-prints": 5,
+      "loc-maps": 5,
+      "dstack-optical-rig": 2,
+      "visual-essay-palette": 1
+    },
+    "by_family": {
+      "printmaking_archival": 106,
+      "photographic_darkroom": 96,
+      "material_craft_3d": 72,
+      "architectural_technical": 59,
+      "scientific_cartographic": 56,
+      "spatial_optical_type": 37,
+      "editorial_grid": 32,
+      "packaging_industrial": 24,
+      "cinematic_lighting": 22,
+      "motion_illustration": 18
+    },
+    "by_key_luminance": {
+      "low-key": 229,
+      "high-key": 152,
+      "mid": 141
+    },
+    "family_entropy_bits": 3.093,
+    "sample60_vendi_score": 8.4884,
+    "mean_quality_score": 0.8688,
+    "mean_p_slop": 0.0321,
+    "mean_craft_score": 3.3819
+  }
+}

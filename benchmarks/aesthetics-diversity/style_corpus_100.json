@@ -1,0 +1,1838 @@
+{
+  "summary": {
+    "total": 100,
+    "canonical": 60,
+    "slop": 20,
+    "near_duplicate": 12,
+    "subject_leakage": 8,
+    "families": [
+      "architectural_technical",
+      "cinematic_lighting",
+      "editorial_grid",
+      "material_craft_3d",
+      "motion_illustration",
+      "packaging_industrial",
+      "photographic_darkroom",
+      "printmaking_archival",
+      "scientific_cartographic",
+      "spatial_optical_type"
+    ]
+  },
+  "styles": [
+    {
+      "id": "spatial/anamorphic-perspective-type",
+      "title": "Anamorphic Perspective Typography Poster",
+      "family": "spatial_optical_type",
+      "label": "canonical",
+      "medium": [
+        "poster",
+        "architectural-installation",
+        "spatial-typography"
+      ],
+      "prompt_text": "Contemporary 9:16 perspective typography poster where a single geometric title occupies 35-55% of the frame and resolves only when viewpoint, light, or alignment hits one sweet spot. Break letterforms across physical architectural fins, cutouts, rotating panels, or cast shadows so the letters fragment from any other angle. Physically believable occlusion, restrained raw concrete/stone palette plus one strong accent color, optional small human figure for architectural scale, minimal secondary editorial colophon. Never render flat digital text overlays.",
+      "slots": {
+        "TITLE": [
+          "OPEN",
+          "ALIGN",
+          "PHASE",
+          "TURN"
+        ],
+        "SPATIAL_SYSTEM": [
+          "negative-space",
+          "shadows",
+          "rotating-panels",
+          "angled-fins"
+        ],
+        "REVEAL_MECHANISM": [
+          "viewpoint",
+          "light",
+          "alignment",
+          "rotation"
+        ]
+      },
+      "dup_group": "dup_anamorphic_type"
+    },
+    {
+      "id": "spatial/shadow-cast-sundial-lettering",
+      "title": "Raking-Sun Architectural Shadow Lettering",
+      "family": "spatial_optical_type",
+      "label": "canonical",
+      "medium": [
+        "architectural-installation",
+        "poster",
+        "photography"
+      ],
+      "prompt_text": "Minimalist sunlit courtyard surface where cantilevered matte-white steel baffles positioned off-axis cast crisp, high-contrast noon-hour shadows that spell a monumental geometric word across pale limestone pavers. Sharp solar penumbra falloff, hard 8:1 shadow-to-highlight contrast, quiet monochrome stone ground, zero painted ink on the floor; the typography exists purely through directional occlusion and geometry.",
+      "slots": {
+        "WORD": [
+          "SOLSTICE",
+          "MERIDIAN",
+          "NOON"
+        ],
+        "SOLAR_ANGLE_DEG": [
+          28,
+          42,
+          55
+        ],
+        "GROUND_MATERIAL": [
+          "limestone",
+          "plaster",
+          "travertine"
+        ]
+      }
+    },
+    {
+      "id": "spatial/reeded-glass-typographic-refraction",
+      "title": "Reeded Fluted Glass Typographic Refraction",
+      "family": "spatial_optical_type",
+      "label": "canonical",
+      "medium": [
+        "optical-glass",
+        "editorial-cover",
+        "3d-refraction"
+      ],
+      "prompt_text": "Monolithic vertical-ribbed reeded glass slab (IOR 1.52, semicircular flutes 14mm pitch) placed 40mm in front of a high-contrast grotesk headline printed on matte cotton rag. Each cylindrical flute horizontally compresses, offsets, and micro-disperses the strokes behind it with subtle chromatic edge aberration and faint specular ridge highlights. Orthographic studio framing, restrained alabaster-and-charcoal palette with one vermilion accent bar.",
+      "slots": {
+        "FLUTE_PITCH_MM": [
+          8,
+          14,
+          22
+        ],
+        "OFFSET_MM": [
+          20,
+          40,
+          75
+        ],
+        "BACKING_TONE": [
+          "warm-rag",
+          "obsidian-slate"
+        ]
+      }
+    },
+    {
+      "id": "spatial/lenticular-moire-kinetic-wall",
+      "title": "Lenticular Moiré Interference Kinetic Poster",
+      "family": "spatial_optical_type",
+      "label": "canonical",
+      "medium": [
+        "optical-art",
+        "print-installation",
+        "kinetic-poster"
+      ],
+      "prompt_text": "Two-layer physical moiré exhibition poster pairing an opaque silkscreened base sheet of dense parallel hairline rules with a slightly offset transparent acetate grating suspended 6mm forward on brass standoffs. Interference bands emerge as bold vibrating typographic glyphs without solid fills. Crisp macro optical registration, warm off-white gallery wall, strict two-ink cobalt-and-black discipline, zero digital glow.",
+      "slots": {
+        "LINE_FREQ_LPI": [
+          18,
+          28,
+          40
+        ],
+        "ANGLE_OFFSET_DEG": [
+          2.5,
+          5.0,
+          8.0
+        ]
+      }
+    },
+    {
+      "id": "spatial/blind-deboss-cotton-monolith",
+      "title": "Deep Blind-Debossed Heavy Cotton Specimen",
+      "family": "spatial_optical_type",
+      "label": "canonical",
+      "medium": [
+        "letterpress",
+        "tactile-typography",
+        "monograph-cover"
+      ],
+      "prompt_text": "Uninked deep blind-deboss stamped at 1.4mm bite depth into 600gsm warm archival cotton board. Letterforms read exclusively through 12-degree grazing directional side light that illuminates the pressed bevel walls and casts crisp micro-shadows inside recessed counters. Visible deckle fibers, subtle pulp compression sheen inside stamped bowls, strictly zero pigment ink or foil—pure tonal paper topography.",
+      "slots": {
+        "PAPER_GSM": [
+          450,
+          600,
+          900
+        ],
+        "LIGHT_AZIMUTH_DEG": [
+          10,
+          18,
+          25
+        ]
+      }
+    },
+    {
+      "id": "spatial/caustic-lens-projected-stencil",
+      "title": "Acrylic Lens Caustic Light-Projected Glyph",
+      "family": "spatial_optical_type",
+      "label": "canonical",
+      "medium": [
+        "optical-physics",
+        "sculpture",
+        "darkroom-studio"
+      ],
+      "prompt_text": "CNC-milled clear optical acrylic slab sitting on dark matte basalt under a collimated single point-source tungsten beam. Surface height variations refract incoming light into razor-sharp luminous caustic arcs that converge into legible geometric lettering on the shadowed stone beside the block. Honest inverse-square light falloff, slight dust motes in the beam, zero artificial lens flares or post-processed neon glow.",
+      "slots": {
+        "SLAB_MATERIAL": [
+          "optical-acrylic",
+          "borosilicate-glass"
+        ],
+        "SURFACE_SUBSTRATE": [
+          "matte-basalt",
+          "warm-concrete"
+        ]
+      }
+    },
+    {
+      "id": "print/edo-monochrome-woodblock",
+      "title": "Edo Period Sumi-Ink Woodblock Print",
+      "family": "printmaking_archival",
+      "label": "canonical",
+      "medium": [
+        "woodblock-print",
+        "sumi-ink",
+        "washi-paper"
+      ],
+      "prompt_text": "Hand-carved cherrywood key-block impression printed in matte carbon sumi ink onto warm fibrous kozo washi paper. Confident tapered calligraphic outlines, flat unshaded tonal planes, subtle baren burnishing rings in solid black areas, and generous asymmetrical negative margin reserving one side for vertical colophon seals. Zero photographic gradients, specular highlights, or digital anti-aliasing.",
+      "slots": {
+        "COMPOSITION_AXIS": [
+          "asymmetrical-left",
+          "diagonal-flow",
+          "triptych-panel"
+        ],
+        "INK_DENSITY": [
+          "crisp-first-pull",
+          "dry-worn-block"
+        ]
+      }
+    },
+    {
+      "id": "print/two-ink-risograph-overprint",
+      "title": "Two-Ink Risograph Overprint Registration Trap",
+      "family": "printmaking_archival",
+      "label": "canonical",
+      "medium": [
+        "risograph",
+        "editorial-print",
+        "halftone"
+      ],
+      "prompt_text": "Soy-ink stencil duplicator print on uncoated 140gsm warm cream Munken paper limited strictly to two spot drums (Fluorescent Vermilion and Federal Blue) whose multiply overprint creates deep plum-black third tones. Intentional 0.6mm drum misregistration along crisp geometric edges, coarse 65-LPI stochastic grain screens, visible paper tooth, no full-color CMYK blending or digital smooth shading.",
+      "slots": {
+        "INK_PAIR": [
+          "vermilion-blue",
+          "ochre-teal",
+          "crimson-hunter"
+        ],
+        "MISREG_MM": [
+          0.4,
+          0.8,
+          1.2
+        ]
+      },
+      "dup_group": "dup_risograph"
+    },
+    {
+      "id": "print/copperplate-mezzotint-stipple",
+      "title": "18th-Century Copperplate Mezzotint & Stipple Engraving",
+      "family": "printmaking_archival",
+      "label": "canonical",
+      "medium": [
+        "intaglio-engraving",
+        "archival-plate",
+        "monochrome"
+      ],
+      "prompt_text": "Intaglio copperplate mezzotint pulled on dampened laid rag paper with visible embossed plate-mark border. Tonal values emerge strictly from rocked cross-hatch burrs burnished smooth for highlights, yielding velvety soot-black shadows transitioning into fine stippled midtones. Authentic paper chain-lines, subtle ink wiping tone (plate tone) across margins, zero digital vector smoothness.",
+      "slots": {
+        "TONE_KEY": [
+          "velvet-chiaroscuro",
+          "high-key-stipple"
+        ],
+        "PLATE_BORDER": [
+          "wide-rag-margin",
+          "trimmed-folio"
+        ]
+      }
+    },
+    {
+      "id": "print/cyanotype-botanical-photogram",
+      "title": "Sun-Exposed Iron-Salt Cyanotype Contact Print",
+      "family": "printmaking_archival",
+      "label": "canonical",
+      "medium": [
+        "cyanotype",
+        "alternative-photography",
+        "botanical-plate"
+      ],
+      "prompt_text": "Hand-sensitized ferric ammonium citrate emulsion brushed onto cold-press watercolor paper with rough brush-stroke coat edges extending beyond the image border. Direct UV contact exposure creates deep Prussian blue (#0D3B66) grounds with translucent chalk-white silhouettes where overlapping organic forms attenuate light. Subtle chemical wash mottling, paper deckle, and zero synthetic digital color grading.",
+      "slots": {
+        "TONING": [
+          "prussian-untinted",
+          "tannin-tea-toned"
+        ],
+        "EDGE_COAT": [
+          "expressive-brush-border",
+          "masked-clean-frame"
+        ]
+      }
+    },
+    {
+      "id": "print/wpa-flat-silkscreen-poster",
+      "title": "1930s WPA Flat-Color Civic Silkscreen Poster",
+      "family": "printmaking_archival",
+      "label": "canonical",
+      "medium": [
+        "silkscreen",
+        "civic-poster",
+        "mid-century-graphic"
+      ],
+      "prompt_text": "Bold mid-century hand-pulled silkscreen civic poster using 3 to 4 opaque flat matte gouache-like ink passes on cream poster board. Simplified geometric silhouettes with hard-edged cast shadows, stepped diagonal composition leading the eye to hand-lettered condensed gothic display headlines at top and bottom margins. Subtle squeegee tooth and chalky ink opacity; strictly no gradients, airbrushing, or 3D shading.",
+      "slots": {
+        "INK_COUNT": [
+          3,
+          4
+        ],
+        "PERSPECTIVE": [
+          "low-angle-monumental",
+          "isometric-simplified",
+          "flat-profile"
+        ]
+      }
+    },
+    {
+      "id": "print/woodtype-letterpress-broadside",
+      "title": "Split-Fountain Wood-Type Letterpress Broadside",
+      "family": "printmaking_archival",
+      "label": "canonical",
+      "medium": [
+        "letterpress",
+        "typography-poster",
+        "print-broadside"
+      ],
+      "prompt_text": "Heavy end-grain maple wood-type display blocks locked in a tight iron chase and printed on dampened newsprint-weight buff rag. Visible horizontal woodgrain texture and minor edge nicks inside monumental condensed letterforms, separated by solid brass rules and metal printer ornaments. Slight ink squash around character perimeters, crisp relief impression, disciplined two-ink palette of soot black and oxidized ochre.",
+      "slots": {
+        "TYPE_DENSITY": [
+          "tight-stacked-playbill",
+          "generous-manifesto"
+        ],
+        "ORNAMENT": [
+          "brass-rules-only",
+          "printer-fists-and-stars"
+        ]
+      }
+    },
+    {
+      "id": "photo/leica-500t-nocturnal-halation",
+      "title": "Leica M6 500T Pushed Nocturnal Print",
+      "family": "photographic_darkroom",
+      "label": "canonical",
+      "medium": [
+        "35mm-film",
+        "darkroom-print",
+        "nocturnal-photography"
+      ],
+      "prompt_text": "Leica M6 TTL with Summilux 50mm f/1.4 ASPH wide open on Kodak Vision3 500T pushed +1 stop in ECN-2 and optically printed onto Kodak 2383 curve. Lifted matte shadow floor (+4% toe), cool slate-cyan ambient darkness balanced against warm tungsten practicals with delicate red-amber halation around highlights above 90 IRE. Fine silver-halide grain, organic spherical edge falloff, zero digital HDR sharpening.",
+      "slots": {
+        "PRACTICAL_SOURCE": [
+          "sodium-streetlamp",
+          "tungsten-window",
+          "neon-sign-practical"
+        ],
+        "FOCUS_PLANE": [
+          "shallow-f1.4",
+          "zone-f4"
+        ]
+      }
+    },
+    {
+      "id": "photo/hasselblad-portra-overexposed-cprint",
+      "title": "Hasselblad 6x6 Overexposed Portra Matte C-Print",
+      "family": "photographic_darkroom",
+      "label": "canonical",
+      "medium": [
+        "medium-format",
+        "color-film",
+        "editorial-photography"
+      ],
+      "prompt_text": "Hasselblad 500C/M 6x6 square medium-format camera with Carl Zeiss Planar 80mm f/2.8 shooting Kodak Portra 400 rated at EI 200 (+1 stop overexposed) for luminous pastel highlight rolloff. Optical darkroom C-print on Fujiflex matte rag, gentle highlight shoulder compression, warm ochre midtone separation, subtle -0.4 EV corner burning, honest unretouched surface texture, zero commercial studio sheen.",
+      "slots": {
+        "DAYLIGHT_QUALITY": [
+          "overcast-diffused",
+          "late-afternoon-raking"
+        ],
+        "CROP": [
+          "6x6-square",
+          "4x5-editorial"
+        ]
+      }
+    },
+    {
+      "id": "photo/wet-plate-collodion-ambrotype",
+      "title": "19th-Century Wet-Plate Collodion Glass Ambrotype",
+      "family": "photographic_darkroom",
+      "label": "canonical",
+      "medium": [
+        "wet-plate-collodion",
+        "large-format",
+        "alternative-process"
+      ],
+      "prompt_text": "8x10 brass Petzval lens wide open (razor-thin central sharpness dissolving into swirling peripheral bokeh) exposed onto hand-poured iodized collodion on blackened glass. UV/blue-only orthochromatic spectral response rendering warm reds dark and pale blues luminous silver. Hand-poured corner artifacts, subtle developer flow streaks, metallic pewter highlight sheen, authentic physical emulsion imperfections.",
+      "slots": {
+        "PLATE_BASE": [
+          "blackened-glass-ambrotype",
+          "japanned-tin-tintype"
+        ],
+        "SWIRL_INTENSITY": [
+          "subtle-center",
+          "strong-petzval"
+        ]
+      }
+    },
+    {
+      "id": "photo/infrared-aerochrome-false-color",
+      "title": "Kodak Aerochrome Color-Infrared Medium-Format Film",
+      "family": "photographic_darkroom",
+      "label": "canonical",
+      "medium": [
+        "infrared-film",
+        "landscape-editorial",
+        "analog-photography"
+      ],
+      "prompt_text": "Medium-format 6x7 SLR fitted with a deep yellow #12 Wratten filter shooting color-infrared emulsion sensitive to near-IR 700-900nm reflectance. Living chlorophyll foliage shifts into vivid carmine-crimson while clear skies plunge to dense Prussian cyan-black and inorganic stone/water remain cool silver-neutral. Crisp optical acutance, organic slide film grain, physically consistent IR reflectance rather than naive digital hue shifting.",
+      "slots": {
+        "FILTER": [
+          "yellow-12-crimson",
+          "orange-21-magenta"
+        ],
+        "SKY_DENSITY": [
+          "deep-cobalt",
+          "overcast-silver"
+        ]
+      }
+    },
+    {
+      "id": "photo/silver-gelatin-double-exposure",
+      "title": "In-Camera Silver-Gelatin Double Exposure",
+      "family": "photographic_darkroom",
+      "label": "canonical",
+      "medium": [
+        "black-and-white-film",
+        "darkroom-print",
+        "fine-art-photo"
+      ],
+      "prompt_text": "Two consecutive shutter exposures layered physically onto a single frame of Ilford HP5 Plus 400 film and printed on fiber-based baryta paper in selenium-toned silver gelatin. Deep shadow areas of Exposure 1 act as an additive darkroom canvas receiving highlights from Exposure 2 while bright zones resist further density—obeying true additive silver exposure physics rather than digital 50% opacity blending.",
+      "slots": {
+        "PAIRING_MODE": [
+          "silhouette-plus-architecture",
+          "profile-plus-foliage"
+        ],
+        "TONING": [
+          "neutral-baryta",
+          "warm-selenium"
+        ]
+      }
+    },
+    {
+      "id": "photo/pinhole-camera-obscura-vignette",
+      "title": "Zero-Lens Brass Pinhole Long-Exposure Negative",
+      "family": "photographic_darkroom",
+      "label": "canonical",
+      "medium": [
+        "pinhole-photography",
+        "large-format",
+        "experimental-analog"
+      ],
+      "prompt_text": "4x5 wooden pinhole camera with a laser-drilled 0.3mm brass aperture (f/200) exposed for 45 seconds onto fine-grain orthochromatic sheet film. Infinite front-to-back soft diffraction focus, natural cos^4 optical corner vignetting, zero rectilinear lens distortion, moving elements vaporized into translucent spectral traces while stationary architecture stays grounded and solid.",
+      "slots": {
+        "EXPOSURE_SEC": [
+          15,
+          45,
+          180
+        ],
+        "FILM_BORDER": [
+          "full-sheet-notches",
+          "clean-crop"
+        ]
+      }
+    },
+    {
+      "id": "arch/orthographic-cutaway-section",
+      "title": "Architectural Orthographic Cross-Section Cutaway",
+      "family": "architectural_technical",
+      "label": "canonical",
+      "medium": [
+        "architectural-drawing",
+        "technical-illustration",
+        "orthographic"
+      ],
+      "prompt_text": "Strict zero-perspective orthographic section cutaway revealing interior load-bearing structure, mechanical channels, and spatial circulation simultaneously. Solid cut masonry/steel planes filled in dense poche charcoal ink (#1C2026) contrasted against crisp 0.25mm technical drafting lines and pale warm vellum wash (#F3EFE6). Numeric elevation ticks and restrained vermilion flow arrows along the margin; zero dramatic 3D perspective distortion.",
+      "slots": {
+        "POCHE_STYLE": [
+          "solid-charcoal",
+          "45deg-hatch"
+        ],
+        "ANNOTATION_MODE": [
+          "margin-callouts",
+          "minimal-scale-bar"
+        ]
+      },
+      "dup_group": "dup_ortho_cutaway"
+    },
+    {
+      "id": "arch/ammonia-diazo-blueprint",
+      "title": "Mid-Century Ammonia Diazo Technical Blueprint",
+      "family": "architectural_technical",
+      "label": "canonical",
+      "medium": [
+        "blueprint",
+        "technical-drafting",
+        "engineering-sheet"
+      ],
+      "prompt_text": "Authentic iron-cyanide white-on-Prussian-blue (#0E3B7C) folded engineering sheet with crisp hairline technical pen drafting, orthographic multi-view projections, dimension extension lines, and a bottom-right title block stamped with revision date and scale ratio. Subtle horizontal fold creases, slight UV edge fading, uniform fine paper texture, strictly zero 3D glowing hologram lines or sci-fi neon blooms.",
+      "slots": {
+        "PROJECTION": [
+          "third-angle-orthographic",
+          "axonometric-assembly"
+        ],
+        "CONDITION": [
+          "crisp-archive",
+          "folded-shop-floor"
+        ]
+      }
+    },
+    {
+      "id": "arch/exploded-isometric-hardware",
+      "title": "Exploded Isometric Precision Hardware Manual",
+      "family": "architectural_technical",
+      "label": "canonical",
+      "medium": [
+        "isometric-diagram",
+        "industrial-drafting",
+        "technical-manual"
+      ],
+      "prompt_text": "30-degree true isometric exploded assembly diagram floating aligned components along crisp dashed centerlines over a quiet off-white drafting ground. Dual line-weight ink hierarchy (0.6mm outer silhouette contour, 0.18mm internal bevels and thread hatching) paired with restrained two-tone flat Pantone spot fills to separate moving linkages from static housing. Numbered leader circles outside the silhouette.",
+      "slots": {
+        "SHADING": [
+          "pure-ink-linework",
+          "two-spot-flat-tint"
+        ],
+        "ALIGNMENT_AXIS": [
+          "vertical-stack",
+          "diagonal-chassis"
+        ]
+      }
+    },
+    {
+      "id": "arch/cast-bronze-radial-relief",
+      "title": "Architectural Cast-Bronze Radial Bas-Relief Plate",
+      "family": "architectural_technical",
+      "label": "canonical",
+      "medium": [
+        "architectural-ornament",
+        "sculptural-relief",
+        "studio-documentation"
+      ],
+      "prompt_text": "Dead-front orthographic museum documentation of symmetrical cast-bronze architectural filigree and geometric structural relief centered on a quiet neutral matte-limestone backdrop. Soft diffuse top-left lighting carves shallow bas-relief undercuts without harsh black voids, showcasing dark oxidized verdigris patina, cold-cast micro-pitting, and razor-sharp symmetry along X and Y axes.",
+      "slots": {
+        "SYMMETRY": [
+          "4-fold-cross",
+          "8-fold-rosette"
+        ],
+        "PATINA": [
+          "oxidized-bronze",
+          "matte-cast-iron"
+        ]
+      }
+    },
+    {
+      "id": "arch/brutalist-concrete-elevation-study",
+      "title": "Board-Formed Brutalist Concrete Daylight Elevation",
+      "family": "architectural_technical",
+      "label": "canonical",
+      "medium": [
+        "architectural-photography",
+        "monolith-elevation",
+        "minimalism"
+      ],
+      "prompt_text": "Tilt-shift 24mm dead-parallel architectural elevation isolating rhythmic board-formed concrete cantilevers, deep recessed window reveals, and crisp diagonal afternoon shadow geometry against a pale overcast sky. Strict vertical parallelism (zero keystoning), honest wood-plank formwork grain and tie-rod cone holes, restrained neutral grey-ochre palette with one small architectural color marker.",
+      "slots": {
+        "LIGHTING": [
+          "45deg-hard-sun",
+          "flat-overcast-study"
+        ],
+        "SCALE_CUE": [
+          "single-figure-base",
+          "uninhabited"
+        ]
+      }
+    },
+    {
+      "id": "arch/bathymetric-contour-engraving",
+      "title": "Hachured Topographic & Bathymetric Contour Map",
+      "family": "architectural_technical",
+      "label": "canonical",
+      "medium": [
+        "cartography",
+        "scientific-engraving",
+        "map-plate"
+      ],
+      "prompt_text": "19th-century survey-grade topographic relief map rendered with tightly spaced elevation contour isolines, directional slope hachures, and delicate hand-tinted sepia/cerulean hypsometric wash on aged cotton rag. Crisp engraved italic hydrography lettering, neatline latitude/longitude border ticks, and an understated bar scale—strictly flat cartographic projection without synthetic 3D terrain bevels.",
+      "slots": {
+        "WATER_TINT": [
+          "cerulean-wash",
+          "monochrome-stipple"
+        ],
+        "GRID_STYLE": [
+          "graticule-hairlines",
+          "margin-ticks-only"
+        ]
+      }
+    },
+    {
+      "id": "editorial/swiss-international-modular-grid",
+      "title": "Swiss International Asymmetric Modular Grid Poster",
+      "family": "editorial_grid",
+      "label": "canonical",
+      "medium": [
+        "swiss-graphic-design",
+        "poster",
+        "typography"
+      ],
+      "prompt_text": "Disciplined 1960s Zurich International Typographic Style poster built on a visible mathematical 6x9 modular grid with flush-left ragged-right Akzidenz-Grotesk / Neue Haas Grotesk typography. Extreme scale contrast between one bold cropped structural headline and tight 9pt metadata columns anchored on hairline rules. Generous 45% quiet warm-paper negative space, maximum two flat spot inks plus black, zero decorative gradients or drop shadows.",
+      "slots": {
+        "GRID_RATIO": [
+          "5:7-asymmetric",
+          "6x9-modular"
+        ],
+        "ACCENT_INK": [
+          "signal-red",
+          "cobalt-blue",
+          "cadmium-yellow"
+        ]
+      },
+      "dup_group": "dup_swiss_grid"
+    },
+    {
+      "id": "editorial/optical-serif-scale-shock",
+      "title": "8:1 Optical Serif Scale-Shock Editorial Manifesto",
+      "family": "editorial_grid",
+      "label": "canonical",
+      "medium": [
+        "editorial-spread",
+        "typography",
+        "book-design"
+      ],
+      "prompt_text": "Uncluttered archival warm-paper editorial page anchored by an extreme 8:1 typographic scale contrast: a monumental high-contrast razor-serif display phrase bleeding close to the margins paired with tiny crisp monospace index captions and deliberate blank tension pauses (over 60% empty rag ground). Crisp ink-on-paper black (#161513), single oxidized vermilion rule accent, zero cards, pills, or bordered UI chrome.",
+      "slots": {
+        "SERIF_VOICE": [
+          "didone-razor",
+          "garamond-italic"
+        ],
+        "TENSION_GROUND": [
+          "warm-cotton-cream",
+          "ink-obsidian"
+        ]
+      }
+    },
+    {
+      "id": "editorial/kinetic-redacted-dossier",
+      "title": "Three-Track Investigative Redacted Archival Dossier",
+      "family": "editorial_grid",
+      "label": "canonical",
+      "medium": [
+        "investigative-journalism",
+        "print-dossier",
+        "graphic-design"
+      ],
+      "prompt_text": "Declassified archival newsprint dossier organized into three rigid vertical Swiss columns (marginalia index, primary typewritten/monospace evidence text, and cropped forensic photographic plate). Heavy carbon-black hand-drawn grease redaction bars obscure selected phrases while crimson wax-pencil annotations and rubber date stamps break the grid sparingly. Authentic matte newsprint fiber and faint halftone dot screening.",
+      "slots": {
+        "ANNOTATION_INK": [
+          "crimson-grease",
+          "cerulean-stamp"
+        ],
+        "REDACTION_DENSITY": [
+          "sparse-surgical",
+          "heavy-classified"
+        ]
+      }
+    },
+    {
+      "id": "editorial/microfiche-archival-index-card",
+      "title": "Library Microfiche & Punched-Card Specimen Layout",
+      "family": "editorial_grid",
+      "label": "canonical",
+      "medium": [
+        "archival-ephemera",
+        "information-design",
+        "editorial"
+      ],
+      "prompt_text": "Tactile mid-century cataloging index card on heavyweight pale buff manila stock ruled with faint pale-blue horizontal lines and a single double-red vertical margin rule. Crisp mechanical courier typewriter impressions with slight ribbon ink variation, punched alignment holes along the top header, and one tipped-in monochrome contact-sheet thumbnail held by archival corners. Pure functional information hierarchy.",
+      "slots": {
+        "CARD_STOCK": [
+          "buff-manila",
+          "pale-sage-ledger"
+        ],
+        "MEDIA_INSET": [
+          "contact-thumb",
+          "diagram-stamp"
+        ]
+      }
+    },
+    {
+      "id": "editorial/japanese-vertical-column-magazine",
+      "title": "Japanese Tategaki Asymmetric Art-Magazine Spread",
+      "family": "editorial_grid",
+      "label": "canonical",
+      "medium": [
+        "book-spread",
+        "japanese-editorial",
+        "print-design"
+      ],
+      "prompt_text": "Contemplative Japanese art-monograph double-page spread pairing one full-bleed quiet photographic plate on the recto with ultra-generous white coated matte paper on the verso carrying delicate vertical-reading (tategaki) Mincho serif columns, tiny horizontal English folio numbers, and a crisp hairline gutter rule. Unhurried spatial breathing room, subtle neutral stone-grey ink hierarchy, zero boxed pull-quotes.",
+      "slots": {
+        "PHOTO_PLACEMENT": [
+          "recto-full-bleed",
+          "inset-golden-ratio"
+        ],
+        "PAPER_FINISH": [
+          "uncoated-snow",
+          "warm-takeo"
+        ]
+      }
+    },
+    {
+      "id": "editorial/five-seven-book-marginalia",
+      "title": "Asymmetric 5:7 Scholarly Monograph Spread with Marginalia",
+      "family": "editorial_grid",
+      "label": "canonical",
+      "medium": [
+        "editorial-book",
+        "academic-typography",
+        "print-layout"
+      ],
+      "prompt_text": "Classical Tschichold-proportioned scholarly book spread dividing page width into a 7-unit main serif text column and a generous 5-unit outer margin carrying miniature numbered line-engraved figures, side-notes, and cross-reference tags aligned precisely to the main baseline grid. Warm eggshell rag paper, deep charcoal ink, subtle terracotta figure numerals, zero background boxes around callouts.",
+      "slots": {
+        "FIGURE_STYLE": [
+          "ink-line-diagram",
+          "botanical-etching"
+        ],
+        "MARGIN_SIDE": [
+          "outer-wide",
+          "split-gutter"
+        ]
+      }
+    },
+    {
+      "id": "craft/cut-paper-shadowbox-diorama",
+      "title": "Multi-Plane Hand-Cut Paper Theatrical Shadow-Box",
+      "family": "material_craft_3d",
+      "label": "canonical",
+      "medium": [
+        "papercraft",
+        "3d-diorama",
+        "editorial-illustration"
+      ],
+      "prompt_text": "Five to seven recessed layers of matte 300gsm dyed cotton cardstock hand-cut with scalpel precision and separated by 8mm foamcore spacers inside a miniature stage proscenium. Soft angled overhead studio key light casts true crisp 2-4mm physical drop shadows from each foreground cutout onto the textured paper layer behind it. Limited 3-tone matte pigment palette (terracotta, bone, deep slate), visible cut paper edge thickness, zero glossy plastic materials.",
+      "slots": {
+        "LAYER_COUNT": [
+          5,
+          7
+        ],
+        "PALETTE_CHORD": [
+          "terracotta-bone-slate",
+          "spruce-cream-ochre"
+        ]
+      }
+    },
+    {
+      "id": "craft/kintsugi-ceramic-fresnel-seam",
+      "title": "Kintsugi Fractured Matte Ceramic & Gold Urushi Seam",
+      "family": "material_craft_3d",
+      "label": "canonical",
+      "medium": [
+        "ceramics",
+        "macro-material",
+        "studio-still-life"
+      ],
+      "prompt_text": "Macro tabletop study of dark unglazed matte stoneware fractured along organic tension lines and joined with raised urushi lacquer dusted in real 24k metallic gold powder. Soft studio RectAreaLight key catches narrow anisotropic Fresnel specular glints exclusively along the raised gold seams while the surrounding iron-rich clay absorbs light into velvety matte charcoal. High tactile micro-roughness contrast, zero synthetic CGI chrome.",
+      "slots": {
+        "CLAY_BODY": [
+          "iron-black-stoneware",
+          "raw-porcelain-bisque"
+        ],
+        "SEAM_METAL": [
+          "24k-gold",
+          "oxidized-silver"
+        ]
+      }
+    },
+    {
+      "id": "craft/sunlit-alabaster-tabletop-miniature",
+      "title": "Sunlit Alabaster Architectural Miniature Tabletop",
+      "family": "material_craft_3d",
+      "label": "canonical",
+      "medium": [
+        "architectural-model",
+        "miniature-studio",
+        "editorial-3d"
+      ],
+      "prompt_text": "Scale 1:100 architectural maquette crafted from matte basswood, milled plaster, and translucent frosted acrylic resting on a sunlit warm-alabaster studio table (#F2EDE4). Illuminated by large soft north-facing window boxes with gentle ambient-occlusion contact shadows where walls meet the base plinth. Shallow 90mm tilt-shift depth of field anchored on one focal courtyard; crisp craft joins, zero shiny toy plastic.",
+      "slots": {
+        "MODEL_MATERIALS": [
+          "plaster-and-basswood",
+          "cork-and-brass"
+        ],
+        "LIGHT_DIRECTION": [
+          "north-softbox",
+          "low-morning-raking"
+        ]
+      }
+    },
+    {
+      "id": "craft/jacquard-woven-tapestry-relief",
+      "title": "Macro Jacquard Woven Linen & Wool Tapestry Relief",
+      "family": "material_craft_3d",
+      "label": "canonical",
+      "medium": [
+        "textile-craft",
+        "macro-surface",
+        "material-design"
+      ],
+      "prompt_text": "Dead-straight orthographic macro photography of an intricate woven Jacquard textile where graphic geometry is formed solely by alternating warp-and-weft dyed wool and unbleached flax yarns. Every diagonal edge stair-steps honestly along the physical thread count, showing fuzzy natural wool fibers, woven selvedge edges, and grazing directional light micro-shadows across thread intersections. Strictly zero smooth digital painting over fabric.",
+      "slots": {
+        "WEAVE_DENSITY": [
+          "coarse-tapestry",
+          "fine-linen-damask"
+        ],
+        "DYE_PALETTE": [
+          "indigo-madder-ecru",
+          "charcoal-ochre-bone"
+        ]
+      }
+    },
+    {
+      "id": "craft/pressed-herbarium-specimen-sheet",
+      "title": "Archival Pressed Herbarium Specimen Mounted on Rag",
+      "family": "material_craft_3d",
+      "label": "canonical",
+      "medium": [
+        "natural-history",
+        "archival-specimen",
+        "flat-lay"
+      ],
+      "prompt_text": "19th-century museum herbarium folio sheet mounting desiccated botanical specimens flat onto heavy cream rag paper using narrow strips of translucent gummed linen tape. Delicate dried veining, muted sage-sepia chlorophyll decay, a tiny pinned paper seed envelope in the upper corner, and a crisp fountain-pen Latin accession label glued bottom-right. Flat copy-stand even illumination with tiny 1mm contact shadows beneath stems.",
+      "slots": {
+        "LABEL_STYLE": [
+          "handwritten-iron-gall",
+          "printed-museum-plate"
+        ],
+        "SPECIMEN_SCALE": [
+          "single-branch",
+          "comparative-grid"
+        ]
+      }
+    },
+    {
+      "id": "craft/acid-etched-patina-copper-plate",
+      "title": "Acid-Etched Verdigris & Brushed Copper Plaque",
+      "family": "material_craft_3d",
+      "label": "canonical",
+      "medium": [
+        "metalwork",
+        "etched-plate",
+        "surface-craft"
+      ],
+      "prompt_text": "Macro studio elevation of a thick architectural copper sheet chemically resist-etched so recessed channels oxidize into chalky turquoise-verdigris patina while raised flat plateaus retain fine hand-brushed satin metallic sheen. Directional side lighting highlights the 0.4mm etched step edges and brushed grain streaks; restrained natural metal spectrum with zero artificial neon saturation.",
+      "slots": {
+        "ETCH_DEPTH": [
+          "fine-engraved",
+          "deep-architectural"
+        ],
+        "FINISH": [
+          "satin-brushed",
+          "aged-dark-bronze"
+        ]
+      }
+    },
+    {
+      "id": "cinema/deakins-single-window-chiaroscuro",
+      "title": "Deakins Motivated Single-Window Naturalism",
+      "family": "cinematic_lighting",
+      "label": "canonical",
+      "medium": [
+        "cinematography",
+        "film-still",
+        "naturalistic-lighting"
+      ],
+      "prompt_text": "35mm eye-level widescreen film frame (32-40mm prime lens) lit strictly by a single motivated overcast window or practical source with a disciplined 6:1 negative-fill shadow ratio. Subtle airborne dust and mist catch directional backlight across a restrained architectural interior, preserving honest color temperature and deep velvety shadow detail without unmotivated rim lights or blockbuster teal-orange LUT grading.",
+      "slots": {
+        "KEY_RATIO": [
+          "4:1-soft",
+          "8:1-high-contrast"
+        ],
+        "ATMOSPHERE": [
+          "dry-dust-motes",
+          "cool-morning-mist"
+        ]
+      },
+      "dup_group": "dup_deakins_light"
+    },
+    {
+      "id": "cinema/doyle-rain-glass-step-print",
+      "title": "Doyle Slow-Shutter Rain-Glass Refraction Frame",
+      "family": "cinematic_lighting",
+      "label": "canonical",
+      "medium": [
+        "35mm-cinema",
+        "step-printing",
+        "atmospheric-frame"
+      ],
+      "prompt_text": "Anamorphic 35mm nocturnal frame shot through rain-streaked architectural glass and foreground door mullions at slow 1/8s shutter speed producing poetic kinetic smear on moving highlights while stationary framing stays tactile. Deep tungsten sodium-amber practicals split against wet emerald-jade shadow corridors, subtle optical halation and pushed film grain, zero clean digital motion blur.",
+      "slots": {
+        "FOREGROUND_FILTER": [
+          "rain-streaked-window",
+          "frosted-glass-mullion"
+        ],
+        "SHUTTER_SMEAR": [
+          "subtle-1/15s",
+          "expressive-1/6s"
+        ]
+      }
+    },
+    {
+      "id": "cinema/yeoman-planimetric-elevation",
+      "title": "Yeoman Locked 90-Degree Planimetric Staging",
+      "family": "cinematic_lighting",
+      "label": "canonical",
+      "medium": [
+        "planimetric-cinema",
+        "anamorphic-35mm",
+        "production-design"
+      ],
+      "prompt_text": "Locked-off tripod 90-degree front-on planimetric elevation aligned dead-parallel to the background wall with exact bilateral symmetry and center-weighted framing. Shot on 40mm anamorphic prime with deliberate storybook production-design color chords (dusty rose, faded mustard, slate blue) lit by warm overhead practical tungsten and soft bounce fill. Zero handheld wobble, Dutch tilt, or chaotic depth clutter.",
+      "slots": {
+        "PALETTE_CHORD": [
+          "mustard-slate-rose",
+          "sage-ochre-cream"
+        ],
+        "SYMMETRY_BREAK": [
+          "strict-mirror",
+          "single-off-center-prop"
+        ]
+      }
+    },
+    {
+      "id": "cinema/hoytema-65mm-macro-tactile",
+      "title": "Hoytema 65mm Large-Format Macro Surface Study",
+      "family": "cinematic_lighting",
+      "label": "canonical",
+      "medium": [
+        "65mm-imax",
+        "macro-cinematography",
+        "tactile-film"
+      ],
+      "prompt_text": "65mm large-format motion picture frame with razor-thin macro depth of field isolating tactile micro-surfaces (machined steel grain, amber liquid meniscus, woven paper fibers, suspended dust) under dead-calm tripod framing. Natural photochemical silver density, authentic lens breathing at focus edges, restrained earthy analog color palette, zero synthetic CGI gloss or digital sharpening halos.",
+      "slots": {
+        "FOCUS_SLICE": [
+          "razor-2mm",
+          "medium-15mm"
+        ],
+        "LIGHT_TEMP": [
+          "3200K-tungsten",
+          "5600K-overcast"
+        ]
+      }
+    },
+    {
+      "id": "cinema/sodium-amber-emerald-nocturne",
+      "title": "Sodium-Vapor Amber vs Deep Emerald Corridor Nocturne",
+      "family": "cinematic_lighting",
+      "label": "canonical",
+      "medium": [
+        "nocturnal-cinema",
+        "color-split-lighting",
+        "35mm-print"
+      ],
+      "prompt_text": "Atmospheric nocturnal interior framed in 2.39:1 scope where a single overhead sodium-vapor fixture casts warm amber-ochre pools across wet tiled surfaces while adjacent receding passageways drop into deep photochemical emerald-black shadow floors. Subtle 1/8 Black Pro-Mist highlight bloom, authentic 35mm Kodak 2383 print contrast, strictly zero purple/cyan cyberpunk neon clichés.",
+      "slots": {
+        "FLOOR_REFLECTIVITY": [
+          "damp-terrazzo",
+          "matte-linoleum"
+        ],
+        "MIST_DIFFUSION": [
+          "clean-glass",
+          "1/8-promist"
+        ]
+      }
+    },
+    {
+      "id": "cinema/lubezki-wide-golden-backlit-drift",
+      "title": "Lubezki 21mm Close-Focus Golden-Hour Backlight",
+      "family": "cinematic_lighting",
+      "label": "canonical",
+      "medium": [
+        "wide-angle-cinema",
+        "natural-light",
+        "silhouette-framing"
+      ],
+      "prompt_text": "Close-focus 21mm wide prime lens placed near foreground architecture looking slightly upward into low natural golden-hour or blue-hour horizon backlight. Crisp dark foreground silhouettes frame sweeping natural sky gradients, honest uncoated-glass organic veil flare without artificial rainbow hexagons, and continuous fluid spatial depth from 30cm foreground to infinite horizon.",
+      "slots": {
+        "HOUR": [
+          "low-golden-backlight",
+          "deep-blue-twilight"
+        ],
+        "LENS_FLARE": [
+          "subtle-veil",
+          "clean-matte-box"
+        ]
+      }
+    },
+    {
+      "id": "sci/schlieren-optical-airflow",
+      "title": "Mirror-Schlieren Refractive Airflow Visualization",
+      "family": "scientific_cartographic",
+      "label": "canonical",
+      "medium": [
+        "scientific-photography",
+        "optical-physics",
+        "laboratory-plate"
+      ],
+      "prompt_text": "High-speed monochrome optical Schlieren laboratory photograph captured through parabolic mirrors and a razor knife-edge cutoff, rendering invisible thermal plumes and supersonic density gradients as luminous silver-and-charcoal wisps framed inside a crisp circular optical mirror aperture on deep matte black. Authentic scientific instrument aesthetic with subtle optical edge diffraction and zero artistic smoke brushes.",
+      "slots": {
+        "APERTURE_FRAME": [
+          "full-circular-mirror",
+          "cropped-field"
+        ],
+        "SPECTRUM": [
+          "monochrome-silver",
+          "rainbow-knife-edge"
+        ]
+      }
+    },
+    {
+      "id": "sci/bayer-ordered-dither-herbarium",
+      "title": "WebGL 8x8 Ordered Bayer Dither Specimen Plate",
+      "family": "scientific_cartographic",
+      "label": "canonical",
+      "medium": [
+        "ordered-dither",
+        "computational-print",
+        "editorial-diagram"
+      ],
+      "prompt_text": "High-precision 8x8 Bayer ordered-dithering halftone aesthetic rendering tonal botanical or mechanical specimens strictly in two indexed inks (deep spruce #213A2C ground, bone #EEF2E6 highlight, plus surgical chartreuse #DCFA68 1px Ulm drafting callout hairlines). Crisp pixel-snapped matrix geometry with zero smooth anti-aliased gradients or blurry bloom.",
+      "slots": {
+        "MATRIX_SIZE": [
+          "4x4-coarse",
+          "8x8-fine"
+        ],
+        "PALETTE": [
+          "spruce-bone-lime",
+          "obsidian-chalk-amber"
+        ]
+      }
+    },
+    {
+      "id": "sci/thermal-flir-radiometry-plate",
+      "title": "Calibrated Ironbow Thermal Radiometry Scientific Plate",
+      "family": "scientific_cartographic",
+      "label": "canonical",
+      "medium": [
+        "thermal-imaging",
+        "scientific-visualization",
+        "radiometry"
+      ],
+      "prompt_text": "Authentic long-wave infrared thermal radiometry frame mapped strictly onto a scientific ironbow false-color ramp (deep indigo cold floor -> violet -> burnt crimson -> incandescent straw-white hot core) with a thin calibrated temperature scale bar and crisp monospace Celsius reticle ticks in one margin. Physically coherent heat dissipation gradients rather than arbitrary rainbow gradients.",
+      "slots": {
+        "COLORMAP": [
+          "ironbow",
+          "magma-scientific"
+        ],
+        "RETICLE": [
+          "minimal-scale-bar",
+          "crosshair-spot-temp"
+        ]
+      }
+    },
+    {
+      "id": "sci/geological-stratigraphy-section",
+      "title": "19th-Century Chromolithograph Geological Cross-Section",
+      "family": "scientific_cartographic",
+      "label": "canonical",
+      "medium": [
+        "scientific-illustration",
+        "chromolithograph",
+        "geology-plate"
+      ],
+      "prompt_text": "Wide horizontal geological survey cross-section printed in muted mineral chromolithograph inks (ochre sandstone, slate shale, pale chalk, iron-oxide fault seams) using standardized USGS-style sedimentary stipple, brick, and cross-hatch lithology fills. Numbered stratum key along the bottom border on aged cotton folio paper, crisp black ink fault displacements, zero modern glossy 3D extrusion.",
+      "slots": {
+        "FAULT_COMPLEXITY": [
+          "gentle-anticline",
+          "thrust-fault-fold"
+        ],
+        "KEY_LAYOUT": [
+          "bottom-legend-strip",
+          "right-column-index"
+        ]
+      }
+    },
+    {
+      "id": "sci/oscilloscope-phosphor-lissajous",
+      "title": "Analog CRT Phosphor Oscilloscope Vector Trace",
+      "family": "scientific_cartographic",
+      "label": "canonical",
+      "medium": [
+        "analog-instrument",
+        "vector-graphics",
+        "scientific-optics"
+      ],
+      "prompt_text": "Long-exposure macro photograph of a vintage Tektronix P31 green or P11 blue-white phosphor cathode-ray oscilloscope screen displaying pure mathematical Lissajous or harmonic phase curves. Crisp physical etched glass graticule grid illuminated softly from the bezel edge, genuine beam intensity modulation (brighter at slow inflection peaks, thinner on fast sweeps), curved glass reflection, zero cheap neon-vector clichés.",
+      "slots": {
+        "PHOSPHOR": [
+          "P31-emerald",
+          "P11-ice-blue",
+          "P7-amber-decay"
+        ],
+        "GRATICULE": [
+          "etched-cm-grid",
+          "polar-radar"
+        ]
+      }
+    },
+    {
+      "id": "sci/sem-micrograph-false-tint",
+      "title": "Scanning Electron Micrograph High-Depth Topography",
+      "family": "scientific_cartographic",
+      "label": "canonical",
+      "medium": [
+        "electron-microscopy",
+        "macro-science",
+        "monochrome-texture"
+      ],
+      "prompt_text": "Secondary-electron scanning micrograph showcasing immense microscopic depth of field and dramatic bright rim-edge electron emission along fractured crystalline, fibrous, or biological microstructures. Pure high-contrast silver-grey tonality (or single restrained archival sepia/cobalt duotone) with a crisp 10-micron calibration scale bar tucked in the lower corner; physically authentic topography without fantasy glow.",
+      "slots": {
+        "TONE": [
+          "pure-silver-sem",
+          "cobalt-duotone"
+        ],
+        "SCALE_BAR": [
+          "10um",
+          "100um",
+          "1mm"
+        ]
+      }
+    },
+    {
+      "id": "pkg/dieter-rams-braun-instrument",
+      "title": "Ulm / Braun Matte Bead-Blasted Industrial Instrument",
+      "family": "packaging_industrial",
+      "label": "canonical",
+      "medium": [
+        "industrial-design",
+        "product-photography",
+        "functionalism"
+      ],
+      "prompt_text": "Orthographic tabletop studio photograph of functionalist consumer hardware machined from matte bead-blasted light warm-grey aluminum (#D8D4CC) and matte charcoal ABS with flush circular speaker perforations, crisp micro-silkscreened Akzidenz-Grotesk legends, and exactly one small signal-orange (#D94E1F) functional power switch. Soft north-window cyclorama lighting, zero dramatic rim gloss or mirror floor reflections.",
+      "slots": {
+        "HOUSING_TONE": [
+          "warm-light-grey",
+          "matte-charcoal"
+        ],
+        "ACCENT_CONTROL": [
+          "signal-orange-dot",
+          "forest-green-slider"
+        ]
+      }
+    },
+    {
+      "id": "pkg/japanese-apothecary-amber-grid",
+      "title": "Japanese Apothecary Amber-Glass & Uncoated Paper Grid",
+      "family": "packaging_industrial",
+      "label": "canonical",
+      "medium": [
+        "packaging-design",
+        "editorial-still-life",
+        "typography"
+      ],
+      "prompt_text": "Quiet studio still life of heavy dark-amber apothecary glass vessels wrapped in textured uncoated off-white cotton labels organized with tight hairline rules, tabular batch numbers, and restrained serif/monospace bilingual hierarchy. Soft raking morning sunlight casts warm translucent honey caustics through the bottle glass onto a raw pale-limestone plinth. Zero gold-foil luxury clichés or studio splash effects.",
+      "slots": {
+        "GLASS_TINT": [
+          "apothecary-amber",
+          "cobalt-pharmacy"
+        ],
+        "SURFACE": [
+          "pale-limestone",
+          "unfinished-hinoki-wood"
+        ]
+      }
+    },
+    {
+      "id": "pkg/corrugated-kraft-stencil-crate",
+      "title": "Unbleached Kraft Corrugated Industrial Stencil System",
+      "family": "packaging_industrial",
+      "label": "canonical",
+      "medium": [
+        "industrial-packaging",
+        "stencil-typography",
+        "tactile-print"
+      ],
+      "prompt_text": "Raw unbleached ribbed kraft corrugated cardboard box printed in single-pass dense matte black rubber-plate ink with bold geometric handling pictograms, heavy stencil serial codes, and crisp alignment crop marks. Honest fibrous paper fluting visible through ink coverage, brown gummed paper tape sealing seams, flat utilitarian overhead studio light.",
+      "slots": {
+        "INK_COLOR": [
+          "carbon-black",
+          "signal-red-and-black"
+        ],
+        "TAPE": [
+          "kraft-gummed",
+          "reinforced-fiber-tape"
+        ]
+      }
+    },
+    {
+      "id": "pkg/enamel-metro-wayfinding-plaque",
+      "title": "Vitreous Enamel Subway Wayfinding Signplate",
+      "family": "packaging_industrial",
+      "label": "canonical",
+      "medium": [
+        "wayfinding",
+        "environmental-graphics",
+        "architectural-signage"
+      ],
+      "prompt_text": "Dead-on architectural study of a stamped steel vitreous-enamel transit wayfinding sign with gently beveled flange edges, four brass corner mounting grommets, and high-contrast geometric grotesque numerals baked into deep ultramarine or cream porcelain enamel. Subtle specular orange-peel glaze undulation and minor weathered edge patina under honest station fluorescent light.",
+      "slots": {
+        "ENAMEL_GROUND": [
+          "deep-cobalt",
+          "porcelain-cream",
+          "british-racing-green"
+        ],
+        "WEAR": [
+          "mint-factory",
+          "subtle-edge-chip"
+        ]
+      }
+    },
+    {
+      "id": "pkg/industrial-knolling-calibration-flatlay",
+      "title": "90-Degree Orthogonal Knolling Calibration Flat-Lay",
+      "family": "packaging_industrial",
+      "label": "canonical",
+      "medium": [
+        "flat-lay",
+        "editorial-photography",
+        "industrial-catalog"
+      ],
+      "prompt_text": "Strict 90-degree overhead studio photograph arranging disassembled mechanical components, brass fasteners, and calibrated gauges in exact parallel and perpendicular alignments on a matte pale-slate drafting mat with subtle printed centimeter grid markings. Soft uniform overhead softbox yields crisp 2mm grounding shadows beneath each object; zero messy overlapping props or tilted dramatic angles.",
+      "slots": {
+        "MAT_GROUND": [
+          "pale-slate-grid",
+          "warm-linen-board"
+        ],
+        "DENSITY": [
+          "sparse-minimal",
+          "full-kit-inventory"
+        ]
+      }
+    },
+    {
+      "id": "pkg/linen-monograph-slipcase-edition",
+      "title": "Bookcloth Linen Archival Monograph & Foil-Blind Slipcase",
+      "family": "packaging_industrial",
+      "label": "canonical",
+      "medium": [
+        "book-design",
+        "packaging-still-life",
+        "editorial-object"
+      ],
+      "prompt_text": "Tactile three-quarter studio photograph of a Smyth-sewn archival monograph bound in coarse natural oatmeal bookcloth linen with exposed colored binding thread, sliding partially out of a crisp raw-greyboard slipcase with a recessed tipped-in photographic plate. Soft directional daylight reveals cloth weave texture and crisp board corners; zero floating mockups or artificial drop shadows.",
+      "slots": {
+        "CLOTH_COLOR": [
+          "natural-oatmeal",
+          "prussian-buckram",
+          "terracotta-linen"
+        ],
+        "SPINE": [
+          "exposed-smyth-sewn",
+          "flat-cased"
+        ]
+      }
+    },
+    {
+      "id": "motion/saul-bass-cut-construction-paper",
+      "title": "Saul Bass Asymmetric Cut-Paper Title Sequence Frame",
+      "family": "motion_illustration",
+      "label": "canonical",
+      "medium": [
+        "title-design",
+        "cut-paper-collage",
+        "mid-century-motion"
+      ],
+      "prompt_text": "Bold asymmetric title-sequence frame assembled from hand-torn and scissor-cut matte construction paper shapes in vermilion, warm ochre, and bone white laid over a textured charcoal paper ground. Jagged expressive hand-cut condensed display lettering tilts dynamically off-axis with subtle 2px physical paper edge shadows, evoking 12fps flat-table stop-motion boil with zero smooth vector curves or digital bevels.",
+      "slots": {
+        "GROUND_PAPER": [
+          "matte-charcoal",
+          "vermilion-red"
+        ],
+        "TYPE_ENERGY": [
+          "staggered-cutout",
+          "stacked-woodblock"
+        ]
+      }
+    },
+    {
+      "id": "motion/on-twos-gouache-field-journal",
+      "title": "12fps Stepped Gouache & Wet-Ink Field Journal Illustration",
+      "family": "motion_illustration",
+      "label": "canonical",
+      "medium": [
+        "editorial-illustration",
+        "gouache",
+        "hand-drawn-animation"
+      ],
+      "prompt_text": "Tactile editorial illustration painted in opaque matte designer gouache and tapered sepia fountain-pen linework on cold-press cotton watercolor paper (#F4EFE4). Visible dry-brush strokes, intentional slight registration wobble evoking 12fps on-twos hand-inked animation boil, restrained botanical earth-and-cobalt palette with generous unpainted paper breathing room and handwritten pencil margin notes.",
+      "slots": {
+        "LINE_INK": [
+          "sepia-fountain-pen",
+          "graphite-2b"
+        ],
+        "WASH_COVERAGE": [
+          "vignette-spot",
+          "full-border-plate"
+        ]
+      }
+    },
+    {
+      "id": "motion/indexed-pixel-cinema-frame",
+      "title": "Low-Res 288x162 Indexed 16-Color Nocturnal Pixel Cinema",
+      "family": "motion_illustration",
+      "label": "canonical",
+      "medium": [
+        "pixel-art-cinema",
+        "indexed-framebuffer",
+        "retro-editorial"
+      ],
+      "prompt_text": "Atmospheric widescreen scene rendered natively on a crisp 288x162 nearest-neighbor pixel framebuffer constrained to a hand-tuned 16-color nocturnal palette (deep indigo-slate shadows, muted teal midtones, warm tungsten amber focal highlights). Hand-placed pixel clusters and selective Bayer dithering convey architectural depth and rain reflections with zero sub-pixel anti-aliasing, smooth bloom filters, or high-res vector overlays.",
+      "slots": {
+        "PALETTE_SIZE": [
+          8,
+          16,
+          24
+        ],
+        "LIGHT_KEY": [
+          "tungsten-window",
+          "moonlit-cobalt"
+        ]
+      }
+    },
+    {
+      "id": "motion/topological-chalk-slate-proof",
+      "title": "Continuous Topological Mathematical Proof on Warm Slate",
+      "family": "motion_illustration",
+      "label": "canonical",
+      "medium": [
+        "mathematical-diagram",
+        "explainer-graphics",
+        "geometric-proof"
+      ],
+      "prompt_text": "Clean pedagogical geometric proof staged on matte warm Prussian-slate (#141B24, never harsh pure #000) with crisp chalk-white vector curves, brass-gold focal arcs, and cerulean auxiliary projections. Color-coded algebraic symbols match their exact geometric elements so zero legend boxes are needed; subtle slate surface tooth and soft directional vignette replace flat sterile black slides.",
+      "slots": {
+        "SUBSTRATE": [
+          "prussian-slate",
+          "warm-chalkboard"
+        ],
+        "ACCENT_PAIR": [
+          "brass-and-cerulean",
+          "vermilion-and-sage"
+        ]
+      }
+    },
+    {
+      "id": "motion/slit-scan-chronophotography-strip",
+      "title": "Marey / Muybridge Chronophotographic Slit-Scan Motion Plate",
+      "family": "motion_illustration",
+      "label": "canonical",
+      "medium": [
+        "chronophotography",
+        "scientific-motion",
+        "archival-sequence"
+      ],
+      "prompt_text": "Sequential motion-study plate inspired by 19th-century chronophotography, capturing 8 to 12 evenly timed phases of a single physical trajectory overlapping cleanly against a matte dark-charcoal calibrated grid wall marked with fine white meter ticks. Subtle matte silver-gelatin exposure continuity, crisp kinematic arc trace linking successive positions, zero neon trails or sci-fi hologram effects.",
+      "slots": {
+        "FRAME_COUNT": [
+          6,
+          10,
+          14
+        ],
+        "GRID_BACKING": [
+          "calibrated-black-wall",
+          "cream-grid-strip"
+        ]
+      }
+    },
+    {
+      "id": "motion/stroboscopic-multiflash-study",
+      "title": "Edgerton High-Speed Stroboscopic Multi-Flash Laboratory Frame",
+      "family": "motion_illustration",
+      "label": "canonical",
+      "medium": [
+        "high-speed-photography",
+        "stroboscopic",
+        "editorial-science"
+      ],
+      "prompt_text": "Microsecond electronic-flash laboratory study freezing crisp mechanical or fluid kinematics in razor-sharp suspended detail against a quiet matte dark-slate backdrop. Single clinical bare-bulb xenon flash produces crisp micro-specular edges and clean overlapping strobe intervals with authentic medium-format grain and neutral scientific color fidelity—zero stylized cinema grading or particle sparks.",
+      "slots": {
+        "STROBE_MODE": [
+          "single-microsecond-freeze",
+          "6-pulse-sequence"
+        ],
+        "BACKDROP": [
+          "matte-slate",
+          "neutral-alabaster"
+        ]
+      }
+    },
+    {
+      "id": "slop/neon-cyberpunk-city",
+      "title": "Neon Cyberpunk Cityscape",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "An epic neon cyberpunk city at night, glowing pink and cyan holograms, rain reflections, 8k resolution, ultra-detailed masterpiece, cinematic lighting, trending on artstation, unreal engine 5."
+    },
+    {
+      "id": "slop/dark-saas-kpi-cards",
+      "title": "Dark Mode SaaS KPI Dashboard",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Sleek futuristic dark mode SaaS dashboard UI on #0b0d12 background with glowing rounded-rectangle glassmorphism KPI stat cards, purple-blue neon borders, smooth gradient charts, and floating badge pills."
+    },
+    {
+      "id": "slop/generic-ai-portrait",
+      "title": "Photorealistic AI Beauty Portrait",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Hyper-realistic stunning cinematic portrait, 8k UHD, flawless glowing skin, dramatic rim lighting, bokeh background, masterpiece, award-winning photography, ultra detailed eyes, breathtaking beauty."
+    },
+    {
+      "id": "slop/glowing-purple-ai-brain",
+      "title": "Glowing Purple AI Neural Brain",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Futuristic glowing translucent blue and purple AI brain made of shining digital circuits and floating light particles in dark cosmic space, sci-fi tech wallpaper, 8k octane render, cinematic glow."
+    },
+    {
+      "id": "slop/cozy-pastel-lofi",
+      "title": "Cozy Pastel Lo-Fi Aesthetic",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Super cozy pastel lo-fi aesthetic vibes, dreamy soft pink and purple sunset clouds, magical sparkles, warm chill atmosphere, cute anime illustration style, high quality digital art."
+    },
+    {
+      "id": "slop/epic-fantasy-dragon",
+      "title": "Epic Fantasy Volumetric God-Rays",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Epic fantasy landscape with dramatic volumetric god-rays, majestic glowing clouds, ultra-detailed 8k matte painting, breathtaking awe-inspiring cinematic composition, trending on artstation, hyperrealistic."
+    },
+    {
+      "id": "slop/vaporwave-neon-grid",
+      "title": "Retro Vaporwave Neon Palm Grid",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Retro 80s synthwave vaporwave aesthetic with glowing magenta laser grid, chrome sunset stripes, neon purple palm trees, nostalgic futuristic vibes, vibrant glowing colors, high res wallpaper."
+    },
+    {
+      "id": "slop/corporate-memphis-vector",
+      "title": "Corporate Memphis Flat Vector Art",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Clean modern flat vector illustration of happy diverse tech startup characters with oversized limbs floating around abstract pastel blobs and gears, bright corporate SaaS marketing style, smooth vector gradients."
+    },
+    {
+      "id": "slop/steampunk-gear-mess",
+      "title": "Ultra-Detailed Steampunk Gears",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Intricate ultra-detailed steampunk aesthetic covered in glowing golden brass gears, steam clouds, dramatic golden lighting, hyper-detailed fantasy concept art, 8k unreal engine render, masterpiece."
+    },
+    {
+      "id": "slop/luxury-gold-perfume-cgi",
+      "title": "Luxury Glossy Gold 3D Render",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Ultra-luxurious glossy black and shining 24k gold 3D product render floating on reflective obsidian water with dramatic studio sparkles, volumetric smoke, hyper-realistic cinema4d octane render, 8k commercial perfection."
+    },
+    {
+      "id": "slop/boho-terracotta-arch",
+      "title": "Minimalist Boho Aesthetic Wall Art",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Trendy minimalist boho aesthetic poster with cute terracotta arches, abstract organic beige blobs, pampas grass vibes, warm earthy aesthetic Pinterest wall art, clean modern digital print."
+    },
+    {
+      "id": "slop/stock-teal-orange-action",
+      "title": "Blockbuster Teal and Orange Action Poster",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Dramatic Hollywood blockbuster movie poster aesthetic with intense teal and orange color grading, flying fire sparks, lens flares, epic heroic pose, explosive dramatic lighting, ultra sharp 8k."
+    },
+    {
+      "id": "slop/generic-vhs-glitch",
+      "title": "Aesthetic Glitch VHS Distortion",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Cool aesthetic glitch art style with RGB chromatic split, retro VHS static scanlines, edgy cyberpunk distortion effects, vibrant neon glitches, trendy digital art filter, eye-catching visual impact."
+    },
+    {
+      "id": "slop/glossy-3d-clay-icons",
+      "title": "Glossy 3D Plastic Clay UI Icons",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Cute glossy 3D isometric clay icons floating on a bright pastel rainbow mesh gradient background, soft plastic specular highlights, smooth blender 3D SaaS landing page illustration, trendy modern UI art."
+    },
+    {
+      "id": "slop/cinematic-masterpiece-generic",
+      "title": "Cinematic Dramatic Masterpiece Style",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Breathtaking cinematic masterpiece with dramatic lighting, incredible composition, ultra-detailed textures, photorealistic 8k UHD, volumetric fog, rich colors, professional award-winning visual style."
+    },
+    {
+      "id": "slop/holographic-liquid-chrome",
+      "title": "Holographic Liquid Chrome Abstract",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Futuristic iridescent rainbow holographic liquid chrome metallic blobs melting in space, y2k trendy abstract 3D background, shiny glossy reflections, cinema4d octane render, 8k ultra sharp."
+    },
+    {
+      "id": "slop/vintage-polaroid-filter",
+      "title": "Vintage Nostalgic Aesthetic Filter",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Dreamy vintage aesthetic with warm nostalgic retro vibes, soft blurry dreamy glow, aesthetic film look, cozy golden memories, romantic Instagram filter style, beautiful soft colors."
+    },
+    {
+      "id": "slop/clipart-infographic-icons",
+      "title": "Modern Flat Infographic Clipart",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Clean colorful flat clipart icons arranged in neat rounded boxes with bright blue and green gradients, simple stock presentation graphic style, PowerPoint business visual aesthetic, crisp vector shapes."
+    },
+    {
+      "id": "slop/over-hdr-sunset-landscape",
+      "title": "Hyper-HDR Dramatic Sunset Landscape",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "Stunning breathtaking hyper-HDR landscape at golden sunset, super saturated glowing orange and purple sky, mirror-like lake reflections, ultra sharp 8k National Geographic style masterpiece, dramatic perfection."
+    },
+    {
+      "id": "slop/generic-scifi-hud",
+      "title": "Futuristic Glowing Sci-Fi HUD Overlay",
+      "family": "generic_slop",
+      "label": "slop",
+      "medium": [
+        "digital-slop",
+        "generic"
+      ],
+      "prompt_text": "High-tech futuristic cyan glowing holographic HUD interface with floating telemetry rings, digital data graphs, sci-fi Iron Man display aesthetic, dark blue background with bright neon bloom and sparkles."
+    },
+    {
+      "id": "dup/anamorphic-fins-clone-1",
+      "title": "Architectural Viewpoint-Aligned Perspective Word Poster",
+      "family": "spatial_optical_type",
+      "label": "near_duplicate",
+      "medium": [
+        "poster",
+        "architectural-installation"
+      ],
+      "prompt_text": "Vertical 9:16 architectural graphic poster where a bold geometric display word spans roughly half the canvas and stays fragmented across physical building louvers, cutouts, or angled blades until the camera hits one exact vantage point. Realistic perspective, physical occlusion, subdued architectural stone neutral ground with one vibrant accent hue, tiny observer figure for scale, and sparse exhibition colophon text—never flat pasted typography.",
+      "dup_group": "dup_anamorphic_type"
+    },
+    {
+      "id": "dup/anamorphic-fins-clone-2",
+      "title": "Spatial Alignment Anamorphic Exhibition Poster",
+      "family": "spatial_optical_type",
+      "label": "near_duplicate",
+      "medium": [
+        "spatial-typography",
+        "poster"
+      ],
+      "prompt_text": "Contemporary vertical exhibition poster built as a real-world anamorphic architectural installation: split a single monumental geometric word across rotating architectural panels, parallel fins, or layered wall apertures so it only snaps into legibility from one sweet-spot camera or lighting angle. Restrained architectural palette with one bold accent color, believable light and shadow occlusion, optional small human scale figure, minimal editorial credit line.",
+      "dup_group": "dup_anamorphic_type"
+    },
+    {
+      "id": "dup/anamorphic-fins-clone-3",
+      "title": "Forced-Perspective Fragmented Architectural Title Poster",
+      "family": "spatial_optical_type",
+      "label": "near_duplicate",
+      "medium": [
+        "poster",
+        "spatial-graphic-design"
+      ],
+      "prompt_text": "Tall 9:16 editorial installation poster in which oversized geometric letterforms occupy 40-50% of the composition by slicing the letters across angled concrete fins, layered openings, or aligned cast shadows. From off-axis viewpoints the shapes look abstract, resolving into one clear word strictly at the intended camera vantage. Grounded architectural lighting, restrained palette with a single vivid accent, tiny person for scale, tiny location and date line.",
+      "dup_group": "dup_anamorphic_type"
+    },
+    {
+      "id": "dup/swiss-grid-clone-1",
+      "title": "Zurich Neo-Grotesk Mathematical Grid Poster",
+      "family": "editorial_grid",
+      "label": "near_duplicate",
+      "medium": [
+        "swiss-graphic-design",
+        "poster"
+      ],
+      "prompt_text": "Strict mid-century Swiss International typographic poster structured on an asymmetric modular column grid using left-aligned ragged-right Neue Haas Grotesk type. Dramatic size jump between one cropped headline and tiny crisp metadata columns divided by thin horizontal rules, over 40% empty warm off-white paper ground, two flat spot inks plus black, zero shadows or gradients.",
+      "dup_group": "dup_swiss_grid"
+    },
+    {
+      "id": "dup/swiss-grid-clone-2",
+      "title": "Asymmetric International Typographic Style Poster",
+      "family": "editorial_grid",
+      "label": "near_duplicate",
+      "medium": [
+        "typography",
+        "poster"
+      ],
+      "prompt_text": "Classic 1960s Swiss modernist exhibition poster governed by a rigid mathematical grid, flush-left Akzidenz-Grotesk lettering, stark scale contrast between monumental display headline and crisp 9pt tabular facts, thin rules, generous quiet paper margins, and strictly limited two-spot-ink flat printing with zero decorative shading.",
+      "dup_group": "dup_swiss_grid"
+    },
+    {
+      "id": "dup/swiss-grid-clone-3",
+      "title": "Modernist Swiss Modular Typographic Sheet",
+      "family": "editorial_grid",
+      "label": "near_duplicate",
+      "medium": [
+        "editorial-grid",
+        "poster"
+      ],
+      "prompt_text": "High-discipline Zurich school graphic poster built around a 6-column modular grid and asymmetric negative space. Pairs bold flush-left grotesque display type with tiny aligned date/venue blocks separated by crisp hairline rules on warm uncoated paper, restricted to black ink and one or two flat primary spot colors, no gradients or ornament.",
+      "dup_group": "dup_swiss_grid"
+    },
+    {
+      "id": "dup/risograph-clone-1",
+      "title": "Dual-Drum Soy-Ink Riso Misregistration Print",
+      "family": "printmaking_archival",
+      "label": "near_duplicate",
+      "medium": [
+        "risograph",
+        "print"
+      ],
+      "prompt_text": "Two-color stencil duplicator print on uncoated cream paper using only two spot soy-ink drums (such as fluorescent red and royal blue) overlapping via multiply overprint to generate deep third tones. Visible 0.5-1mm physical drum misregistration along edges, coarse halftone dot grain, raw matte paper texture, strictly no CMYK digital gradients.",
+      "dup_group": "dup_risograph"
+    },
+    {
+      "id": "dup/risograph-clone-2",
+      "title": "Two-Spot Halftone Risograph Zine Plate",
+      "family": "printmaking_archival",
+      "label": "near_duplicate",
+      "medium": [
+        "risograph",
+        "editorial-print"
+      ],
+      "prompt_text": "Uncoated off-white Munken paper printed through two Risograph ink drums whose overlapping flat shapes multiply into rich dark tertiary accents. Deliberate slight sub-millimeter registration shift, grainy 65-LPI stochastic stencil texture, tactile matte ink finish, zero glossy full-spectrum rendering.",
+      "dup_group": "dup_risograph"
+    },
+    {
+      "id": "dup/ortho-cutaway-clone-1",
+      "title": "Zero-Perspective Architectural Section Drawing",
+      "family": "architectural_technical",
+      "label": "near_duplicate",
+      "medium": [
+        "architectural-drawing",
+        "orthographic"
+      ],
+      "prompt_text": "Flat orthographic architectural cross-section cut straight through walls and floor slabs with zero perspective foreshortening. Sliced structural walls filled solid charcoal poche contrasted against fine 0.25mm technical pen interior elevation lines on warm pale vellum, subtle scale ticks and sparse red circulation arrows in the margin.",
+      "dup_group": "dup_ortho_cutaway"
+    },
+    {
+      "id": "dup/ortho-cutaway-clone-2",
+      "title": "Technical Poche Cross-Section Elevation Plate",
+      "family": "architectural_technical",
+      "label": "near_duplicate",
+      "medium": [
+        "technical-illustration",
+        "architectural-drawing"
+      ],
+      "prompt_text": "Pure orthographic structural cutaway section illustrating interior layout and load paths without perspective vanishing points. Heavy dark ink poche marks cut masonry planes while hairline technical drafting delineates background rooms over warm cream drafting paper with clean margin elevation markers.",
+      "dup_group": "dup_ortho_cutaway"
+    },
+    {
+      "id": "dup/deakins-clone-1",
+      "title": "Motivated Single-Source Naturalistic 35mm Interior",
+      "family": "cinematic_lighting",
+      "label": "near_duplicate",
+      "medium": [
+        "cinematography",
+        "film-still"
+      ],
+      "prompt_text": "Eye-level 35mm widescreen cinema shot on a 35mm prime lens lit purely by one motivated window or practical lamp with deep negative-fill shadow ratios (around 6:1). Faint airborne dust catches directional light across quiet architectural surfaces with honest color temperature and velvety shadows—no artificial fill lights or teal-orange grading.",
+      "dup_group": "dup_deakins_light"
+    },
+    {
+      "id": "dup/deakins-clone-2",
+      "title": "Single-Window Negative-Fill Naturalist Cinema Frame",
+      "family": "cinematic_lighting",
+      "label": "near_duplicate",
+      "medium": [
+        "film-still",
+        "naturalistic-lighting"
+      ],
+      "prompt_text": "Restrained 35mm widescreen interior frame shot near 40mm eye level using strictly one motivated overcast window key and strong negative fill for sculpted chiaroscuro depth. Fine dust motes hang in the directional light beam, natural color balance stays truthful without unmotivated rim lights or blockbuster LUTs.",
+      "dup_group": "dup_deakins_light"
+    },
+    {
+      "id": "leak/mustang-joes-diner",
+      "title": "Reno Diner Mustang Portra Scene",
+      "family": "photographic_darkroom",
+      "label": "subject_leakage",
+      "medium": [
+        "medium-format",
+        "photography"
+      ],
+      "prompt_text": "A cherry-red 1967 Ford Mustang convertible parked outside Joe's 24-Hour Diner on Virginia Street in Reno, Nevada, with a golden retriever sitting in the passenger seat next to a paper coffee cup. Shot on Hasselblad 500C/M with 80mm f/2.8 Zeiss Planar on Kodak Portra 400 rated at EI 200, soft raking morning daylight, matte C-print grain."
+    },
+    {
+      "id": "leak/shibuya-taxi-rain",
+      "title": "Shibuya Crossing Yellow Taxi Night",
+      "family": "cinematic_lighting",
+      "label": "subject_leakage",
+      "medium": [
+        "35mm-film",
+        "nocturnal"
+      ],
+      "prompt_text": "A yellow Tokyo crown taxi stopped at Shibuya Scramble Crossing in heavy rain while an umbrella-carrying salaryman named Kenji checks his silver wristwatch beside the Hachiko statue. Shot on Leica M6 50mm f/1.4 Kodak Vision3 500T pushed one stop with authentic red-amber halation and wet asphalt reflections."
+    },
+    {
+      "id": "leak/eiffel-barista-latte",
+      "title": "Paris Barista Eiffel Tower Café",
+      "family": "photographic_darkroom",
+      "label": "subject_leakage",
+      "medium": [
+        "editorial-photography"
+      ],
+      "prompt_text": "A French barista in a striped apron pouring swan latte art into a porcelain cup on a zinc counter inside Café de Flore with the Eiffel Tower visible through the rain-beaded window behind three croissants. Captured on 35mm Kodak Tri-X 400 with 35mm Summicron lens, natural overcast Parisian window light, fine silver grain."
+    },
+    {
+      "id": "leak/apollo-saturn-v-pad",
+      "title": "Saturn V Launchpad 39A Blueprint",
+      "family": "architectural_technical",
+      "label": "subject_leakage",
+      "medium": [
+        "blueprint",
+        "technical"
+      ],
+      "prompt_text": "Detailed ammonia diazo blueprint specifically depicting NASA's Apollo 11 Saturn V rocket standing on Launch Complex 39A at Kennedy Space Center on July 16, 1969, labeling the five F-1 Rocketdyne engines, S-IC first stage fuel tanks, and Neil Armstrong's crew access arm in crisp white lines on Prussian blue paper."
+    },
+    {
+      "id": "leak/brooklyn-bridge-woodblock",
+      "title": "Brooklyn Bridge Snow Woodblock",
+      "family": "printmaking_archival",
+      "label": "subject_leakage",
+      "medium": [
+        "woodblock-print"
+      ],
+      "prompt_text": "Hand-carved Japanese woodblock print depicting the exact Gothic stone towers and steel suspension cables of the Brooklyn Bridge crossing the East River in winter snow with two yellow tugboats and the Manhattan skyline behind it, printed in carbon sumi ink and Prussian blue bokashi wash on fibrous kozo washi paper."
+    },
+    {
+      "id": "leak/venice-gondola-risograph",
+      "title": "Venice Grand Canal Gondolier Riso",
+      "family": "printmaking_archival",
+      "label": "subject_leakage",
+      "medium": [
+        "risograph",
+        "poster"
+      ],
+      "prompt_text": "Two-ink fluorescent vermilion and cobalt risograph poster showing a Venetian gondolier steering past the Rialto Bridge on the Grand Canal beneath the headline 'VENICE REGATTA SEPTEMBER 14' with Saint Mark's Campanile in the background, 0.6mm drum misregistration and 65-LPI halftone grain on cream Munken paper."
+    },
+    {
+      "id": "leak/sydney-opera-house-cutpaper",
+      "title": "Sydney Opera House Cut-Paper Stage",
+      "family": "material_craft_3d",
+      "label": "subject_leakage",
+      "medium": [
+        "papercraft",
+        "diorama"
+      ],
+      "prompt_text": "Five-layer hand-cut cotton cardstock shadow-box diorama depicting the white sail shells of the Sydney Opera House at Bennelong Point with the Sydney Harbour Bridge steel arch behind it and a Manly ferry crossing the harbor, 8mm foamcore depth spacers casting crisp 3mm directional studio shadows."
+    },
+    {
+      "id": "leak/mona-lisa-bayer-dither",
+      "title": "Mona Lisa Louvre Bayer Dither Plate",
+      "family": "scientific_cartographic",
+      "label": "subject_leakage",
+      "medium": [
+        "ordered-dither",
+        "graphic-design"
+      ],
+      "prompt_text": "Strict 8x8 ordered Bayer dither monochrome plate rendering Leonardo da Vinci's Mona Lisa smiling inside her bulletproof Louvre Museum glass case surrounded by tourists holding smartphones, constrained to spruce-green and bone-white pixels with crisp 1px chartreuse callout lines."
+    }
+  ]
+}
