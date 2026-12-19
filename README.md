@@ -63,7 +63,7 @@ Every command prints JSON and exits `0` on success, `1` when a check fails, and 
 | Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
 | Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
-## Common workflows (v8.0.0)
+## Common workflows (v8.1.0)
 
 - **Turn-1 Visual Calibration & Craft Routing.** Open [exemplars/INDEX.jpg](skills/dstack/exemplars/INDEX.jpg) (8 original exemplars spanning reeded glass, nocturnal Omni relief, caustics, metallic Fresnel, extruded SVG, 35mm optical rigs, Tactile Investigative Atlas, and archival 35mm cinema), commit to a Craft Tuple (`Archetype × Cinematography Dial × Animation Craft`), and borrow 2–3 orthogonal blocks from `skills/dstack/exemplars/blocks/`. See [Craft Grammar](skills/dstack/references/craft-grammar.md).
 - **Harness-Native Evolutionary Loop + Tier-1 Anti-Slop Auto-Veto.** Dispatch 2–3 structurally distinct variants in parallel (`invoke_subagent` / `/swarm`) with at least one **Wildcard** rejecting dark rounded-card defaults, pack renders with `blind-pack`, and run a fresh-context blind reviewer enforcing the 5-point Anti-Slop Auto-Veto + `lint-critique --unslop`. See [Evolution Loop](skills/dstack/references/evolution-loop.md).

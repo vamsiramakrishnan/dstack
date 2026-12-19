@@ -32,7 +32,6 @@ Scale-optimized 5-stage pre-distillation funnel:
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import io
 import json
@@ -693,7 +692,7 @@ def stream_hf_crello_duckdb(
             rows = con.execute(sql).fetchall()
         except Exception:
             continue
-        for cid, title, kws, cw, ch, blob in rows:
+        for cid, title, kws, _cw, _ch, blob in rows:
             ckey = f"hf-crello:{cid}"
             if ckey in seen or not blob:
                 continue

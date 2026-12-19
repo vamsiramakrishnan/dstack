@@ -25,7 +25,6 @@ import os
 import re
 import statistics
 import sys
-import urllib.request
 from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -958,7 +957,7 @@ class AestheticsDB:
         built.append("fts:fts_text")
 
         try:
-            from lancedb.index import BTree, Bitmap
+            from lancedb.index import Bitmap, BTree
 
             for col in ("id", "kind", "predicted_family", "source", "collection", "p_slop", "craft_score"):
                 try:

@@ -9,7 +9,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
 from PIL import Image
+
+pytest.importorskip("lancedb")
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = ROOT / "skills" / "dstack" / "scripts"
@@ -479,6 +482,7 @@ class TestAestheticsLanceDB(unittest.TestCase):
     def test_nb2_render_proofs_helium_redistill_atlas_and_cli(self) -> None:
         import dstack_aesthetics_atlas as atlas
         import dstack_aesthetics_bulk as dbulk
+
         from dstack_commands import cli as dstack_cli
 
         # 1. Bootstrap missing visual proof for text-only optical_rig row in self.db

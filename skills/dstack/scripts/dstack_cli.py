@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["pillow>=10.0.0"]
 # ///
-"""dstack v8.0.0 command-line toolkit — lean deterministic media, Three.js bundling, and pixel/DOM primitives.
+"""dstack v8.1.0 command-line toolkit — lean deterministic media, Three.js bundling, temporal QA, and pixel/DOM primitives.
 
 Run ``python3 dstack_cli.py --help`` for the command list and ``<command> --help`` for each
 command's options.

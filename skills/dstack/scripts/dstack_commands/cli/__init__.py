@@ -1,4 +1,4 @@
-"""Argument parsing and dispatch for ``dstack_cli.py`` (v8.0.0 lean primitive surface).
+"""Argument parsing and dispatch for ``dstack_cli.py`` (v8.1.0 lean primitive surface).
 
 Five focused command groups:
 - ``darkroom``: Nano Banana 3 photography, optical finishing, perception, layer decomposition, and SVG layers.

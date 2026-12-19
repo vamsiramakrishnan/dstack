@@ -29,8 +29,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
-from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -97,7 +96,6 @@ def _download_bytes(url: str, dest: Path, *, timeout: int = 120) -> int:
 
 
 def _build_dataset_card(manifest: dict[str, Any]) -> str:
-    repo = manifest["github_repo"]
     tag = manifest["release_tag"]
     base_url = manifest["release_base_url"]
     pages_url = manifest.get("pages_atlas_url") or f"{base_url}/aesthetics-atlas.html"
@@ -327,7 +325,7 @@ def export_corpus_bundle(
         "release_tag": release_tag,
         "release_base_url": release_base_url,
         "pages_atlas_url": pages_atlas_url,
-        "created_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "created_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "commercial_clean_verified": not include_personal,
         "excluded_private_or_nc_rows": excluded_count,
         "total_styles": clean_stats["total_styles"],

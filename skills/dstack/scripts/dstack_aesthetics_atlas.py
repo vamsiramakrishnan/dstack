@@ -106,7 +106,7 @@ def _project_2d(vectors: list[list[float]], *, spread_iters: int = 10) -> list[t
 
     # Pure Python fallback if numpy is absent
     pts: list[tuple[float, float]] = []
-    for i, v in enumerate(vectors):
+    for v in vectors:
         x = sum(v[j] for j in range(0, len(v), 2))
         y = sum(v[j] for j in range(1, len(v), 2))
         pts.append((x, y))

@@ -234,7 +234,7 @@
   }
 
   /* ------------------------------------------------------------------
-   * 4. Interactive 5-Group CLI Explorer (v8.0.0 — 39 Lean Primitives)
+   * 4. Interactive 5-Group CLI Explorer (v8.1.0 — 44 Lean Primitives)
    * ------------------------------------------------------------------ */
   var CLI_GROUPS = {
     darkroom: {

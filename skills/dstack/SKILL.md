@@ -3,12 +3,12 @@ name: dstack
 description: 'Use when directing a visual essay, editorial poster, interactive 3D stage, product UI, or generative media piece in Antigravity. Combines visual-first exemplars, atomic code blocks, Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0 add-ons, and a harness-native evolutionary coding loop. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 8.0.0
+    version: 8.1.0
 license: MIT
 compatibility: "Python >=3.12 and Pillow. WebGL capture and DOM audits use Playwright + Chromium. Offline Three.js 0.187.0 + add-ons bundling uses Node >=20 (install via ./install.sh --with-runtime). Live 1P Google model calls (--backend gemini) require GEMINI_API_KEY."
 ---
 
-# dstack v8.0 — Code-First, Visual-First Evolutionary Studio
+# dstack v8.1 — Code-First, Visual-First Evolutionary Studio
 
 Never start from prose checklists or blank boilerplate. Calibrate your eye visually on Turn 1, borrow orthogonal code blocks, dispatch parallel mutations using Antigravity's native subagents, and keep only what wins blind visual inspection.
 
