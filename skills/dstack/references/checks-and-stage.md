@@ -8,14 +8,16 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   ```bash
   python3 scripts/dstack_cli.py contrast "#1A1917" "#F4F0E8"
   ```
-- **Playwright Responsive DOM, Text Overlap (`rbush`), and A11y Sweep (`1440×900`, `768×1024`, `390×844`):**
+- **Playwright Responsive DOM, Text Overlap (`rbush`), A11y & Craft Sensibility Sweep (`1440×900`, `768×1024`, `390×844`):**
   ```bash
-  python3 scripts/dstack_cli.py dom-audit <project>/index.html --responsive --a11y --out-png <out>/audit.png
+  python3 scripts/dstack_cli.py dom-audit <project>/index.html --responsive --a11y --craft --out-png <out>/audit.png
   ```
+  `--craft` deterministically enforces [Design Sensibilities](design-sensibilities.md) in real Chromium computed styles: Bringhurst prose measure (`<= 88ch`), leading (`1.25–2.0`), and `tabular-nums` on numeric cells; Emil Kowalski / WWDC 2018 motion hygiene (`<= 400ms` UI ceiling, no `ease-in`, no `scale(0)`, compositor-only properties); Refactoring UI / Rams border-soup depth (`< 3` nested boxes); Linear / Norman `:focus-visible` integrity and semantic clickable elements; and Josef Albers relational foreground-on-effective-ground WCAG contrast.
 - **Perceptual Pixel Telemetry (luma, grain, calm ground ratio, accent share, hue clusters):**
   ```bash
-  python3 scripts/dstack_cli.py pixel-audit <out>/render.png --preset editorial
+  python3 scripts/dstack_cli.py pixel-audit <out>/render.png --preset swiss-grid
   ```
+  Presets: `minimal`, `editorial`, `swiss-grid` (Müller-Brockmann/SBB/Hara), `product-ui` (Linear/Stripe/Rams), `dense-instrument` (Bloomberg/Teenage Engineering), `chromatic-poster`, `expressive-narrative`, `atelier-world`.
 - **Before/After Pixel Diff & Protected Region Guard:**
   ```bash
   python3 scripts/dstack_cli.py pixel-diff <out>/before.png <out>/after.png --heatmap <out>/diff.png

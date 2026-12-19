@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
   <title>Sealed Blind Comp-Sheet Arena</title>
   <style>
     :root {
@@ -22,7 +23,14 @@
       color: var(--ink);
       font-family: var(--sans);
       line-height: 1.45;
+      overflow-wrap: break-word;
       -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 { text-wrap: balance; }
+    p, li { text-wrap: pretty; }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
     }
     .topbar {
       position: sticky;
@@ -33,7 +41,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px 16px;
-      padding: 12px 18px;
+      padding: max(12px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 12px max(18px, env(safe-area-inset-left, 0px));
       background: rgba(250, 249, 245, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
@@ -105,6 +113,7 @@
       .arena.cols-2, .arena.cols-3 { grid-template-columns: 1fr; }
     }
     .plate-card {
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -145,7 +154,7 @@
       cursor: default;
       user-select: none;
     }
-    body.loupe-on .plate-stage { cursor: crosshair; }
+    body.loupe-on .plate-stage { cursor: crosshair; touch-action: none; }
     .plate-img {
       display: block;
       width: 100%;
@@ -263,9 +272,32 @@
       font-family: var(--mono);
       font-size: 11px;
       overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
       display: none;
     }
     .json-out.visible { display: block; }
+    @media (max-width: 720px) {
+      .topbar { padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px)); }
+      .arena { padding: 14px max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, env(safe-area-inset-left, 0px)); }
+      .verdict-panel {
+        padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px));
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+    @media (pointer: coarse), (max-width: 720px) {
+      .btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      .field select, .field textarea {
+        min-height: 44px;
+        font-size: 16px;
+        padding: 8px 10px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -398,15 +430,19 @@
       }
 
       stages.forEach((stage) => {
-        stage.addEventListener("mousemove", (e) => {
+        const handlePoint = (e) => {
           if (!document.body.classList.contains("loupe-on")) return;
           const img = stage.querySelector(".plate-img");
           const rect = img.getBoundingClientRect();
           const u = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
           const v = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
           updateLoupes(u, v, true);
-        });
+        };
+        stage.addEventListener("pointerdown", handlePoint);
+        stage.addEventListener("pointermove", handlePoint);
+        stage.addEventListener("mousemove", handlePoint);
         stage.addEventListener("mouseleave", () => updateLoupes(0, 0, false));
+        stage.addEventListener("pointercancel", () => updateLoupes(0, 0, false));
       });
 
       function buildVerdictPayload() {
@@ -455,8 +491,8 @@
 <style>
   .dstack-return-pill {
     position: fixed;
-    right: 14px;
-    bottom: 14px;
+    right: max(14px, env(safe-area-inset-right, 0px));
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
     z-index: 9999;
     display: inline-flex;
     align-items: center;
@@ -478,6 +514,9 @@
   .dstack-return-pill:focus-visible {
     outline: 3px solid #6BA3FF;
     outline-offset: 2px;
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    .dstack-return-pill { min-height: 44px; padding: 8px 14px; }
   }
 </style>
 <a href="../index.html#showcases" class="dstack-return-pill">&larr; dstack studio</a>

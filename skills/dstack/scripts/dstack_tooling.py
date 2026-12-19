@@ -75,7 +75,7 @@ RESPONSIVE_VIEWPORTS: tuple[tuple[int, int], ...] = (
     (390, 844),
 )
 
-_DOM_EVAL_JS = """([vw, vh, checkA11y, allowVerticalScroll]) => {
+_DOM_EVAL_JS = r"""([vw, vh, checkA11y, allowVerticalScroll, checkCraft]) => {
     const docEl = document.documentElement;
     const scrollW = Math.max(docEl.scrollWidth, document.body ? document.body.scrollWidth : 0);
     const scrollH = Math.max(docEl.scrollHeight, document.body ? document.body.scrollHeight : 0);
@@ -129,15 +129,16 @@ _DOM_EVAL_JS = """([vw, vh, checkA11y, allowVerticalScroll]) => {
     );
     const hasCanvasOrSvg = document.querySelectorAll("svg, canvas, img").length > 0;
 
+    const isVisible = (el) => {
+        const st = window.getComputedStyle(el);
+        if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+    };
+
     let a11y = null;
     if (checkA11y) {
         const violations = [];
-        const isVisible = (el) => {
-            const st = window.getComputedStyle(el);
-            if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) return false;
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0;
-        };
 
         const imgs = Array.from(document.querySelectorAll("img"));
         const missingAlt = [];
@@ -258,6 +259,385 @@ _DOM_EVAL_JS = """([vw, vh, checkA11y, allowVerticalScroll]) => {
         };
     }
 
+    let craft = null;
+    if (checkCraft) {
+        const craftViolations = [];
+        const measureCanvas = document.createElement("canvas");
+        const mCtx = measureCanvas.getContext("2d");
+
+        const parseRgba = (raw) => {
+            if (!raw) return null;
+            const m = raw.match(/rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i);
+            if (!m) return null;
+            return {
+                r: Number(m[1]),
+                g: Number(m[2]),
+                b: Number(m[3]),
+                a: m[4] === undefined ? 1 : Number(m[4]),
+            };
+        };
+
+        const compositeOver = (fg, bg) => {
+            const a = fg.a;
+            return {
+                r: fg.r * a + bg.r * (1 - a),
+                g: fg.g * a + bg.g * (1 - a),
+                b: fg.b * a + bg.b * (1 - a),
+                a: 1,
+            };
+        };
+
+        const relLuma = (c) => {
+            const lin = (v) => {
+                const s = v / 255;
+                return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+            };
+            return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        };
+
+        const wcagRatio = (c1, c2) => {
+            const l1 = relLuma(c1);
+            const l2 = relLuma(c2);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+
+        const effectiveBg = (el) => {
+            const layers = [];
+            let cur = el;
+            while (cur && cur.nodeType === 1) {
+                const bg = parseRgba(window.getComputedStyle(cur).backgroundColor);
+                if (bg && bg.a > 0.01) {
+                    layers.push(bg);
+                    if (bg.a >= 0.999) break;
+                }
+                cur = cur.parentElement;
+            }
+            let base = { r: 255, g: 255, b: 255, a: 1 };
+            for (let i = layers.length - 1; i >= 0; i--) {
+                base = compositeOver(layers[i], base);
+            }
+            return base;
+        };
+
+        // 1. Robert Bringhurst: prose measure (<= 88ch) and body leading (1.25 - 2.15)
+        const wideProse = [];
+        const badLeading = [];
+        for (const p of Array.from(document.querySelectorAll("p"))) {
+            if (!isVisible(p)) continue;
+            const txt = (p.innerText || "").trim();
+            if (txt.length < 90) continue;
+            const st = window.getComputedStyle(p);
+            const r = p.getBoundingClientRect();
+            const fs = parseFloat(st.fontSize || "16");
+            if (r.height < fs * 1.9) continue;
+            if (txt.length >= 120) {
+                let chW = fs * 0.52;
+                if (mCtx) {
+                    mCtx.font = st.font || `${fs}px sans-serif`;
+                    const measured = mCtx.measureText("0").width;
+                    if (measured > 2) chW = measured;
+                }
+                const estCh = r.width / chW;
+                if (estCh > 88) {
+                    wideProse.push({ est_ch: Number(estCh.toFixed(1)), width_px: Number(r.width.toFixed(1)), sample: txt.slice(0, 32) });
+                }
+            }
+            const lh = parseFloat(st.lineHeight);
+            if (Number.isFinite(lh) && fs > 0) {
+                const ratio = lh / fs;
+                if (ratio < 1.25 || ratio > 2.15) {
+                    badLeading.push({ leading_ratio: Number(ratio.toFixed(2)), font_size_px: Number(fs.toFixed(1)), sample: txt.slice(0, 32) });
+                }
+            }
+        }
+        if (wideProse.length > 0) {
+            craftViolations.push({
+                rule: "craft-measure",
+                lineage: "Bringhurst / Stripe",
+                count: wideProse.length,
+                samples: wideProse.slice(0, 5),
+                message: `${wideProse.length} prose paragraph(s) exceed 88ch desktop reading measure.`,
+            });
+        }
+        if (badLeading.length > 0) {
+            craftViolations.push({
+                rule: "craft-leading",
+                lineage: "Bringhurst",
+                count: badLeading.length,
+                samples: badLeading.slice(0, 5),
+                message: `${badLeading.length} prose paragraph(s) have line-height ratio outside 1.25-2.15.`,
+            });
+        }
+
+        // 2. Bringhurst / SBB / Bloomberg: tabular-nums on numeric cells & [data-numeric]
+        const nonTabular = [];
+        const numRe = /^[\s+\-$€£¥%.,:\d/()]+$/;
+        for (const el of Array.from(document.querySelectorAll("td, [data-numeric]"))) {
+            if (!isVisible(el)) continue;
+            const txt = (el.innerText || "").trim();
+            if (!txt) continue;
+            const isExplicit = el.hasAttribute("data-numeric");
+            const digitCount = (txt.match(/\d/g) || []).length;
+            if (!isExplicit && !(digitCount >= 2 && numRe.test(txt))) continue;
+            const st = window.getComputedStyle(el);
+            const fvn = (st.fontVariantNumeric || "").toLowerCase();
+            const ffs = (st.fontFeatureSettings || "").toLowerCase();
+            const ff = (st.fontFamily || "").toLowerCase();
+            const isMono = /\b(?:mono|monospace|menlo|consolas|courier|sf mono|jetbrains)\b/.test(ff);
+            if (!fvn.includes("tabular-nums") && !ffs.includes("tnum") && !isMono) {
+                nonTabular.push({ tag: el.tagName.toLowerCase(), sample: txt.slice(0, 24) });
+            }
+        }
+        if (nonTabular.length > 0) {
+            craftViolations.push({
+                rule: "craft-tabular-nums",
+                lineage: "Bringhurst / SBB / Bloomberg",
+                count: nonTabular.length,
+                samples: nonTabular.slice(0, 5),
+                message: `${nonTabular.length} numeric cell(s) lack font-variant-numeric: tabular-nums (or monospace).`,
+            });
+        }
+
+        // 3. Emil Kowalski / WWDC 2018: UI transition ceiling, no ease-in, no layout animation, no scale(0)
+        const slowUiMotion = [];
+        const easeInUiMotion = [];
+        const layoutAnimated = [];
+        const layoutProps = new Set(["width", "height", "top", "left", "right", "bottom", "margin", "margin-top", "margin-left", "padding", "padding-top", "padding-left"]);
+        const uiTargets = Array.from(document.querySelectorAll("button, a[href], input, select, textarea, [role='button'], [role='menuitem'], [role='option'], [popover], dialog"));
+        for (const el of uiTargets) {
+            if (!isVisible(el)) continue;
+            if (el.getAttribute("data-cinema-motion") === "true" || el.closest("[data-cinema-motion='true']")) continue;
+            const st = window.getComputedStyle(el);
+            const props = (st.transitionProperty || "none").split(",").map(s => s.trim().toLowerCase());
+            const durs = (st.transitionDuration || "0s").split(",").map(s => {
+                const v = parseFloat(s);
+                return s.trim().endsWith("ms") ? v : v * 1000;
+            });
+            const timings = (st.transitionTimingFunction || "").split(",").map(s => s.trim().toLowerCase());
+            const label = (el.innerText || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 24);
+            for (let i = 0; i < props.length; i++) {
+                const prop = props[i];
+                const dur = durs[i % durs.length] || 0;
+                const timing = timings[i % timings.length] || "";
+                if (prop === "none" || dur <= 0) continue;
+                if (dur > 400) {
+                    slowUiMotion.push({ tag: el.tagName.toLowerCase(), label, property: prop, duration_ms: Math.round(dur) });
+                }
+                if (timing === "ease-in" || timing === "cubic-bezier(0.42, 0, 1, 1)") {
+                    easeInUiMotion.push({ tag: el.tagName.toLowerCase(), label, property: prop, timing });
+                }
+                if (layoutProps.has(prop)) {
+                    layoutAnimated.push({ tag: el.tagName.toLowerCase(), label, property: prop });
+                }
+            }
+        }
+
+        const scaleZeroRules = [];
+        let hasFocusVisibleCss = false;
+        let hasReducedMotionCss = false;
+        let focusOutlineStripped = false;
+        const scaleZeroRe = /(?:\bscale(?:3d)?\(\s*0(?:\s*,\s*0)*\s*\)|\bscale\s*:\s*0(?:\s|;|$))/i;
+        const walkRules = (rules) => {
+            for (const rule of Array.from(rules || [])) {
+                const text = rule.cssText || "";
+                if (text.includes("prefers-reduced-motion")) hasReducedMotionCss = true;
+                if (rule.selectorText && rule.selectorText.includes(":focus-visible")) hasFocusVisibleCss = true;
+                if (rule.selectorText && /:focus\b/.test(rule.selectorText) && !rule.selectorText.includes(":focus-visible")) {
+                    const outVal = (rule.style && rule.style.outline) || "";
+                    const outStyle = (rule.style && rule.style.outlineStyle) || "";
+                    if (outVal === "none" || outVal === "0" || outVal === "0px" || outStyle === "none") {
+                        focusOutlineStripped = true;
+                    }
+                }
+                if (scaleZeroRe.test(text) && !text.includes("data-cinema-motion")) {
+                    scaleZeroRules.push((rule.selectorText || rule.name || text).slice(0, 48));
+                }
+                if (rule.cssRules && rule.cssRules.length) walkRules(rule.cssRules);
+            }
+        };
+        for (const sheet of Array.from(document.styleSheets)) {
+            try { walkRules(sheet.cssRules); } catch (_) {}
+        }
+
+        if (slowUiMotion.length > 0) {
+            craftViolations.push({
+                rule: "craft-motion-duration",
+                lineage: "Emil Kowalski / Linear",
+                count: slowUiMotion.length,
+                samples: slowUiMotion.slice(0, 5),
+                message: `${slowUiMotion.length} UI transition(s) exceed 400ms perceived-speed ceiling.`,
+            });
+        }
+        if (easeInUiMotion.length > 0) {
+            craftViolations.push({
+                rule: "craft-motion-ease-in",
+                lineage: "Emil Kowalski",
+                count: easeInUiMotion.length,
+                samples: easeInUiMotion.slice(0, 5),
+                message: `${easeInUiMotion.length} UI transition(s) use sluggish ease-in timing instead of ease-out.`,
+            });
+        }
+        if (layoutAnimated.length > 0) {
+            craftViolations.push({
+                rule: "craft-layout-animation",
+                lineage: "Emil Kowalski / Modern Web",
+                count: layoutAnimated.length,
+                samples: layoutAnimated.slice(0, 5),
+                message: `${layoutAnimated.length} UI transition(s) animate layout properties instead of transform/opacity/clip-path.`,
+            });
+        }
+        if (scaleZeroRules.length > 0) {
+            craftViolations.push({
+                rule: "craft-scale-zero",
+                lineage: "Emil Kowalski / WWDC 2018",
+                count: scaleZeroRules.length,
+                samples: scaleZeroRules.slice(0, 5),
+                message: `${scaleZeroRules.length} CSS rule(s) animate from scale(0); start popovers/dialogs from 0.95-0.97 instead.`,
+            });
+        }
+        if (focusOutlineStripped && !hasFocusVisibleCss) {
+            craftViolations.push({
+                rule: "craft-focus-stripped",
+                lineage: "Linear / Don Norman / Apple HIG",
+                count: 1,
+                samples: [":focus { outline: none } without :focus-visible replacement"],
+                message: "Focus outline stripped on :focus without a :focus-visible replacement ring.",
+            });
+        }
+
+        // 4. Refactoring UI / Dieter Rams: detect >= 3 nested visible bordered boxes (border soup)
+        const hasVisibleBorder = (el) => {
+            const st = window.getComputedStyle(el);
+            const sides = [
+                parseFloat(st.borderTopWidth),
+                parseFloat(st.borderRightWidth),
+                parseFloat(st.borderBottomWidth),
+                parseFloat(st.borderLeftWidth),
+            ];
+            if (!sides.every(w => w >= 0.75)) return false;
+            const c = parseRgba(st.borderTopColor);
+            return Boolean(c && c.a > 0.05);
+        };
+        let maxBorderNesting = 0;
+        const borderSoupSamples = [];
+        for (const el of Array.from(document.querySelectorAll("div, section, article, aside, fieldset, li"))) {
+            if (!isVisible(el) || !hasVisibleBorder(el)) continue;
+            let depth = 1;
+            let anc = el.parentElement;
+            while (anc && anc !== document.body) {
+                const atag = anc.tagName.toLowerCase();
+                if (["div", "section", "article", "aside", "fieldset", "li"].includes(atag) && hasVisibleBorder(anc)) {
+                    depth++;
+                }
+                anc = anc.parentElement;
+            }
+            if (depth > maxBorderNesting) maxBorderNesting = depth;
+            if (depth >= 3 && borderSoupSamples.length < 5) {
+                borderSoupSamples.push({ tag: el.tagName.toLowerCase(), className: (el.className || "").toString().slice(0, 32), depth });
+            }
+        }
+        if (maxBorderNesting >= 3) {
+            craftViolations.push({
+                rule: "craft-border-soup",
+                lineage: "Refactoring UI / Dieter Rams / Tufte",
+                count: borderSoupSamples.length,
+                samples: borderSoupSamples,
+                message: `Detected ${maxBorderNesting} nested bordered containers; use spacing/alignment instead of box-on-box borders.`,
+            });
+        }
+
+        // 5. Don Norman / Apple HIG / Steve Krug: non-semantic clickable div/span lacking keyboard semantics
+        const badClickables = [];
+        for (const el of Array.from(document.querySelectorAll("div, span"))) {
+            if (!isVisible(el)) continue;
+            const st = window.getComputedStyle(el);
+            const parentSt = el.parentElement ? window.getComputedStyle(el.parentElement) : null;
+            const hasInlineClick = el.hasAttribute("onclick");
+            const ownPointer = st.cursor === "pointer" && (!parentSt || parentSt.cursor !== "pointer");
+            if (!hasInlineClick && !ownPointer) continue;
+            if (el.closest("a, button, label, summary, [role='button'], [role='option'], [role='menuitem'], [role='tab'], [role='slider']")) continue;
+            const hasKeyboard = el.hasAttribute("tabindex") && el.hasAttribute("role");
+            if (!hasKeyboard) {
+                badClickables.push({ tag: el.tagName.toLowerCase(), sample: (el.innerText || "").trim().slice(0, 24) });
+            }
+        }
+        if (badClickables.length > 0) {
+            craftViolations.push({
+                rule: "craft-clickable-nonsemantic",
+                lineage: "Don Norman / Apple HIG / Steve Krug",
+                count: badClickables.length,
+                samples: badClickables.slice(0, 5),
+                message: `${badClickables.length} clickable div/span element(s) lack semantic <button>/<a> or role+tabindex.`,
+            });
+        }
+
+        // 6. Josef Albers relational ground + WCAG 2.1 computed contrast check
+        const lowContrast = [];
+        let checkedContrastCount = 0;
+        const contrastTargets = Array.from(document.querySelectorAll("h1, h2, h3, p, button, a[href], td, th, label"));
+        for (const el of contrastTargets) {
+            if (checkedContrastCount >= 40) break;
+            if (!isVisible(el)) continue;
+            const txt = (el.innerText || "").trim();
+            if (!txt) continue;
+            const st = window.getComputedStyle(el);
+            const fgRaw = parseRgba(st.color);
+            if (!fgRaw) continue;
+            const bg = effectiveBg(el);
+            const fg = fgRaw.a < 0.999 ? compositeOver(fgRaw, bg) : fgRaw;
+            const ratio = wcagRatio(fg, bg);
+            const fs = parseFloat(st.fontSize || "16");
+            const fw = parseInt(st.fontWeight || "400", 10) || 400;
+            const isLarge = fs >= 24 || (fs >= 18.66 && fw >= 700);
+            const minRatio = isLarge ? 3.0 : 4.5;
+            checkedContrastCount++;
+            if (ratio < minRatio - 0.05) {
+                lowContrast.push({
+                    tag: el.tagName.toLowerCase(),
+                    ratio: Number(ratio.toFixed(2)),
+                    required: minRatio,
+                    sample: txt.slice(0, 24),
+                });
+            }
+        }
+        if (lowContrast.length > 0) {
+            craftViolations.push({
+                rule: "craft-computed-contrast",
+                lineage: "Josef Albers / WCAG 2.1",
+                count: lowContrast.length,
+                samples: lowContrast.slice(0, 5),
+                message: `${lowContrast.length} text element(s) fail relational foreground-on-ground WCAG contrast.`,
+            });
+        }
+
+        const fontFamilies = new Set();
+        const fontSizes = new Set();
+        for (const el of Array.from(document.querySelectorAll("h1, h2, h3, p, button, td, li"))) {
+            if (!isVisible(el)) continue;
+            const st = window.getComputedStyle(el);
+            const fam = (st.fontFamily || "").split(",")[0].trim().replace(/['"]/g, "");
+            if (fam) fontFamilies.add(fam);
+            fontSizes.add(Math.round(parseFloat(st.fontSize || "16")));
+        }
+
+        craft = {
+            ok: craftViolations.length === 0,
+            viewport_width: vw,
+            violation_count: craftViolations.length,
+            violations: craftViolations,
+            telemetry: {
+                font_family_count: fontFamilies.size,
+                distinct_font_sizes: fontSizes.size,
+                has_focus_visible_css: hasFocusVisibleCss,
+                has_reduced_motion_css: hasReducedMotionCss,
+                has_kbd_hints: Boolean(document.querySelector("kbd")),
+                has_dialog_element: Boolean(document.querySelector("dialog")),
+                max_border_nesting: maxBorderNesting,
+                checked_contrast_count: checkedContrastCount,
+            },
+        };
+    }
+
     return {
         scrollW,
         scrollH,
@@ -269,6 +649,7 @@ _DOM_EVAL_JS = """([vw, vh, checkA11y, allowVerticalScroll]) => {
         has_visual_surface: hasCanvasOrSvg,
         boxes: leafBoxes,
         a11y,
+        craft,
     };
 }"""
 
@@ -304,8 +685,9 @@ def run_dom_audit(
     serve_root: str | Path | None = None,
     responsive: bool = False,
     check_a11y: bool = False,
+    check_craft: bool = False,
 ) -> dict[str, Any]:
-    """Render HTML via Playwright, collect leaf text boxes, check rbush 0-overlaps, overflow, responsive sweep, and a11y."""
+    """Render HTML via Playwright, collect leaf text boxes, check rbush 0-overlaps, overflow, responsive sweep, a11y, and craft sensibilities."""
     from playwright.sync_api import TimeoutError as PlaywrightTimeout
     from playwright.sync_api import sync_playwright
 
@@ -358,7 +740,10 @@ def run_dom_audit(
                 except PlaywrightTimeout:
                     p_errors.append("Render timed out waiting for window.__DSTACK_READY__ or document fonts.")
 
-                stats = page.evaluate(_DOM_EVAL_JS, [cur_w, cur_h, bool(check_a11y), allow_vertical_scroll])
+                stats = page.evaluate(
+                    _DOM_EVAL_JS,
+                    [cur_w, cur_h, bool(check_a11y), allow_vertical_scroll, bool(check_craft)],
+                )
 
                 if responsive:
                     shot_path = (
@@ -381,13 +766,23 @@ def run_dom_audit(
                 errors_ok = (len(c_errors) == 0) and (len(p_errors) == 0)
                 surface_ok = (
                     bool(stats.get("has_visual_surface")) or (int(stats.get("leaf_text_count", 0)) > 0)
-                    if (responsive or check_a11y)
+                    if (responsive or check_a11y or check_craft)
                     else bool(stats.get("has_visual_surface"))
                 )
                 a11y_data = stats.get("a11y")
                 a11y_ok = True if not check_a11y else bool(a11y_data and a11y_data.get("ok"))
+                craft_data = stats.get("craft")
+                craft_ok = True if not check_craft else bool(craft_data and craft_data.get("ok"))
 
-                vp_ok = errors_ok and overflow_ok and oob_ok and (overlap_count == 0) and surface_ok and a11y_ok
+                vp_ok = (
+                    errors_ok
+                    and overflow_ok
+                    and oob_ok
+                    and (overlap_count == 0)
+                    and surface_ok
+                    and a11y_ok
+                    and craft_ok
+                )
                 sweep_reports.append({
                     "ok": vp_ok,
                     "viewport": [cur_w, cur_h],
@@ -404,6 +799,7 @@ def run_dom_audit(
                     "overlaps": rb.get("overlaps", []),
                     "has_visual_surface": bool(stats.get("has_visual_surface")),
                     "a11y": a11y_data,
+                    "craft": craft_data,
                 })
             browser.close()
     finally:
@@ -445,5 +841,18 @@ def run_dom_audit(
             "violation_count": len(all_a11y_violations),
             "violations": all_a11y_violations,
             "primary": primary["a11y"],
+        }
+    if check_craft:
+        all_craft_violations: list[dict[str, Any]] = []
+        for r in sweep_reports:
+            if r["craft"] and r["craft"].get("violations"):
+                for v in r["craft"]["violations"]:
+                    all_craft_violations.append({"viewport": r["viewport"], **v})
+        out["craft"] = {
+            "ok": len(all_craft_violations) == 0,
+            "violation_count": len(all_craft_violations),
+            "violations": all_craft_violations,
+            "telemetry": primary["craft"]["telemetry"] if primary["craft"] else {},
+            "primary": primary["craft"],
         }
     return out

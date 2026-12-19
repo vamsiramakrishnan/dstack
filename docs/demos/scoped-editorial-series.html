@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" href="data:," />
 <title>Optical Contrast Monograph &amp; Scoped Series — dstack Read Mode Showcase</title>
 <style id="dstack-tokens">:root {
   --paper-ground: #F4F0E8;
@@ -37,8 +38,11 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.62;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
   .skip-link {
     position: fixed;
     inset-block-start: 12px;
@@ -457,9 +461,19 @@
     .monograph-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
-    .header-inner, .page-wrap { padding-inline: 16px; }
+    .header-inner {
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+    }
+    .page-wrap {
+      padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(56px, env(safe-area-inset-bottom, 0px));
+    }
     .specimen-pair.two-up { grid-template-columns: 1fr; }
     .figure-card, .rail-panel { padding: 16px; }
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    input, select, textarea { font-size: 16px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .seg-btn, .option-btn, .btn-primary, .btn-secondary {

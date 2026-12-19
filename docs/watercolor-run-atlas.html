@@ -2,7 +2,8 @@
 <html lang="en" data-theme="watercolor">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="icon" href="data:," />
 <title>Saturday Morning Run — Watercolor Field Atlas (Image-First Web)</title>
 <style id="dstack-tokens">:root {
   --paper-color: #F6F1E7;
@@ -28,9 +29,11 @@
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     font-size: var(--body-size);
     line-height: 1.5;
-    overflow-x: hidden;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
   .paper-substrate {
     position: fixed;
     inset: 0;
@@ -310,7 +313,7 @@
     font-size: 13px;
     font-variant-numeric: tabular-nums;
     color: var(--ink-color);
-    min-width: 195px;
+    min-width: min(195px, 100%);
   }
 
   /* Multi-layer Kinetics Ridge + Counterfactual Section */
@@ -495,7 +498,7 @@
   /* Process Modal (<dialog>) */
   .atlas-dialog {
     max-width: 980px;
-    width: calc(100vw - 32px);
+    width: calc(100% - 32px);
     max-height: calc(100dvh - 36px);
     border: 1.5px solid var(--ink-color);
     border-radius: 8px;
@@ -560,9 +563,15 @@
     }
   }
   @media (max-width: 600px) {
-    .topbar-inner, .atlas-shell {
-      padding-left: 16px;
-      padding-right: 16px;
+    .topbar-inner {
+      padding-top: max(10px, env(safe-area-inset-top, 0px));
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    .atlas-shell {
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(52px, env(safe-area-inset-bottom, 0px));
     }
     .atlas-title {
       font-size: 1.95rem;
@@ -576,6 +585,14 @@
     .splits-table th:nth-child(4),
     .splits-table td:nth-child(4) {
       display: none;
+    }
+    .atlas-dialog {
+      padding: max(18px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    input, select, textarea {
+      font-size: 16px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

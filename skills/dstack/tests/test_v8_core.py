@@ -184,6 +184,11 @@ def test_exemplar_shelf_and_blocks_exist():
         "depth-front-and-spill.glsl.js",
         "audio-flex-driver.js",
         "kinetic-type-continuity.js",
+        "swiss-typographic-tokens.css",
+        "fluid-ui-motion.js",
+        "keyboard-command-surface.js",
+        "tufte-data-micro.js",
     ):
         assert (ex_dir / "blocks" / block).is_file()
     assert (ROOT / "skills/dstack/references/craft-grammar.md").is_file()
+    assert (ROOT / "skills/dstack/references/design-sensibilities.md").is_file()

@@ -154,6 +154,20 @@ AUDIT_PRESETS: dict[str, dict[str, float | int | None]] = {
         "max_hue_clusters": 2,
         "min_fg_de": 32.0,
     },
+    "swiss-grid": {
+        "min_calm": 0.52,
+        "max_accent": 0.14,
+        "min_grain": 0.0,
+        "max_hue_clusters": 2,
+        "min_fg_de": 30.0,
+    },
+    "product-ui": {
+        "min_calm": 0.48,
+        "max_accent": 0.06,
+        "min_grain": 0.0,
+        "max_hue_clusters": 2,
+        "min_fg_de": 20.0,
+    },
 }
 
 

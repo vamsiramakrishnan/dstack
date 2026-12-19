@@ -1,0 +1,324 @@
+/* Borrowable atomic block: swiss-typographic-tokens.css
+ * Sensibilities: Josef Müller-Brockmann (12-col modular grid), Robert Bringhurst (45-75ch measure,
+ * harmonic scale, tabular-nums, optical tracking), Josef Albers & Sanzo Wada (relational WCAG-checked
+ * mineral chords with surface-tinted neutrals), Dieter Rams (Braun functional color semantics),
+ * SBB CFF FFS (civic signal legibility), Kenya Hara (Ma receptive ground), Refactoring UI
+ * (box-less separation, values louder than labels, two-layer elevation), Linear & Emil Kowalski
+ * (:focus-visible, tactile scale(0.97) press, ease-out <= 220ms, reduced-motion opt-in).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Default Relational Chord: Sanzo Wada Vermilion & Warm Bone (all pairs WCAG AA/AAA verified) */
+  --ground: #f4efe4;
+  --surface: #faf7f0;
+  --surface-sunk: #e9e2d2;
+  --ink: #1e1b18;
+  --muted: #5e574e;
+  --rule: rgba(30, 27, 24, 0.14);
+  --rule-strong: rgba(30, 27, 24, 0.28);
+  --accent: #b63322;
+  --accent-secondary: #1f4b6e;
+  --focus-ring: #1f4b6e;
+
+  /* Dieter Rams / Braun functional semantics (reserved strictly for active state/trigger meaning) */
+  --signal-confirm: #1d6b3c;
+  --signal-danger: #bf2e1a;
+  --signal-caution: #8f5a12;
+
+  /* Robert Bringhurst: typographic stacks, measure, harmonic scale & rhythm */
+  --font-sans: "Inter", "Neue Haas Grotesk", "Helvetica Neue", system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+
+  --measure: 65ch;
+  --measure-narrow: 48ch;
+  --leading-body: 1.52;
+  --leading-tight: 1.12;
+  --tracking-caps: 0.075em;
+
+  --text-xs: 0.75rem;     /* 12px legibility floor */
+  --text-sm: 0.875rem;    /* 14px secondary / tables */
+  --text-base: 1rem;      /* 16px body prose */
+  --text-lg: 1.3125rem;   /* 21px section lead */
+  --text-xl: 1.75rem;     /* 28px major heading */
+  --text-2xl: clamp(2rem, 3.6vw, 3rem);
+
+  /* Constrained 4px modular spacing scale (Müller-Brockmann × Refactoring UI) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --gutter: clamp(16px, 2vw, 24px);
+
+  /* Refactoring UI: subtle two-layer elevation + crisp 1px inner light-edge */
+  --shadow-subtle:
+    0 1px 2px rgba(20, 18, 15, 0.06),
+    0 4px 14px rgba(20, 18, 15, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  /* Emil Kowalski: perceived-speed ease-out curves & <= 240ms interactive durations */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 120ms;
+  --dur-ui: 180ms;
+  --dur-popover: 220ms;
+}
+
+/* --- Verified Relational Chords (Josef Albers × Sanzo Wada × Rams × SBB × Hara × Bloomberg × Linear) --- */
+
+[data-chord="wada-indigo-ochre"] {
+  --ground: #f2efe9; --surface: #faf8f4; --surface-sunk: #e5e0d6;
+  --ink: #182230; --muted: #4e5968;
+  --rule: rgba(24, 34, 48, 0.14); --rule-strong: rgba(24, 34, 48, 0.28);
+  --accent: #234978; --accent-secondary: #8f5a12; --focus-ring: #234978;
+}
+
+[data-chord="wada-moss-persimmon"] {
+  --ground: #efece4; --surface: #f8f6f0; --surface-sunk: #e2dfd5;
+  --ink: #1f261e; --muted: #525b50;
+  --rule: rgba(31, 38, 30, 0.14); --rule-strong: rgba(31, 38, 30, 0.28);
+  --accent: #3d5a40; --accent-secondary: #b33f24; --focus-ring: #3d5a40;
+}
+
+[data-chord="braun-dieter"] {
+  --ground: #edebe5; --surface: #f7f6f2; --surface-sunk: #dfddd6;
+  --ink: #1b1b1a; --muted: #575652;
+  --rule: rgba(27, 27, 26, 0.14); --rule-strong: rgba(27, 27, 26, 0.3);
+  --accent: #1d6b3c; --accent-secondary: #bf2e1a; --focus-ring: #1b1b1a;
+}
+
+[data-chord="sbb-signal"] {
+  --ground: #f6f6f6; --surface: #ffffff; --surface-sunk: #e8e8e8;
+  --ink: #111111; --muted: #525252;
+  --rule: rgba(17, 17, 17, 0.14); --rule-strong: rgba(17, 17, 17, 0.32);
+  --accent: #c60018; --accent-secondary: #2d327d; --focus-ring: #2d327d;
+}
+
+[data-chord="hara-ma-linen"] {
+  --ground: #f7f5f0; --surface: #fdfcfa; --surface-sunk: #ece8df;
+  --ink: #1d1c1a; --muted: #605d57;
+  --rule: rgba(29, 28, 26, 0.11); --rule-strong: rgba(29, 28, 26, 0.24);
+  --accent: #6b4e3d; --accent-secondary: #2e4052; --focus-ring: #2e4052;
+}
+
+[data-chord="bloomberg-terminal"] {
+  color-scheme: dark;
+  --ground: #0d1014; --surface: #141920; --surface-sunk: #090b0e;
+  --ink: #e8ecf1; --muted: #93a0b0;
+  --rule: rgba(232, 236, 241, 0.13); --rule-strong: rgba(232, 236, 241, 0.28);
+  --accent: #f0a500; --accent-secondary: #36c98c; --focus-ring: #f0a500;
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+[data-chord="linear-calm-dark"] {
+  color-scheme: dark;
+  --ground: #101216; --surface: #171a21; --surface-sunk: #0b0d10;
+  --ink: #eceff4; --muted: #949cae;
+  --rule: rgba(236, 239, 244, 0.11); --rule-strong: rgba(236, 239, 244, 0.24);
+  --accent: #7a9bff; --accent-secondary: #e06c60; --focus-ring: #7a9bff;
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* --- Base Typography & Bringhurst Rhythm --- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+/* Bringhurst / SBB / Bloomberg: tabular numerals never jitter horizontally */
+table, [data-numeric], .numeric, time, .kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refactoring UI: labels quieter than values; Bringhurst optical tracking on caps */
+.label-caps {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.value-primary {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Müller-Brockmann Modular 12-Column Swiss Grid --- */
+
+.swiss-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gutter);
+  width: min(1280px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.span-12 { grid-column: span 12; }
+.span-8  { grid-column: span 8; }
+.span-7  { grid-column: span 7; }
+.span-6  { grid-column: span 6; }
+.span-5  { grid-column: span 5; }
+.span-4  { grid-column: span 4; }
+.span-3  { grid-column: span 3; }
+
+@media (max-width: 900px) {
+  .swiss-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .span-8, .span-7, .span-6, .span-5, .span-4, .span-3 { grid-column: span 6; }
+}
+
+@media (max-width: 560px) {
+  .swiss-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .span-12, .span-8, .span-7, .span-6, .span-5, .span-4, .span-3 { grid-column: span 4; }
+}
+
+/* Stripe two-column progressive disclosure layout */
+.split-doc {
+  display: grid;
+  grid-template-columns: minmax(0, var(--measure)) minmax(300px, 1fr);
+  gap: var(--sp-12);
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .split-doc { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+}
+
+/* Box-less separation (Refactoring UI / Rams / Tufte): hairline dividers, never nested card soup */
+.rule-top { border-top: 1px solid var(--rule); padding-top: var(--sp-4); }
+.band-structural { border-top: 3px solid var(--ink); padding-top: var(--sp-3); }
+
+/* --- Linear / Norman / Emil Kowalski Interactive Signifiers & Tactile Feedback --- */
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-out-strong),
+              border-color var(--dur-press) var(--ease-out-strong);
+}
+
+.ui-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Linear inline shortcut keycap signifier */
+kbd.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font: 500 11px / 1 var(--font-mono);
+}
+
+/* Guard hover styling for fine pointers; keep actions reachable on focus-within and touch */
+@media (hover: hover) and (pointer: fine) {
+  .ui-btn:hover { border-color: var(--ink); }
+  .ui-btn--primary:hover { filter: brightness(0.94); }
+}
+
+.row-actions { opacity: 0; }
+.row-item:hover .row-actions,
+.row-item:focus-within .row-actions { opacity: 1; }
+@media (hover: none) {
+  .row-actions { opacity: 1; }
+}
+
+/* Opt into tactile scale motion cleanly only when user has no reduced-motion preference */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-btn {
+    transition: background-color var(--dur-press) var(--ease-out-strong),
+                border-color var(--dur-press) var(--ease-out-strong),
+                transform var(--dur-press) var(--ease-out-strong);
+  }
+  .ui-btn:active { transform: scale(0.97); }
+}
+
+/* Native <dialog> scroll containment & top-layer entry (never scale(0)) */
+dialog.ui-dialog:modal {
+  overscroll-behavior: contain;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-subtle);
+  padding: 0;
+}
+
+dialog.ui-dialog::backdrop {
+  background: rgba(16, 18, 22, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ui-dialog[open] {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity var(--dur-popover) var(--ease-out-strong),
+                transform var(--dur-popover) var(--ease-out-strong),
+                display var(--dur-popover),
+                overlay var(--dur-popover);
+    transition-behavior: allow-discrete;
+  }
+  @starting-style {
+    dialog.ui-dialog[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+}

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
 <title>The Evolution of Agentic Systems — 15-World Playable 3D Atlas</title>
 <style id="dstack-tokens">:root {
   --world-fov-scale: 1;
@@ -33,13 +34,15 @@
     --brass:#a67c2e;
     --target-size:32px;
   }
-  @media (pointer: coarse) { :root { --target-size:44px; } }
+  @media (pointer: coarse), (max-width: 720px) { :root { --target-size:44px; } }
   html, body {
     height:100%; height:100dvh; margin:0; padding:0; overflow:hidden;
     overscroll-behavior:none; background:var(--bg); color:var(--text);
     font:15px/1.48 -apple-system,BlinkMacSystemFont,"Inter","Geist","Segoe UI",sans-serif;
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
   }
+  h1, h2, h3 { text-wrap:balance; }
+  p, li { text-wrap:pretty; }
   #stage {
     position:fixed; inset:0; width:100%; height:100%; height:100dvh;
     display:block; outline:none; touch-action:none; background:var(--bg); cursor:grab;
@@ -62,7 +65,7 @@
     transition:opacity 180ms ease-out;
   }
   .pin-svg {
-    position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;
+    position:absolute; inset:0; width:100%; height:100%; overflow:hidden; pointer-events:none;
   }
   .pin-leader {
     fill:none; stroke:rgba(22,25,32,0.56); stroke-width:1.35;
@@ -73,8 +76,8 @@
   }
   .pin-beacon {
     position:absolute; left:0; top:0; pointer-events:auto;
-    display:inline-flex; align-items:center; gap:6px;
-    min-block-size:var(--target-size); padding:4px 10px 4px 6px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-inline-size:var(--target-size); min-block-size:var(--target-size); padding:4px 10px 4px 6px;
     border-radius:999px; border:1px solid rgba(20,23,30,0.22);
     background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 4px 14px rgba(15,18,26,0.14);
@@ -132,10 +135,10 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .pin-card {
-      animation:pin-grow 280ms linear(0, 0.45 15%, 1.05 38%, 0.99 64%, 1) both, pin-fade 150ms ease-out both;
+      animation:pin-grow 240ms ease-out both, pin-fade 150ms ease-out both;
     }
   }
-  @keyframes pin-grow { from { scale:0.92; } }
+  @keyframes pin-grow { from { scale:0.96; } to { scale:1; } }
   @keyframes pin-fade { from { opacity:0; } }
   .pin-card-head {
     display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;
@@ -169,7 +172,7 @@
   .pin-act-btn {
     border:1px solid rgba(43,92,255,0.28); border-radius:6px;
     background:rgba(43,92,255,0.09); color:var(--sel);
-    padding:5px 10px; min-block-size:28px;
+    padding:5px 10px; min-block-size:28px; min-inline-size:var(--target-size);
     font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:background-color 140ms ease-out, scale 140ms ease-out;
   }
@@ -178,6 +181,17 @@
   }
   .pin-act-btn:hover { background:rgba(43,92,255,0.17); }
   .pin-act-btn:active { scale:0.97; }
+  @media (pointer: coarse), (max-width: 720px) {
+    .pin-close {
+      min-inline-size:var(--target-size); min-block-size:var(--target-size);
+      width:var(--target-size); height:var(--target-size);
+      font-size:20px; margin:-8px -8px -8px 0;
+    }
+    .pin-act-btn {
+      min-block-size:var(--target-size);
+      padding:8px 14px; font-size:12.5px;
+    }
+  }
 
   /* Tactile Bottom World Exploration Dock */
   #world-dock {
@@ -187,7 +201,8 @@
     padding:5px 8px; border-radius:999px;
     background:rgba(22,24,31,0.93); border:1px solid rgba(245,243,238,0.18);
     box-shadow:0 8px 26px rgba(10,12,18,0.26);
-    max-width:calc(100vw - 20px);
+    width:max-content;
+    max-width:calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
   .dock-btn, .dock-spot {
     border:none; background:transparent; color:#f2f0ea;
@@ -207,7 +222,9 @@
     padding:0 4px; border-left:1px solid rgba(255,255,255,0.12); border-right:1px solid rgba(255,255,255,0.12);
   }
   .dock-spot { min-inline-size:28px; min-block-size:28px; padding:0 6px; font-size:11px; color:#b9c0ce; }
-  @media (pointer: coarse) { .dock-spot { min-inline-size:36px; min-block-size:36px; } }
+  @media (pointer: coarse), (max-width: 720px) {
+    .dock-spot { min-inline-size:var(--target-size); min-block-size:var(--target-size); }
+  }
   .dock-spot.is-active { background:var(--sel); color:#ffffff; }
 
   /* Presenter & Overview Drawers */
@@ -216,7 +233,8 @@
   .scene-intervention {
     position:absolute; right:max(12px, env(safe-area-inset-right, 0px));
     bottom:max(58px, calc(50px + env(safe-area-inset-bottom, 0px)));
-    max-width:min(320px, 85vw); padding:2px 12px 8px; border-radius:6px;
+    max-width:min(320px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    padding:2px 12px 8px; border-radius:6px;
     background:#fcfbf8; color:#191a19; box-shadow:0 4px 16px rgba(10,12,18,0.14), 0 0 0 1px #777;
   }
   .scene-intervention label { display:flex; align-items:center; gap:8px; min-block-size:44px; cursor:pointer; font-weight:600; }
@@ -243,6 +261,30 @@
   .help { position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(68px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:8px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }
   .help b { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }
   .help span { color:var(--dim); }
+  @media (max-width: 560px) {
+    #world-dock {
+      flex-wrap:wrap; justify-content:center;
+      border-radius:18px; padding:6px 8px; gap:4px;
+    }
+    .dock-spots { border-left:0; border-right:0; padding:0 2px; }
+    .scene-intervention { bottom:max(122px, calc(114px + env(safe-area-inset-bottom, 0px))); }
+    .notes {
+      grid-template-columns:1fr;
+      padding:14px max(16px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+    .notes p { font-size:15px; }
+    .notes .meta { text-align:left; white-space:normal; }
+    .ladder {
+      padding:max(16px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    }
+    .ladder button { grid-template-columns:44px minmax(0,1fr); gap:10px; padding:12px; }
+    .help {
+      left:max(12px, env(safe-area-inset-left, 0px));
+      right:max(12px, env(safe-area-inset-right, 0px));
+      bottom:max(122px, calc(114px + env(safe-area-inset-bottom, 0px)));
+      padding:14px 16px; gap:6px 14px;
+    }
+  }
 </style>
 </head>
 <body>

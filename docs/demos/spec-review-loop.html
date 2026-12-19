@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" href="data:," />
 <title>Project Spec &amp; Fresh-Reviewer Review Loop — dstack v7.4.0 Showcase</title>
 <style id="dstack-tokens">:root {
   --paper-ground: #F4F0E8;
@@ -32,8 +33,11 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
   .skip-link {
     position: fixed;
     inset-block-start: 12px;
@@ -454,12 +458,46 @@
   @media (max-width: 560px) {
     .stepper, .blind-grid { grid-template-columns: 1fr; }
   }
-  @media (max-width: 480px) {
-    .header-inner, .page-wrap { padding-inline: 16px; }
+  @media (max-width: 640px) {
+    .header-inner {
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+    }
+    .page-wrap {
+      padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(52px, env(safe-area-inset-bottom, 0px));
+    }
+    .panel { padding: 15px; }
+    .spec-table-wrap thead { display: none; }
+    .spec-table-wrap tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+      padding: 10px 12px;
+      border-block-end: 1px solid var(--hairline-rule);
+    }
+    .spec-table-wrap td {
+      border-block-end: 0;
+      padding: 0;
+      overflow-wrap: anywhere;
+    }
+    .spec-table-wrap td:nth-child(1) {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+    .spec-table-wrap td:nth-child(2) {
+      font-weight: 700;
+      color: var(--accent-cobalt);
+    }
+  }
+  @media (pointer: coarse), (max-width: 720px) {
     .crumb-link, .step-btn, .ctrl-btn, .tab-btn, .finding-btn {
       min-block-size: 44px;
       min-inline-size: 44px;
     }
+    input, select, textarea { font-size: 16px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .step-btn, .ctrl-btn, .tab-btn, .finding-btn {
@@ -590,7 +628,7 @@
       </div>
 
       <div id="panel-spec" hidden>
-        <div class="spec-table-wrap">
+        <div class="spec-table-wrap" tabindex="0" role="region" aria-label="Approved specification rules">
           <table>
             <thead>
               <tr>
