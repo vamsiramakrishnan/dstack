@@ -2,6 +2,74 @@
   "use strict";
 
   /* ------------------------------------------------------------------
+   * 0. Compact Mobile Navigation (< 720px)
+   * ------------------------------------------------------------------ */
+  var masthead = document.getElementById("site-masthead");
+  var navToggle = document.getElementById("nav-toggle");
+  var navToggleLabel = navToggle ? navToggle.querySelector(".nav-toggle-label") : null;
+  var primaryNav = document.getElementById("primary-nav");
+
+  function closeMobileNav(restoreFocus) {
+    if (!navToggle || !primaryNav || !primaryNav.classList.contains("is-open")) return;
+    primaryNav.classList.remove("is-open");
+    navToggle.setAttribute("aria-expanded", "false");
+    if (navToggleLabel) navToggleLabel.textContent = "Menu";
+    if (restoreFocus) navToggle.focus();
+  }
+
+  function openMobileNav() {
+    if (!navToggle || !primaryNav) return;
+    if (masthead) {
+      var rect = masthead.getBoundingClientRect();
+      primaryNav.style.setProperty("--mobile-nav-top", Math.round(rect.bottom) + "px");
+    }
+    primaryNav.classList.add("is-open");
+    navToggle.setAttribute("aria-expanded", "true");
+    if (navToggleLabel) navToggleLabel.textContent = "Close";
+  }
+
+  if (navToggle && primaryNav) {
+    navToggle.addEventListener("click", function () {
+      if (primaryNav.classList.contains("is-open")) {
+        closeMobileNav(false);
+      } else {
+        openMobileNav();
+      }
+    });
+
+    primaryNav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        closeMobileNav(false);
+      });
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && primaryNav.classList.contains("is-open")) {
+        e.preventDefault();
+        closeMobileNav(true);
+      }
+    });
+
+    document.addEventListener("pointerdown", function (e) {
+      if (!primaryNav.classList.contains("is-open")) return;
+      if (masthead && masthead.contains(e.target)) return;
+      closeMobileNav(false);
+    });
+
+    if (typeof window.matchMedia === "function") {
+      var wideMql = window.matchMedia("(min-width: 720px)");
+      var onWideChange = function (ev) {
+        if (ev.matches) closeMobileNav(false);
+      };
+      if (typeof wideMql.addEventListener === "function") {
+        wideMql.addEventListener("change", onWideChange);
+      } else if (typeof wideMql.addListener === "function") {
+        wideMql.addListener(onWideChange);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
    * 1. Hero 4-Surface Specimen Switcher
    * ------------------------------------------------------------------ */
   var SURFACE_SPECIMENS = {
@@ -217,6 +285,40 @@
       }
     });
 
+    // Touch / pointer swipe navigation on lightbox plate frame
+    var imgWrap = lightbox.querySelector(".lightbox-img-wrap");
+    if (imgWrap) {
+      var swipeStartX = null;
+      var swipeStartY = null;
+      var swipePointerId = null;
+
+      imgWrap.addEventListener("pointerdown", function (e) {
+        if (e.button && e.button !== 0) return;
+        swipePointerId = e.pointerId;
+        swipeStartX = e.clientX;
+        swipeStartY = e.clientY;
+      });
+
+      imgWrap.addEventListener("pointerup", function (e) {
+        if (swipePointerId !== e.pointerId || swipeStartX === null) return;
+        var dx = e.clientX - swipeStartX;
+        var dy = e.clientY - swipeStartY;
+        swipePointerId = null;
+        swipeStartX = null;
+        swipeStartY = null;
+        if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0 && lbNext) lbNext.click();
+          else if (dx > 0 && lbPrev) lbPrev.click();
+        }
+      });
+
+      imgWrap.addEventListener("pointercancel", function () {
+        swipePointerId = null;
+        swipeStartX = null;
+        swipeStartY = null;
+      });
+    }
+
     // Progressive enhancement click-outside fallback when closedBy is unsupported
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       var outside = function (e, dlg) {
@@ -305,6 +407,7 @@
   var cliTabs = Array.from(document.querySelectorAll("[data-cli-group]"));
   var cliCmdGrid = document.getElementById("cli-cmd-grid");
   var cliExampleCode = document.getElementById("cli-example-code");
+  var cliGroupNote = document.getElementById("cli-group-note");
 
   function renderCliGroup(groupKey) {
     var group = CLI_GROUPS[groupKey];
@@ -312,6 +415,9 @@
     cliTabs.forEach(function (t) {
       t.setAttribute("aria-selected", String(t.dataset.cliGroup === groupKey));
     });
+    if (cliGroupNote) {
+      cliGroupNote.hidden = groupKey !== "aesthetics";
+    }
     cliCmdGrid.innerHTML = "";
     group.commands.forEach(function (item) {
       var box = document.createElement("div");

@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>How heavy is a cloud? · Field notes</title>
 <style>
 * { box-sizing:border-box }
@@ -10,21 +11,23 @@ body { margin:0; color:var(--blue); background:var(--paper); font:16px/1.4 syste
 .sky { height:clamp(490px,70svh,830px); position:relative; isolation:isolate; overflow:hidden;
   background:linear-gradient(#143e79 0%,#225992 66%,#4779a7 80%,#f6e8c4 100%);color:var(--paper) }
 canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1 }
-header { margin-inline:var(--edge); padding:clamp(18px,3vh,36px) 0 14px; display:flex; align-items:center; gap:1em;
+header { margin-inline:var(--edge); padding:max(18px, clamp(18px,3dvh,36px), env(safe-area-inset-top, 0px)) 0 14px; display:flex; align-items:center; gap:1em;
   text-transform:uppercase; letter-spacing:.15em; font:600 11px/1.2 ui-monospace,monospace }
 header::before { content:"✳"; font-size:24px;line-height:1 }
 header::after { content:""; flex:1; height:1px; background:currentColor;opacity:.43 }
 header span { order:3 }
 .copy { margin:clamp(24px,5svh,70px) var(--edge) 0; width:42% }
 h1,.quantity { margin:0; font:normal min(7.4vw,12svh,132px)/.93 Georgia,"Times New Roman",serif; letter-spacing:-.065em }
+h1, h2, h3 { text-wrap: balance; }
+p, li, .result > span, .caption span { text-wrap: pretty; }
 em { font-weight:400 }
-.result { margin-top:clamp(25px,5vh,50px) }
+.result { margin-top:clamp(25px,5dvh,50px) }
 .quantity { font-size:min(6.5vw,11.5svh,120px); font-variant-numeric:tabular-nums; white-space:nowrap }
 .quantity small { font-size:.58em; font-style:italic; letter-spacing:-.03em }
 .result > span { display:block; margin-top:8px; font-size:clamp(14px,1.3vw,19px) }
 figure { position:absolute; inset:10% 2% 16% 42%; margin:0; cursor:ew-resize;touch-action:pan-y }
 figure canvas {z-index:0}
-footer { padding:clamp(22px,4vh,46px) var(--edge) 32px }
+footer { padding:clamp(22px,4dvh,46px) max(var(--edge), env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) max(var(--edge), env(safe-area-inset-left, 0px)) }
 .caption {display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap;gap:6px 18px }
 strong { font:normal clamp(20px,2.5vw,39px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.03em }
 .caption span { font-size:clamp(13px,1.15vw,17px) }
@@ -58,6 +61,9 @@ button:hover,button[aria-pressed=true]{color:var(--rust)}
   footer{padding-top:22px}
   .caption span{font-size:14px}
   .scale{margin-top:12px}
+}
+@media(pointer:coarse),(max-width:760px){
+  input,select,textarea{font-size:16px}
 }
 
 </style>

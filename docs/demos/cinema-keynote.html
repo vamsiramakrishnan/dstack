@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
   <title>Optical Cinema Keynote — dstack Cinema Keynote</title>
   <style>
     :root {
@@ -21,6 +22,7 @@
       margin: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       background: var(--shell);
       color: var(--ink);
       font-family: var(--sans);
@@ -28,11 +30,18 @@
       flex-direction: column;
       overflow: hidden;
     }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    h1, h2, h3 { text-wrap: balance; }
+    p, li { text-wrap: pretty; }
     .deck-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      padding: 8px 16px;
+      gap: 8px 10px;
+      padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
       background: #171A20;
       color: #F2F0EA;
       border-bottom: 1px solid #2A2E38;
@@ -56,6 +65,7 @@
     .d-btn.active { background: #F2F0EA; color: #101216; border-color: #F2F0EA; }
     .stage-host {
       flex: 1;
+      min-width: 0;
       display: grid;
       place-items: center;
       padding: 18px 24px;
@@ -63,7 +73,7 @@
     }
     .deck-viewport {
       position: relative;
-      width: min(1180px, 94vw, calc((100vh - 96px) * 16 / 9));
+      width: min(1180px, 100%, calc((100dvh - 96px) * 16 / 9));
       aspect-ratio: 16 / 9;
       background: var(--ground);
       color: var(--ink);
@@ -95,13 +105,13 @@
 
     /* Wall overview mode [W] */
     .deck-viewport.wall-mode {
-      width: min(1260px, 96vw);
+      width: min(1260px, 100%);
       height: auto;
       aspect-ratio: auto;
       background: transparent;
       box-shadow: none;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
       gap: 16px;
       overflow: visible;
     }
@@ -335,6 +345,35 @@
       font-size: 11.5px;
     }
     .notes-drawer.open { display: block; }
+    @media (max-width: 720px) {
+      html, body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-x: visible;
+        overflow-y: auto;
+      }
+      .stage-host {
+        padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+      }
+      .deck-viewport {
+        width: 100%;
+      }
+      .notes-drawer {
+        padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      }
+    }
+    @media (pointer: coarse), (max-width: 720px) {
+      .d-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 11px;
+        font-size: 11px;
+      }
+      .case-comparison select {
+        font-size: 16px;
+        min-height: 44px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -521,8 +560,8 @@
 <style>
   .dstack-return-pill {
     position: fixed;
-    right: 14px;
-    bottom: 14px;
+    right: max(14px, env(safe-area-inset-right, 0px));
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
     z-index: 9999;
     display: inline-flex;
     align-items: center;
@@ -544,6 +583,9 @@
   .dstack-return-pill:focus-visible {
     outline: 3px solid #6BA3FF;
     outline-offset: 2px;
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    .dstack-return-pill { min-height: 44px; padding: 8px 14px; }
   }
 </style>
 <a href="../index.html#showcases" class="dstack-return-pill">&larr; dstack studio</a>

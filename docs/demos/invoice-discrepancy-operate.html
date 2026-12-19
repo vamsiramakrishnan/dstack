@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" href="data:," />
 <title>Invoice Discrepancy Workbench — dstack Operate Mode Showcase</title>
 <style id="dstack-tokens">:root {
   --paper-ground: #F4F0E8;
@@ -32,8 +33,11 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
   .skip-link {
     position: fixed;
     inset-block-start: 12px;
@@ -585,7 +589,14 @@
     .status-readout { align-items: flex-start; }
   }
   @media (max-width: 640px) {
-    .header-inner, .page-wrap { padding-inline: 16px; }
+    .header-inner {
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+    }
+    .page-wrap {
+      padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(48px, env(safe-area-inset-bottom, 0px));
+    }
     .panel { padding: 16px; }
     .doc-cell { border-inline-end: 0; }
     .ledger-table thead { display: none; }
@@ -608,6 +619,9 @@
       font-family: var(--font-mono);
       color: var(--ink-muted);
     }
+  }
+  @media (pointer: coarse), (max-width: 720px) {
+    input, select, textarea { font-size: 16px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .seg-btn, .btn-primary, .btn-secondary, .choice-btn, .sim-switch {
