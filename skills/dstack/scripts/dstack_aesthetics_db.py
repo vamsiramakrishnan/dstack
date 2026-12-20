@@ -2227,7 +2227,7 @@ def main(argv: list[str] | None = None) -> int:
     p_search.add_argument("--no-anti-slop", action="store_true")
     p_search.add_argument("--no-wildcard", action="store_true")
     p_search.add_argument("--sheet", default=None, help="Output JPEG path for lazy-loaded visual contact sheet.")
-    p_search.add_argument("--backend", choices=("local", "gemini"), default="gemini")
+    p_search.add_argument("--backend", choices=("local", "siglip", "gemini"), default="gemini")
 
     p_get = sub.add_parser("get", help="Fetch full structured schema for one style ID.")
     p_get.add_argument("style_id")
@@ -2261,7 +2261,7 @@ def main(argv: list[str] | None = None) -> int:
     p_vt.add_argument("--probe", action="append", default=None, help="Custom probe subject (specify twice to override defaults).")
     p_vt.add_argument("--model", default=DEFAULT_PROOF_MODEL)
     p_vt.add_argument("--proof-sheet", default=None, help="Optional JPEG path for Original vs Probe 1 vs Probe 2 sheet.")
-    p_vt.add_argument("--backend", choices=("local", "gemini"), default="gemini")
+    p_vt.add_argument("--backend", choices=("local", "siglip", "gemini"), default="gemini")
 
     p_ing = sub.add_parser("ingest-prompt", help="Distill (via Gemini 4 Helium), gate, deduplicate, and ingest a raw Nano Banana prompt.")
     p_ing.add_argument("prompt_file", help="Path to prompt text file (or '-' for stdin).")
@@ -2269,14 +2269,14 @@ def main(argv: list[str] | None = None) -> int:
     p_ing.add_argument("--collection", default="personal")
     p_ing.add_argument("--distill-model", default=DEFAULT_DISTILL_MODEL)
     p_ing.add_argument("--thinking-level", default=DEFAULT_DISTILL_THINKING_LEVEL, choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
-    p_ing.add_argument("--backend", choices=("local", "gemini"), default="gemini")
+    p_ing.add_argument("--backend", choices=("local", "siglip", "gemini"), default="gemini")
 
     p_inb = sub.add_parser("ingest-inbox", help="Ingest a personal drop-in folder (.txt/.md, X bookmark .json, .jpg/.png/.webp plates).")
     p_inb.add_argument("inbox_dir")
     p_inb.add_argument("--collection", default="personal")
     p_inb.add_argument("--distill-model", default=DEFAULT_DISTILL_MODEL)
     p_inb.add_argument("--thinking-level", default=DEFAULT_DISTILL_THINKING_LEVEL, choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
-    p_inb.add_argument("--backend", choices=("local", "gemini"), default="gemini")
+    p_inb.add_argument("--backend", choices=("local", "siglip", "gemini"), default="gemini")
 
     p_opt = sub.add_parser("optimize", help="Build FTS, scalar BTree/Bitmap, and IVF_HNSW_SQ vector ANN indexes and compact fragments.")
     p_opt.add_argument("--min-rows-ann", type=int, default=256)

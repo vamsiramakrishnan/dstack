@@ -46,7 +46,7 @@ def _add_search(sub: Any) -> None:
     p.add_argument("--no-anti-slop", action="store_true")
     p.add_argument("--no-wildcard", action="store_true")
     p.add_argument("--sheet", default=None, help="Optional JPEG path for contact sheet.")
-    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
 
 
 def _run_search(args: argparse.Namespace) -> int | None:
@@ -152,7 +152,7 @@ def _add_verify(sub: Any) -> None:
     )
     p.add_argument("--model", default="gemini-3.1-flash-lite-image")
     p.add_argument("--proof-sheet", default=None, help="Optional JPEG proof sheet path.")
-    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
 
 
 def _run_verify(args: argparse.Namespace) -> int | None:
@@ -179,7 +179,7 @@ def _add_inbox(sub: Any) -> None:
     p.add_argument("--collection", default="personal")
     p.add_argument("--distill-model", default="gemini-4-helium")
     p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
-    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
 
 
 def _run_inbox(args: argparse.Namespace) -> int | None:
@@ -199,13 +199,15 @@ def _run_inbox(args: argparse.Namespace) -> int | None:
 def _add_harvest(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-harvest",
-        help="Run legally clean CC0/PD visual streaming, NB2-Lite render-proofs, Helium redistill, or auto-balance.",
+        help="Run legally clean CC0/PD visual streaming, SigLIP 2 re-embedding, subagent contact-sheet pack/commit, or auto-balance.",
     )
     p.add_argument("--db", default=None)
     p.add_argument(
-        "--mode", choices=("stream", "render-proofs", "redistill-helium", "auto-balance"), default="auto-balance"
+        "--mode",
+        choices=("stream", "render-proofs", "redistill-helium", "auto-balance", "reembed-siglip", "subagent-pack", "subagent-commit"),
+        default="auto-balance",
     )
-    p.add_argument("--backend", choices=("local", "gemini"), default="local")
+    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
     p.add_argument("--distill-model", default="gemini-4-helium")
     p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
     p.add_argument("--proof-model", default="gemini-3.1-flash-lite-image")
@@ -213,6 +215,11 @@ def _add_harvest(sub: Any) -> None:
     p.add_argument("--wellcome", type=int, default=35)
     p.add_argument("--loc-habs", type=int, default=30)
     p.add_argument("--openverse", type=int, default=30)
+    p.add_argument("--crello", type=int, default=150)
+    p.add_argument("--cma", type=int, default=80)
+    p.add_argument("--nga", type=int, default=80)
+    p.add_argument("--wave-dir", default=None, help="Directory for subagent-pack output or subagent-commit input.")
+    p.add_argument("--target-plates", type=int, default=256)
     p.add_argument("--proof-limit", type=int, default=60)
     p.add_argument("--redistill-limit", type=int, default=60)
     p.add_argument("--families", default=None)
@@ -224,6 +231,29 @@ def _add_harvest(sub: Any) -> None:
 
 
 def _run_harvest(args: argparse.Namespace) -> int | None:
+    if args.mode in ("reembed-siglip", "subagent-pack", "subagent-commit"):
+        import dstack_aesthetics_subagent as subagent
+
+        if args.mode == "reembed-siglip":
+            return emit(subagent.reembed_db_siglip2(db_path=args.db), gate=False)
+        if not args.wave_dir:
+            raise ValueError(f"aesthetics-harvest --mode {args.mode} requires --wave-dir <dir>.")
+        if args.mode == "subagent-pack":
+            res = subagent.pack_subagent_wave(
+                out_dir=args.wave_dir,
+                db_path=args.db,
+                target_plates=args.target_plates,
+                crello_limit=args.crello,
+                chndm_design_limit=args.chndm_design,
+                wellcome_limit=args.wellcome,
+                cma_limit=args.cma,
+                nga_limit=args.nga,
+                wave=args.wave,
+                workers=args.workers,
+            )
+            return emit(res, gate=False)
+        return emit(subagent.commit_subagent_wave(wave_dir=args.wave_dir, db_path=args.db), gate=False)
+
     import dstack_aesthetics_bulk as bulk
 
     tl = None if args.thinking_level == "NONE" else args.thinking_level

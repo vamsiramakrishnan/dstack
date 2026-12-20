@@ -643,6 +643,10 @@ def embed_style_text(
     """Embed a style blueprint/SREF text into a dedicated text vector space."""
     if backend == "local":
         return _local_embed_text(text, dim=min(dim, 128))
+    if backend == "siglip":
+        import dstack_siglip2 as siglip2
+
+        return siglip2.get_siglip2().embed_text(text)
     key = _require_api_key(api_key)
     payload: dict[str, Any] = {
         "model": f"models/{model}",
@@ -674,6 +678,10 @@ def embed_style_image(
     """Embed a visual specimen image into a strictly separate image vector space (avoids modality gap)."""
     if backend == "local":
         return _local_embed_image(img_bytes, dim=min(dim, 128))
+    if backend == "siglip":
+        import dstack_siglip2 as siglip2
+
+        return siglip2.get_siglip2().embed_image(img_bytes)
     key = _require_api_key(api_key)
     b64 = _prepare_jpeg_b64(img_bytes, max_dim=512, quality=84)
     payload: dict[str, Any] = {
@@ -774,9 +782,9 @@ def evaluate_style_text(
     embed_dim: int = DEFAULT_EMBED_DIM,
     api_key: str | None = None,
 ) -> dict[str, Any]:
-    """Score one text style with Gemini Decision 2 + embed it with Gemini Embedding 2."""
+    """Score one text style with Gemini Decision 2 (or local heuristics for local/siglip) + embed it."""
     text = format_style_for_eval(style)
-    if backend == "local":
+    if backend in ("local", "siglip"):
         dec = _local_decide_text(text)
     else:
         dec = call_decision_model(text, STYLE_TEXT_QUESTIONS, model=decision_model, api_key=api_key)
@@ -801,8 +809,8 @@ def evaluate_style_image(
     resolution: str = "medium",
     api_key: str | None = None,
 ) -> dict[str, Any]:
-    """Evaluate a visual style plate directly on pixels using Gemini Decision 2 + Gemini Embedding 2."""
-    if backend == "local":
+    """Evaluate a visual style plate directly on pixels using Gemini Decision 2 (or local heuristics) + embed it."""
+    if backend in ("local", "siglip"):
         dec = _local_decide_image(img_bytes)
     else:
         b64 = _prepare_jpeg_b64(img_bytes, max_dim=768, quality=85)

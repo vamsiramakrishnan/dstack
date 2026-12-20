@@ -125,6 +125,11 @@ def _build_dataset_card(manifest: dict[str, Any]) -> str:
     else:
         size_cat = "100K<n<1M"
 
+    hf_repo = manifest.get("hf_repo") or "vamsiramakrishnan/dstack-aesthetics-cc0"
+    embed_stack = manifest.get("embed_model") or "google/siglip2-b16-224 (768-d open-weights two-tower)"
+    has_hf_shards = bool(manifest.get("hf_viewer_shards"))
+    default_cfg_path = "data/train-*.parquet" if has_hf_shards else "aesthetics-corpus.parquet"
+
     return f"""---
 license: cc0-1.0
 task_categories:
@@ -137,6 +142,7 @@ tags:
   - art-direction
   - lancedb
   - parquet
+  - siglip2
   - multimodal
   - cc0
   - dstack
@@ -145,6 +151,11 @@ size_categories:
   - {size_cat}
 configs:
   - config_name: default
+    default: true
+    data_files:
+      - split: train
+        path: {default_cfg_path}
+  - config_name: lancedb_full
     data_files:
       - split: train
         path: aesthetics-corpus.parquet
@@ -160,15 +171,16 @@ A **100% commercially clean (CC0 / Public Domain / MIT / CDLA-Permissive-2.0)** 
 
 - **Total verified styles:** `{manifest['total_styles']}`
 - **Visual plates (`image_vec` + 320px WebP thumbnails):** `{manifest['visual_styles']}`
-- **Mean Gemini Decision-2 quality / craft / anti-slop:** `Q = {manifest['mean_quality_score']:.3f}` · `craft = {manifest['mean_craft_score']:.2f}/4` · `p_slop = {manifest['mean_p_slop']:.3f}`
+- **Mean quality / craft / anti-slop:** `Q = {manifest['mean_quality_score']:.3f}` · `craft = {manifest['mean_craft_score']:.2f}/4` · `p_slop = {manifest['mean_p_slop']:.3f}`
 - **Embedding diversity:** `sample60 Vendi = {manifest['sample60_vendi_score']:.2f}` · `family entropy = {manifest['family_entropy_bits']:.2f} bits`
+- **Unified open vector space:** `{embed_stack}` (strictly separated 768-d `text_vec` and `image_vec` columns, zero API lock-in)
 - **Interactive 2D Visual Taste-Space Atlas:** [{pages_url}]({pages_url})
-- **Distillation & gating stack:** `gemini-4-helium` (`thinking=LOW`) + `gemini-decision-2` + `gemini-embedding-2` (768-d separated `text_vec` / `image_vec`) + `gemini-3.1-flash-lite-image` (`1K` proofs & 2-probe transfer fidelity)
 
 ## Instant Hydration (1 Command)
 
 ```bash
 python3 skills/dstack/scripts/dstack_cli.py aesthetics-sync pull
+python3 skills/dstack/scripts/dstack_cli.py aesthetics-search "architectural brutalist poster" --backend siglip --k 6
 ```
 
 Or pull the pre-indexed LanceDB snapshot directly (0 index build time):
@@ -179,7 +191,7 @@ python3 skills/dstack/scripts/dstack_cli.py aesthetics-sync pull --mode lance-ta
 
 ## Zero-Download Remote SQL via DuckDB
 
-Query the open Apache Parquet corpus directly over HTTPS without downloading the full database:
+Query the open Apache Parquet corpus directly over HTTPS or Hugging Face Hub without downloading the full database:
 
 ```sql
 INSTALL httpfs; LOAD httpfs;
@@ -190,9 +202,16 @@ ORDER BY quality_score DESC
 LIMIT 15;
 ```
 
+Or via Hugging Face Datasets Python / `hf://`:
+
+```python
+from datasets import load_dataset
+ds = load_dataset("{hf_repo}", split="train")
+```
+
 Direct artifact links:
-- Full Parquet (with 320px WebP thumbnails & 768-d vectors): `{full_pq}`
-- Lite Parquet (vectors + metadata only): `{lite_pq}`
+- Full Parquet (with 320px WebP thumbnails & 768-d SigLIP 2 vectors): `{full_pq}`
+- Lite Parquet (768-d SigLIP 2 vectors + metadata only): `{lite_pq}`
 - Interactive 2D Taste-Space Atlas (Live Web): `{pages_url}`
 - Standalone Atlas HTML download: `{atlas_url}`
 
@@ -265,6 +284,118 @@ def export_corpus_bundle(
     lite_pq_path = out / "aesthetics-corpus-lite.parquet"
     pq.write_table(lite_table, lite_pq_path, compression="zstd", compression_level=6)
 
+    # 2b. Hugging Face Dataset Viewer sharded Parquet (native HF Image preview column + clean metadata + vectors)
+    hf_data_dir = out / "data"
+    hf_data_dir.mkdir(parents=True, exist_ok=True)
+    # Clean any stale shards from previous exports into the same directory
+    for stale in hf_data_dir.glob("train-*.parquet"):
+        stale.unlink()
+    hf_shard_rows = 2000
+    n_shards = max(1, (len(clean_rows) + hf_shard_rows - 1) // hf_shard_rows)
+    hf_image_type = pa.struct([pa.field("bytes", pa.binary()), pa.field("path", pa.string())])
+    hf_schema = pa.schema(
+        [
+            pa.field("image", hf_image_type),
+            pa.field("id", pa.string()),
+            pa.field("kind", pa.string()),
+            pa.field("title", pa.string()),
+            pa.field("summary", pa.string()),
+            pa.field("predicted_family", pa.string()),
+            pa.field("source", pa.string()),
+            pa.field("license", pa.string()),
+            pa.field("primary_hex", pa.string()),
+            pa.field("key_luminance", pa.string()),
+            pa.field("craft_score", pa.float32()),
+            pa.field("quality_score", pa.float32()),
+            pa.field("p_slop", pa.float32()),
+            pa.field("prompt_text", pa.string()),
+            pa.field("text_sref_json", pa.string()),
+            pa.field("invariants_json", pa.string()),
+            pa.field("anti_slop_json", pa.string()),
+            pa.field("palette_hexes_json", pa.string()),
+            pa.field("source_url", pa.string()),
+            pa.field("has_image_vec", pa.bool_()),
+            pa.field("text_vec", pa.list_(pa.float32(), db.dim)),
+            pa.field("image_vec", pa.list_(pa.float32(), db.dim)),
+        ],
+        metadata={
+            b"huggingface": json.dumps(
+                {
+                    "info": {
+                        "features": {
+                            "image": {"_type": "Image"},
+                            "id": {"dtype": "string", "_type": "Value"},
+                            "kind": {"dtype": "string", "_type": "Value"},
+                            "title": {"dtype": "string", "_type": "Value"},
+                            "summary": {"dtype": "string", "_type": "Value"},
+                            "predicted_family": {"dtype": "string", "_type": "Value"},
+                            "source": {"dtype": "string", "_type": "Value"},
+                            "license": {"dtype": "string", "_type": "Value"},
+                            "primary_hex": {"dtype": "string", "_type": "Value"},
+                            "key_luminance": {"dtype": "string", "_type": "Value"},
+                            "craft_score": {"dtype": "float32", "_type": "Value"},
+                            "quality_score": {"dtype": "float32", "_type": "Value"},
+                            "p_slop": {"dtype": "float32", "_type": "Value"},
+                            "prompt_text": {"dtype": "string", "_type": "Value"},
+                            "text_sref_json": {"dtype": "string", "_type": "Value"},
+                            "invariants_json": {"dtype": "string", "_type": "Value"},
+                            "anti_slop_json": {"dtype": "string", "_type": "Value"},
+                            "palette_hexes_json": {"dtype": "string", "_type": "Value"},
+                            "source_url": {"dtype": "string", "_type": "Value"},
+                            "has_image_vec": {"dtype": "bool", "_type": "Value"},
+                            "text_vec": {"feature": {"dtype": "float32", "_type": "Value"}, "length": db.dim, "_type": "Sequence"},
+                            "image_vec": {"feature": {"dtype": "float32", "_type": "Value"}, "length": db.dim, "_type": "Sequence"},
+                        }
+                    }
+                }
+            ).encode("utf-8")
+        },
+    )
+    hf_viewer_shards: list[str] = []
+    for s_i in range(n_shards):
+        chunk = clean_rows[s_i * hf_shard_rows : (s_i + 1) * hf_shard_rows]
+        hf_chunk = []
+        for r in chunk:
+            tb = r.get("thumb_webp")
+            has_tb = bool(tb and len(tb) > 20)
+            img_cell = (
+                {"bytes": bytes(tb), "path": f"{str(r['id']).replace('/', '__')}.webp"}
+                if has_tb
+                else None
+            )
+            hf_chunk.append({
+                "image": img_cell,
+                "id": r["id"],
+                "kind": r["kind"],
+                "title": r["title"],
+                "summary": r["summary"],
+                "predicted_family": r["predicted_family"],
+                "source": r["source"],
+                "license": r["license"],
+                "primary_hex": r["primary_hex"],
+                "key_luminance": r["key_luminance"],
+                "craft_score": r["craft_score"],
+                "quality_score": r["quality_score"],
+                "p_slop": r["p_slop"],
+                "prompt_text": r["prompt_text"],
+                "text_sref_json": r["text_sref_json"],
+                "invariants_json": r["invariants_json"],
+                "anti_slop_json": r["anti_slop_json"],
+                "palette_hexes_json": r["palette_hexes_json"],
+                "source_url": r["source_url"],
+                "has_image_vec": r["has_image_vec"],
+                "text_vec": r["text_vec"],
+                "image_vec": r["image_vec"],
+            })
+        shard_rel = f"data/train-{s_i:05d}-of-{n_shards:05d}.parquet"
+        pq.write_table(
+            pa.Table.from_pylist(hf_chunk, schema=hf_schema),
+            out / shard_rel,
+            compression="zstd",
+            compression_level=6,
+        )
+        hf_viewer_shards.append(shard_rel)
+
     # 3. Clean compacted LanceDB snapshot (built in temp dir so zero personal rows / zero old MVCC versions leak!)
     lance_tar_path = out / "aesthetics-lance.tar.gz"
     atlas_html_path = out / "aesthetics-atlas.html"
@@ -317,14 +448,16 @@ def export_corpus_bundle(
 
     manifest: dict[str, Any] = {
         "ok": True,
-        "schema_version": 2,
+        "schema_version": 3,
         "embed_dim": db.dim,
+        "embed_model": "google/siglip2-b16-224 (768-d open-weights two-tower)",
         "host_kind": host_kind,
         "github_repo": github_repo,
         "branch": branch,
         "release_tag": release_tag,
         "release_base_url": release_base_url,
         "pages_atlas_url": pages_atlas_url,
+        "hf_viewer_shards": hf_viewer_shards,
         "created_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "commercial_clean_verified": not include_personal,
         "excluded_private_or_nc_rows": excluded_count,
@@ -697,20 +830,51 @@ def publish_huggingface_dataset(
     token = os.environ.get("HF_TOKEN", "").strip()
     if not token:
         raise RuntimeError("HF_TOKEN environment variable is required to publish to Hugging Face Hub.")
+    # Route LFS uploads over standard HTTPS/S3 instead of Xet CAS so corporate/sandbox HTTP proxies succeed cleanly
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     try:
-        from huggingface_hub import HfApi
+        from huggingface_hub import CommitOperationAdd, HfApi
     except ImportError as exc:
         raise RuntimeError("Install huggingface_hub (`pip install huggingface_hub`) to publish to Hugging Face.") from exc
 
     bdir = Path(bundle_dir).expanduser().resolve()
     api = HfApi(token=token)
     api.create_repo(repo_id=hf_repo, repo_type="dataset", private=private, exist_ok=True)
-    uploaded: list[str] = []
+
+    files_to_upload: list[tuple[Path, str]] = []
     for fname in ("README.md", "manifest.json", "aesthetics-corpus.parquet", "aesthetics-corpus-lite.parquet", "aesthetics-atlas.html"):
         fpath = bdir / fname
         if fpath.is_file():
-            api.upload_file(path_or_fileobj=str(fpath), path_in_repo=fname, repo_id=hf_repo, repo_type="dataset")
-            uploaded.append(fname)
+            files_to_upload.append((fpath, fname))
+
+    data_dir = bdir / "data"
+    if data_dir.is_dir():
+        for shard in sorted(data_dir.glob("train-*.parquet")):
+            files_to_upload.append((shard, f"data/{shard.name}"))
+
+    if not files_to_upload:
+        raise FileNotFoundError(f"No export artifacts found in {bdir}")
+
+    ops = [CommitOperationAdd(path_in_repo=rel, path_or_fileobj=str(fp)) for fp, rel in files_to_upload]
+    manifest_p = bdir / "manifest.json"
+    commit_msg = "Publish dstack Open Multimodal Aesthetics Corpus"
+    if manifest_p.is_file():
+        try:
+            m = json.loads(manifest_p.read_text(encoding="utf-8"))
+            commit_msg = (
+                f"Publish {m.get('release_tag', 'corpus')}: "
+                f"{m.get('total_styles', 0)} styles / {m.get('visual_styles', 0)} visual plates (SigLIP 2 768-d)"
+            )
+        except Exception:
+            pass
+
+    api.create_commit(
+        repo_id=hf_repo,
+        repo_type="dataset",
+        operations=ops,
+        commit_message=commit_msg,
+    )
+    uploaded = [rel for _, rel in files_to_upload]
     return {
         "ok": True,
         "target": "huggingface",
