@@ -12,6 +12,7 @@ from ..audit import AUDIT_PRESETS, contrast_check, pixel_audit
 from ..common import emit
 from ..compare import pixel_diff
 from ..edit_study import edit_audit
+from ..fonts import inspect_font_file, inspect_html_fonts, suggest_open_fonts
 from ..framing import crop_cell, safe_zone
 from ..temporal import video_qa
 from ._registry import Command
@@ -383,6 +384,44 @@ def _run_edit_audit(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_font_audit(sub: Any) -> None:
+    p = sub.add_parser(
+        "font-audit",
+        help="Verify SFNT TTF/OTF/TTC glyph coverage (zero-dep cmap/fvar), live HTML font fallback, or 8-language open-font pairings.",
+    )
+    p.add_argument("target", nargs="?", default=None, help="Path to font file (.ttf/.otf/.ttc) or live .html/.svg file.")
+    p.add_argument("--text", default="", help="Exact text string whose codepoints must be covered by the font.")
+    p.add_argument("--text-file", default=None, help="Optional UTF-8 file containing text to check coverage against.")
+    p.add_argument("--lang", default=None, help="Optional language tag (e.g. en, zh, ja, ko, ar, ru, fr, es).")
+    p.add_argument("--face-index", type=int, default=0, help="Face index for .ttc font collections (default: 0).")
+    p.add_argument("--license", dest="license_path", default=None, help="Optional accompanying font LICENSE file to SHA-256 hash.")
+    p.add_argument("--suggest-lang", default=None, help="Return curated OFL/open typeface pairings for a language without auditing a file.")
+
+
+def _run_font_audit(args: argparse.Namespace) -> int | None:
+    if args.suggest_lang:
+        return emit(suggest_open_fonts(args.suggest_lang), gate=False)
+    if not args.target:
+        raise ValueError("Provide a font/HTML file path or --suggest-lang <code>")
+    from pathlib import Path
+
+    target_p = Path(args.target)
+    if target_p.suffix.lower() in (".html", ".htm", ".svg"):
+        return emit(inspect_html_fonts(target_p))
+    check_text = args.text
+    if args.text_file:
+        check_text += Path(args.text_file).read_text(encoding="utf-8")
+    return emit(
+        inspect_font_file(
+            target_p,
+            text=check_text,
+            lang=args.lang,
+            face_index=args.face_index,
+            license_path=args.license_path,
+        )
+    )
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("contrast",), _add_contrast, _run_contrast),
     Command(("pixel-audit",), _add_pixel_audit, _run_pixel_audit),
@@ -392,4 +431,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("dom-audit",), _add_dom_audit, _run_dom_audit),
     Command(("video-qa",), _add_video_qa, _run_video_qa),
     Command(("edit-audit",), _add_edit_audit, _run_edit_audit),
+    Command(("font-audit",), _add_font_audit, _run_font_audit),
 )

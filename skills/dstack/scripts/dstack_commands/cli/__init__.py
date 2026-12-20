@@ -1,11 +1,11 @@
-"""Argument parsing and dispatch for ``dstack_cli.py`` (v8.2.0 lean primitive surface).
+"""Argument parsing and dispatch for ``dstack_cli.py`` (v9.0.0 computational studio primitive surface).
 
 Five focused command groups:
 - ``darkroom``: Nano Banana 3 photography, optical finishing, perception, layer decomposition, and SVG layers.
-- ``stage``: Gemini Omni 1.2 Flash video, offline Three.js 0.187.0 add-on bundler, PortalGL, and 3D cinema stages.
-- ``checks``: Deterministic color contrast, pixel telemetry, CIE76 diff heatmaps, safe zones, DOM/video/edit audits.
-- ``review``: Blind contact-sheet arenas, offline media review rooms, and sound-on video editing craft distillation.
-- ``aesthetics``: LanceDB multimodal style universe, Elo feedback, transfer proofs, CC0 gap-fillers & 2D Taste-Space Atlas.
+- ``stage``: Gemini Omni 1.2 Flash video, Three.js 0.187.0 bundler, PortalGL, 3D cinema, spatial solver, DAG runner & Director's Workbench.
+- ``checks``: Deterministic color contrast, pixel telemetry, CIE76 diff heatmaps, safe zones, font/DOM/video/edit audits.
+- ``review``: Blind contact-sheet arenas, 1:1 lossless review sheets, finding ledgers, offline media rooms & sound-on editing study.
+- ``aesthetics``: LanceDB multimodal style universe, executable code-craft routes, Elo feedback, transfer proofs & 2D Taste-Space Atlas.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ GROUPS = (darkroom, stage, checks, review, aesthetics)
 
 EXIT_CODES = """exit codes:
   0  pass, or the operation succeeded
-  1  a check failed (contrast, pixel-audit, pixel-diff, dom-audit, video-qa, edit-audit, lint-critique, diversity-check, finish-audit)
+  1  a check failed (contrast, pixel-audit, pixel-diff, dom-audit, font-audit, video-qa, edit-audit, lint-critique, diversity-check, finish-audit, review-ledger)
   2  usage, I/O or validation error"""
 
 

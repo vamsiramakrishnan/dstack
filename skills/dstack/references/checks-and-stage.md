@@ -42,8 +42,18 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   ```
   Spots zero-pause meaning pivots, uncarried gaps, flat pacing runs, rushed copy, missing `carry`/`pull` handoffs in `<project>/edit.json`, and cut-seam audio lead/lag on video clips against a compiled playbook or the built-in `pacing-and-story` canon ([Editing Craft](editing-craft.md)).
 
-## Stage, Audio-Flex & Offline Review Rooms
+- **Multilingual Font Coverage & Fallback Audit (`font-audit`):**
+  ```bash
+  python3 scripts/dstack_cli.py font-audit <project>/fonts/NotoSerifSC.ttf --text "山川异域"
+  python3 scripts/dstack_cli.py font-audit <project>/index.html
+  ```
+  Parses SFNT `cmap` (Formats 4 & 12), `name`, and `fvar` variable-axis tables directly in stdlib Python to catch missing glyphs/tofu with SHA-256 + license provenance, inspects live HTML `@font-face` fallback in Chromium, and suggests curated 8-language open-font pairings (`--suggest-lang`).
 
+## Stage, Computational Solver, DAG, Workbench & Review Rooms
+
+- **`solve`**: Deterministic 2-bone/FABRIK IK, 15-axis SAT OBB clearance + yaw sweep, static COM support-hull stability, 6-viewpoint z-buffer scorer, and pixel-aligned 2D light/shadow/part-ID/depth/normal/SVG guide emitter ([Computational Craft](computational-craft.md)).
+- **`dag`**: Hermetic multi-backend (`python`, `node`, `dstack`, `command`) topological DAG runner with SHA-256 content-addressed cache and reproducible `evidence.json` + `RERUN.md` bundle export (`dag validate|run|export`).
+- **`workbench`**: Post-selection Live Director's Workbench (authenticated loopback server + zero-server standalone HTML) with JSON-Pointer param controls + live WCAG badges, movable layers, split-wipe version compare, spatial pin snapshots, and `feedback`/`handled` handoff loop.
 - **`portal-bundle`**: Bundle a scrolling HTML article with scroll-aligned Three.js PortalGL figures sharing one WebGL context (`examples/gears` is the reference project).
 - **`world-media`**: Batch-build PBR swatches, seamless 360° domes, Omni 1.2 Flash video shots/loops, and Lyria audio stems from a JSON spec (`--backend local` offline or `--backend gemini` live).
 - **`cinema-scaffold` / `cinema-bundle` / `cinema-qa`**: Scaffold, bundle zero-CDN, and run WebGL `+32°/+16°` orbit QA on multi-scene playable 3D presentations exposing `window.renderAt(t)` and `window.__essay` for sibling `visual-essay-studio`.
@@ -51,7 +61,7 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   ```bash
   python3 scripts/dstack_cli.py audio-flex <project>/soundtrack.wav --out <out>/audio-flex.json
   ```
-- **`comp-sheet` / `blind-pack` / `grade-ab`**: Pin up interactive zero-CDN image comparison arenas and unseal blind verdicts during human or subagent selection.
+- **`comp-sheet` / `blind-pack` / `grade-ab` / `review-sheet` / `review-ledger`**: Pin up interactive zero-CDN image arenas, unseal blind verdicts, assemble 1:1 lossless ICC-checked region-by-version crop sheets (`review-sheet --from-feedback --diff-strip --view-code`), and enforce Required-vs-Refinement caps, Whole-Image Structural Redesign, and blind-linted Fresh Acceptance Packets (`review-ledger accept-pack`).
 - **`script-rehearse` / `motion-pair` / `listen-room` / `edit-study`**: Zero-CDN offline HTML review rooms and sound-on craft distillation for time-based media:
   - `dstack_cli.py script-rehearse <project>/script.srt --out <out>/rehearse.html` — rehearse words on mute (16:9 & 390px phone preview, WPM load, `carry` notes, optional `--audio`) before rendering frames.
   - `dstack_cli.py motion-pair <out>/cand_a.mp4 <out>/cand_b.mp4 --out <out>/pair.html --blind` — frame-aligned side-by-side / overlay comparator with interactive ROI motion diff (`D`) and optional `grade-ab` blind ballot.
