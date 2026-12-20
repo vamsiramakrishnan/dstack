@@ -27,11 +27,14 @@ def test_v8_cli_surface_is_lean_and_complete():
     group_names = [g.__name__.split(".")[-1] for g in GROUPS]
     assert group_names == ["darkroom", "stage", "checks", "review", "aesthetics"]
     cmd_names = {name for cmd in iter_commands() for name in cmd.names}
-    assert len(cmd_names) == 46
+    assert len(cmd_names) == 52
     for required in (
         "omni",
         "bundle",
         "audio-flex",
+        "solve",
+        "dag",
+        "workbench",
         "svg-layer",
         "decompose",
         "perceive",
@@ -45,6 +48,7 @@ def test_v8_cli_surface_is_lean_and_complete():
         "dom-audit",
         "video-qa",
         "edit-audit",
+        "font-audit",
         "blind-pack",
         "comp-sheet",
         "grade-ab",
@@ -54,6 +58,8 @@ def test_v8_cli_surface_is_lean_and_complete():
         "motion-pair",
         "listen-room",
         "edit-study",
+        "review-sheet",
+        "review-ledger",
         "cinema-bundle",
         "portal-bundle",
         "aesthetics-search",

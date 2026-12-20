@@ -11,9 +11,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import numpy as np
-import pyarrow.parquet as pq
+import pytest
 from PIL import Image, ImageDraw
+
+np = pytest.importorskip("numpy")
+pytest.importorskip("lancedb")
+pq = pytest.importorskip("pyarrow.parquet")
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = ROOT / "skills" / "dstack" / "scripts"
@@ -43,7 +46,7 @@ class _FakeSigLIP2:
 
     def embed_texts(self, texts, *, batch_size: int = 32) -> np.ndarray:
         out = []
-        for idx, t in enumerate(texts):
+        for _idx, t in enumerate(texts):
             rng = np.random.default_rng(abs(hash(str(t))) % (2**32))
             v = rng.standard_normal(768).astype(np.float32)
             v /= max(1e-8, float(np.linalg.norm(v)))

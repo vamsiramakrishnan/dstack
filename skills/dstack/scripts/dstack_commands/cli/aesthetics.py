@@ -46,10 +46,35 @@ def _add_search(sub: Any) -> None:
     p.add_argument("--no-anti-slop", action="store_true")
     p.add_argument("--no-wildcard", action="store_true")
     p.add_argument("--sheet", default=None, help="Optional JPEG path for contact sheet.")
+    p.add_argument(
+        "--craft-mode",
+        choices=("all", "code", "hybrid", "optical"),
+        default="all",
+        help="Include executable pure-code failure-mode recipes ('code' works offline without LanceDB; default: all).",
+    )
     p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
 
 
 def _run_search(args: argparse.Namespace) -> int | None:
+    import dstack_aesthetics as da
+
+    code_recipes = (
+        da.match_code_craft_recipes(args.query, family=args.family, limit=max(1, min(args.k, 4)))
+        if args.craft_mode in ("all", "code", "hybrid")
+        else []
+    )
+    if args.craft_mode == "code":
+        return emit(
+            {
+                "ok": True,
+                "craft_mode": "code",
+                "query": args.query,
+                "family": args.family,
+                "code_craft_recipes": code_recipes,
+            },
+            gate=False,
+        )
+
     import dstack_aesthetics_db as ddb
 
     db = ddb.AestheticsDB(args.db)
@@ -74,6 +99,8 @@ def _run_search(args: argparse.Namespace) -> int | None:
         backend=args.backend,
         sheet_out=args.sheet,
     )
+    if code_recipes:
+        res["code_craft_recipes"] = code_recipes
     return emit(res, gate=False)
 
 
@@ -204,7 +231,15 @@ def _add_harvest(sub: Any) -> None:
     p.add_argument("--db", default=None)
     p.add_argument(
         "--mode",
-        choices=("stream", "render-proofs", "redistill-helium", "auto-balance", "reembed-siglip", "subagent-pack", "subagent-commit"),
+        choices=(
+            "stream",
+            "render-proofs",
+            "redistill-helium",
+            "auto-balance",
+            "reembed-siglip",
+            "subagent-pack",
+            "subagent-commit",
+        ),
         default="auto-balance",
     )
     p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")

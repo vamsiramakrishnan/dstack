@@ -1201,6 +1201,137 @@ def save_to_lancedb_or_jsonl(records: Sequence[dict[str, Any]], out_path: str | 
 # ---------------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# Executable Pure-Code Craft Recipes (Diagnostic Use-When / Fix / Judge Rules)
+# ---------------------------------------------------------------------------
+
+CODE_CRAFT_RECIPES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "wet-pigment-wash",
+        "title": "Wet Pigment, Watercolor & Ink Wash",
+        "families": ["motion_illustration", "printmaking_archival"],
+        "tags": ["watercolor", "wash", "ink", "gouache", "wet-on-wet", "pigment", "brush", "sumi"],
+        "code_routes": ["canvas2d+wet-pigment-wash", "p5.brush+webgl2", "numpy+pillow"],
+        "atomic_blocks": ["exemplars/blocks/wet-pigment-wash.js", "exemplars/blocks/light-guide-2d.js"],
+        "solver_hooks": ["solve --mode scene -> part_id.png + light_guide.png"],
+        "failure_modes": [
+            {
+                "id": "WC1",
+                "use_when": "Color masses look like uniform filled polygons or flat noise.",
+                "fix": "Layer unequal transparent washes across turning planes and reserve paper whites before placing darks.",
+                "judge": "Broad tonal shifts describe form and depth at thumbnail scale before paper grain reads.",
+            },
+            {
+                "id": "WC2",
+                "use_when": "Every contour has uniform Gaussian softness or a uniform dark outline.",
+                "fix": "Assign distinct wet, firm, and broken dry-brush roles along the same contour; restrict capillary rims to drying pools.",
+                "judge": "Inspect one main boundary at 1:1 scale: soft merges and crisp dry contacts alternate purposefully.",
+            },
+            {
+                "id": "WC3",
+                "use_when": "Transparent background washes leak through solid foreground figures.",
+                "fix": "Establish opaque foreground silhouettes via solve part_id.png before applying transparent pigment inside each region.",
+                "judge": "Trace one key overlap junction and confirm background marks stop cleanly at the near edge.",
+            },
+        ],
+    },
+    {
+        "id": "print-separation-plate",
+        "title": "Spot-Ink Print Separations (Risograph, Woodcut, Halftone, Cyanotype)",
+        "families": ["printmaking_archival", "editorial_grid"],
+        "tags": ["riso", "risograph", "screenprint", "woodcut", "linocut", "halftone", "cyanotype", "lithography", "etching", "mezzotint"],
+        "code_routes": ["canvas2d+print-separation-plate", "svg+resvg", "numpy+pillow"],
+        "atomic_blocks": ["exemplars/blocks/print-separation-plate.js", "exemplars/blocks/swiss-typographic-tokens.css"],
+        "solver_hooks": ["font-audit --text <headline>"],
+        "failure_modes": [
+            {
+                "id": "PR1",
+                "use_when": "Colors blend like smooth digital RGB gradients instead of physical ink plates.",
+                "fix": "Restrict to 2–4 spot-ink plates composited via multiply over warm rag paper with sub-pixel registration offset.",
+                "judge": "Overprint shadows arise visibly where two ink plates intersect rather than from black drop shadows.",
+            },
+            {
+                "id": "PR2",
+                "use_when": "Halftone or carved marks have identical density across foreground and distance.",
+                "fix": "Modulate dot radius or woodcut gouge spacing across lit, mid, and shadow planes using rotated screen angles.",
+                "judge": "Value hierarchy reads cleanly from 3x distance without moire interference.",
+            },
+        ],
+    },
+    {
+        "id": "scientific-tufte-figure",
+        "title": "Scientific Results, Analytical & Financial Figures",
+        "families": ["scientific_cartographic", "editorial_grid"],
+        "tags": ["scientific", "chart", "figure", "plot", "tufte", "data", "financial", "dashboard", "uncertainty", "isotype", "transit", "map"],
+        "code_routes": ["svg+scientific-tufte-figure", "observable-plot", "matplotlib+cairo", "d3+svg"],
+        "atomic_blocks": ["exemplars/blocks/scientific-tufte-figure.js", "exemplars/blocks/tufte-data-micro.js"],
+        "solver_hooks": ["font-audit", "contrast", "dom-audit --craft"],
+        "failure_modes": [
+            {
+                "id": "SC1",
+                "use_when": "Detached legend boxes and heavy grid lines force eye tennis away from the data.",
+                "fix": "Label series directly at endpoints with tabular-nums and trim axes strictly to the data range.",
+                "judge": "Every core comparison and uncertainty band reads in under 3 seconds at delivery size.",
+            },
+            {
+                "id": "SC2",
+                "use_when": "Parallel comparison panels use silently mismatched y-scales or clipped uncertainty intervals.",
+                "fix": "Lock shared scales across small multiples and render explicit lo..hi error bands.",
+                "judge": "Verify identical baseline ticks and readable numerals at 1:1 crop via review-sheet.",
+            },
+        ],
+    },
+    {
+        "id": "spatial-3d-guided-2d",
+        "title": "3D-Guided Spatial Illustration, Blueprint, Cutaway & Exploded Assembly",
+        "families": ["architectural_technical", "material_craft_3d", "cinematic_lighting"],
+        "tags": ["blueprint", "cutaway", "exploded", "isometric", "diorama", "architecture", "perspective", "ik", "pose", "shadow", "comic", "ligne-claire"],
+        "code_routes": ["dstack-solve+light-guide-2d", "threejs+svg-extrude", "svg+paperjs", "openscad+blender"],
+        "atomic_blocks": ["exemplars/blocks/light-guide-2d.js", "exemplars/blocks/svg-extrude-3d.js", "exemplars/blocks/parametric-params-contract.js"],
+        "solver_hooks": ["solve --mode scene --out-dir guides/", "solve --mode ik", "solve --mode clearances", "solve --mode stability"],
+        "failure_modes": [
+            {
+                "id": "SP1",
+                "use_when": "Figures, limbs, or stacked props float, interpenetrate, or hide key action behind foreground clutter.",
+                "fix": "Run dstack_cli.py solve (6-viewpoint scorer + IK + SAT clearance + COM stability) before formal drawing.",
+                "judge": "Confirm min_focal_visibility >= 0.75, zero SAT collisions, and clean front/back contour joins.",
+            },
+            {
+                "id": "SP2",
+                "use_when": "Cast shadows contradict the key light or bleed across foreground planes.",
+                "fix": "Clip solve shadow_mask.png strictly inside each visible part_id.png receiver surface via light-guide-2d.js.",
+                "judge": "Trace one cast shadow across a corner or support contact and verify continuous light direction.",
+            },
+        ],
+    },
+)
+
+
+def match_code_craft_recipes(
+    query: str | None = None,
+    *,
+    family: str | None = None,
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Rank executable pure-code craft recipes matching a query or aesthetic family."""
+    q_tokens = {tok for tok in (query or "").lower().replace("-", " ").split() if len(tok) >= 2}
+    scored: list[tuple[float, dict[str, Any]]] = []
+    for recipe in CODE_CRAFT_RECIPES:
+        score = 0.0
+        if family and family in recipe["families"]:
+            score += 2.5
+        haystack = " ".join([recipe["id"], recipe["title"], *recipe["tags"], *recipe["code_routes"]]).lower()
+        for tok in q_tokens:
+            if tok in recipe["tags"]:
+                score += 2.0
+            elif tok in haystack:
+                score += 1.0
+        if score > 0 or (not q_tokens and not family):
+            scored.append((score, recipe))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]["id"]))
+    return [r for _, r in scored[: max(1, limit)]]
+
+
 def _cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="dstack_aesthetics.py",

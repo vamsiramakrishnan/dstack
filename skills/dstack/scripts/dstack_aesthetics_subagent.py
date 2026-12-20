@@ -23,7 +23,6 @@ import hashlib
 import io
 import json
 import math
-import os
 import re
 import sys
 import time
@@ -403,13 +402,11 @@ def pack_subagent_wave(
 
     db = ddb.AestheticsDB(db_path)
     existing_vecs: list[list[float]] = []
-    existing_ids: set[str] = set()
     if db.has_table():
         tbl = db.open_table()
         n_rows = tbl.count_rows()
         if n_rows > 0:
             rows = tbl.search().select(["id", "has_image_vec", "image_vec"]).limit(n_rows).to_list()
-            existing_ids = {r["id"] for r in rows}
             existing_vecs = [r["image_vec"] for r in rows if r.get("has_image_vec")]
 
     seen_keys, seen_dhashes = bulk.load_checkpoint(checkpoint_path)

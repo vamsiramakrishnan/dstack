@@ -11,6 +11,20 @@ import dstack_cinema
 
 from ..audio_flex import bake_audio_flex, parse_band_specs
 from ..common import _load_json_file, _parse_csv_list, emit
+from ..dag import export_dag_bundle, run_dag, validate_project
+from ..spatial import run_solve
+from ..workbench import (
+    create_workbench_server,
+    workbench_add_note,
+    workbench_export,
+    workbench_export_html,
+    workbench_feedback,
+    workbench_handled,
+    workbench_init,
+    workbench_inspect,
+    workbench_patch,
+    workbench_render,
+)
 from ._registry import Command
 
 
@@ -331,6 +345,204 @@ def _run_audio_flex(args: argparse.Namespace) -> int | None:
     return emit(result, gate=False)
 
 
+def _add_solve(sub: Any) -> None:
+    p = sub.add_parser(
+        "solve",
+        help="Deterministic 2-bone/FABRIK IK, 15-axis SAT OBB clearance, COM stability, 6-viewpoint scorer & 2D light/shadow/contour guide emitter.",
+    )
+    p.add_argument("spec", help="Path to JSON specification (IK, box clearance, stability, or declarative 3D scene).")
+    p.add_argument(
+        "--mode",
+        choices=("auto", "ik", "fabrik", "box", "clearances", "stability", "scene", "bundle"),
+        default="auto",
+        help="Solver mode (default: auto-detected from JSON keys).",
+    )
+    p.add_argument(
+        "--out-dir",
+        default=None,
+        help="Output directory for viewpoints_sheet.png and 2D light/shadow/depth/normal/SVG guides.",
+    )
+    p.add_argument(
+        "--camera", default=None, help="Specific camera ID to emit full-resolution 2D guides for (default: top-ranked)."
+    )
+
+
+def _run_solve(args: argparse.Namespace) -> int | None:
+    spec = _load_json_file(args.spec)
+    result = run_solve(spec, mode=args.mode, out_dir=args.out_dir, camera=args.camera)
+    return emit(result, gate=args.mode in ("clearances", "stability"))
+
+
+def _add_dag(sub: Any) -> None:
+    p = sub.add_parser(
+        "dag",
+        help="Hermetic multi-backend (python/node/dstack/command) artwork DAG runner with SHA-256 cache & RERUN.md bundle export.",
+    )
+    p.add_argument(
+        "action", choices=("validate", "run", "export"), help="DAG action: validate, run, or export portable bundle."
+    )
+    p.add_argument("root", help="Project directory containing project.json.")
+    p.add_argument(
+        "--export", dest="exports", action="append", default=None, help="Specific declared export target(s) to build."
+    )
+    p.add_argument("--to", default=None, help="Destination bundle directory for 'dag export'.")
+    p.add_argument(
+        "--cache-dir", default=None, help="Custom content-addressed cache directory (default: <root>/.dstack-cache)."
+    )
+    p.add_argument("--no-cache", action="store_true", help="Force clean execution ignoring cached artifacts.")
+    p.add_argument(
+        "--verify-determinism",
+        action="store_true",
+        help="Re-run cleanly during export and assert identical output SHA-256.",
+    )
+    p.add_argument("--timeout", type=float, default=60.0, help="Per-node execution timeout in seconds (default: 60).")
+
+
+def _run_dag(args: argparse.Namespace) -> int | None:
+    if args.action == "validate":
+        return emit(validate_project(args.root, exports=args.exports))
+    if args.action == "run":
+        return emit(
+            run_dag(
+                args.root,
+                exports=args.exports,
+                cache_dir=args.cache_dir,
+                no_cache=args.no_cache,
+                timeout_sec=args.timeout,
+            ),
+            gate=False,
+        )
+    if args.action == "export":
+        if not args.to:
+            raise ValueError("'dag export' requires --to <bundle_dir>")
+        return emit(
+            export_dag_bundle(
+                args.root,
+                args.to,
+                exports=args.exports,
+                cache_dir=args.cache_dir,
+                verify_determinism=args.verify_determinism,
+            )
+        )
+    return None
+
+
+def _add_workbench(sub: Any) -> None:
+    p = sub.add_parser(
+        "workbench",
+        help="Live Director's Workbench: JSON-Pointer params, movable layers, spatial pins, split-wipe diff & reproducible exports.",
+    )
+    p.add_argument(
+        "action",
+        choices=("init", "inspect", "render", "patch", "note", "feedback", "handled", "serve", "export-html", "export"),
+        help="Workbench operation.",
+    )
+    p.add_argument("root", help="Artwork workbench directory.")
+    p.add_argument("--image", default=None, help="Relative base PNG path for 'init'.")
+    p.add_argument("--html", default=None, help="Relative HTML/3D stage path for 'init'.")
+    p.add_argument("--dag-export", default=None, help="Declared project.json export name for 'init'.")
+    p.add_argument("--title", default=None, help="Display title for 'init'.")
+    p.add_argument("--params", default=None, help="Relative JSON params file for typed JSON-Pointer bindings.")
+    p.add_argument(
+        "--layer",
+        action="append",
+        default=[],
+        dest="layers",
+        help="Movable author layer ID:relative_path (repeatable).",
+    )
+    p.add_argument("--file", default=None, help="Patch JSON path (must include expectedRevision) for 'patch'.")
+    p.add_argument("--kind", choices=("point", "rect"), default="point", help="Spatial note kind for 'note'.")
+    p.add_argument("--x", type=float, default=None, help="Normalized X coordinate [0..1] for 'note'.")
+    p.add_argument("--y", type=float, default=None, help="Normalized Y coordinate [0..1] for 'note'.")
+    p.add_argument("--w", type=float, default=None, help="Normalized width [0..1] for rect 'note'.")
+    p.add_argument("--h", type=float, default=None, help="Normalized height [0..1] for rect 'note'.")
+    p.add_argument("--text", default=None, help="Note message for 'note'.")
+    p.add_argument("--viewport", default=None, help="Optional viewport tag (e.g. 390x844) for 'note'.")
+    p.add_argument("--t-sec", type=float, default=None, help="Optional animation timestamp in seconds for 'note'.")
+    p.add_argument("--pending", action="store_true", help="Filter to pending notes only for 'feedback'.")
+    p.add_argument("--ids", default=None, help="Comma-separated note IDs for 'handled'.")
+    p.add_argument(
+        "--version", default=None, help="Rendered version ID (e.g. v002) for 'note', 'handled', or 'export'."
+    )
+    p.add_argument(
+        "--format", dest="export_format", choices=("png", "source"), default="png", help="Export format for 'export'."
+    )
+    p.add_argument("--to", default=None, help="Destination path for 'export' or 'export-html'.")
+    p.add_argument("--port", type=int, default=0, help="Loopback port for 'serve' (default: 0 auto-assign).")
+
+
+def _run_workbench(args: argparse.Namespace) -> int | None:
+    act = args.action
+    if act == "init":
+        return emit(
+            workbench_init(
+                args.root,
+                image=args.image,
+                html=args.html,
+                dag_export=args.dag_export,
+                title=args.title,
+                params_file=args.params,
+                layers=args.layers,
+            ),
+            gate=False,
+        )
+    if act == "inspect":
+        return emit(workbench_inspect(args.root), gate=False)
+    if act == "render":
+        return emit(workbench_render(args.root), gate=False)
+    if act == "patch":
+        if not args.file:
+            raise ValueError("'workbench patch' requires --file <patch.json>")
+        return emit(workbench_patch(args.root, _load_json_file(args.file)), gate=False)
+    if act == "note":
+        if args.x is None or args.y is None or not args.text:
+            raise ValueError("'workbench note' requires --x, --y, and --text")
+        return emit(
+            workbench_add_note(
+                args.root,
+                kind=args.kind,
+                x=args.x,
+                y=args.y,
+                w=args.w,
+                h=args.h,
+                note=args.text,
+                version=args.version,
+                viewport=args.viewport,
+                t_sec=args.t_sec,
+            ),
+            gate=False,
+        )
+    if act == "feedback":
+        return emit(workbench_feedback(args.root, pending_only=args.pending), gate=False)
+    if act == "handled":
+        if not args.ids or not args.version:
+            raise ValueError("'workbench handled' requires --ids and --version")
+        return emit(workbench_handled(args.root, ids=_parse_csv_list(args.ids), version=args.version), gate=False)
+    if act == "export-html":
+        if not args.to:
+            raise ValueError("'workbench export-html' requires --to <out.html>")
+        return emit(workbench_export_html(args.root, args.to), gate=False)
+    if act == "export":
+        if not args.version or not args.to:
+            raise ValueError("'workbench export' requires --version and --to")
+        return emit(
+            workbench_export(args.root, version=args.version, fmt=args.export_format, to_path=args.to), gate=False
+        )
+    if act == "serve":
+        import json as _json
+
+        server, url, _tok = create_workbench_server(args.root, port=args.port)
+        print(_json.dumps({"ok": True, "url": url, "port": server.server_address[1]}), flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+    return None
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("omni",), _add_omni, _run_omni),
     Command(("bundle",), _add_bundle, _run_bundle),
@@ -340,4 +552,7 @@ COMMANDS: tuple[Command, ...] = (
     Command(("cinema-bundle",), _add_cinema_bundle, _run_cinema_bundle),
     Command(("cinema-qa",), _add_cinema_qa, _run_cinema_qa),
     Command(("audio-flex",), _add_audio_flex, _run_audio_flex),
+    Command(("solve",), _add_solve, _run_solve),
+    Command(("dag",), _add_dag, _run_dag),
+    Command(("workbench",), _add_workbench, _run_workbench),
 )

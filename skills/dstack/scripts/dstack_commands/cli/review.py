@@ -12,6 +12,15 @@ from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
+from ..review_ledger import (
+    ledger_add_finding,
+    ledger_build_acceptance_pack,
+    ledger_init,
+    ledger_record_revision,
+    ledger_status,
+    ledger_verify_finding,
+)
+from ..review_sheet import build_review_sheet
 from ..rooms import listen_room, motion_pair, script_rehearse
 from ._registry import Command, add_backend
 
@@ -316,7 +325,12 @@ def _add_edit_study(sub: Any) -> None:
         default="default",
         help="Gemini video processing mode: default (frames+audio), static (custom fps/offsets), or agentic (long-form background).",
     )
-    p.add_argument("--fps", type=float, default=None, help="Optional static frame sampling rate in (0, 24] (forces sound-on static mode).")
+    p.add_argument(
+        "--fps",
+        type=float,
+        default=None,
+        help="Optional static frame sampling rate in (0, 24] (forces sound-on static mode).",
+    )
     p.add_argument("--start-offset", default=None, help="Optional clip start offset (e.g. '45s' or '01:15').")
     p.add_argument("--end-offset", default=None, help="Optional clip end offset (e.g. '120s' or '02:00').")
     p.add_argument(
@@ -338,14 +352,18 @@ def _add_edit_study(sub: Any) -> None:
         default=None,
         help="Optional target directory to compile a reusable, skill_audit-clean editing skill (SKILL.md + skill.toml + references/).",
     )
-    p.add_argument("--skill-name", default=None, help="Optional slug name for --emit-skill (defaults to directory basename).")
+    p.add_argument(
+        "--skill-name", default=None, help="Optional slug name for --emit-skill (defaults to directory basename)."
+    )
     p.add_argument(
         "--out-room",
         default=None,
         help="Optional output HTML path for a zero-CDN interactive Cut-Seam Study Room.",
     )
     p.add_argument("--workers", type=int, default=1, help="Parallel Gemini study workers in [1, 4] (default: 1).")
-    p.add_argument("--timeout", type=int, default=240, help="HTTP timeout per live video study in seconds (default: 240).")
+    p.add_argument(
+        "--timeout", type=int, default=240, help="HTTP timeout per live video study in seconds (default: 240)."
+    )
 
 
 def _run_edit_study(args: argparse.Namespace) -> int | None:
@@ -376,6 +394,215 @@ def _run_edit_study(args: argparse.Namespace) -> int | None:
     return emit(result, gate=False)
 
 
+def _add_review_sheet(sub: Any) -> None:
+    p = sub.add_parser(
+        "review-sheet",
+        help="Assemble 1:1 lossless ICC-checked region-by-version review sheets with optional blind shuffle, Delta-E diff strip & view_code.",
+    )
+    p.add_argument("--out", required=True, help="Output PNG path (or prefix when paginated).")
+    p.add_argument("--labels", nargs="+", default=None, help="Column version labels.")
+    p.add_argument(
+        "--row", action="append", nargs="+", default=None, help="Region label followed by matching 1:1 crop files."
+    )
+    p.add_argument(
+        "--images",
+        nargs="+",
+        default=None,
+        help="Full-size images to slice at 1:1 scale via --region or --from-feedback.",
+    )
+    p.add_argument(
+        "--region", action="append", default=None, dest="regions", help="Normalized bbox ID:x,y,w,h (repeatable)."
+    )
+    p.add_argument("--from-feedback", default=None, help="Workbench pending feedback JSON path to auto-slice regions.")
+    p.add_argument("--pad-px", type=int, default=16, help="Context margin pixels around sliced regions (default: 16).")
+    p.add_argument(
+        "--max-side",
+        type=int,
+        default=1800,
+        help="Max page width/height before paginating at row boundaries (default: 1800).",
+    )
+    p.add_argument("--blind", action="store_true", help="Shuffle version columns into neutral CANDIDATE X..U labels.")
+    p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind (default: 42).")
+    p.add_argument("--key-out", default=None, help="Path to write blind answer_key.json.")
+    p.add_argument(
+        "--diff-strip", action="store_true", help="Append perceptual CIE76 Delta-E diff column (2 versions only)."
+    )
+    p.add_argument("--view-code", action="store_true", help="Stamp deterministic 4-char anti-skip CODE in footer.")
+
+
+def _run_review_sheet(args: argparse.Namespace) -> int | None:
+    return emit(
+        build_review_sheet(
+            args.out,
+            labels=args.labels,
+            row_specs=args.row,
+            images=args.images,
+            regions=args.regions,
+            from_feedback=args.from_feedback,
+            pad_px=args.pad_px,
+            max_side=args.max_side,
+            blind=args.blind,
+            seed=args.seed,
+            key_out=args.key_out,
+            diff_strip=args.diff_strip,
+            view_code=args.view_code,
+        ),
+        gate=False,
+    )
+
+
+def _add_review_ledger(sub: Any) -> None:
+    p = sub.add_parser(
+        "review-ledger",
+        help="Machine-enforced finding ledger: Required-vs-Refinement caps, Structural Redesign gate & blind-linted Fresh Acceptance Packet.",
+    )
+    p.add_argument(
+        "action", choices=("init", "add", "revise", "verify", "status", "accept-pack"), help="Ledger action."
+    )
+    p.add_argument("ledger", help="Path to findings ledger JSON.")
+    p.add_argument("--brief", default=None, help="Source brief for 'init'.")
+    p.add_argument("--stage", choices=("study", "formal"), default="study", help="Current stage for 'init'.")
+    p.add_argument(
+        "--constraint", action="append", default=[], dest="constraints", help="Explicit user requirement (repeatable)."
+    )
+    p.add_argument(
+        "--max-refinement-attempts", type=int, default=1, help="Cap solo attempts per local refinement (default: 1)."
+    )
+    p.add_argument(
+        "--no-structural-redesign",
+        action="store_true",
+        help="Waive mandatory structural redesign gate for fixed/local edits.",
+    )
+    p.add_argument("--id", dest="finding_id", default=None, help="Finding ID (e.g. F01) for 'add' or 'verify'.")
+    p.add_argument(
+        "--impact", choices=("required", "refinement"), default="required", help="Finding impact class for 'add'."
+    )
+    p.add_argument("--region", default="whole", help="Named visual region for 'add'.")
+    p.add_argument("--bbox", default=None, help="Optional normalized x,y,w,h bbox for 'add'.")
+    p.add_argument("--observation", default=None, help="Concrete visible observation for 'add'.")
+    p.add_argument("--criterion", default=None, help="Observable pass criterion for 'add'.")
+    p.add_argument("--source-image", default=None, help="Image path showing the finding for 'add'.")
+    p.add_argument("--summary", default=None, help="Revision summary for 'revise'.")
+    p.add_argument("--fixes", default=None, help="Comma-separated finding IDs addressed in 'revise'.")
+    p.add_argument("--from-image", default=None, help="Prior image path for 'revise'.")
+    p.add_argument("--to-image", default=None, help="Revised image path for 'revise'.")
+    p.add_argument(
+        "--structural-redesign",
+        action="store_true",
+        help="Validate revision against Whole-Image Structural Redesign gate.",
+    )
+    p.add_argument(
+        "--axis",
+        default=None,
+        help="Structural axis changed (viewpoint, layout_grid, hierarchy, enclosure_occlusion, figure_ground, typography_path, interaction_model, medium_construction).",
+    )
+    p.add_argument("--before-structure", default=None, help="Whole-image structural description before redesign.")
+    p.add_argument("--after-structure", default=None, help="Whole-image structural description after redesign.")
+    p.add_argument(
+        "--verdict",
+        choices=("verified_closed", "still_open", "regressed", "withdrawn"),
+        default=None,
+        help="Reviewer verdict for 'verify'.",
+    )
+    p.add_argument("--evidence", default=None, help="Concrete observed pixel evidence for 'verify'.")
+    p.add_argument("--image", default=None, help="Selected or verified image path for 'verify' or 'accept-pack'.")
+    p.add_argument(
+        "--baseline-image", default=None, help="Baseline image for before/after matched crops in 'accept-pack'."
+    )
+    p.add_argument("--out-dir", default=None, help="Output folder for 'accept-pack'.")
+    p.add_argument("--seed", type=int, default=42, help="Shuffle seed for 'accept-pack' evidence sheet.")
+    p.add_argument(
+        "--allow-carried",
+        action="store_true",
+        help="Allow building handoff with carried open findings (study -> formal).",
+    )
+
+
+def _run_review_ledger(args: argparse.Namespace) -> int | None:
+    act = args.action
+    if act == "init":
+        if not args.brief:
+            raise ValueError("'review-ledger init' requires --brief")
+        return emit(
+            ledger_init(
+                args.ledger,
+                brief=args.brief,
+                stage=args.stage,
+                constraints=args.constraints,
+                max_refinement_attempts=args.max_refinement_attempts,
+                require_structural_redesign=not args.no_structural_redesign,
+            ),
+            gate=False,
+        )
+    if act == "add":
+        if not args.observation or not args.criterion:
+            raise ValueError("'review-ledger add' requires --observation and --criterion")
+        bbox = None
+        if args.bbox:
+            parts = [float(p.strip()) for p in args.bbox.split(",")]
+            if len(parts) != 4:
+                raise ValueError("--bbox expects 4 comma-separated floats x,y,w,h")
+            bbox = (parts[0], parts[1], parts[2], parts[3])
+        return emit(
+            ledger_add_finding(
+                args.ledger,
+                finding_id=args.finding_id,
+                impact=args.impact,
+                observation=args.observation,
+                criterion=args.criterion,
+                region=args.region,
+                bbox=bbox,
+                source_image=args.source_image,
+            ),
+            gate=False,
+        )
+    if act == "revise":
+        if not args.summary:
+            raise ValueError("'review-ledger revise' requires --summary")
+        return emit(
+            ledger_record_revision(
+                args.ledger,
+                summary=args.summary,
+                fixes=_parse_csv_list(args.fixes) if args.fixes else [],
+                from_image=args.from_image,
+                to_image=args.to_image,
+                structural_redesign=args.structural_redesign,
+                structural_axis=args.axis,
+                before_structure=args.before_structure,
+                after_structure=args.after_structure,
+            )
+        )
+    if act == "verify":
+        if not args.finding_id or not args.verdict or not args.evidence:
+            raise ValueError("'review-ledger verify' requires --id, --verdict, and --evidence")
+        return emit(
+            ledger_verify_finding(
+                args.ledger,
+                finding_id=args.finding_id,
+                verdict=args.verdict,
+                evidence=args.evidence,
+                image=args.image,
+            ),
+            gate=False,
+        )
+    if act == "status":
+        return emit(ledger_status(args.ledger))
+    if act == "accept-pack":
+        if not args.image or not args.out_dir:
+            raise ValueError("'review-ledger accept-pack' requires --image and --out-dir")
+        return emit(
+            ledger_build_acceptance_pack(
+                args.ledger,
+                selected_image=args.image,
+                out_dir=args.out_dir,
+                baseline_image=args.baseline_image,
+                seed=args.seed,
+                allow_carried=args.allow_carried,
+            )
+        )
+    return None
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
     Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
@@ -386,4 +613,6 @@ COMMANDS: tuple[Command, ...] = (
     Command(("motion-pair",), _add_motion_pair, _run_motion_pair),
     Command(("listen-room",), _add_listen_room, _run_listen_room),
     Command(("edit-study",), _add_edit_study, _run_edit_study),
+    Command(("review-sheet",), _add_review_sheet, _run_review_sheet),
+    Command(("review-ledger",), _add_review_ledger, _run_review_ledger),
 )

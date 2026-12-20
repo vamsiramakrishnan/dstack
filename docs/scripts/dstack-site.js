@@ -1296,7 +1296,10 @@
         { name: "cinema-scaffold", desc: "Scaffold an editable modular Three.js cinema project with shared model and shots." },
         { name: "cinema-bundle", desc: "Bundle cached Three.js, procedural foley audio, and all scenes into one zero-CDN HTML file." },
         { name: "cinema-qa", desc: "Capture every scene/beat and +32/+16 deg orbit frame in WebGL and verify the Studio Bus clock." },
-        { name: "audio-flex", desc: "Bake causal band-limited Parseval envelopes and damped spring curves into 400Hz JSON for deterministic Three.js / renderAt(t) motion." }
+        { name: "audio-flex", desc: "Bake causal band-limited Parseval envelopes and damped spring curves into 400Hz JSON for deterministic Three.js / renderAt(t) motion." },
+        { name: "solve", desc: "Deterministic 2-bone/FABRIK IK, 15-axis SAT OBB clearance, COM stability, 6-viewpoint scorer & 2D light/shadow/part-ID/SVG guide emitter." },
+        { name: "dag", desc: "Hermetic multi-backend (python/node/dstack/command) topological DAG runner with SHA-256 content-addressed cache & RERUN.md bundle export." },
+        { name: "workbench", desc: "Live Director's Workbench (loopback server + standalone HTML) with JSON-Pointer params, WCAG badges, spatial pin snapshots & split-wipe diff." }
       ]
     },
     checks: {
@@ -1309,7 +1312,8 @@
         { name: "safe-zone", desc: "Check aspect ratio tolerances and render deterministic safe-margin/masthead guides." },
         { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated MxN contact sheet." },
         { name: "video-qa", desc: "Verify MP4 container vs H.264 VUI Rec.709 colorimetry, grain-immune tempo (center vs periphery), flash/cadence, and audio cue sync." },
-        { name: "edit-audit", desc: "Audit .srt scripts, edit.json beat maps, or rough-cut MP4s against a compiled editing playbook for pauses, flat cadence, and cut-seam pulls." }
+        { name: "edit-audit", desc: "Audit .srt scripts, edit.json beat maps, or rough-cut MP4s against a compiled editing playbook for pauses, flat cadence, and cut-seam pulls." },
+        { name: "font-audit", desc: "Verify zero-dep SFNT TTF/OTF/TTC glyph coverage (cmap/fvar), live HTML @font-face fallback in Chromium, and 8-language open-font pairings." }
       ]
     },
     review: {
@@ -1323,7 +1327,9 @@
         { name: "script-rehearse", desc: "Generate an offline words-only rehearsal room from .srt or edit.json (phone/stage toggle, WPM, audio sync) before rendering." },
         { name: "motion-pair", desc: "Generate a frame-aligned side-by-side video comparator with interactive ROI motion diff and optional --blind sealing." },
         { name: "listen-room", desc: "Generate a constant-gain LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo." },
-        { name: "edit-study", desc: "Watch reference videos/links with sound on, flag broken links, compare both sides of each cut, and compile a reusable editing skill + study room." }
+        { name: "edit-study", desc: "Watch reference videos/links with sound on, flag broken links, compare both sides of each cut, and compile a reusable editing skill + study room." },
+        { name: "review-sheet", desc: "Assemble 1:1 lossless ICC-checked region-by-version crop sheets with Workbench pin slicing, blind shuffle, Delta-E strip & view_code." },
+        { name: "review-ledger", desc: "Enforce Required-vs-Refinement caps, Whole-Image Structural Redesign gate, and blind-linted Fresh Acceptance Packets." }
       ]
     },
     aesthetics: {

@@ -92,6 +92,11 @@ from dstack_commands.critique import (  # noqa: E402,F401
     UNSLOP_VOCAB,
     lint_critique,
 )
+from dstack_commands.dag import (  # noqa: E402,F401
+    export_dag_bundle,
+    run_dag,
+    validate_project,
+)
 from dstack_commands.edit_study import (  # noqa: E402,F401
     BUILT_IN_SEEDS,
     PACING_AND_STORY_CANON,
@@ -104,6 +109,12 @@ from dstack_commands.edit_study import (  # noqa: E402,F401
     run_edit_study,
     validate_source,
 )
+from dstack_commands.fonts import (  # noqa: E402,F401
+    OPEN_FONT_RECOMMENDATIONS,
+    inspect_font_file,
+    inspect_html_fonts,
+    suggest_open_fonts,
+)
 from dstack_commands.framing import (  # noqa: E402,F401
     _auto_trim_white_border,
     _parse_aspect_ratio,
@@ -113,6 +124,21 @@ from dstack_commands.framing import (  # noqa: E402,F401
 from dstack_commands.matte import (  # noqa: E402,F401
     extract_matte,
 )
+from dstack_commands.review_ledger import (  # noqa: E402,F401
+    STRUCTURAL_AXES,
+    check_structural_redesign,
+    ledger_add_finding,
+    ledger_build_acceptance_pack,
+    ledger_init,
+    ledger_record_revision,
+    ledger_status,
+    ledger_verify_finding,
+)
+from dstack_commands.review_sheet import (  # noqa: E402,F401
+    build_review_sheet,
+    load_regions_from_feedback,
+    parse_region_spec,
+)
 from dstack_commands.rooms import (  # noqa: E402,F401
     listen_room,
     motion_pair,
@@ -120,6 +146,15 @@ from dstack_commands.rooms import (  # noqa: E402,F401
 )
 from dstack_commands.sandwich import (  # noqa: E402,F401
     build_hybrid_sandwich,
+)
+from dstack_commands.spatial import (  # noqa: E402,F401
+    check_scene_clearances,
+    check_stability,
+    run_solve,
+    solve_box_clearance,
+    solve_fabrik_ik,
+    solve_scene,
+    solve_two_bone_ik,
 )
 from dstack_commands.temporal import (  # noqa: E402,F401
     analyze_flash_and_cadence,
@@ -129,6 +164,18 @@ from dstack_commands.temporal import (  # noqa: E402,F401
     parse_srt,
     verify_audio_sync,
     video_qa,
+)
+from dstack_commands.workbench import (  # noqa: E402,F401
+    create_workbench_server,
+    workbench_add_note,
+    workbench_export,
+    workbench_export_html,
+    workbench_feedback,
+    workbench_handled,
+    workbench_init,
+    workbench_inspect,
+    workbench_patch,
+    workbench_render,
 )
 
 if __name__ == "__main__":

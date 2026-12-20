@@ -640,7 +640,7 @@ def _parse_markdown_or_text_study_list(text: str, *, origin: str = "<inline>") -
 
         # Preamble metadata (e.g. "pacing and story" / "when do you cut, pause, or let a beat land?")
         if in_numbered_mode or not sources:
-            clean_meta = ln.strip('“”"\'')
+            clean_meta = ln.strip("“”\"'")
             if not title and not clean_meta.endswith("?") and len(clean_meta) <= 90:
                 title = clean_meta
             elif clean_meta.endswith("?") and not guiding_question:
@@ -693,7 +693,9 @@ def parse_study_sources(
                 payload = json.loads(text)
                 if isinstance(payload, dict):
                     title = title or str(payload.get("title") or "")
-                    guiding_question = guiding_question or str(payload.get("guiding_question") or payload.get("question") or "")
+                    guiding_question = guiding_question or str(
+                        payload.get("guiding_question") or payload.get("question") or ""
+                    )
                     raw_items = payload.get("sources") or payload.get("links") or []
                 elif isinstance(payload, list):
                     raw_items = payload
@@ -713,7 +715,9 @@ def parse_study_sources(
                             }
                         )
                     elif isinstance(item, dict):
-                        src_val = str(item.get("url") or item.get("source") or item.get("path") or item.get("raw_source") or "").strip()
+                        src_val = str(
+                            item.get("url") or item.get("source") or item.get("path") or item.get("raw_source") or ""
+                        ).strip()
                         sources.append(
                             {
                                 "slot": len(sources) + 1,
@@ -1112,7 +1116,9 @@ def analyze_local_video_seams(video_path: str | Path) -> dict[str, Any]:
                 "timestamp_sec": tc,
                 "before_cut": {
                     "visual": f"Shot {idx} outgoing frame before ΔRGB={cut['visual_jump']} transition.",
-                    "audio": "Room tone / pause" if in_pause else ("Silent track" if not meta["has_audio"] else "Active audio bed"),
+                    "audio": "Room tone / pause"
+                    if in_pause
+                    else ("Silent track" if not meta["has_audio"] else "Active audio bed"),
                     "narrative_state": f"End of shot {idx}",
                 },
                 "cut_point": {"relation": relation, "audio_offset_ms": offset_ms},
@@ -1205,7 +1211,14 @@ _GEMINI_STUDY_SCHEMA: dict[str, Any] = {
                         "type": "array",
                         "items": {
                             "type": "object",
-                            "required": ["timestamp", "before_cut", "cut_point", "after_cut", "pull_mechanism", "what_pulls_you_in"],
+                            "required": [
+                                "timestamp",
+                                "before_cut",
+                                "cut_point",
+                                "after_cut",
+                                "pull_mechanism",
+                                "what_pulls_you_in",
+                            ],
                             "properties": {
                                 "timestamp": {"type": "string"},
                                 "before_cut": {
@@ -1919,7 +1932,9 @@ def _build_cut_seams_docs(
         fname = f"cut-seams-{s_idx:02d}.md"
         first_i, last_i = group[0][0], group[-1][0]
         titles = "; ".join(t for _, t, _ in group)
-        index_lines.append(f"- [Part {s_idx:02d} (Choices {first_i:02d}–{last_i:02d})]({fname}) — {_truncate_words(titles, 140)}")
+        index_lines.append(
+            f"- [Part {s_idx:02d} (Choices {first_i:02d}–{last_i:02d})]({fname}) — {_truncate_words(titles, 140)}"
+        )
         shard_header = (
             f"# {skill_title} — Cut-Seam Ledger (Part {s_idx:02d})\n\n"
             "Back to [Cut-Seam Ledger Index](cut-seams.md).\n\n"
@@ -2545,9 +2560,7 @@ def run_edit_study(
 
     pull_dist = dict(
         Counter(
-            seam.get("pull_mechanism", "motion-match")
-            for c in final_choices
-            for seam in (c.get("cut_seams") or [])
+            seam.get("pull_mechanism", "motion-match") for c in final_choices for seam in (c.get("cut_seams") or [])
         )
     )
 
@@ -2719,7 +2732,12 @@ def edit_audit(
                         "Audition a 250–500ms breath of live room tone before this line; keep the pause if cutting "
                         "it flattens the turn or changes what the line means."
                     ),
-                    evidence={"cue_index": cue["index"], "gap_before_sec": gap, "first_word": first_word, "words": words},
+                    evidence={
+                        "cue_index": cue["index"],
+                        "gap_before_sec": gap,
+                        "first_word": first_word,
+                        "words": words,
+                    },
                 )
 
             if gap >= 2.5 and i > 0 and not str(cue.get("carry") or "").strip():
@@ -2776,7 +2794,11 @@ def edit_audit(
                             "Use the steady cadence as setup, then break it with a shorter punch beat, reaction cut, "
                             "or deliberate pause on the turn."
                         ),
-                        evidence={"start_cue": win[0]["index"], "end_cue": win[-1]["index"], "duration_cv": round(cv, 3)},
+                        evidence={
+                            "start_cue": win[0]["index"],
+                            "end_cue": win[-1]["index"],
+                            "duration_cv": round(cv, 3),
+                        },
                     )
                     run_flagged = True
 
