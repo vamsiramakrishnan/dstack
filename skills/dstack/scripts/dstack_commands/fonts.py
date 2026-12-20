@@ -23,19 +23,49 @@ from typing import Any
 # Curated open-license font pairing catalog across 8 major script ecosystems.
 OPEN_FONT_RECOMMENDATIONS: dict[str, list[dict[str, Any]]] = {
     "en": [
-        {"family": "Instrument Serif", "role": "display", "license": "OFL-1.1", "pair_with": ["Inter", "IBM Plex Mono"]},
+        {
+            "family": "Instrument Serif",
+            "role": "display",
+            "license": "OFL-1.1",
+            "pair_with": ["Inter", "IBM Plex Mono"],
+        },
         {"family": "Newsreader", "role": "editorial", "license": "OFL-1.1", "pair_with": ["Inter", "JetBrains Mono"]},
         {"family": "Inter", "role": "ui_sans", "license": "OFL-1.1", "pair_with": ["Newsreader", "JetBrains Mono"]},
-        {"family": "IBM Plex Sans", "role": "technical_sans", "license": "OFL-1.1", "pair_with": ["IBM Plex Serif", "IBM Plex Mono"]},
-        {"family": "JetBrains Mono", "role": "tabular_mono", "license": "OFL-1.1", "pair_with": ["Inter", "Space Grotesk"]},
+        {
+            "family": "IBM Plex Sans",
+            "role": "technical_sans",
+            "license": "OFL-1.1",
+            "pair_with": ["IBM Plex Serif", "IBM Plex Mono"],
+        },
+        {
+            "family": "JetBrains Mono",
+            "role": "tabular_mono",
+            "license": "OFL-1.1",
+            "pair_with": ["Inter", "Space Grotesk"],
+        },
     ],
     "zh": [
-        {"family": "Noto Serif SC", "role": "display_editorial", "license": "OFL-1.1", "pair_with": ["Noto Sans SC", "IBM Plex Mono"]},
-        {"family": "Noto Sans SC", "role": "ui_sans", "license": "OFL-1.1", "pair_with": ["Noto Serif SC", "JetBrains Mono"]},
+        {
+            "family": "Noto Serif SC",
+            "role": "display_editorial",
+            "license": "OFL-1.1",
+            "pair_with": ["Noto Sans SC", "IBM Plex Mono"],
+        },
+        {
+            "family": "Noto Sans SC",
+            "role": "ui_sans",
+            "license": "OFL-1.1",
+            "pair_with": ["Noto Serif SC", "JetBrains Mono"],
+        },
         {"family": "LXGW WenKai", "role": "calligraphic_body", "license": "OFL-1.1", "pair_with": ["Noto Sans SC"]},
     ],
     "ja": [
-        {"family": "Noto Serif JP", "role": "editorial", "license": "OFL-1.1", "pair_with": ["Noto Sans JP", "IBM Plex Mono"]},
+        {
+            "family": "Noto Serif JP",
+            "role": "editorial",
+            "license": "OFL-1.1",
+            "pair_with": ["Noto Sans JP", "IBM Plex Mono"],
+        },
         {"family": "Noto Sans JP", "role": "ui_sans", "license": "OFL-1.1", "pair_with": ["Noto Serif JP"]},
     ],
     "ko": [
@@ -61,7 +91,21 @@ OPEN_FONT_RECOMMENDATIONS: dict[str, list[dict[str, Any]]] = {
 }
 
 _GENERIC_CSS_FAMILIES = frozenset(
-    {"serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math", "fangsong"}
+    {
+        "serif",
+        "sans-serif",
+        "monospace",
+        "cursive",
+        "fantasy",
+        "system-ui",
+        "ui-serif",
+        "ui-sans-serif",
+        "ui-monospace",
+        "ui-rounded",
+        "emoji",
+        "math",
+        "fangsong",
+    }
 )
 
 

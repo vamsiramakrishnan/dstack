@@ -121,7 +121,9 @@ def check_structural_redesign(
 ) -> dict[str, Any]:
     """Verify a redesign actually changes structure rather than qualifier-only tuning."""
     if structural_axis not in STRUCTURAL_AXES:
-        raise ValueError(f"Invalid structural_axis '{structural_axis}'; choose from {', '.join(sorted(STRUCTURAL_AXES))}")
+        raise ValueError(
+            f"Invalid structural_axis '{structural_axis}'; choose from {', '.join(sorted(STRUCTURAL_AXES))}"
+        )
     before_core = _structural_core_tokens(before_desc)
     after_core = _structural_core_tokens(after_desc)
     if not before_core or not after_core:
@@ -192,7 +194,12 @@ def ledger_init(
         "revisions": [],
     }
     _save_ledger(ledger_path, data)
-    return {"ok": True, "ledger": str(ledger_path), "stage": stage, "require_structural_redesign": data["require_structural_redesign"]}
+    return {
+        "ok": True,
+        "ledger": str(ledger_path),
+        "stage": stage,
+        "require_structural_redesign": data["require_structural_redesign"],
+    }
 
 
 def ledger_add_finding(
@@ -274,9 +281,7 @@ def ledger_record_revision(
     redesign_report: dict[str, Any] | None = None
     if structural_redesign:
         if not structural_axis or not before_structure or not after_structure:
-            raise ValueError(
-                "--structural-redesign requires --axis, --before-structure, and --after-structure"
-            )
+            raise ValueError("--structural-redesign requires --axis, --before-structure, and --after-structure")
         redesign_report = check_structural_redesign(
             before_structure,
             after_structure,
@@ -343,10 +348,18 @@ def ledger_status(ledger_path: str | Path) -> dict[str, Any]:
     """Compute gate readiness across open required findings, refinements, and redesign requirement."""
     data = _load_ledger(ledger_path)
     findings = data["findings"]
-    open_required = [f for f in findings if f["impact"] == "required" and f["status"] not in ("verified_closed", "withdrawn")]
-    closed_required = [f for f in findings if f["impact"] == "required" and f["status"] in ("verified_closed", "withdrawn")]
-    open_refinements = [f for f in findings if f["impact"] == "refinement" and f["status"] not in ("verified_closed", "withdrawn")]
-    redesign_missing = bool(data.get("require_structural_redesign")) and not bool(data.get("structural_redesign_completed"))
+    open_required = [
+        f for f in findings if f["impact"] == "required" and f["status"] not in ("verified_closed", "withdrawn")
+    ]
+    closed_required = [
+        f for f in findings if f["impact"] == "required" and f["status"] in ("verified_closed", "withdrawn")
+    ]
+    open_refinements = [
+        f for f in findings if f["impact"] == "refinement" and f["status"] not in ("verified_closed", "withdrawn")
+    ]
+    redesign_missing = bool(data.get("require_structural_redesign")) and not bool(
+        data.get("structural_redesign_completed")
+    )
     ready = len(open_required) == 0 and not redesign_missing
     return {
         "ok": ready,

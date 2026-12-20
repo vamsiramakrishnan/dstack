@@ -48,7 +48,9 @@ def parse_region_spec(raw: str) -> tuple[str, tuple[float, float, float, float]]
     return (ident, (x, y, min(w, 1.0 - x), min(h, 1.0 - y)))
 
 
-def load_regions_from_feedback(feedback_path: str | Path, *, point_box_frac: float = 0.16) -> list[tuple[str, tuple[float, float, float, float]]]:
+def load_regions_from_feedback(
+    feedback_path: str | Path, *, point_box_frac: float = 0.16
+) -> list[tuple[str, tuple[float, float, float, float]]]:
     """Convert Workbench pending spatial pin JSON into normalized crop regions."""
     path = Path(feedback_path)
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -298,7 +300,11 @@ def build_review_sheet(
         raise ValueError("Output path must not overwrite an input crop/image file")
     out_p.parent.mkdir(parents=True, exist_ok=True)
 
-    code_value = _deterministic_view_code([str(p.name) for p in out_paths] + [r for r, _ in rows] + [str(seed)]) if view_code else None
+    code_value = (
+        _deterministic_view_code([str(p.name) for p in out_paths] + [r for r, _ in rows] + [str(seed)])
+        if view_code
+        else None
+    )
 
     for page_path, page_rows in zip(out_paths, pages):
         height = GAP + LABEL_HEIGHT + sum(LABEL_HEIGHT + crops[0].height + GAP for _, crops in page_rows) + footer_h

@@ -366,7 +366,9 @@ def _add_edit_audit(sub: Any) -> None:
         default=None,
         help="Optional dstack.edit-study/v1 playbook JSON (defaults to built-in pacing-and-story canon).",
     )
-    p.add_argument("--fps", type=float, default=60.0, help="Frame rate for frame-indexed edit.json plans (default: 60).")
+    p.add_argument(
+        "--fps", type=float, default=60.0, help="Frame rate for frame-indexed edit.json plans (default: 60)."
+    )
     p.add_argument(
         "--strict",
         action="store_true",
@@ -389,13 +391,21 @@ def _add_font_audit(sub: Any) -> None:
         "font-audit",
         help="Verify SFNT TTF/OTF/TTC glyph coverage (zero-dep cmap/fvar), live HTML font fallback, or 8-language open-font pairings.",
     )
-    p.add_argument("target", nargs="?", default=None, help="Path to font file (.ttf/.otf/.ttc) or live .html/.svg file.")
+    p.add_argument(
+        "target", nargs="?", default=None, help="Path to font file (.ttf/.otf/.ttc) or live .html/.svg file."
+    )
     p.add_argument("--text", default="", help="Exact text string whose codepoints must be covered by the font.")
     p.add_argument("--text-file", default=None, help="Optional UTF-8 file containing text to check coverage against.")
     p.add_argument("--lang", default=None, help="Optional language tag (e.g. en, zh, ja, ko, ar, ru, fr, es).")
     p.add_argument("--face-index", type=int, default=0, help="Face index for .ttc font collections (default: 0).")
-    p.add_argument("--license", dest="license_path", default=None, help="Optional accompanying font LICENSE file to SHA-256 hash.")
-    p.add_argument("--suggest-lang", default=None, help="Return curated OFL/open typeface pairings for a language without auditing a file.")
+    p.add_argument(
+        "--license", dest="license_path", default=None, help="Optional accompanying font LICENSE file to SHA-256 hash."
+    )
+    p.add_argument(
+        "--suggest-lang",
+        default=None,
+        help="Return curated OFL/open typeface pairings for a language without auditing a file.",
+    )
 
 
 def _run_font_audit(args: argparse.Namespace) -> int | None:

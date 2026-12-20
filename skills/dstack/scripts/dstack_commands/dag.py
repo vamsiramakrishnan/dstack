@@ -253,7 +253,9 @@ def _compute_cache_key(
         "canvas": canvas,
         "params": selected_params,
         "sources": {s: _sha256_file(_safe_rel_path(root, s, must_exist=True)) for s in sorted(node.get("sources", []))},
-        "inputs": {k: {"sha256": v["sha256"], "mediaType": v.get("mediaType")} for k, v in sorted(resolved_inputs.items())},
+        "inputs": {
+            k: {"sha256": v["sha256"], "mediaType": v.get("mediaType")} for k, v in sorted(resolved_inputs.items())
+        },
         "outputs": node["outputs"],
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -398,7 +400,9 @@ def run_dag(
                     art_file = _safe_rel_path(stage_out, rel_out, must_exist=True)
                     produced[out_name] = {
                         "rel": rel_out,
-                        "mediaType": str(art_spec.get("mediaType") or decl.get("mediaType", "application/octet-stream")),
+                        "mediaType": str(
+                            art_spec.get("mediaType") or decl.get("mediaType", "application/octet-stream")
+                        ),
                         "extra": {k: v for k, v in art_spec.items() if k not in ("path", "mediaType")},
                         "staged": art_file,
                     }
@@ -458,9 +462,7 @@ def run_dag(
                 measured.update(info["extra"])
                 decl = node["outputs"][out_name]
                 if "width" in decl and measured.get("width") and int(decl["width"]) != int(measured["width"]):
-                    raise ValueError(
-                        f"Node '{nid}.{out_name}' width {measured['width']} != declared {decl['width']}"
-                    )
+                    raise ValueError(f"Node '{nid}.{out_name}' width {measured['width']} != declared {decl['width']}")
                 if "height" in decl and measured.get("height") and int(decl["height"]) != int(measured["height"]):
                     raise ValueError(
                         f"Node '{nid}.{out_name}' height {measured['height']} != declared {decl['height']}"
@@ -495,7 +497,9 @@ def run_dag(
             )
 
     resolved_exports = {
-        exp_name: node_artifacts[str(validated["exports"][exp_name]["node"])][str(validated["exports"][exp_name]["output"])]
+        exp_name: node_artifacts[str(validated["exports"][exp_name]["node"])][
+            str(validated["exports"][exp_name]["output"])
+        ]
         for exp_name in validated["selected_exports"]
     }
     return {
@@ -566,9 +570,7 @@ def export_dag_bundle(
     if verify_determinism:
         with tempfile.TemporaryDirectory(prefix="dstack_dag_verify_") as vtmp:
             rerun = run_dag(src_dir, exports=exports, cache_dir=Path(vtmp) / "cache", no_cache=True)
-            determinism_ok = all(
-                rerun["exports"][k]["sha256"] == export_records[k]["sha256"] for k in export_records
-            )
+            determinism_ok = all(rerun["exports"][k]["sha256"] == export_records[k]["sha256"] for k in export_records)
 
     evidence = {
         "schema": "dstack.evidence/v1",

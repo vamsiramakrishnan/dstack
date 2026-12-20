@@ -357,8 +357,14 @@ def _add_solve(sub: Any) -> None:
         default="auto",
         help="Solver mode (default: auto-detected from JSON keys).",
     )
-    p.add_argument("--out-dir", default=None, help="Output directory for viewpoints_sheet.png and 2D light/shadow/depth/normal/SVG guides.")
-    p.add_argument("--camera", default=None, help="Specific camera ID to emit full-resolution 2D guides for (default: top-ranked).")
+    p.add_argument(
+        "--out-dir",
+        default=None,
+        help="Output directory for viewpoints_sheet.png and 2D light/shadow/depth/normal/SVG guides.",
+    )
+    p.add_argument(
+        "--camera", default=None, help="Specific camera ID to emit full-resolution 2D guides for (default: top-ranked)."
+    )
 
 
 def _run_solve(args: argparse.Namespace) -> int | None:
@@ -372,13 +378,23 @@ def _add_dag(sub: Any) -> None:
         "dag",
         help="Hermetic multi-backend (python/node/dstack/command) artwork DAG runner with SHA-256 cache & RERUN.md bundle export.",
     )
-    p.add_argument("action", choices=("validate", "run", "export"), help="DAG action: validate, run, or export portable bundle.")
+    p.add_argument(
+        "action", choices=("validate", "run", "export"), help="DAG action: validate, run, or export portable bundle."
+    )
     p.add_argument("root", help="Project directory containing project.json.")
-    p.add_argument("--export", dest="exports", action="append", default=None, help="Specific declared export target(s) to build.")
+    p.add_argument(
+        "--export", dest="exports", action="append", default=None, help="Specific declared export target(s) to build."
+    )
     p.add_argument("--to", default=None, help="Destination bundle directory for 'dag export'.")
-    p.add_argument("--cache-dir", default=None, help="Custom content-addressed cache directory (default: <root>/.dstack-cache).")
+    p.add_argument(
+        "--cache-dir", default=None, help="Custom content-addressed cache directory (default: <root>/.dstack-cache)."
+    )
     p.add_argument("--no-cache", action="store_true", help="Force clean execution ignoring cached artifacts.")
-    p.add_argument("--verify-determinism", action="store_true", help="Re-run cleanly during export and assert identical output SHA-256.")
+    p.add_argument(
+        "--verify-determinism",
+        action="store_true",
+        help="Re-run cleanly during export and assert identical output SHA-256.",
+    )
     p.add_argument("--timeout", type=float, default=60.0, help="Per-node execution timeout in seconds (default: 60).")
 
 
@@ -427,7 +443,13 @@ def _add_workbench(sub: Any) -> None:
     p.add_argument("--dag-export", default=None, help="Declared project.json export name for 'init'.")
     p.add_argument("--title", default=None, help="Display title for 'init'.")
     p.add_argument("--params", default=None, help="Relative JSON params file for typed JSON-Pointer bindings.")
-    p.add_argument("--layer", action="append", default=[], dest="layers", help="Movable author layer ID:relative_path (repeatable).")
+    p.add_argument(
+        "--layer",
+        action="append",
+        default=[],
+        dest="layers",
+        help="Movable author layer ID:relative_path (repeatable).",
+    )
     p.add_argument("--file", default=None, help="Patch JSON path (must include expectedRevision) for 'patch'.")
     p.add_argument("--kind", choices=("point", "rect"), default="point", help="Spatial note kind for 'note'.")
     p.add_argument("--x", type=float, default=None, help="Normalized X coordinate [0..1] for 'note'.")
@@ -439,8 +461,12 @@ def _add_workbench(sub: Any) -> None:
     p.add_argument("--t-sec", type=float, default=None, help="Optional animation timestamp in seconds for 'note'.")
     p.add_argument("--pending", action="store_true", help="Filter to pending notes only for 'feedback'.")
     p.add_argument("--ids", default=None, help="Comma-separated note IDs for 'handled'.")
-    p.add_argument("--version", default=None, help="Rendered version ID (e.g. v002) for 'note', 'handled', or 'export'.")
-    p.add_argument("--format", dest="export_format", choices=("png", "source"), default="png", help="Export format for 'export'.")
+    p.add_argument(
+        "--version", default=None, help="Rendered version ID (e.g. v002) for 'note', 'handled', or 'export'."
+    )
+    p.add_argument(
+        "--format", dest="export_format", choices=("png", "source"), default="png", help="Export format for 'export'."
+    )
     p.add_argument("--to", default=None, help="Destination path for 'export' or 'export-html'.")
     p.add_argument("--port", type=int, default=0, help="Loopback port for 'serve' (default: 0 auto-assign).")
 
@@ -499,7 +525,9 @@ def _run_workbench(args: argparse.Namespace) -> int | None:
     if act == "export":
         if not args.version or not args.to:
             raise ValueError("'workbench export' requires --version and --to")
-        return emit(workbench_export(args.root, version=args.version, fmt=args.export_format, to_path=args.to), gate=False)
+        return emit(
+            workbench_export(args.root, version=args.version, fmt=args.export_format, to_path=args.to), gate=False
+        )
     if act == "serve":
         import json as _json
 

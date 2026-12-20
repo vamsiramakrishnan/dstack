@@ -98,7 +98,9 @@ def _perpendicular(v: tuple[float, float, float]) -> tuple[float, float, float]:
     return _unit(_sub(seed, _scale(v, _dot(seed, v))))
 
 
-def _orientation_axes(yaw: float, pitch: float, roll: float) -> tuple[
+def _orientation_axes(
+    yaw: float, pitch: float, roll: float
+) -> tuple[
     tuple[float, float, float],
     tuple[float, float, float],
     tuple[float, float, float],
@@ -161,8 +163,12 @@ def solve_two_bone_ik(spec: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Joint angle limits must satisfy 0 <= min_angle_deg <= max_angle_deg <= 180")
 
     # Law of cosines bounds on target distance implied by joint interior angle [min_angle, max_angle]
-    d_min_ang = math.sqrt(max(0.0, upper * upper + lower * lower - 2.0 * upper * lower * math.cos(math.radians(min_angle))))
-    d_max_ang = math.sqrt(max(0.0, upper * upper + lower * lower - 2.0 * upper * lower * math.cos(math.radians(max_angle))))
+    d_min_ang = math.sqrt(
+        max(0.0, upper * upper + lower * lower - 2.0 * upper * lower * math.cos(math.radians(min_angle)))
+    )
+    d_max_ang = math.sqrt(
+        max(0.0, upper * upper + lower * lower - 2.0 * upper * lower * math.cos(math.radians(max_angle)))
+    )
     eff_near = max(near, d_min_ang)
     eff_far = min(far, d_max_ang)
 
@@ -493,7 +499,9 @@ def _convex_hull_2d(points: list[tuple[float, float]]) -> list[tuple[float, floa
     return lower[:-1] + upper[:-1]
 
 
-def _point_to_hull_signed_margin(pt: tuple[float, float], hull: list[tuple[float, float]]) -> tuple[float, tuple[float, float]]:
+def _point_to_hull_signed_margin(
+    pt: tuple[float, float], hull: list[tuple[float, float]]
+) -> tuple[float, tuple[float, float]]:
     """Return signed margin (>0 inside, <0 outside) and nearest-edge outward normal."""
     if not hull:
         return (-math.inf, (0.0, 0.0))
@@ -606,21 +614,29 @@ def check_stability(spec: dict[str, Any]) -> dict[str, Any]:
 _BOX_TRIS: tuple[tuple[int, int, int], ...] = (
     # Corner index bitmask: bit2=X (+4), bit1=Y (+2), bit0=Z (+1)
     # -X face (0,1,3,2)
-    (0, 2, 3), (0, 3, 1),
+    (0, 2, 3),
+    (0, 3, 1),
     # +X face (4,5,7,6)
-    (4, 5, 7), (4, 7, 6),
+    (4, 5, 7),
+    (4, 7, 6),
     # -Y face (0,1,5,4)
-    (0, 1, 5), (0, 5, 4),
+    (0, 1, 5),
+    (0, 5, 4),
     # +Y face (2,3,7,6)
-    (2, 6, 7), (2, 7, 3),
+    (2, 6, 7),
+    (2, 7, 3),
     # -Z face (0,2,6,4)
-    (0, 4, 6), (0, 6, 2),
+    (0, 4, 6),
+    (0, 6, 2),
     # +Z face (1,3,7,5)
-    (1, 3, 7), (1, 7, 5),
+    (1, 3, 7),
+    (1, 7, 5),
 )
 
 
-def _mesh_for_object(obj: dict[str, Any]) -> list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]]:
+def _mesh_for_object(
+    obj: dict[str, Any],
+) -> list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]]:
     """Tessellate a scene primitive (box, plane, sphere, cylinder, limb) into world triangles."""
     kind = str(obj.get("kind", "box")).lower()
     if kind in ("box", "slab", "plane"):
@@ -656,12 +672,14 @@ def _mesh_for_object(obj: dict[str, Any]) -> list[tuple[tuple[float, float, floa
             for s in range(segs):
                 p0 = 2.0 * math.pi * s / segs
                 p1 = 2.0 * math.pi * (s + 1) / segs
+
                 def sp(t: float, p: float) -> tuple[float, float, float]:
                     return (
                         center[0] + radius * math.sin(t) * math.cos(p),
                         center[1] + radius * math.sin(t) * math.sin(p),
                         center[2] + radius * math.cos(t),
                     )
+
                 v00, v01, v10, v11 = sp(t0, p0), sp(t0, p1), sp(t1, p0), sp(t1, p1)
                 if r > 0:
                     tris.append((v00, v10, v01))
@@ -841,7 +859,9 @@ def _rasterize_view(
         sz = _dot(pt, l_fwd)
         return (sx, sy, sz)
 
-    def _raster_tri_shadow(p0: tuple[float, float, float], p1: tuple[float, float, float], p2: tuple[float, float, float]) -> None:
+    def _raster_tri_shadow(
+        p0: tuple[float, float, float], p1: tuple[float, float, float], p2: tuple[float, float, float]
+    ) -> None:
         a, b, c = _to_sm(p0), _to_sm(p1), _to_sm(p2)
         min_x = max(0, int(math.floor(min(a[0], b[0], c[0]))))
         max_x = min(sm_size - 1, int(math.ceil(max(a[0], b[0], c[0]))))
@@ -1049,7 +1069,11 @@ def _rasterize_view(
     # Back-to-front painter's compositing order (largest depth first)
     depth_order.sort(key=lambda pair: -pair[0])
 
-    focal_pix = sum(vis_counts[i] for i in focal_ids) if focal_ids else sum(vis_counts[i] for i in range(1, len(objects) + 1) if i not in ground_ids)
+    focal_pix = (
+        sum(vis_counts[i] for i in focal_ids)
+        if focal_ids
+        else sum(vis_counts[i] for i in range(1, len(objects) + 1) if i not in ground_ids)
+    )
     quiet_pix = sum(1 for oid_num in idbuf if oid_num == 0 or oid_num in ground_ids)
     focal_cov = focal_pix / n_pix
     quiet_ratio = quiet_pix / n_pix
@@ -1064,9 +1088,7 @@ def _rasterize_view(
     focal_vis_values = [per_object[str(objects[i - 1]["id"])]["visibility_ratio"] for i in focal_ids]
     min_focal_vis = min(focal_vis_values) if focal_vis_values else 1.0
     clipped_focals = [str(objects[i - 1]["id"]) for i in focal_ids if per_object[str(objects[i - 1]["id"])]["clipped"]]
-    merged_focal_names = [
-        [str(objects[a - 1]["id"]), str(objects[b - 1]["id"])] for a, b in sorted(focal_touch_pairs)
-    ]
+    merged_focal_names = [[str(objects[a - 1]["id"]), str(objects[b - 1]["id"])] for a, b in sorted(focal_touch_pairs)]
 
     # Transparent, interpretable composition score in [0, 100]
     cov_score = max(0.0, 1.0 - abs(focal_cov - 0.22) / 0.22) * 30.0
@@ -1075,7 +1097,9 @@ def _rasterize_view(
     thirds_score = max(0.0, 1.0 - thirds_dist / 0.45) * 15.0
     clip_penalty = 15.0 * len(clipped_focals)
     merge_penalty = 5.0 * len(merged_focal_names)
-    score = max(0.0, min(100.0, cov_score + vis_score + quiet_score + thirds_score + 10.0 - clip_penalty - merge_penalty))
+    score = max(
+        0.0, min(100.0, cov_score + vis_score + quiet_score + thirds_score + 10.0 - clip_penalty - merge_penalty)
+    )
 
     preview = Image.new("RGB", (width, height))
     preview.putdata(colbuf)
@@ -1186,7 +1210,9 @@ def _write_guides(
         obj = obj_by_id[oid]
         fill = str(obj.get("color", "#c8b8a2"))
         role = str(obj.get("role", "prop"))
-        lines.append(f'  <g id="{oid}" data-role="{role}" fill="{fill}" stroke="#1b1611" stroke-width="0.75" stroke-linejoin="round">')
+        lines.append(
+            f'  <g id="{oid}" data-role="{role}" fill="{fill}" stroke="#1b1611" stroke-width="0.75" stroke-linejoin="round">'
+        )
         for poly in view["_polys"].get(oid, []):
             pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in poly)
             lines.append(f'    <polygon points="{pts}"/>')
@@ -1235,7 +1261,9 @@ def solve_scene(
         raise ValueError(f"Camera id '{camera_id}' not found in scene cameras")
 
     # Optional automatic rigid-body clearance audit for box primitives
-    rigid_boxes = [o for o in objects if str(o.get("kind", "box")).lower() in ("box", "slab") and o.get("role") != "ground"]
+    rigid_boxes = [
+        o for o in objects if str(o.get("kind", "box")).lower() in ("box", "slab") and o.get("role") != "ground"
+    ]
     clearance_report = check_scene_clearances(rigid_boxes) if len(rigid_boxes) >= 2 else None
 
     guide_files: dict[str, str] = {}
@@ -1247,7 +1275,9 @@ def solve_scene(
         cols = min(3, len(evaluated))
         rows = math.ceil(len(evaluated) / cols)
         pad, label_h = 12, 34
-        sheet = Image.new("RGB", (cols * study_w + (cols + 1) * pad, rows * (study_h + label_h) + (rows + 1) * pad), (242, 239, 233))
+        sheet = Image.new(
+            "RGB", (cols * study_w + (cols + 1) * pad, rows * (study_h + label_h) + (rows + 1) * pad), (242, 239, 233)
+        )
         draw = ImageDraw.Draw(sheet)
         font = _load_font(13)
         for idx, v in enumerate(evaluated):
@@ -1255,7 +1285,7 @@ def solve_scene(
             x0 = pad + c * (study_w + pad)
             y0 = pad + r * (study_h + label_h + pad)
             sheet.paste(v["_preview"], (x0, y0))
-            caption = f"{v['id']} | S={v['composition_score']:.0f} cov={v['focal_coverage']*100:.0f}% vis={v['min_focal_visibility']*100:.0f}%"
+            caption = f"{v['id']} | S={v['composition_score']:.0f} cov={v['focal_coverage'] * 100:.0f}% vis={v['min_focal_visibility'] * 100:.0f}%"
             draw.text((x0 + 2, y0 + study_h + 6), caption, fill=(24, 22, 19), font=font)
         sheet_file = out_p / "viewpoints_sheet.png"
         sheet.save(sheet_file, format="PNG")
@@ -1280,7 +1310,9 @@ def solve_scene(
     }
 
 
-def run_solve(spec: dict[str, Any], *, mode: str = "auto", out_dir: str | Path | None = None, camera: str | None = None) -> dict[str, Any]:
+def run_solve(
+    spec: dict[str, Any], *, mode: str = "auto", out_dir: str | Path | None = None, camera: str | None = None
+) -> dict[str, Any]:
     """Unified dispatcher for ``dstack_cli.py solve``."""
     resolved = mode
     if resolved == "auto":
@@ -1299,7 +1331,9 @@ def run_solve(spec: dict[str, Any], *, mode: str = "auto", out_dir: str | Path |
         elif any(k in spec for k in ("two_bone", "fabrik", "box", "stability", "scene")):
             resolved = "bundle"
         else:
-            raise ValueError("Could not infer solve mode from spec JSON; pass --mode ik|fabrik|box|clearances|stability|scene|bundle")
+            raise ValueError(
+                "Could not infer solve mode from spec JSON; pass --mode ik|fabrik|box|clearances|stability|scene|bundle"
+            )
 
     if resolved == "ik":
         return solve_two_bone_ik(spec)

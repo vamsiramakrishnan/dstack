@@ -35,7 +35,13 @@ import dstack_aesthetics as da  # noqa: E402
 from dstack_commands import dag, fonts, review_ledger, review_sheet, spatial, workbench  # noqa: E402
 
 
-def _make_plate(path: Path, size: tuple[int, int], bg: tuple[int, int, int], box: tuple[int, int, int, int], fg: tuple[int, int, int]) -> Path:
+def _make_plate(
+    path: Path,
+    size: tuple[int, int],
+    bg: tuple[int, int, int],
+    box: tuple[int, int, int, int],
+    fg: tuple[int, int, int],
+) -> Path:
     im = Image.new("RGB", size, bg)
     draw = ImageDraw.Draw(im)
     draw.rectangle(box, fill=fg)
@@ -146,16 +152,44 @@ def test_spatial_six_viewpoints_and_2d_light_guides(tmp_path: Path):
         "canvas": [240, 160],
         "light": {"direction": [0.6, -0.4, 0.9], "ambient": 0.22},
         "objects": [
-            {"id": "ground", "kind": "plane", "size": [8.0, 8.0], "center": [0.0, 0.0, 0.0], "color": "#e9e2d4", "role": "ground", "casts_shadow": False},
-            {"id": "monolith", "kind": "box", "center": [0.0, 0.0, 0.75], "size": [0.8, 0.5, 1.5], "color": "#c84b31", "role": "focal"},
-            {"id": "beacon", "kind": "cylinder", "center": [1.1, -0.3, 0.45], "radius": 0.25, "height": 0.9, "color": "#1e4b7a", "role": "focal"},
+            {
+                "id": "ground",
+                "kind": "plane",
+                "size": [8.0, 8.0],
+                "center": [0.0, 0.0, 0.0],
+                "color": "#e9e2d4",
+                "role": "ground",
+                "casts_shadow": False,
+            },
+            {
+                "id": "monolith",
+                "kind": "box",
+                "center": [0.0, 0.0, 0.75],
+                "size": [0.8, 0.5, 1.5],
+                "color": "#c84b31",
+                "role": "focal",
+            },
+            {
+                "id": "beacon",
+                "kind": "cylinder",
+                "center": [1.1, -0.3, 0.45],
+                "radius": 0.25,
+                "height": 0.9,
+                "color": "#1e4b7a",
+                "role": "focal",
+            },
             {
                 "id": "arm",
                 "kind": "limb",
                 "thickness": 0.14,
                 "color": "#3d342b",
                 "role": "prop",
-                "ik": {"root": [0.4, 0.0, 1.1], "target": [1.0, -0.25, 0.85], "pole": [0.7, -0.8, 1.3], "lengths": [0.45, 0.45]},
+                "ik": {
+                    "root": [0.4, 0.0, 1.1],
+                    "target": [1.0, -0.25, 0.85],
+                    "pole": [0.7, -0.8, 1.3],
+                    "lengths": [0.45, 0.45],
+                },
             },
         ],
     }
@@ -169,7 +203,16 @@ def test_spatial_six_viewpoints_and_2d_light_guides(tmp_path: Path):
     assert res["ok"] is True
     assert len(res["viewpoints"]) == 6
     assert Path(res["viewpoints_sheet"]).is_file()
-    for key in ("study_render", "light_guide", "shadow_mask", "part_id", "part_id_legend", "depth_guide", "normal_guide", "contours_svg"):
+    for key in (
+        "study_render",
+        "light_guide",
+        "shadow_mask",
+        "part_id",
+        "part_id_legend",
+        "depth_guide",
+        "normal_guide",
+        "contours_svg",
+    ):
         assert Path(res["guides"][key]).is_file(), f"Missing guide {key}"
 
     # Verify shadow mask actually has cast shadow pixels on the ground/objects
@@ -209,7 +252,7 @@ def test_font_audit_zero_dep_sfnt_and_suggestions(tmp_path: Path):
     assert ok_res["license_file"]["sha256"]
 
     # Private-use / exotic missing codepoint must fail cleanly (exit 1 via CLI)
-    miss_proc = _run_cli("font-audit", str(font_file), "--text", "Hello \U000F1234")
+    miss_proc = _run_cli("font-audit", str(font_file), "--text", "Hello \U000f1234")
     assert miss_proc.returncode == 1
     miss_data = json.loads(miss_proc.stdout)
     assert miss_data["ok"] is False
@@ -258,7 +301,9 @@ def test_review_ledger_structural_redesign_refinement_cap_and_accept_pack(tmp_pa
     img_a = _make_plate(tmp_path / "a.png", (240, 160), (244, 240, 232), (20, 20, 90, 90), (25, 25, 25))
     img_b = _make_plate(tmp_path / "b.png", (240, 160), (244, 240, 232), (110, 30, 220, 140), (200, 75, 49))
 
-    review_ledger.ledger_init(ledger_file, brief="Poster showing tidal lighthouse beam at dusk", constraints=["Keep headline exact"])
+    review_ledger.ledger_init(
+        ledger_file, brief="Poster showing tidal lighthouse beam at dusk", constraints=["Keep headline exact"]
+    )
     review_ledger.ledger_add_finding(
         ledger_file,
         finding_id="F01",
@@ -314,7 +359,9 @@ def test_review_ledger_structural_redesign_refinement_cap_and_accept_pack(tmp_pa
     assert ref2["capped_refinements"]
 
     # Acceptance pack MUST block while F01 is unverified
-    blocked = review_ledger.ledger_build_acceptance_pack(ledger_file, selected_image=img_b, out_dir=tmp_path / "acc_blocked")
+    blocked = review_ledger.ledger_build_acceptance_pack(
+        ledger_file, selected_image=img_b, out_dir=tmp_path / "acc_blocked"
+    )
     assert blocked["ok"] is False
 
     # Verify F01 with visible evidence, then build Fresh Acceptance Packet passing blind_lint
@@ -417,7 +464,12 @@ Path(sys.argv[2]).write_text(json.dumps({
             {
                 "canvas": {"width": 64, "height": 64},
                 "nodes": [
-                    {"id": "a", "backend": "python", "entry": "../escape.py", "outputs": {"x": {"mediaType": "image/png"}}}
+                    {
+                        "id": "a",
+                        "backend": "python",
+                        "entry": "../escape.py",
+                        "outputs": {"x": {"mediaType": "image/png"}},
+                    }
                 ],
                 "exports": {"out.png": {"node": "a", "output": "x"}},
             }

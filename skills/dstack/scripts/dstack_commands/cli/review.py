@@ -325,7 +325,12 @@ def _add_edit_study(sub: Any) -> None:
         default="default",
         help="Gemini video processing mode: default (frames+audio), static (custom fps/offsets), or agentic (long-form background).",
     )
-    p.add_argument("--fps", type=float, default=None, help="Optional static frame sampling rate in (0, 24] (forces sound-on static mode).")
+    p.add_argument(
+        "--fps",
+        type=float,
+        default=None,
+        help="Optional static frame sampling rate in (0, 24] (forces sound-on static mode).",
+    )
     p.add_argument("--start-offset", default=None, help="Optional clip start offset (e.g. '45s' or '01:15').")
     p.add_argument("--end-offset", default=None, help="Optional clip end offset (e.g. '120s' or '02:00').")
     p.add_argument(
@@ -347,14 +352,18 @@ def _add_edit_study(sub: Any) -> None:
         default=None,
         help="Optional target directory to compile a reusable, skill_audit-clean editing skill (SKILL.md + skill.toml + references/).",
     )
-    p.add_argument("--skill-name", default=None, help="Optional slug name for --emit-skill (defaults to directory basename).")
+    p.add_argument(
+        "--skill-name", default=None, help="Optional slug name for --emit-skill (defaults to directory basename)."
+    )
     p.add_argument(
         "--out-room",
         default=None,
         help="Optional output HTML path for a zero-CDN interactive Cut-Seam Study Room.",
     )
     p.add_argument("--workers", type=int, default=1, help="Parallel Gemini study workers in [1, 4] (default: 1).")
-    p.add_argument("--timeout", type=int, default=240, help="HTTP timeout per live video study in seconds (default: 240).")
+    p.add_argument(
+        "--timeout", type=int, default=240, help="HTTP timeout per live video study in seconds (default: 240)."
+    )
 
 
 def _run_edit_study(args: argparse.Namespace) -> int | None:
@@ -392,16 +401,32 @@ def _add_review_sheet(sub: Any) -> None:
     )
     p.add_argument("--out", required=True, help="Output PNG path (or prefix when paginated).")
     p.add_argument("--labels", nargs="+", default=None, help="Column version labels.")
-    p.add_argument("--row", action="append", nargs="+", default=None, help="Region label followed by matching 1:1 crop files.")
-    p.add_argument("--images", nargs="+", default=None, help="Full-size images to slice at 1:1 scale via --region or --from-feedback.")
-    p.add_argument("--region", action="append", default=None, dest="regions", help="Normalized bbox ID:x,y,w,h (repeatable).")
+    p.add_argument(
+        "--row", action="append", nargs="+", default=None, help="Region label followed by matching 1:1 crop files."
+    )
+    p.add_argument(
+        "--images",
+        nargs="+",
+        default=None,
+        help="Full-size images to slice at 1:1 scale via --region or --from-feedback.",
+    )
+    p.add_argument(
+        "--region", action="append", default=None, dest="regions", help="Normalized bbox ID:x,y,w,h (repeatable)."
+    )
     p.add_argument("--from-feedback", default=None, help="Workbench pending feedback JSON path to auto-slice regions.")
     p.add_argument("--pad-px", type=int, default=16, help="Context margin pixels around sliced regions (default: 16).")
-    p.add_argument("--max-side", type=int, default=1800, help="Max page width/height before paginating at row boundaries (default: 1800).")
+    p.add_argument(
+        "--max-side",
+        type=int,
+        default=1800,
+        help="Max page width/height before paginating at row boundaries (default: 1800).",
+    )
     p.add_argument("--blind", action="store_true", help="Shuffle version columns into neutral CANDIDATE X..U labels.")
     p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind (default: 42).")
     p.add_argument("--key-out", default=None, help="Path to write blind answer_key.json.")
-    p.add_argument("--diff-strip", action="store_true", help="Append perceptual CIE76 Delta-E diff column (2 versions only).")
+    p.add_argument(
+        "--diff-strip", action="store_true", help="Append perceptual CIE76 Delta-E diff column (2 versions only)."
+    )
     p.add_argument("--view-code", action="store_true", help="Stamp deterministic 4-char anti-skip CODE in footer.")
 
 
@@ -431,15 +456,27 @@ def _add_review_ledger(sub: Any) -> None:
         "review-ledger",
         help="Machine-enforced finding ledger: Required-vs-Refinement caps, Structural Redesign gate & blind-linted Fresh Acceptance Packet.",
     )
-    p.add_argument("action", choices=("init", "add", "revise", "verify", "status", "accept-pack"), help="Ledger action.")
+    p.add_argument(
+        "action", choices=("init", "add", "revise", "verify", "status", "accept-pack"), help="Ledger action."
+    )
     p.add_argument("ledger", help="Path to findings ledger JSON.")
     p.add_argument("--brief", default=None, help="Source brief for 'init'.")
     p.add_argument("--stage", choices=("study", "formal"), default="study", help="Current stage for 'init'.")
-    p.add_argument("--constraint", action="append", default=[], dest="constraints", help="Explicit user requirement (repeatable).")
-    p.add_argument("--max-refinement-attempts", type=int, default=1, help="Cap solo attempts per local refinement (default: 1).")
-    p.add_argument("--no-structural-redesign", action="store_true", help="Waive mandatory structural redesign gate for fixed/local edits.")
+    p.add_argument(
+        "--constraint", action="append", default=[], dest="constraints", help="Explicit user requirement (repeatable)."
+    )
+    p.add_argument(
+        "--max-refinement-attempts", type=int, default=1, help="Cap solo attempts per local refinement (default: 1)."
+    )
+    p.add_argument(
+        "--no-structural-redesign",
+        action="store_true",
+        help="Waive mandatory structural redesign gate for fixed/local edits.",
+    )
     p.add_argument("--id", dest="finding_id", default=None, help="Finding ID (e.g. F01) for 'add' or 'verify'.")
-    p.add_argument("--impact", choices=("required", "refinement"), default="required", help="Finding impact class for 'add'.")
+    p.add_argument(
+        "--impact", choices=("required", "refinement"), default="required", help="Finding impact class for 'add'."
+    )
     p.add_argument("--region", default="whole", help="Named visual region for 'add'.")
     p.add_argument("--bbox", default=None, help="Optional normalized x,y,w,h bbox for 'add'.")
     p.add_argument("--observation", default=None, help="Concrete visible observation for 'add'.")
@@ -449,17 +486,36 @@ def _add_review_ledger(sub: Any) -> None:
     p.add_argument("--fixes", default=None, help="Comma-separated finding IDs addressed in 'revise'.")
     p.add_argument("--from-image", default=None, help="Prior image path for 'revise'.")
     p.add_argument("--to-image", default=None, help="Revised image path for 'revise'.")
-    p.add_argument("--structural-redesign", action="store_true", help="Validate revision against Whole-Image Structural Redesign gate.")
-    p.add_argument("--axis", default=None, help="Structural axis changed (viewpoint, layout_grid, hierarchy, enclosure_occlusion, figure_ground, typography_path, interaction_model, medium_construction).")
+    p.add_argument(
+        "--structural-redesign",
+        action="store_true",
+        help="Validate revision against Whole-Image Structural Redesign gate.",
+    )
+    p.add_argument(
+        "--axis",
+        default=None,
+        help="Structural axis changed (viewpoint, layout_grid, hierarchy, enclosure_occlusion, figure_ground, typography_path, interaction_model, medium_construction).",
+    )
     p.add_argument("--before-structure", default=None, help="Whole-image structural description before redesign.")
     p.add_argument("--after-structure", default=None, help="Whole-image structural description after redesign.")
-    p.add_argument("--verdict", choices=("verified_closed", "still_open", "regressed", "withdrawn"), default=None, help="Reviewer verdict for 'verify'.")
+    p.add_argument(
+        "--verdict",
+        choices=("verified_closed", "still_open", "regressed", "withdrawn"),
+        default=None,
+        help="Reviewer verdict for 'verify'.",
+    )
     p.add_argument("--evidence", default=None, help="Concrete observed pixel evidence for 'verify'.")
     p.add_argument("--image", default=None, help="Selected or verified image path for 'verify' or 'accept-pack'.")
-    p.add_argument("--baseline-image", default=None, help="Baseline image for before/after matched crops in 'accept-pack'.")
+    p.add_argument(
+        "--baseline-image", default=None, help="Baseline image for before/after matched crops in 'accept-pack'."
+    )
     p.add_argument("--out-dir", default=None, help="Output folder for 'accept-pack'.")
     p.add_argument("--seed", type=int, default=42, help="Shuffle seed for 'accept-pack' evidence sheet.")
-    p.add_argument("--allow-carried", action="store_true", help="Allow building handoff with carried open findings (study -> formal).")
+    p.add_argument(
+        "--allow-carried",
+        action="store_true",
+        help="Allow building handoff with carried open findings (study -> formal).",
+    )
 
 
 def _run_review_ledger(args: argparse.Namespace) -> int | None:

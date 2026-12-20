@@ -290,7 +290,16 @@ def workbench_init(
         bindings = _infer_bindings(pdata, params_file)
 
     layer_list: list[dict[str, Any]] = [
-        {"id": "base", "kind": "base", "locked": True, "visible": True, "x": 0, "y": 0, "width": width, "height": height}
+        {
+            "id": "base",
+            "kind": "base",
+            "locked": True,
+            "visible": True,
+            "x": 0,
+            "y": 0,
+            "width": width,
+            "height": height,
+        }
     ]
     for raw_l in layers or ():
         if ":" not in raw_l:
@@ -302,7 +311,17 @@ def workbench_init(
         with Image.open(lpath) as lim:
             lw, lh = lim.size
         layer_list.append(
-            {"id": lid.strip(), "kind": "image", "locked": False, "visible": True, "asset": lrel.strip(), "x": 0, "y": 0, "width": lw, "height": lh}
+            {
+                "id": lid.strip(),
+                "kind": "image",
+                "locked": False,
+                "visible": True,
+                "asset": lrel.strip(),
+                "x": 0,
+                "y": 0,
+                "width": lw,
+                "height": lh,
+            }
         )
 
     manifest = {
@@ -423,7 +442,9 @@ def workbench_render(
                     argv.append(str(tok))
             proc = subprocess.run(argv, cwd=str(root), capture_output=True, text=True, timeout=120)
             if proc.returncode != 0 or not raw_out.is_file():
-                raise RuntimeError(f"Native renderer failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
+                raise RuntimeError(
+                    f"Native renderer failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}"
+                )
             base_png = raw_out
         else:
             init_img = renderer.get("initialImage")
@@ -580,7 +601,12 @@ def workbench_handled(root_dir: str | Path, *, ids: list[str], version: str) -> 
     if missing:
         raise ValueError(f"Unknown note IDs: {', '.join(missing)}")
     _save_notes(root, notes)
-    return {"ok": True, "handled_ids": updated, "version": version, "remaining_pending": sum(1 for n in notes if n["status"] != "handled")}
+    return {
+        "ok": True,
+        "handled_ids": updated,
+        "version": version,
+        "remaining_pending": sum(1 for n in notes if n["status"] != "handled"),
+    }
 
 
 def workbench_inspect(root_dir: str | Path) -> dict[str, Any]:
@@ -721,7 +747,9 @@ def create_workbench_server(root_dir: str | Path, *, port: int = 0) -> tuple[Thr
             path = parsed.path
             if path in ("/", "/index.html"):
                 with lock:
-                    html_bytes = render_workbench_html(_ui_state(root, inline_data_uris=False), live=True).encode("utf-8")
+                    html_bytes = render_workbench_html(_ui_state(root, inline_data_uris=False), live=True).encode(
+                        "utf-8"
+                    )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(html_bytes)))
