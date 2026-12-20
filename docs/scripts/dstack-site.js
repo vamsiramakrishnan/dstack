@@ -1267,7 +1267,7 @@
   }
 
   /* ------------------------------------------------------------------
-   * 7. ACT V: Interactive 5-Group CLI Dictionary (v8.1.0 — 44 Lean Primitives)
+   * 7. ACT V: Interactive 5-Group CLI Dictionary (v8.2.0 — 46 Lean Primitives)
    * ------------------------------------------------------------------ */
   var CLI_GROUPS = {
     darkroom: {
@@ -1308,7 +1308,8 @@
         { name: "pixel-diff", desc: "Compute pixel-level CIE76 Delta E heatmap and verify protected regions stayed unchanged." },
         { name: "safe-zone", desc: "Check aspect ratio tolerances and render deterministic safe-margin/masthead guides." },
         { name: "crop-cell", desc: "Extract a single verified cell or split all tiles from a generated MxN contact sheet." },
-        { name: "video-qa", desc: "Verify MP4 container vs H.264 VUI Rec.709 colorimetry, grain-immune tempo (center vs periphery), flash/cadence, and audio cue sync." }
+        { name: "video-qa", desc: "Verify MP4 container vs H.264 VUI Rec.709 colorimetry, grain-immune tempo (center vs periphery), flash/cadence, and audio cue sync." },
+        { name: "edit-audit", desc: "Audit .srt scripts, edit.json beat maps, or rough-cut MP4s against a compiled editing playbook for pauses, flat cadence, and cut-seam pulls." }
       ]
     },
     review: {
@@ -1321,7 +1322,8 @@
         { name: "diversity-check", desc: "Audit portfolio palette Delta E separation, value polarity spread, and operator entropy." },
         { name: "script-rehearse", desc: "Generate an offline words-only rehearsal room from .srt or edit.json (phone/stage toggle, WPM, audio sync) before rendering." },
         { name: "motion-pair", desc: "Generate a frame-aligned side-by-side video comparator with interactive ROI motion diff and optional --blind sealing." },
-        { name: "listen-room", desc: "Generate a constant-gain LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo." }
+        { name: "listen-room", desc: "Generate a constant-gain LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo." },
+        { name: "edit-study", desc: "Watch reference videos/links with sound on, flag broken links, compare both sides of each cut, and compile a reusable editing skill + study room." }
       ]
     },
     aesthetics: {

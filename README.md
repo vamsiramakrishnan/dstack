@@ -53,22 +53,23 @@ python "$cli" contrast "#1b1611" "#f5edd9"
 python "$cli" blind-pack cand_a.png cand_b.png out/blind/
 ```
 
-Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **44 deterministic primitives across 5 groups**:
+Every command prints JSON and exits `0` on success, `1` when a check fails, and `2` on a usage or input error. `python "$cli" --help` lists all **46 deterministic primitives across 5 groups**:
 
 | Group | Commands |
 |---|---|
 | Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
 | Stage (8) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex` |
-| Checks (7) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa` |
-| Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
+| Checks (8) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit` |
+| Review (9) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study` |
 | Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
-## Common workflows (v8.1.0)
+## Common workflows (v8.2.0)
 
 - **Turn-1 Visual Calibration, 24-Lineage Sensibilities & Craft Routing.** Open [exemplars/INDEX.jpg](skills/dstack/exemplars/INDEX.jpg) and anchor UI, editorial, information, and motion decisions in the [24-Lineage Design Sensibilities Canon](skills/dstack/references/design-sensibilities.md) (Müller-Brockmann, Bringhurst, Dondis, Albers, Sanzo Wada, Dieter Rams, Paul Rand, IBM Guide, Vignelli NYC Subway, SBB CFF FFS, Kenya Hara, Tufte, Susan Kare, Don Norman, Steve Krug, Apple HIG, Bret Victor, WWDC 2018 Fluid Interfaces, Refactoring UI, Teenage Engineering, Bloomberg Terminal, Linear, Stripe, Emil Kowalski's AI for UI). Commit to a Craft Tuple from [Craft Grammar](skills/dstack/references/craft-grammar.md) and borrow 2–3 orthogonal blocks from `skills/dstack/exemplars/blocks/` (including `swiss-typographic-tokens.css`, `fluid-ui-motion.js`, `keyboard-command-surface.js`, and `tufte-data-micro.js`).
+- **Sound-On Video Editing Study & Reusable Skill Compiler (`edit-study` + `edit-audit`).** Feed reference YouTube links, local clips, or curated study lists to `edit-study --backend gemini` (or `--seed pacing-and-story` offline) to watch with sound on, flag broken/truncated links without halting, dissect each editor's choice (what breaks if removed, why it works, when to skip, how to spot in another edit, and both sides of every cut), and compile one installable reusable editing skill (`--emit-skill`) + offline Cut-Seam Study Room (`--out-room`). Apply that playbook to your next project's `.srt`, `edit.json`, or rough-cut `.mp4` with `edit-audit`. See [Editing Craft & Cut-Seam Study](skills/dstack/references/editing-craft.md).
 - **Harness-Native Evolutionary Loop + Tier-1 Anti-Slop Auto-Veto.** Dispatch 2–3 structurally distinct variants in parallel (`invoke_subagent` / `/swarm`) with at least one **Wildcard** rejecting dark rounded-card defaults, pack renders with `blind-pack`, and run a fresh-context blind reviewer enforcing the Tier-1 Anti-Slop Auto-Veto + `lint-critique --unslop`. See [Evolution Loop](skills/dstack/references/evolution-loop.md).
 - **Four-Engine Interplay (Nano Banana 3 + Gemini Omni 1.2 Flash + Three.js 0.187.0).** Shoot optical stills (`shoot`), refine iteratively (`refine`), extract `depth`/`normals` (`perceive`), decompose RGBA layers (`decompose`), emit closed `<g>` contours (`svg-layer --extrude-ready`), generate `1080p`/`4k` native seamless video loops (`omni --first-frame ... --seamless-loop`), and bundle offline Three.js add-ons (`bundle --addons svg,lines,rect-light,controls,env`). See [Darkroom & Omni](skills/dstack/references/darkroom-and-omni.md) and [Three.js Interplay](skills/dstack/references/threejs-interplay.md).
-- **Deterministic Tier-0 Physics & Craft Checks.** Gate contrast (`contrast`), DOM layout/a11y/responsiveness/craft sensibilities (`dom-audit --responsive --a11y --craft`), pixel presets (`pixel-audit --preset swiss-grid|product-ui|dense-instrument`), perceptual pixel diffs (`pixel-diff`), and multi-angle 3D cinema captures (`cinema-qa`). See [Checks & Stage](skills/dstack/references/checks-and-stage.md).
+- **Deterministic Tier-0 Physics & Craft Checks.** Gate contrast (`contrast`), DOM layout/a11y/responsiveness/craft sensibilities (`dom-audit --responsive --a11y --craft`), pixel presets (`pixel-audit --preset swiss-grid|product-ui|dense-instrument`), perceptual pixel diffs (`pixel-diff`), multi-angle 3D cinema captures (`cinema-qa`), Rec.709/tempo/audio sync (`video-qa`), and pacing/cut-seam hygiene (`edit-audit`). See [Checks & Stage](skills/dstack/references/checks-and-stage.md).
 - **Live 3D figures in an article.** Run `python skills/dstack/scripts/dstack_cli.py portal-bundle skills/dstack/examples/gears --out working-parts.html` after installing with `--with-runtime`. Three figures share one canvas and stay aligned as the article scrolls.
 
 ## Install and update

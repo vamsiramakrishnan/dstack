@@ -1,10 +1,10 @@
-"""Argument parsing and dispatch for ``dstack_cli.py`` (v8.1.0 lean primitive surface).
+"""Argument parsing and dispatch for ``dstack_cli.py`` (v8.2.0 lean primitive surface).
 
 Five focused command groups:
 - ``darkroom``: Nano Banana 3 photography, optical finishing, perception, layer decomposition, and SVG layers.
 - ``stage``: Gemini Omni 1.2 Flash video, offline Three.js 0.187.0 add-on bundler, PortalGL, and 3D cinema stages.
-- ``checks``: Deterministic color contrast, pixel telemetry, CIE76 diff heatmaps, safe zones, and Playwright DOM audits.
-- ``review``: Minimal blind contact-sheet and measurement helpers for Antigravity subagent judging.
+- ``checks``: Deterministic color contrast, pixel telemetry, CIE76 diff heatmaps, safe zones, DOM/video/edit audits.
+- ``review``: Blind contact-sheet arenas, offline media review rooms, and sound-on video editing craft distillation.
 - ``aesthetics``: LanceDB multimodal style universe, Elo feedback, transfer proofs, CC0 gap-fillers & 2D Taste-Space Atlas.
 """
 
@@ -21,7 +21,7 @@ GROUPS = (darkroom, stage, checks, review, aesthetics)
 
 EXIT_CODES = """exit codes:
   0  pass, or the operation succeeded
-  1  a check failed (contrast, pixel-audit, pixel-diff, dom-audit, lint-critique, diversity-check, finish-audit)
+  1  a check failed (contrast, pixel-audit, pixel-diff, dom-audit, video-qa, edit-audit, lint-critique, diversity-check, finish-audit)
   2  usage, I/O or validation error"""
 
 

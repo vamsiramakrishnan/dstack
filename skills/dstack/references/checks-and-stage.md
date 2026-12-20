@@ -35,6 +35,12 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   python3 scripts/dstack_cli.py video-qa <out>/proof.mp4 --color-only --require-bt709
   ```
   Compares MP4 container colorimetry against the first coded H.264 SPS VUI bitstream, runs a grain-immune (`Δ > 16`) 10 Hz tempo check separating reading center vs. periphery (reporting weakest vs. strongest review windows rather than auto-failing deliberate pauses), flags photosensitive flash bursts and accidental pulldown cadence, and verifies decoded audio transients against declared cue times.
+- **Editorial Pacing, Pause & Cut-Seam Audit (`edit-audit`):**
+  ```bash
+  python3 scripts/dstack_cli.py edit-audit <project>/script.srt --playbook <out>/editing-playbook.json
+  python3 scripts/dstack_cli.py edit-audit <out>/rough-cut.mp4 --strict
+  ```
+  Spots zero-pause meaning pivots, uncarried gaps, flat pacing runs, rushed copy, missing `carry`/`pull` handoffs in `<project>/edit.json`, and cut-seam audio lead/lag on video clips against a compiled playbook or the built-in `pacing-and-story` canon ([Editing Craft](editing-craft.md)).
 
 ## Stage, Audio-Flex & Offline Review Rooms
 
@@ -46,7 +52,8 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   python3 scripts/dstack_cli.py audio-flex <project>/soundtrack.wav --out <out>/audio-flex.json
   ```
 - **`comp-sheet` / `blind-pack` / `grade-ab`**: Pin up interactive zero-CDN image comparison arenas and unseal blind verdicts during human or subagent selection.
-- **`script-rehearse` / `motion-pair` / `listen-room`**: Zero-CDN offline HTML review rooms for time-based media:
+- **`script-rehearse` / `motion-pair` / `listen-room` / `edit-study`**: Zero-CDN offline HTML review rooms and sound-on craft distillation for time-based media:
   - `dstack_cli.py script-rehearse <project>/script.srt --out <out>/rehearse.html` — rehearse words on mute (16:9 & 390px phone preview, WPM load, `carry` notes, optional `--audio`) before rendering frames.
   - `dstack_cli.py motion-pair <out>/cand_a.mp4 <out>/cand_b.mp4 --out <out>/pair.html --blind` — frame-aligned side-by-side / overlay comparator with interactive ROI motion diff (`D`) and optional `grade-ab` blind ballot.
   - `dstack_cli.py listen-room <out>/mix_a.wav <out>/mix_b.wav --out <out>/listen.html --blind` — constant-gain LUFS-matched blind A/B listening room with small-speaker mono simulation (`M`), optional `--picture` lock, cue loops (`--cues`), and isolated SFX stem solo (`--sfx`).
+  - `dstack_cli.py edit-study <project>/links.md --backend gemini --emit-skill <project>/.agents/skills/pacing-and-story --out-room <out>/study.html` — watch reference links or local clips with sound on, flag broken links without halting, dissect both sides of every cut, and compile one reusable editing skill ([Editing Craft](editing-craft.md)).

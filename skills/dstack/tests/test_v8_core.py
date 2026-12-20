@@ -27,7 +27,7 @@ def test_v8_cli_surface_is_lean_and_complete():
     group_names = [g.__name__.split(".")[-1] for g in GROUPS]
     assert group_names == ["darkroom", "stage", "checks", "review", "aesthetics"]
     cmd_names = {name for cmd in iter_commands() for name in cmd.names}
-    assert len(cmd_names) == 44
+    assert len(cmd_names) == 46
     for required in (
         "omni",
         "bundle",
@@ -44,6 +44,7 @@ def test_v8_cli_surface_is_lean_and_complete():
         "pixel-diff",
         "dom-audit",
         "video-qa",
+        "edit-audit",
         "blind-pack",
         "comp-sheet",
         "grade-ab",
@@ -52,6 +53,7 @@ def test_v8_cli_surface_is_lean_and_complete():
         "script-rehearse",
         "motion-pair",
         "listen-room",
+        "edit-study",
         "cinema-bundle",
         "portal-bundle",
         "aesthetics-search",
@@ -192,3 +194,4 @@ def test_exemplar_shelf_and_blocks_exist():
         assert (ex_dir / "blocks" / block).is_file()
     assert (ROOT / "skills/dstack/references/craft-grammar.md").is_file()
     assert (ROOT / "skills/dstack/references/design-sensibilities.md").is_file()
+    assert (ROOT / "skills/dstack/references/editing-craft.md").is_file()

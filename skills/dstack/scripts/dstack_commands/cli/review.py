@@ -11,8 +11,9 @@ from ..common import _load_json_file, _parse_csv_list, emit
 from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
+from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..rooms import listen_room, motion_pair, script_rehearse
-from ._registry import Command
+from ._registry import Command, add_backend
 
 
 def _add_comp_sheet(sub: Any) -> None:
@@ -276,6 +277,105 @@ def _run_listen_room(args: argparse.Namespace) -> int | None:
     return emit(result, gate=False)
 
 
+def _add_edit_study(sub: Any) -> None:
+    p = sub.add_parser(
+        "edit-study",
+        help="Study reference videos/links with sound on, flag broken links, compare cut seams, and compile a reusable editing skill.",
+    )
+    p.add_argument(
+        "sources",
+        nargs="*",
+        help="YouTube URLs, local video paths (.mp4/.webm/.mov), Gemini files/<id> URIs, or a curated .md/.txt/.json study list.",
+    )
+    p.add_argument(
+        "--text",
+        default=None,
+        help="Inline curated study list text (supports numbered blocks, URLs, titles/creators, and notes).",
+    )
+    p.add_argument(
+        "--seed",
+        choices=sorted(BUILT_IN_SEEDS.keys()),
+        default=None,
+        help="Seed playbook with a built-in editing canon (e.g. pacing-and-story).",
+    )
+    p.add_argument(
+        "--merge",
+        action="append",
+        default=[],
+        help="Prior dstack.edit-study/v1 playbook JSON to merge into this study (repeatable).",
+    )
+    add_backend(p)
+    p.add_argument(
+        "--model",
+        default=DEFAULT_GEMINI_MODEL,
+        help=f"Gemini model ID when --backend gemini (default: {DEFAULT_GEMINI_MODEL}).",
+    )
+    p.add_argument(
+        "--processing",
+        choices=("default", "static", "agentic"),
+        default="default",
+        help="Gemini video processing mode: default (frames+audio), static (custom fps/offsets), or agentic (long-form background).",
+    )
+    p.add_argument("--fps", type=float, default=None, help="Optional static frame sampling rate in (0, 24] (forces sound-on static mode).")
+    p.add_argument("--start-offset", default=None, help="Optional clip start offset (e.g. '45s' or '01:15').")
+    p.add_argument("--end-offset", default=None, help="Optional clip end offset (e.g. '120s' or '02:00').")
+    p.add_argument(
+        "--resolution",
+        choices=("low", "medium", "high"),
+        default=None,
+        help="Optional Gemini video frame media resolution.",
+    )
+    p.add_argument(
+        "--keep-flagged-notes",
+        action="store_true",
+        help="Keep author notes from flagged/offline entries as explicitly tagged note_seeded_unwatched choices.",
+    )
+    p.add_argument("--title", default=None, help="Optional study/playbook title override.")
+    p.add_argument("--question", default=None, help="Optional guiding editorial question.")
+    p.add_argument("--out", default=None, help="Optional output path for dstack.edit-study/v1 JSON playbook.")
+    p.add_argument(
+        "--emit-skill",
+        default=None,
+        help="Optional target directory to compile a reusable, skill_audit-clean editing skill (SKILL.md + skill.toml + references/).",
+    )
+    p.add_argument("--skill-name", default=None, help="Optional slug name for --emit-skill (defaults to directory basename).")
+    p.add_argument(
+        "--out-room",
+        default=None,
+        help="Optional output HTML path for a zero-CDN interactive Cut-Seam Study Room.",
+    )
+    p.add_argument("--workers", type=int, default=1, help="Parallel Gemini study workers in [1, 4] (default: 1).")
+    p.add_argument("--timeout", type=int, default=240, help="HTTP timeout per live video study in seconds (default: 240).")
+
+
+def _run_edit_study(args: argparse.Namespace) -> int | None:
+    if not args.sources and not args.text and not args.seed and not args.merge:
+        raise ValueError("Provide at least one video URL/path/study list, --text, --seed, or --merge playbook.")
+    result = run_edit_study(
+        args.sources,
+        inline_text=args.text,
+        seed=args.seed,
+        merge_playbooks=args.merge,
+        backend=args.backend,
+        model=args.model,
+        processing=args.processing,
+        fps=args.fps,
+        start_offset=args.start_offset,
+        end_offset=args.end_offset,
+        resolution=args.resolution,
+        keep_flagged_notes=args.keep_flagged_notes,
+        title=args.title,
+        guiding_question=args.question,
+        out_playbook=args.out,
+        emit_skill_dir=args.emit_skill,
+        skill_name=args.skill_name,
+        out_room=args.out_room,
+        workers=args.workers,
+        timeout=args.timeout,
+    )
+    return emit(result, gate=False)
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
     Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
@@ -285,4 +385,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("script-rehearse",), _add_script_rehearse, _run_script_rehearse),
     Command(("motion-pair",), _add_motion_pair, _run_motion_pair),
     Command(("listen-room",), _add_listen_room, _run_listen_room),
+    Command(("edit-study",), _add_edit_study, _run_edit_study),
 )

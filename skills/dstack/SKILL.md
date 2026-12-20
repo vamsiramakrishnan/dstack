@@ -1,16 +1,16 @@
 ---
 name: dstack
-description: 'Use when directing a visual essay, editorial poster, interactive 3D stage, product UI, or generative media piece in Antigravity. Combines visual-first exemplars, atomic code blocks, Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0 add-ons, and a harness-native evolutionary coding loop. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
+description: 'Use when directing a visual essay, editorial poster, interactive 3D stage, product UI, launch video edit, or generative media piece in Antigravity. Combines visual-first exemplars, atomic code blocks, sound-on editing craft distillation, Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0 add-ons, and a harness-native evolutionary loop. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
 metadata:
     author: visual-essay-studio
-    version: 8.1.0
+    version: 8.2.0
 license: MIT
 compatibility: "Python >=3.12 and Pillow. WebGL capture and DOM audits use Playwright + Chromium. Offline Three.js 0.187.0 + add-ons bundling uses Node >=20 (install via ./install.sh --with-runtime). Live 1P Google model calls (--backend gemini) require GEMINI_API_KEY."
 ---
 
-# dstack v8.1 — Code-First, Visual-First Evolutionary Studio
+# dstack v8.2 — Code-First, Visual-First Evolutionary Studio
 
-Never start from prose checklists or blank boilerplate. Calibrate your eye visually on Turn 1, anchor product/editorial craft in the [24-Lineage Design Sensibilities Canon](references/design-sensibilities.md), borrow orthogonal code blocks, dispatch parallel mutations via native subagents, and keep only what wins blind visual inspection and deterministic gates.
+Never start from prose checklists or blank boilerplate. Calibrate your eye visually on Turn 1, anchor product/editorial craft in the [24-Lineage Design Sensibilities Canon](references/design-sensibilities.md) and time-based cuts in [Editing Craft & Cut-Seam Study](references/editing-craft.md), borrow orthogonal code blocks, dispatch parallel mutations via native subagents, and keep only what wins blind visual inspection and deterministic gates.
 
 ## 1. Visual-First Calibration & Craft Routing (Turn 1)
 
@@ -35,23 +35,23 @@ Open [the Exemplar Shelf](exemplars/INDEX.jpg) with `view_file` before writing c
 
 Use Antigravity's native harness (`view_file`, `invoke_subagent` / `/swarm`, direct code edits, `git` keep/revert) instead of bespoke Python orchestration wrappers. See [Evolution Loop](references/evolution-loop.md), [Craft Grammar](references/craft-grammar.md), and [Design Sensibilities](references/design-sensibilities.md).
 
-1. **Borrow & Route:** Inspect [INDEX.jpg](exemplars/INDEX.jpg), commit to one Craft Tuple (storytelling: `tactile-atlas`, `geometric-proof`, `cut-paper-cinema`, `ink-on-rag`, `kinetic-miniature`, `optical-cinema`; or UI/editorial/instrument: `swiss-editorial`, `braun-instrument`, `tufte-analytical`, `bloomberg-dense`, `linear-command`, `stripe-progressive`), and read 2–3 blocks in `exemplars/blocks/`.
-2. **Dispatch (Parallel Mutation + Mandatory Wildcard):** Launch 2–3 structurally distinct variants in parallel (`invoke_subagent` or parallel shoots). At least one variant MUST be a **Wildcard** rejecting dark-void rounded-card defaults (e.g., high-key Sanzo Wada / Kenya Hara tactile paper, Rams/SBB instrument face, or continuous geometric proof).
-3. **Capture & Blind Anti-Slop Select:** Render every variant at delivery size (desktop + mobile + `+32°/+16°` 3D orbit) in headless Chromium. Pass anonymized renders (`dstack_cli.py blind-pack`) to a fresh-context `research` subagent inspecting ONLY the images with `view_file`. Enforce the **Tier-1 Anti-Slop Auto-Veto** (reject dark SaaS card soup, box-on-box borders, untextured vectors, `scale(0)`/linear/`ease-in` motion, uncalibrated prose width/non-tabular digits, chartjunk legends, missing signifiers, and two-world film/HTML seams), articulate *why* one slot wins (`lint-critique --unslop`), and name one trait to graft.
-4. **Crossover & Keep/Revert:** Graft the winning trait directly in code (or `dstack_cli.py refine` / `omni --previous-interaction-id`). Verify Tier-0 + craft gates (`contrast`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`), inspect visually, keep via `git` only on a real visible or ergonomic gain, and repeat.
+1. **Borrow & Route:** Inspect [INDEX.jpg](exemplars/INDEX.jpg), commit to one Craft Tuple (`tactile-atlas`, `geometric-proof`, `cut-paper-cinema`, `ink-on-rag`, `kinetic-miniature`, `optical-cinema`, `swiss-editorial`, `braun-instrument`, `tufte-analytical`, `bloomberg-dense`, `linear-command`, `stripe-progressive`), and read 2–3 blocks in `exemplars/blocks/`.
+2. **Dispatch (Parallel Mutation + Mandatory Wildcard):** Launch 2–3 structurally distinct variants in parallel (`invoke_subagent` or parallel shoots). At least one variant MUST be a **Wildcard** rejecting dark-void rounded-card defaults (e.g., high-key Wada/Hara paper, Rams/SBB instrument, or geometric proof).
+3. **Capture & Blind Anti-Slop Select:** Render every variant at delivery size (desktop + mobile + `+32°/+16°` 3D orbit) in headless Chromium. Pass anonymized renders (`dstack_cli.py blind-pack`) to a fresh-context `research` subagent inspecting ONLY the images with `view_file`. Enforce the **Tier-1 Anti-Slop Auto-Veto** (reject dark SaaS card soup, nested border clutter, sterile vectors, `scale(0)`/linear/`ease-in` motion, uncalibrated prose width/non-tabular digits, chartjunk legends, missing signifiers, and two-world film/HTML seams), articulate *why* one slot wins (`lint-critique --unslop`), and name one trait to graft.
+4. **Crossover & Keep/Revert:** Graft the winning trait in code (or `dstack_cli.py refine` / `omni --previous-interaction-id`). Verify Tier-0 + craft gates (`contrast`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`), inspect visually, keep via `git` only on a real visible or ergonomic gain, and repeat.
 
-## 3. Four-Engine Interplay Matrix
+## 3. Four-Engine Interplay & Editing Craft Matrix
 
-Keep typography, grids, controls, motion curves, camera, and shaders **editable in code**. Call generative models strictly for physical surfaces, optical photography, layered vectors, and coherent motion:
+Keep typography, grids, controls, motion curves, camera, and shaders **editable in code**. Call generative models strictly for physical surfaces, optical photography, layered vectors, sound-on reference study, and coherent motion:
 
-- **Nano Banana 3 (`darkroom`):** `shoot` (optical rig `<180`-word prompts + `--sref` chords), `refine` (stateful edit loop), `perceive` (`depth`, `normals`, `segment`), `decompose` (`L0` + RGBA layers), `svg-layer --extrude-ready`, `film-finish`, `finish-audit`. See [Darkroom & Omni](references/darkroom-and-omni.md).
-- **Gemini Omni 1.2 Flash (`stage`):** `omni` (`720p`/`1080p`/`4k`, `16:9`/`9:16`, `3..15s`, `--first-frame` + `--seamless-loop` for `VideoTexture`, R2V `--image`/`--video-reference`, `--extend` to `30s`, `--previous-interaction-id`).
-- **Three.js `0.187.0` Offline Add-Ons (`dstack_cli.py bundle`):** Zero-CDN `SVGLoader` + `ExtrudeGeometry`, `Line2`, `RectAreaLightUniformsLib`, `RoomEnvironment`, `Reflector`, `Water2`, `LUTPass`, `EffectComposer`, `MeshPhysicalMaterial`. See [Three.js Interplay](references/threejs-interplay.md).
-- **Deterministic Physics, Craft & Temporal Checks (`checks`):** `contrast`, `pixel-audit` (incl. `swiss-grid`, `product-ui`, `dense-instrument`), `pixel-diff`, `dom-audit --responsive --a11y --craft`, `safe-zone`, `crop-cell`, `cinema-qa`, `video-qa` (Rec.709 H.264 VUI vs container, grain-immune tempo, flash/cadence, audio cue sync). See [Checks & Stage](references/checks-and-stage.md).
-- **Offline Review Rooms (`review`) & Audio-Flex (`stage`):** `script-rehearse`, `motion-pair` (ROI diff + `--blind`), `listen-room` (LUFS A/B + mono + SFX solo), and `audio-flex` (causal 400Hz spring curves for [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js), [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), and [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js)).
-- **Multimodal AestheticsDB (`aesthetics`):** LanceDB style universe (`text_vec` + `image_vec` RRF, anti-slop MMR, CIE Lab harmony, `--away-from-image`/`--avoid-hex` repulsion, Elo `aesthetics-vote`, `aesthetics-verify`, `--attach-refs`, `aesthetics-inbox`/`aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync`).
+- **Nano Banana 3 (`darkroom`):** `shoot` (`<180`-word optical prompts + `--sref` chords), `refine`, `perceive` (`depth`/`normals`/`segment`), `decompose`, `svg-layer --extrude-ready`, `film-finish`, `finish-audit`. See [Darkroom & Omni](references/darkroom-and-omni.md).
+- **Gemini Omni 1.2 Flash (`stage`):** `omni` (`720p`/`1080p`/`4k`, `16:9`/`9:16`, `3..15s`, `--first-frame` + `--seamless-loop`, R2V `--image`/`--video-reference`, `--extend` to `30s`, `--previous-interaction-id`).
+- **Three.js `0.187.0` Offline Add-Ons (`dstack_cli.py bundle`):** Zero-CDN `SVGLoader` + `ExtrudeGeometry`, `Line2`, `RectAreaLightUniformsLib`, `RoomEnvironment`, `Reflector`, `Water2`, `LUTPass`, `EffectComposer`. See [Three.js Interplay](references/threejs-interplay.md).
+- **Deterministic Physics, Craft & Temporal Checks (`checks`):** `contrast`, `pixel-audit`, `pixel-diff`, `dom-audit --responsive --a11y --craft`, `safe-zone`, `crop-cell`, `video-qa` (Rec.709 VUI, tempo, flash/cadence, audio sync), and `edit-audit` (zero-pause turns, flat cadence, cut-seam pulls). See [Checks & Stage](references/checks-and-stage.md).
+- **Review Rooms, Sound-On Editing Study & Audio-Flex (`review`/`stage`):** `script-rehearse`, `motion-pair`, `listen-room`, `edit-study` (watch reference links/clips with sound on, flag unopened links, compare both sides of each cut, and compile a reusable editing skill via `--emit-skill` + `--out-room`; see [Editing Craft](references/editing-craft.md)), and `audio-flex` ([audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js), [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js)).
+- **Multimodal AestheticsDB (`aesthetics`):** LanceDB style universe (`text_vec` + `image_vec` RRF, anti-slop MMR, Lab harmony, repulsion, Elo `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`/`aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync`).
 
-## 4. Lean CLI Surface (44 Deterministic Primitives)
+## 4. Lean CLI Surface (46 Deterministic Primitives)
 
 Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every command prints JSON and exits `0` on pass, `1` on check fail, `2` on input/usage error.
 
@@ -59,8 +59,8 @@ Run `python3 scripts/dstack_cli.py --help` from the installed skill. Every comma
 |---|---|
 | Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
 | Stage (8) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex` |
-| Checks (7) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa` |
-| Review (8) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room` |
+| Checks (8) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit` |
+| Review (9) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study` |
 | Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 
 ## 5. Sibling Skills & Gotchas

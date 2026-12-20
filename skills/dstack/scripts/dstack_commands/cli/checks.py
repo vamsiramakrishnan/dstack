@@ -11,6 +11,7 @@ import dstack_tooling
 from ..audit import AUDIT_PRESETS, contrast_check, pixel_audit
 from ..common import emit
 from ..compare import pixel_diff
+from ..edit_study import edit_audit
 from ..framing import crop_cell, safe_zone
 from ..temporal import video_qa
 from ._registry import Command
@@ -353,6 +354,35 @@ def _run_video_qa(args: argparse.Namespace) -> int | None:
     return emit(result)
 
 
+def _add_edit_audit(sub: Any) -> None:
+    p = sub.add_parser(
+        "edit-audit",
+        help="Audit an .srt script, edit.json beat map, or video clip against a compiled editing playbook for pacing, pauses, and cut-seam pulls.",
+    )
+    p.add_argument("target", help="Path to .srt subtitle script, edit.json beat map, or video clip (.mp4/.webm/.mov).")
+    p.add_argument(
+        "--playbook",
+        default=None,
+        help="Optional dstack.edit-study/v1 playbook JSON (defaults to built-in pacing-and-story canon).",
+    )
+    p.add_argument("--fps", type=float, default=60.0, help="Frame rate for frame-indexed edit.json plans (default: 60).")
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 on editorial warnings (zero-pause turns, flat cadence, missing cut pulls) in addition to errors.",
+    )
+
+
+def _run_edit_audit(args: argparse.Namespace) -> int | None:
+    result = edit_audit(
+        args.target,
+        playbook_path=args.playbook,
+        fps=args.fps,
+        strict=args.strict,
+    )
+    return emit(result)
+
+
 COMMANDS: tuple[Command, ...] = (
     Command(("contrast",), _add_contrast, _run_contrast),
     Command(("pixel-audit",), _add_pixel_audit, _run_pixel_audit),
@@ -361,4 +391,5 @@ COMMANDS: tuple[Command, ...] = (
     Command(("crop-cell",), _add_crop_cell, _run_crop_cell),
     Command(("dom-audit",), _add_dom_audit, _run_dom_audit),
     Command(("video-qa",), _add_video_qa, _run_video_qa),
+    Command(("edit-audit",), _add_edit_audit, _run_edit_audit),
 )

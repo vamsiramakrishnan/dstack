@@ -3,14 +3,14 @@
 # requires-python = ">=3.12"
 # dependencies = ["pillow>=10.0.0"]
 # ///
-"""dstack v8.1.0 command-line toolkit — lean deterministic media, Three.js bundling, temporal QA, and pixel/DOM primitives.
+"""dstack v8.2.0 command-line toolkit — lean deterministic media, Three.js bundling, editing craft study, temporal QA, and pixel/DOM primitives.
 
 Run ``python3 dstack_cli.py --help`` for the command list and ``<command> --help`` for each
 command's options.
 
 Exit codes:
     0  Pass / operation succeeded
-    1  Check failed (contrast, pixel-audit, pixel-diff, dom-audit, lint-critique, diversity-check, finish-audit)
+    1  Check failed (contrast, pixel-audit, pixel-diff, dom-audit, video-qa, edit-audit, lint-critique, diversity-check, finish-audit)
     2  Usage, I/O, or validation error
 """
 
@@ -91,6 +91,18 @@ from dstack_commands.critique import (  # noqa: E402,F401
     UNSLOP_METAPHOR_NOUNS,
     UNSLOP_VOCAB,
     lint_critique,
+)
+from dstack_commands.edit_study import (  # noqa: E402,F401
+    BUILT_IN_SEEDS,
+    PACING_AND_STORY_CANON,
+    PULL_MECHANISMS,
+    analyze_local_video_seams,
+    edit_audit,
+    emit_editing_skill,
+    parse_study_sources,
+    render_edit_study_room,
+    run_edit_study,
+    validate_source,
 )
 from dstack_commands.framing import (  # noqa: E402,F401
     _auto_trim_white_border,
