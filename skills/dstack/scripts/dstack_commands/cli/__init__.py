@@ -24,6 +24,7 @@ from ._registry import Command
 
 PROG = "dstack_cli.py"
 GROUPS = (darkroom, stage, checks, review, aesthetics)
+_EXAMPLES = Path(__file__).resolve().parents[3] / "examples"
 
 
 class UsageError(Exception):
@@ -75,13 +76,18 @@ class _Subcommands:
 
     def add_parser(self, name: str, *, help: str, **kwargs: Any) -> argparse.ArgumentParser:
         self.summaries[name] = help
-        notes = [f"example:\n  {PROG} {self.command.example}"] if self.command else []
+        notes = [f"example:\n  {_example(self.command)}"] if self.command else []
         for key in self.command.needs if self.command else ():
             notes.append(f"needs {NEEDS[key].what}:\n  {NEEDS[key].install}")
         kwargs.setdefault("description", f"{help}.")
         kwargs.setdefault("epilog", "\n\n".join(notes))
         kwargs.setdefault("formatter_class", argparse.RawDescriptionHelpFormatter)
         return self._action.add_parser(name, help=help, **kwargs)
+
+
+def _example(command: Command) -> str:
+    """The example with the full path of its input files, so that it runs from any folder."""
+    return f"{PROG} {re.sub(r'(?<![^ ])examples/', f'{_EXAMPLES}/', command.example)}"
 
 
 def iter_commands() -> list[Command]:
@@ -135,14 +141,25 @@ def _fail(message: str, **details: str) -> int:
     return 2
 
 
-def _usage_failure(exc: UsageError) -> int:
+def _usage_failure(exc: UsageError, parser: argparse.ArgumentParser, argv: list[str]) -> int:
     unknown = re.match(r"argument <command>: invalid choice: '(.*?)' \(choose from", str(exc), re.S)
     if unknown:
         return _fail(_suggest(unknown.group(1)))
-    name = exc.parser.prog.split()[1] if " " in exc.parser.prog else ""
-    example = next((command.example for command in iter_commands() if name in command.names), None)
-    usage = " ".join(exc.parser.format_usage().removeprefix("usage: ").split())
-    return _fail(str(exc), usage=usage, **({"example": f"{PROG} {example}"} if example else {}))
+    command = next((command for command in iter_commands() if set(argv) & set(command.names)), None)
+    # argparse reports an unknown option from the top parser, whose usage would not help.
+    source = _subparser(parser, argv) if exc.parser is parser else exc.parser
+    usage = " ".join(source.format_usage().removeprefix("usage: ").split())
+    return _fail(str(exc), usage=usage, **({"example": _example(command)} if command else {}))
+
+
+def _subparser(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.ArgumentParser:
+    """The parser of the innermost subcommand named in ``argv``."""
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            name = next((word for word in argv if word in action.choices), None)
+            if name:
+                return _subparser(action.choices[name], argv[argv.index(name) + 1 :])
+    return parser
 
 
 def _failure(exc: Exception) -> int:
@@ -174,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         args = parser.parse_args(argv)
         code = args.handler(args)
     except UsageError as exc:
-        return _usage_failure(exc)
+        return _usage_failure(exc, parser, argv)
     except Exception as exc:
         if os.environ.get("DSTACK_DEBUG"):
             raise

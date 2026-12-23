@@ -359,7 +359,7 @@ def _add_solve(sub: Any) -> None:
         help=(
             "JSON file; its fields choose the mode. scene: objects, light, canvas (see the example). "
             "ik: root, target, pole, lengths. fabrik: the same with more than two lengths. "
-            "box: box, obstacles or slabs. clearances: boxes. stability: masses, supports."
+            "box: center, size, obstacles. clearances: boxes. stability: masses, support_points or support_boxes."
         ),
     )
     p.add_argument(

@@ -209,6 +209,15 @@ def test_a_missing_argument_shows_the_example():
     assert "bg_hex" in report["error"] and report["example"].startswith("dstack_cli.py contrast")
 
 
+def test_an_unknown_option_shows_the_usage_of_that_command():
+    assert failure(dstack("dom-audit", "page.html", "--nope"))["usage"].startswith("dstack_cli.py dom-audit ")
+
+
+def test_the_help_gives_the_full_path_of_its_input_files():
+    example = dstack("solve", "--help").stdout.split("example:\n", 1)[1].split()
+    assert Path(example[2]).is_file()
+
+
 def test_a_missing_field_is_named(tmp_path):
     spec = tmp_path / "arm.json"
     spec.write_text('{"root": [0, 0, 0], "target": [1, 1, 0], "lengths": [1, 1]}')
