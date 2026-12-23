@@ -21,7 +21,7 @@ def test_cloud_sample_and_doubling_work_offline():
         art = page.locator("#clouds")
 
         def check(volume, amount, samples):
-            assert "half a gram of water per cubic metre" in page.locator(".assumption").inner_text()
+            assert "half a gram of water per cubic meter" in page.locator(".assumption").inner_text()
             assert page.locator(".quantity").inner_text() == amount
             assert page.locator("#description").inner_text().endswith("in " + volume)
             assert f"{samples} m³ × 0.5 g/m³ = {amount}" in page.locator(".caption").inner_text()
