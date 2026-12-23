@@ -2,7 +2,7 @@
 
 Pure-code Three.js written blind by an LLM turns tacky (neon glows, glossy CG plastic, untextured `ConeGeometry` mountains). Conversely, pasting finished `Nano Banana 3` pictures onto flat `PlaneGeometry` billboards achieves taste but **fails exploration** — the viewer is only watching a sprite move in front of a static 2D image.
 
-This sub-skill separates **Layer 1 rigid craft invariants**, **Layer 2 typed `medium` parameters**, and **Layer 3 optional named preset skins** so both playful tactile worlds and stark physical/architectural worlds stay genuinely explorable, 360°-volume 3D dioramas built in parallel via **Antigravity Native Subagent Set-Builder fan-out**.
+This sub-skill separates **Layer 1 rigid craft invariants**, **Layer 2 typed `medium` parameters**, and **Layer 3 optional named preset skins** so both playful tactile worlds and stark physical/architectural worlds stay genuinely explorable, 360°-volume 3D dioramas built in parallel via **one agent per stage**.
 
 ---
 
@@ -53,9 +53,9 @@ Select **one** `medium` in Wave 0 so material physics match the subject—never 
    - Process every swatch via `bin/vstudio materials <swatches...> --out src/assets/pbr` (`visual_essay_sdk.materials.batch_build_pbr`) to produce seamless `512×512` WebP **Albedo Maps** (`SRGBColorSpace`), derived **Sobel Tangent-Space Normal Maps** (`NoColorSpace`), and **Roughness Maps** (`NoColorSpace`).
 3. **Step 3 · Parallel Native Subagent 3D Set-Builder Fan-Out (`N` Disjoint Stages)**:
    - Freeze `src/worldData.js` (continuous world coordinates `X`, 3D Catmull-Rom hero path, chapters, tabs, hotspot definitions) and `src/materials.js` (shared PBR texture + `medium`-appropriate material factory) once in the lead turn.
-   - Launch **`N` parallel native `diorama_set_builder` subagents** in ONE `invoke_subagent` batch — each owning one disjoint module (`src/stages/stage1_*.js` .. `src/stages/stageN_*.js`) with:
+   - Launch **`N` `diorama_set_builder` agents** at the same time — each owning one disjoint module (`src/stages/stage1_*.js` .. `src/stages/stageN_*.js`) with:
      `export function createStage(ctx) -> { group, interactables, update(state) }`
    - Mount all `N` stages via `worldEngine.js` inside a continuous curved painted cyclorama dome (zero billboard seams from any orbit angle).
 4. **Step 4 · Mandatory `+32° / +16°` 3D Orbit-Proof & Look-Dev Parity Gate**:
    - Capture default hero views (`?p=...`) AND **angled 3D orbit-proof shots (`?p=...&orbit=32,16`)** across key stages (`bin/vstudio qa index.html review/ --orbit 32,16`).
-   - Visually inspect default, orbit-proof, mobile (`390×844`), and `style_bible.png` side-by-side via `view_file` verifying back-side volume, multi-channel PBR relief, `calm_ground_ratio >= 0.55`, `accent <= 2%`, `0px` overflow, `M50 <= 0.6`, and `M51 = 0`.
+   - Look at the default, orbit, mobile (`390×844`) and `style_bible.png` pictures side by side, verifying back-side volume, multi-channel PBR relief, `calm_ground_ratio >= 0.55`, `accent <= 2%`, `0px` overflow, `M50 <= 0.6`, and `M51 = 0`.

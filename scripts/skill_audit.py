@@ -13,6 +13,7 @@ Checks, per skill:
               declared glob still matches a file
 - budget      SKILL.md and every document it reaches stay within [budget]
 - commands    every documented subcommand of a declared CLI exists in that CLI's source
+- agents      no step relies on a tool or folder that only one coding agent has
 - provenance  every media file has a [[provenance]] entry; unknown or unverified entries warn
 - examples    fenced blocks tagged ``skill-audit:run`` run successfully from a scratch copy of the
               skill directory (with --run-examples)
@@ -92,6 +93,8 @@ INTERNAL_DIRS = {
 }
 PROJECT_PREFIX = "<project>/"
 RUN_TAG = "skill-audit:run"
+# Tools and folders that only Antigravity has. A step that relies on one fails in every other agent.
+ONE_AGENT = re.compile(r"view_file|get_skill_resources|(?:define|invoke)_subagent|\.gemini/config")
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
 SPAN_RE = re.compile(r"`([^`\n]+)`")
@@ -281,6 +284,7 @@ class SkillAudit:
             self.check_budget(skill, reached)
             self.check_provenance(skill)
             self.check_commands(skill, commands)
+            self.check_agents(skill)
             if self.run_examples:
                 self.check_examples(skill)
 
@@ -513,6 +517,16 @@ class SkillAudit:
                                     n,
                                     f"{cli_name} has no command {word!r} (defined in {owner})",
                                 )
+
+    def check_agents(self, skill: str) -> None:
+        for doc in (f for f in self.files(skill) if f.suffix == ".md"):
+            for n, line in enumerate(doc.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                found = ONE_AGENT.search(line)
+                if found and "Antigravity" not in line:
+                    hint = "say what to do in any agent, or name Antigravity on this line"
+                    self.add(
+                        "error", "agents", skill, self.rel(skill, doc), n, f"only Antigravity has {found[0]}: {hint}"
+                    )
 
     def check_examples(self, skill: str) -> None:
         """Run tagged blocks in a scratch copy of the skill, so they work as written for an installed skill."""

@@ -1,9 +1,10 @@
 """Read and validate the ``skill.toml`` manifest that sits next to each ``SKILL.md``.
 
-The manifest records what a reader of the skill's documents cannot see: which sibling skills it
-needs, which files are read by tools rather than linked from a document, what the installer
-leaves out, how large its documents may grow, which command-line tools it documents, and where
-its media came from. ``scripts/install_skills.py`` and ``scripts/skill_audit.py`` both read it.
+The manifest records what a reader of the skill's documents cannot see: the one line that the README
+and the website say about it, which sibling skills it needs, which files are read by tools rather than
+linked from a document, what the installer leaves out, how large its documents may grow, which
+command-line tools it documents, and where its media came from. ``scripts/install_skills.py``,
+``scripts/skill_audit.py`` and ``scripts/sync_docs.py`` read it.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ SOURCES = ("original", "generated", "archive", "third-party", "unknown")
 STATUSES = ("verified", "unverified")
 
 _SCHEMA: dict[str, set[str]] = {
-    "skill": {"name"},
+    "skill": {"name", "summary"},
     "dependencies": {"requires", "optional"},
     "budget": {"skill_md_kb", "doc_kb"},
     "package": {"exclude"},
@@ -55,6 +56,7 @@ class Provenance:
 class Manifest:
     name: str
     path: Path
+    summary: str
     requires: list[str] = field(default_factory=list)
     optional: list[str] = field(default_factory=list)
     skill_md_kb: float = 10.0
@@ -140,9 +142,9 @@ def load(skill_dir: Path) -> Manifest:
             if extra:
                 raise ManifestError(f"{where}: unknown key(s) {sorted(extra)} in [{table}]")
 
-    name = _str(data.get("skill", {}), "name", f"{where} [skill]")
+    name, summary = (_str(data.get("skill", {}), key, f"{where} [skill]") for key in ("name", "summary"))
     deps, budget, package, files = (data.get(k, {}) for k in ("dependencies", "budget", "package", "files"))
-    manifest = Manifest(name=name, path=path)
+    manifest = Manifest(name=name, path=path, summary=summary)
     manifest.requires = _strings(deps.get("requires", []), f"{where} dependencies.requires")
     manifest.optional = _strings(deps.get("optional", []), f"{where} dependencies.optional")
     for key in ("skill_md_kb", "doc_kb"):

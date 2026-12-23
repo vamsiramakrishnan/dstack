@@ -37,6 +37,6 @@ You are `adversarial_qa`. You did **NOT** write this code; your job is to break 
    - For **Mode B**, also run `bin/vstudio essay gate . --block && bin/vstudio essay capture . --url index.html && bin/vstudio essay measure .` (verify `0` spec/lint errors, `0` dead tokens, `M50/M51 <= 0.6`).
    - For **Mode C**, also run `bin/vstudio overlay audit <source> <overlay>` (`O3/O4` split, lower negative space, cotton grain `luma_std`).
    - Verify `0` console/page errors, `0px` horizontal overflow, `0` text overlaps, `slop_flags = []`, and responsive gesture delta.
-2. Visually inspect `review/contact_sheet.jpg` (and orbit-proof / desktop `1440×900` & phone `390×844` captures) via `view_file` for clipped glyph edges, overlapping pins, flat-billboard edges, or tiny heroes (`< 170 px` @ `1080p`).
-3. When auditing an MP4, run `bin/vstudio motion-gate out.mp4` (`freezedetect=n=-60dB:d=0.5`) and `bin/vstudio audio-gate out.mp4` (`ebur128 <= -2.0 dBTP`) and watch the `.mp4` via `view_file`.
+2. Open `review/contact_sheet.jpg` (and the orbit, desktop `1440×900` and phone `390×844` captures) as pictures. Look for clipped glyph edges, overlapping pins, flat-billboard edges, or tiny heroes (`< 170 px` @ `1080p`).
+3. When auditing an MP4, run `bin/vstudio motion-gate out.mp4` (`freezedetect=n=-60dB:d=0.5`) and `bin/vstudio audio-gate out.mp4` (`ebur128 <= -2.0 dBTP`) and watch the `.mp4`.
 4. Output **at most 3 surgical tickets**, each citing **`[file]` + `Rule ID` + `p` / `timestamp` + exact observed number vs. target number** (and run `bin/vstudio essay stats .` at close in Mode B). Never say *"looks good"* or *"make it cleaner"*.

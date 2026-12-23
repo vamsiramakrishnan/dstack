@@ -3,6 +3,7 @@
 
 [skill]
 name = "visual-essay"
+summary = "Build an essay that moves as the reader scrolls, from four short design files, with a check at every stage."
 
 [dependencies]
 requires = []

@@ -3,6 +3,7 @@
 
 [skill]
 name = "essay-tactic-composer"
+summary = "Borrow one interaction or effect from a reference and fit it into an essay."
 
 [dependencies]
 requires = ["visual-essay-studio", "visual-essay"]

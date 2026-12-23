@@ -35,7 +35,8 @@ def make_skill(skills: Path, name: str, body: str = "", manifest: str = "", requ
     deps = ", ".join(f'"{d}"' for d in requires)
     write(
         root / "skill.toml",
-        f'[skill]\nname = "{name}"\n\n[dependencies]\nrequires = [{deps}]\n\n' + textwrap.dedent(manifest),
+        f'[skill]\nname = "{name}"\nsummary = "Does a thing."\n\n[dependencies]\nrequires = [{deps}]\n\n'
+        + textwrap.dedent(manifest),
     )
     return root
 
@@ -57,6 +58,19 @@ def test_a_well_formed_skill_has_no_findings(tmp_path):
     write(root / "references/guide.md", "# Guide\n\n## Setup\n\nText.\n")
     write(root / "references/notes.md", "# Notes\n")
     assert audit(tmp_path) == []
+
+
+def test_a_step_must_work_in_every_agent(tmp_path):
+    make_skill(
+        tmp_path,
+        "alpha",
+        """
+        Open the picture with `view_file`.
+        In Antigravity, open it with `view_file`.
+        """,
+    )
+    (found,) = messages(audit(tmp_path), "agents", "error")
+    assert found.startswith("only Antigravity has view_file")
 
 
 def test_links_must_resolve_and_anchors_must_exist(tmp_path):
@@ -241,11 +255,12 @@ def test_frontmatter_needs_name_and_routing_description(tmp_path):
 @pytest.mark.parametrize(
     ("manifest", "error"),
     [
-        ('[skill]\nname = "alpha"\n[extras]\nx = 1\n', "extras"),
-        ('[skill]\nname = "alpha"\n[budget]\nsize = 1\n', "size"),
-        ('[skill]\nname = "wrong"\n', "wrong"),
-        ('[skill]\nname = "alpha"\n[dependencies]\nrequires = ["ghost"]\n', "ghost"),
-        ('[skill]\nname = "alpha"\n[dependencies]\nrequires = ["alpha"]\n', "alpha"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[extras]\nx = 1\n', "extras"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[budget]\nsize = 1\n', "size"),
+        ('[skill]\nname = "wrong"\nsummary = "x"\n', "wrong"),
+        ('[skill]\nname = "alpha"\n', "summary"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[dependencies]\nrequires = ["ghost"]\n', "ghost"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[dependencies]\nrequires = ["alpha"]\n', "alpha"),
     ],
 )
 def test_invalid_manifests_are_rejected(tmp_path, manifest, error):

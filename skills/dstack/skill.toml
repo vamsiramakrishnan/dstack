@@ -2,6 +2,7 @@
 
 [skill]
 name = "dstack"
+summary = "Make, compare and check visual work of any kind: a page, a product screen, a poster, a chart or a video."
 
 [dependencies]
 requires = ["visual-essay"]

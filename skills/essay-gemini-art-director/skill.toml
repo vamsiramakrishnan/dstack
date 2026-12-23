@@ -3,6 +3,7 @@
 
 [skill]
 name = "essay-gemini-art-director"
+summary = "Direct pictures, video and sound from Google models for an essay, and check what comes back."
 
 [dependencies]
 requires = ["dstack", "visual-essay-studio"]

@@ -11,7 +11,7 @@ Powers gesture-explorable, playable multi-world 3D presentations and visual essa
      and mid-transition frame, verifies Cross-Skill Studio Bus (`window.renderAt` / `window.__essay`),
      verifies the `+32°/+16°` 3D Orbit-Proof parallax gate (`setOrbit(32, 16)`), inspects Playable
      World capabilities (hotspots, PBR maps, Omni videos, Lyria loops), scores Taste ($T^+$/$T^-$),
-     and stitches `cinema_qa_sheet.jpg` for mandatory Art-Director `view_file` pin-up.
+     and stitches `cinema_qa_sheet.jpg` for someone to look at.
 """
 
 from __future__ import annotations
@@ -801,7 +801,7 @@ def cinema_qa(
             httpd.shutdown()
             httpd.server_close()
 
-    # Stitch labeled contact sheet (3 columns) for mandatory Art-Director view_file inspection
+    # Stitch a labeled contact sheet (3 columns) for someone to look at
     cw, ch, bar, pad = 420, 236, 26, 8
     cols = 3
     rows = max(1, (len(frames) + cols - 1) // cols)

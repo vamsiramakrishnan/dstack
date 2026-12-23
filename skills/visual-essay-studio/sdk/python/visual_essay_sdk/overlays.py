@@ -255,7 +255,7 @@ def inspect_photo(image_path: str) -> dict[str, Any]:
             "lifted_accent_hex": lifted_accent,
         },
         "candidate_safe_negative_zones": safe_zones,
-        "next_step": "Inspect with Gemini Omni (view_file) to verify landmarks, populate preserve_anchors[] + subtract_noise[] + poetic_caption, then run compile-prompt.",
+        "next_step": "Open the picture to verify landmarks, populate preserve_anchors[] + subtract_noise[] + poetic_caption, then run compile-prompt.",
     }
 
 
