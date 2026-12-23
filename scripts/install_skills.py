@@ -118,17 +118,18 @@ def save_edits(pairs):
     for old, new in pairs:
         if not old.exists():
             continue
+        why = f"You had changed files in {old.parent}."
         try:
             recorded = dict(json.loads((old / RECORD).read_text(encoding="utf-8"))["files"])
         except (OSError, ValueError, KeyError, TypeError):
-            say_once("An earlier install kept no record of its files, so edits made to it could not be checked.")
-            continue
+            recorded = {}
+            why = f"The earlier install in {old.parent} has no record of its files, so all that differ were kept."
         replacement = file_hashes(new) if new else {}
         for name, digest in file_hashes(old).items():
             if digest not in (recorded.get(name), replacement.get(name)):
                 (backup / old.name / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(old / name, backup / old.name / name, follow_symlinks=False)
-                say_once(f"You had changed files in {old.parent}. Your copies are in {backup}")
+                say_once(f"{why} Your copies are in {backup}")
 
 
 def replace_entries(stage, target, names):
@@ -196,7 +197,7 @@ def update_legacy_discovery(target, selected):
 def destinations(args, found):
     """Map each skills folder to act on to the targets that named it. ``found`` holds the agents seen in home."""
     folders = {}
-    for name in dict.fromkeys(args.target or [found[0] if len(found) == 1 else "antigravity"]):
+    for name in dict.fromkeys(args.target or found or ["antigravity"]):
         if name in HOSTS:
             folder = Path.cwd() / HOSTS[name].project if args.project else Path.home() / HOSTS[name].user
         elif name == "workspace":
@@ -214,18 +215,19 @@ def destinations(args, found):
 
 
 def explain_choice(args, found):
-    """Without --target, say which agent was chosen and give the command for each of the others."""
+    """Without --target, say which agents were chosen and how to choose another."""
     if args.target:
         return
-    if len(found) == 1:
-        host = HOSTS[found[0]]
-        print(f"Chose {host.label} because ~/{host.user.split('/')[0]} is the only agent folder here.")
+    if found:
+        labels = " and ".join(HOSTS[key].label for key in found)
+        folders = " and ".join(f"~/{HOSTS[key].user.split('/')[0]}" for key in found)
+        print(f"Chose {labels} because of {folders}. --target chooses another.")
         return
-    print(f"Chose Antigravity, the default, because {'several' if found else 'no'} agent folders were found.")
+    print("Chose Antigravity because no agent's folder was found in your home folder.")
     script = "./install.sh" if Path.cwd() == SKILLS.parent else str(SKILLS.parent / "install.sh")
-    for key in found or ("claude", "codex", "cursor"):
+    for key, host in HOSTS.items():
         if key != "antigravity":
-            print(f"  For {HOSTS[key].label}: {shlex.join([script, *sys.argv[1:], '--target', key])}")
+            print(f"  For {host.label}: {shlex.join([script, *sys.argv[1:], '--target', key])}")
 
 
 def report(folder, names, selected, skill, previous, args):
@@ -318,7 +320,7 @@ def list_installed(folders):
 
 def main():
     parser = argparse.ArgumentParser(prog="install.sh", description=__doc__)
-    target_help = "agent name, workspace or folder; may repeat. Default: your only agent folder, else antigravity"
+    target_help = "agent name, workspace or folder; may repeat. Default: every agent found, else antigravity"
     parser.add_argument("--target", "-t", action="append", help=target_help)
     parser.add_argument("--project", action="store_true", help="use the current project's skills folder for the agent")
     parser.add_argument("--only", help="comma-separated skills; installing one adds the skills it requires")

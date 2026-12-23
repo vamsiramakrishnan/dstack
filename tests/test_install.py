@@ -219,7 +219,7 @@ class InstallerTests(unittest.TestCase):
                 self.assertRegex(out, r"To install: python3 .*dstack_cli\.py'? doctor")
                 self.assertLessEqual(len(out.splitlines()), 12)
 
-    def test_update_names_both_versions_and_cannot_check_an_install_without_a_record(self):
+    def test_update_names_both_versions_and_keeps_what_differs_from_an_install_without_a_record(self):
         self.install("--target", "claude")
         skills = self.home / ".claude/skills"
         self.assertIn(f"Reinstalled dstack {VERSION}", self.install("--target", "claude").stdout)
@@ -228,11 +228,14 @@ class InstallerTests(unittest.TestCase):
         (skills / "dstack/scripts/dstack_commands/__init__.py").write_text("")
         header = skills / "dstack/SKILL.md"
         header.write_text(re.sub(r"(?m)^    version: .*", "    version: 8.0.0", header.read_text()))
+        (skills / "visual-essay/mine.md").write_text("mine")
         out = self.install("--target", "claude").stdout
         self.assertIn(f"Updated dstack from 8.0.0 to {VERSION}", out)
-        self.assertEqual(out.count("could not be checked"), 1)
-        self.assertNotIn("could not be checked", self.install("--target", "claude").stdout)
-        self.assertNotIn("could not be checked", self.install("--target", "codex").stdout)
+        self.assertEqual(out.count("has no record of its files"), 1)
+        kept = [("dstack", "SKILL.md"), ("dstack", "scripts", "dstack_commands", "__init__.py")]
+        self.assertEqual(self.backups(), [*kept, ("visual-essay", "mine.md")])  # and none of the unchanged files
+        self.assertNotIn("no record", self.install("--target", "claude").stdout)
+        self.assertNotIn("no record", self.install("--target", "codex").stdout)
         # A sibling's own header version is not the version of dstack.
         (self.home / ".codex/skills/visual-essay" / RECORD).unlink()
         out = self.install("--target", "codex", "--only", "visual-essay").stdout
@@ -316,7 +319,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.home / ".claude").exists())
 
-    def test_the_only_agent_folder_is_chosen(self):
+    def test_the_only_agent_found_is_chosen(self):
         for marker, folder, label in (
             (".claude", ".claude/skills", "Claude Code"),
             (".codex", ".codex/skills", "Codex"),
@@ -328,16 +331,23 @@ class InstallerTests(unittest.TestCase):
                 (home / marker).mkdir()
                 out = self.install("--only", "dstack", env={"HOME": str(home)}).stdout
                 self.assertTrue((home / folder / "dstack/SKILL.md").is_file())
-                self.assertIn(f"Chose {label} because ~/{marker}", out)
+                self.assertIn(f"Chose {label} because of ~/{marker}", out)
                 self.assertEqual([p.name for p in home.iterdir()], [marker])
 
-    def test_with_several_agents_only_the_default_is_written_and_the_others_get_commands(self):
+    def test_every_agent_found_is_installed_and_no_other(self):
         for marker in (".claude", ".cursor"):
             (self.home / marker).mkdir()
         out = self.install("--only", "dstack").stdout
-        self.assertIn("Chose Antigravity, the default", out)
-        self.assertEqual(list((self.home / ".claude").iterdir()), [])
-        self.assertEqual(list((self.home / ".cursor").iterdir()), [])
+        self.assertIn("Chose Claude Code and Cursor because of ~/.claude and ~/.cursor", out)
+        for marker in (".claude", ".cursor"):
+            self.assertTrue((self.home / marker / "skills/dstack/SKILL.md").is_file())
+        self.assertFalse((self.home / ".gemini").exists())
+        self.install("--uninstall")
+        self.assertIn("No dstack skills found", self.install("--list").stdout)
+
+    def test_with_no_agent_found_it_says_so_and_gives_the_command_for_each_other_agent(self):
+        out = self.install("--only", "dstack").stdout
+        self.assertIn("Chose Antigravity because no agent's folder was found", out)
         command = shlex.split(re.search(r"For Claude Code: (.*)", out)[1])
         self.assertEqual(command[1:], ["--only", "dstack", "--target", "claude"])
         subprocess.run(command, cwd=self.project, check=True, capture_output=True,
