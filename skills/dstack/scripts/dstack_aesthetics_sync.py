@@ -832,10 +832,7 @@ def publish_huggingface_dataset(
         raise RuntimeError("HF_TOKEN environment variable is required to publish to Hugging Face Hub.")
     # Route LFS uploads over standard HTTPS/S3 instead of Xet CAS so corporate/sandbox HTTP proxies succeed cleanly
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
-    try:
-        from huggingface_hub import CommitOperationAdd, HfApi
-    except ImportError as exc:
-        raise RuntimeError("Install huggingface_hub (`pip install huggingface_hub`) to publish to Hugging Face.") from exc
+    from huggingface_hub import CommitOperationAdd, HfApi
 
     bdir = Path(bundle_dir).expanduser().resolve()
     api = HfApi(token=token)

@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import sys
@@ -121,15 +122,20 @@ NEEDS: dict[str, Need] = {
 }
 
 
+# What pip calls a package whose module has another name.
+PACKAGES = {"google": "google-genai", "fontTools": "'fonttools[woff]'", "brotli": "'fonttools[woff]'"}
+
+
 def explain(exc: Exception) -> dict[str, str] | None:
     """Say what to install when ``exc`` comes from a missing optional tool, or return None."""
     if isinstance(exc, ImportError):
-        module = (exc.name or "").split(".")[0]
+        named = re.match(r"No module named '?([\w.]+)", str(exc))
+        module = (exc.name or (named[1] if named else "")).split(".")[0]
         need = next((need for need in NEEDS.values() if module in need.modules), None)
         if need:
             return {"error": f"This needs {need.what}: Python cannot import {module!r}.", **need.hint()}
         if module and not module.startswith("dstack"):
-            install = _for_this_python(f"python3 -m pip install {module}")
+            install = _for_this_python(f"python3 -m pip install {PACKAGES.get(module, module)}")
             return {"error": f"This needs the Python package {module!r}.", **install}
     if type(exc).__module__.startswith("playwright") and "Executable doesn't exist" in str(exc):
         need = NEEDS["browser"]

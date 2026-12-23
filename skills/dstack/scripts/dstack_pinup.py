@@ -43,11 +43,7 @@ def _project_snapshot(manifest: Path, directions: dict[str, Any]) -> str:
 def capture_sheet(manifest_path, out_html, **options):
     """Photograph each direction of a project and put the pictures on a comp sheet. ``options`` go to comp_sheet."""
     from dstack_cli import comp_sheet
-
-    try:
-        from playwright.sync_api import Error, sync_playwright
-    except ImportError as exc:
-        raise ValueError("Capturing HTML references requires Playwright and its Chromium browser.") from exc
+    from playwright.sync_api import Error, sync_playwright
 
     manifest = Path(manifest_path).resolve()
     project = _load_manifest(manifest)

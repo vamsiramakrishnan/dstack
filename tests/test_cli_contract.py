@@ -274,6 +274,18 @@ def test_an_install_command_fills_the_python_that_runs_dstack(monkeypatch):
         assert requirements.NEEDS["library"].hint()["install"].startswith(expected)
 
 
+@pytest.mark.parametrize(
+    ("error", "package"),
+    [
+        (ModuleNotFoundError("No module named 'google'", name="google"), "google-genai"),
+        (ImportError("No module named brotli"), "'fonttools[woff]'"),  # how fontTools refuses a .woff2 file
+        (ModuleNotFoundError("No module named 'sentencepiece'", name="sentencepiece"), "sentencepiece"),
+    ],
+)
+def test_a_package_has_the_name_that_pip_knows(error, package):
+    assert requirements.explain(error)["install"].endswith(f"-m pip install {package}")
+
+
 def test_an_old_python_continues_in_a_newer_one_or_says_so(monkeypatch, capsys):
     class Continued(Exception):
         pass
