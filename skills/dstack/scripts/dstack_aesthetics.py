@@ -25,6 +25,7 @@ import json
 import math
 import os
 import random
+import re
 import statistics
 import time
 import urllib.error
@@ -589,7 +590,7 @@ def _local_decide_text(text: str) -> dict[str, Any]:
             "craft_specificity": {"type": "score", "score": craft, "confidence": 0.75, "probabilities": {}},
             "aesthetic_family": {
                 "type": "choice",
-                "choice": "generic_slop" if p_slop >= 0.5 else "spatial_optical_type",
+                "choice": "generic_slop" if p_slop >= 0.5 else None,  # it cannot tell, so the declared family stands
                 "confidence": 0.70,
                 "probabilities": {},
             },
@@ -1307,6 +1308,13 @@ CODE_CRAFT_RECIPES: tuple[dict[str, Any], ...] = (
 )
 
 
+_STOPWORDS = frozenset("a an and as at by for from in into is it of on or that the this to with".split())
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
+
+
 def match_code_craft_recipes(
     query: str | None = None,
     *,
@@ -1314,17 +1322,17 @@ def match_code_craft_recipes(
     limit: int = 3,
 ) -> list[dict[str, Any]]:
     """Rank executable pure-code craft recipes matching a query or aesthetic family."""
-    q_tokens = {tok for tok in (query or "").lower().replace("-", " ").split() if len(tok) >= 2}
+    q_tokens = _words(query or "") - _STOPWORDS
     scored: list[tuple[float, dict[str, Any]]] = []
     for recipe in CODE_CRAFT_RECIPES:
         score = 0.0
         if family and family in recipe["families"]:
             score += 2.5
-        haystack = " ".join([recipe["id"], recipe["title"], *recipe["tags"], *recipe["code_routes"]]).lower()
+        words = _words(" ".join([recipe["id"], recipe["title"], *recipe["tags"], *recipe["code_routes"]]))
         for tok in q_tokens:
             if tok in recipe["tags"]:
                 score += 2.0
-            elif tok in haystack:
+            elif tok in words:
                 score += 1.0
         if score > 0 or (not q_tokens and not family):
             scored.append((score, recipe))

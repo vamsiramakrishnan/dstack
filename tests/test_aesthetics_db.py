@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pytest
 from PIL import Image
@@ -400,20 +401,27 @@ class TestAestheticsLanceDB(unittest.TestCase):
         self.assertEqual(saved["input"][1]["type"], "image")
         self.assertEqual(saved["input"][1]["mime_type"], "image/jpeg")
 
-        # Render-verified transfer fidelity (offline local proof synthesis)
+        # Offline probes are stand-ins: the sheet is drawn, and the library keeps no score from them.
+        style = "spatial/anamorphic-perspective-type"
         proof_jpg = self.tmp_dir / "transfer_proof.jpg"
-        vt = self.db.verify_transfer(
-            "spatial/anamorphic-perspective-type",
-            backend="local",
-            proof_sheet=proof_jpg,
-        )
-        self.assertTrue(vt["ok"])
-        self.assertGreaterEqual(vt["transfer_fidelity"], 0.0)
-        self.assertLessEqual(vt["transfer_fidelity"], 1.0)
+        offline = self.db.verify_transfer(style, backend="local", proof_sheet=proof_jpg)
+        self.assertTrue(offline["placeholder"])
         self.assertTrue(proof_jpg.is_file())
-        # Verify transfer_fidelity persisted in LanceDB
-        updated = self.db.get("spatial/anamorphic-perspective-type")
-        self.assertAlmostEqual(updated["scores"]["transfer_fidelity"], vt["transfer_fidelity"], places=3)
+        self.assertEqual(self.db.get(style)["scores"]["transfer_fidelity"], -1.0)
+
+        # A live check stores what it measured.
+        probe = ddb._synthesize_local_proof_jpeg("probe")
+        with (
+            mock.patch.object(ddb, "render_proof_image", return_value=(probe, 0.1)),
+            mock.patch.object(da, "embed_style_image", return_value=[1.0] * 8),
+            mock.patch.object(da, "call_decision_model", side_effect=lambda *a, **k: da._local_decide_image(probe)),
+        ):
+            live = self.db.verify_transfer(style, backend="gemini")
+        self.assertNotIn("placeholder", live)
+        self.assertGreaterEqual(live["transfer_fidelity"], 0.0)
+        self.assertLessEqual(live["transfer_fidelity"], 1.0)
+        stored = self.db.get(style)["scores"]["transfer_fidelity"]
+        self.assertAlmostEqual(stored, live["transfer_fidelity"], places=3)
 
     def test_schema_migration_and_inbox_ingestion(self) -> None:
         import lancedb

@@ -40,6 +40,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import dstack_aesthetics as da  # noqa: E402
+from dstack_media import PLACEHOLDER  # noqa: E402
 
 TABLE_NAME = "styles"
 DEFAULT_DB_PATH = Path.home() / ".dstack" / "aesthetics.lance"
@@ -1792,8 +1793,9 @@ class AestheticsDB:
             4,
         )
 
-        # Persist verified transfer_fidelity in LanceDB
-        tbl.update(where=f"id = '{esc}'", values={"transfer_fidelity": float(transfer_fidelity)})
+        # Offline probes are stand-ins, so their score says nothing about the style and must not rank it.
+        if backend != "local":
+            tbl.update(where=f"id = '{esc}'", values={"transfer_fidelity": float(transfer_fidelity)})
 
         sheet_path = None
         if proof_sheet:
@@ -1821,8 +1823,9 @@ class AestheticsDB:
             "ok": True,
             "style_id": rec["id"],
             "title": rec["title"],
-            "model": model,
+            "model": model if backend != "local" else None,
             "backend": backend,
+            **(PLACEHOLDER if backend == "local" else {}),
             "transfer_fidelity": transfer_fidelity,
             "cross_probe_sim": round(cross_sim, 4),
             "anchor_sim": round(anchor_sim, 4) if anchor_sim is not None else None,

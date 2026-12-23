@@ -3,15 +3,12 @@
 # requires-python = ">=3.12"
 # dependencies = ["pillow>=10.0.0"]
 # ///
-"""dstack v8.2.0 command-line toolkit — lean deterministic media, Three.js bundling, editing craft study, temporal QA, and pixel/DOM primitives.
+"""The dstack command line. It makes, checks and compares images, pages, video and 3D scenes.
 
-Run ``python3 dstack_cli.py --help`` for the command list and ``<command> --help`` for each
-command's options.
+``--help`` lists every command, ``<command> --help`` shows its options and an example that runs, and
+``doctor`` says which optional tools are installed.
 
-Exit codes:
-    0  Pass / operation succeeded
-    1  Check failed (contrast, pixel-audit, pixel-diff, dom-audit, video-qa, edit-audit, lint-critique, diversity-check, finish-audit)
-    2  Usage, I/O, or validation error
+Every command prints JSON. Exit codes: 0 done or passed, 1 a check ran and failed, 2 bad input or a missing tool.
 """
 
 from __future__ import annotations
@@ -23,7 +20,7 @@ _THIS_DIR = str(Path(__file__).resolve().parent)
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
-# Active deterministic primitive modules.
+# Other dstack modules and the tests import these names from here.
 import dstack_bundle  # noqa: E402,F401
 import dstack_cinema  # noqa: E402,F401
 import dstack_darkroom  # noqa: E402,F401

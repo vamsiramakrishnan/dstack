@@ -34,7 +34,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 import dstack_aesthetics as da  # noqa: E402
 
 BENCH_DIR = Path(__file__).resolve().parent
-CORPUS_PATH = BENCH_DIR / "style_corpus_100.json"
+CORPUS_PATH = SCRIPTS_DIR / "style_corpus_100.json"
 UA = {"User-Agent": "dstack-aesthetics-benchmark/1.0"}
 
 

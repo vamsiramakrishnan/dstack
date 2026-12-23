@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "canvas": {"width": 480, "height": 640, "colorSpace": "srgb", "alpha": "straight"},
+  "paramsFile": "params.json",
+  "nodes": [
+    {
+      "id": "poster",
+      "backend": "python",
+      "entry": "src/render.py",
+      "sources": ["src/render.py"],
+      "paramKeys": ["accent"],
+      "inputs": {},
+      "outputs": {"image": {"mediaType": "image/png", "width": 480, "height": 640}}
+    }
+  ],
+  "exports": {"poster.png": {"node": "poster", "output": "image"}}
+}

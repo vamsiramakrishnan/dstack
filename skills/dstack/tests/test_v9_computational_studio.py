@@ -1,4 +1,4 @@
-"""Comprehensive tests for dstack v9.0.0 Computational Studio primitives.
+"""Tests for the spatial, font, review, workbench and build commands.
 
 Covers:
 - spatial.py (2-bone IK, FABRIK IK, 15-axis SAT OBB clearance, COM stability, 6-viewpoint scorer & 2D guides)
@@ -201,7 +201,8 @@ def test_spatial_six_viewpoints_and_2d_light_guides(tmp_path: Path):
     assert proc.returncode == 0, proc.stderr
     res = json.loads(proc.stdout)
     assert res["ok"] is True
-    assert len(res["viewpoints"]) == 6
+    assert res["saved_only"] == {"viewpoints": 6}
+    assert len(json.loads(Path(res["out_json"]).read_text(encoding="utf-8"))["viewpoints"]) == 6
     assert Path(res["viewpoints_sheet"]).is_file()
     for key in (
         "study_render",

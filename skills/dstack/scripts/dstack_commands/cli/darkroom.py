@@ -1,4 +1,4 @@
-"""Darkroom: image layers, generation, perception and taste scoring."""
+"""The ``darkroom`` commands."""
 
 from __future__ import annotations
 
@@ -20,11 +20,13 @@ from ..sandwich import (
 )
 from ._registry import Command, add_backend
 
+SUMMARY = "Prepare, generate and finish still images"
+
 
 def _add_matte(sub: Any) -> None:
     p_matte = sub.add_parser(
         "matte",
-        help="Extract a clean alpha-cutout RGBA plate (PNG/WebP) from a pure black or white background.",
+        help="Cut a subject out of a plain black or white background",
     )
     p_matte.add_argument("image", help="Path to source image on pure black or white background.")
     p_matte.add_argument("--out", required=True, help="Output RGBA plate path (.png or .webp).")
@@ -88,7 +90,7 @@ def _run_matte(args: argparse.Namespace) -> int | None:
 def _add_relief(sub: Any) -> None:
     p_rel = sub.add_parser(
         "relief",
-        help="Extract Sobel tangent-space Normal, Pseudo-Depth, and Micro-Roughness maps from a 2D plate.",
+        help="Make normal, depth and roughness maps from a flat image",
     )
     p_rel.add_argument("image", help="Path to source 2D image or RGBA cutout.")
     p_rel.add_argument(
@@ -130,7 +132,7 @@ def _run_relief(args: argparse.Namespace) -> int | None:
 def _add_sandwich(sub: Any) -> None:
     p_sand = sub.add_parser(
         "sandwich",
-        help="Compose a self-contained, zero-CDN 5-Plane Hybrid Z-Sandwich interactive HTML artifact.",
+        help="Stack a cut-out, type and graphics into one layered HTML page",
     )
     p_sand.add_argument("--plate", default=None, help="Path to foreground plate image (PNG/WebP/JPG).")
     p_sand.add_argument(
@@ -230,7 +232,7 @@ def _run_sandwich(args: argparse.Namespace) -> int | None:
 def _add_decompose(sub: Any) -> None:
     p_dec = sub.add_parser(
         "decompose",
-        help="Decompose a flat plate into ordered RGBA layers + alpha bbox manifest via Nano Banana 3 (or offline local).",
+        help="Split a flat image into a background and foreground layers",
     )
     p_dec.add_argument("image", help="Path to source image to decompose.")
     p_dec.add_argument("--out-dir", required=True, help="Output directory for L00..LNN PNGs and layers_manifest.json.")
@@ -261,7 +263,7 @@ def _run_decompose(args: argparse.Namespace) -> int | None:
 def _add_svg_layer(sub: Any) -> None:
     p_svgl = sub.add_parser(
         "svg-layer",
-        help="Generate a layered SVG and a PNG preview using a live Gemini request.",
+        help="Generate an editable, layered SVG with a live model",
     )
     p_svgl.add_argument(
         "--prompt", required=True, help="Design prompt describing the editable layered SVG composition."
@@ -304,7 +306,7 @@ def _run_svg_layer(args: argparse.Namespace) -> int | None:
 def _add_rebake(sub: Any) -> None:
     p_reb = sub.add_parser(
         "rebake",
-        help="Relight an image using a live Gemini request, then check pixel changes and jury scores.",
+        help="Redo the light and shadow of a composite with a live model",
     )
     p_reb.add_argument(
         "composite", help="Path to assembled composite image needing final optical light/shadow marriage."
@@ -361,7 +363,7 @@ def _run_rebake(args: argparse.Namespace) -> int | None:
 def _add_dna(sub: Any) -> None:
     p_dna = sub.add_parser(
         "dna",
-        help="Distill repeatable World DNA & portable 6-slot Text-SREFs from reference plates.",
+        help="Measure reference images and save their look as a reusable style",
     )
     dna_sub = p_dna.add_subparsers(dest="dna_cmd", required=True)
     p_dna_ext = dna_sub.add_parser(
@@ -418,7 +420,7 @@ def _run_dna(args: argparse.Namespace) -> int | None:
             backend=args.backend,
             model=args.model,
         )
-        return emit(result)
+        return emit(result, saved=("per_image_measurements", "text_sref", "art_direction_analysis"))
     if args.dna_cmd == "srefs":
         return emit(dstack_studio.list_srefs(sref_dir=args.sref_dir))
 
@@ -426,7 +428,7 @@ def _run_dna(args: argparse.Namespace) -> int | None:
 def _add_shoot(sub: Any) -> None:
     p_shoot = sub.add_parser(
         "shoot",
-        help="Role-separated multi-reference, weighted SREF chord & multi-turn Nano Banana 3 studio shoot + automatic pixel-audit/taste/jury gate.",
+        help="Generate a photograph from a prompt, references and camera settings",
     )
     p_shoot.add_argument("--prompt", required=True, help="Subject and staging prompt.")
     p_shoot.add_argument("--out", required=True, help="Output image path (.png, .jpg, or .webp).")
@@ -601,7 +603,7 @@ def _run_shoot(args: argparse.Namespace) -> int | None:
 def _add_refine(sub: Any) -> None:
     p_ref = sub.add_parser(
         "refine",
-        help="Iteratively edit a Stage 1 image in a stateful loop (Stage 0 -> Stage 1 -> Stage 2 ...) with pixel-diff, audit/jury gates, rollback, and loop_sheet.jpg.",
+        help="Edit an image in steps, and keep or roll back each one",
     )
     p_ref.add_argument(
         "--stage1", default=None, help="Initial Stage 1 image path (required when starting a new session)."
@@ -748,7 +750,7 @@ def _run_refine(args: argparse.Namespace) -> int | None:
 def _add_perceive(sub: Any) -> None:
     p_perc = sub.add_parser(
         "perceive",
-        help="Promptable Visual Perception via Nano Banana 3 lossless PNGs (normals, metric depth, or referring segmentation -> regions.json).",
+        help="Estimate the surface normals, depth or mask of an image",
     )
     p_perc.add_argument("image", help="Source image path.")
     p_perc.add_argument("--out-dir", required=True, help="Output directory for perceived PNG map.")
@@ -820,7 +822,7 @@ def _run_perceive(args: argparse.Namespace) -> int | None:
 def _add_film_finish(sub: Any) -> None:
     p_ff = sub.add_parser(
         "film-finish",
-        help="Apply deterministic photochemical 35mm/medium-format print finishing (optical softness, red-channel halation, S-curve, vignette, halide grain).",
+        help="Add film grain, halation and print tone to an image",
     )
     p_ff.add_argument("image", help="Source image path.")
     p_ff.add_argument("--out", required=True, help="Output finished image path.")
@@ -861,7 +863,7 @@ def _run_film_finish(args: argparse.Namespace) -> int | None:
 def _add_finish_audit(sub: Any) -> None:
     p_fa = sub.add_parser(
         "finish-audit",
-        help="Adversarial optical finish, lighting motivation & surreal-integration critic returning PASS / REFINE_PATCH / RESHOOT_REQUIRED + actionable next_edit_patch.",
+        help="Score the light and finish of an image and suggest the next edit",
     )
     p_fa.add_argument("image", help="Rendered image path to audit.")
     p_fa.add_argument(
@@ -893,16 +895,27 @@ def _run_finish_audit(args: argparse.Namespace) -> int | None:
 
 
 COMMANDS: tuple[Command, ...] = (
-    Command(("matte",), _add_matte, _run_matte),
-    Command(("relief",), _add_relief, _run_relief),
-    Command(("sandwich",), _add_sandwich, _run_sandwich),
-    Command(("decompose",), _add_decompose, _run_decompose),
-    Command(("svg-layer",), _add_svg_layer, _run_svg_layer),
-    Command(("rebake",), _add_rebake, _run_rebake),
-    Command(("dna",), _add_dna, _run_dna),
-    Command(("shoot",), _add_shoot, _run_shoot),
-    Command(("refine",), _add_refine, _run_refine),
-    Command(("perceive",), _add_perceive, _run_perceive),
-    Command(("film-finish",), _add_film_finish, _run_film_finish),
-    Command(("finish-audit",), _add_finish_audit, _run_finish_audit),
+    Command(("matte",), _add_matte, _run_matte, "matte cup-on-black.png --out cup.png"),
+    Command(("relief",), _add_relief, _run_relief, "relief cup.png --out-dir maps"),
+    Command(("sandwich",), _add_sandwich, _run_sandwich, "sandwich --plate cup.png --title DRIFT --out drift.html"),
+    Command(("decompose",), _add_decompose, _run_decompose, "decompose poster.png --out-dir layers"),
+    Command(
+        ("svg-layer",),
+        _add_svg_layer,
+        _run_svg_layer,
+        'svg-layer --prompt "Three river bends in flat ink" --out-dir river',
+        ("gemini",),
+    ),
+    Command(("rebake",), _add_rebake, _run_rebake, "rebake composite.png --out final.jpg", ("gemini",)),
+    Command(("dna",), _add_dna, _run_dna, "dna extract ref-1.png ref-2.png --out style.json"),
+    Command(("shoot",), _add_shoot, _run_shoot, 'shoot --prompt "A brass camera on pale stone" --out camera.png'),
+    Command(("refine",), _add_refine, _run_refine, 'refine --stage1 camera.png --edit "warmer lamp" --out-dir rounds'),
+    Command(("perceive",), _add_perceive, _run_perceive, "perceive camera.png --mode normals --out-dir maps"),
+    Command(
+        ("film-finish",),
+        _add_film_finish,
+        _run_film_finish,
+        "film-finish camera.png --profile portra-cprint --out print.png",
+    ),
+    Command(("finish-audit",), _add_finish_audit, _run_finish_audit, "finish-audit print.png --min-score 3"),
 )

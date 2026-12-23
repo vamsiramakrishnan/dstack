@@ -1,13 +1,31 @@
-"""Aesthetics: LanceDB multimodal style universe, Elo loop, transfer proofs, gap-fillers & 2D Taste-Space Atlas."""
+"""The ``aesthetics`` commands."""
 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 from pathlib import Path
 from typing import Any
 
 from ..common import emit
+from ..requirements import explain
 from ._registry import Command
+
+SUMMARY = "Find and reuse a visual style"
+
+
+def _library(db_path: str | None) -> Any:
+    """Open the style library. An empty one is first filled, offline, with the styles that ship with dstack."""
+    import dstack_aesthetics_db as ddb
+
+    db = ddb.AestheticsDB(db_path)
+    if not db.has_table():
+        import dstack_aesthetics_harvest as harvest
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            harvest.build_universe(db_path=db.db_path, backend="local")
+    return db
 
 
 def _parse_kv(items: list[str] | None) -> dict[str, str]:
@@ -23,7 +41,7 @@ def _parse_kv(items: list[str] | None) -> dict[str, str]:
 def _add_search(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-search",
-        help="Hybrid RRF style search (BM25 + text_vec/image_vec) with Lab harmony, competitive repulsion, Elo & anti-slop MMR.",
+        help="Search visual styles and code recipes by words, color or image",
     )
     p.add_argument("query", nargs="?", default=None, help="Natural language style or compositional mechanism query.")
     p.add_argument(
@@ -63,21 +81,19 @@ def _run_search(args: argparse.Namespace) -> int | None:
         if args.craft_mode in ("all", "code", "hybrid")
         else []
     )
+    recipes_only = {"ok": True, "query": args.query, "family": args.family, "code_craft_recipes": code_recipes}
     if args.craft_mode == "code":
-        return emit(
-            {
-                "ok": True,
-                "craft_mode": "code",
-                "query": args.query,
-                "family": args.family,
-                "code_craft_recipes": code_recipes,
-            },
-            gate=False,
-        )
+        return emit(recipes_only, gate=False)
 
-    import dstack_aesthetics_db as ddb
+    try:
+        db = _library(args.db)
+    except ImportError as exc:
+        missing = explain(exc)
+        if not missing or not code_recipes:
+            raise
+        # The recipes ship with the skill, so they still answer the question without the optional library.
+        return emit({**recipes_only, "library": missing}, gate=False)
 
-    db = ddb.AestheticsDB(args.db)
     res = db.search(
         args.query,
         image_path=args.image,
@@ -107,9 +123,9 @@ def _run_search(args: argparse.Namespace) -> int | None:
 def _add_compile(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-compile",
-        help="Compile a blueprint + slots + weighted SREF chord + optical rig (+ optional multimodal NB3 payload).",
+        help="Turn a style from the library into an image prompt",
     )
-    p.add_argument("style_id", help="Blueprint or style ID in AestheticsDB.")
+    p.add_argument("style_id", help="Style ID, as aesthetics-search prints it.")
     p.add_argument("--db", default=None)
     p.add_argument("--set", dest="sets", action="append", help="Slot assignment KEY=VALUE (repeatable).")
     p.add_argument("--sref", dest="srefs", action="append", help="Orthogonal SREF ID or ID::weight (repeatable).")
@@ -125,9 +141,7 @@ def _add_compile(sub: Any) -> None:
 def _run_compile(args: argparse.Namespace) -> int | None:
     import json
 
-    import dstack_aesthetics_db as ddb
-
-    db = ddb.AestheticsDB(args.db)
+    db = _library(args.db)
     res = db.compile_blueprint(
         args.style_id,
         slot_values=_parse_kv(args.sets),
@@ -151,7 +165,7 @@ def _run_compile(args: argparse.Namespace) -> int | None:
 def _add_vote(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-vote",
-        help="Record a blind A/B or multi-way taste verdict to update persistent Elo ratings in AestheticsDB.",
+        help="Record which style won a comparison",
     )
     p.add_argument("--db", default=None)
     p.add_argument("--winner", required=True, help="Winning style ID.")
@@ -160,9 +174,7 @@ def _add_vote(sub: Any) -> None:
 
 
 def _run_vote(args: argparse.Namespace) -> int | None:
-    import dstack_aesthetics_db as ddb
-
-    db = ddb.AestheticsDB(args.db)
+    db = _library(args.db)
     losers = [x.strip() for x in args.losers.split(",") if x.strip()]
     return emit(db.record_vote(args.winner, losers, k_factor=args.k_factor), gate=False)
 
@@ -170,7 +182,7 @@ def _run_vote(args: argparse.Namespace) -> int | None:
 def _add_verify(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-verify",
-        help="Render 2 unrelated 1K probe subjects via Nano Banana 2 Lite and persist empirical transfer_fidelity.",
+        help="Test a style on two unrelated subjects",
     )
     p.add_argument("style_id", help="Style ID to transfer-verify.")
     p.add_argument("--db", default=None)
@@ -183,9 +195,7 @@ def _add_verify(sub: Any) -> None:
 
 
 def _run_verify(args: argparse.Namespace) -> int | None:
-    import dstack_aesthetics_db as ddb
-
-    db = ddb.AestheticsDB(args.db)
+    db = _library(args.db)
     res = db.verify_transfer(
         args.style_id,
         probes=args.probe,
@@ -199,7 +209,7 @@ def _run_verify(args: argparse.Namespace) -> int | None:
 def _add_inbox(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-inbox",
-        help="Ingest a personal drop-in folder (.txt/.md prompts, X bookmark .json, .jpg/.png/.webp plates) via Helium + Decision-2.",
+        help="Add your own references and prompts to the library",
     )
     p.add_argument("inbox_dir", help="Folder containing personal prompts, bookmark JSON exports, or reference images.")
     p.add_argument("--db", default=None)
@@ -210,9 +220,7 @@ def _add_inbox(sub: Any) -> None:
 
 
 def _run_inbox(args: argparse.Namespace) -> int | None:
-    import dstack_aesthetics_db as ddb
-
-    db = ddb.AestheticsDB(args.db)
+    db = _library(args.db)
     res = db.ingest_inbox(
         args.inbox_dir,
         collection=args.collection,
@@ -226,7 +234,7 @@ def _run_inbox(args: argparse.Namespace) -> int | None:
 def _add_harvest(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-harvest",
-        help="Run legally clean CC0/PD visual streaming, SigLIP 2 re-embedding, subagent contact-sheet pack/commit, or auto-balance.",
+        help="Add public-domain references to the library",
     )
     p.add_argument("--db", default=None)
     p.add_argument(
@@ -350,7 +358,7 @@ def _run_harvest(args: argparse.Namespace) -> int | None:
 def _add_atlas(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-atlas",
-        help="Export a self-contained interactive 2D Visual Taste-Space Atlas HTML moodboard + SREF chord builder.",
+        help="Export the library as an interactive map",
     )
     p.add_argument("--db", default=None)
     p.add_argument("--out", required=True, help="Output self-contained HTML file path.")
@@ -363,7 +371,7 @@ def _run_atlas(args: argparse.Namespace) -> int | None:
     import dstack_aesthetics_atlas as atlas
 
     res = atlas.build_taste_atlas(
-        db_path=args.db,
+        db_path=_library(args.db).db_path,
         out_html=args.out,
         title=args.title,
         max_items=args.max_items,
@@ -458,7 +466,7 @@ _OFFLINE_SOURCE_REGISTRY: dict[str, dict[str, Any]] = {
 def _add_sources(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-sources",
-        help="List commercially clean CC0/PD visual sources and optional local AestheticsDB telemetry (offline-safe).",
+        help="List the public sources that the library can draw from",
     )
     p.add_argument("--db", default=None, help="Optional LanceDB path for --stats.")
     p.add_argument("--stats", action="store_true", help="Include live AestheticsDB stats when DB exists.")
@@ -490,7 +498,7 @@ def _run_sources(args: argparse.Namespace) -> int | None:
 def _add_sync(sub: Any) -> None:
     p = sub.add_parser(
         "aesthetics-sync",
-        help="Export, pull, publish (GitHub open-data repo / Releases / Hugging Face), or remotely verify open AestheticsDB Parquet/Lance bundles.",
+        help="Download, export or publish the style library",
     )
     p.add_argument("action", choices=("export", "pull", "publish", "verify-remote"), help="Open storage sync action.")
     p.add_argument("--db", default=None, help="Local LanceDB path (default: ~/.dstack/aesthetics.lance).")
@@ -545,7 +553,7 @@ def _run_sync(args: argparse.Namespace) -> int | None:
         if not args.out_dir:
             raise ValueError("aesthetics-sync export requires --out-dir <dir>.")
         res = sync.export_corpus_bundle(
-            db_path=args.db,
+            db_path=_library(args.db).db_path,
             out_dir=args.out_dir,
             github_repo=args.repo,
             release_tag=args.tag or sync.DEFAULT_RELEASE_TAG,
@@ -597,13 +605,37 @@ def _run_sync(args: argparse.Namespace) -> int | None:
 
 
 COMMANDS: tuple[Command, ...] = (
-    Command(("aesthetics-search",), _add_search, _run_search),
-    Command(("aesthetics-compile",), _add_compile, _run_compile),
-    Command(("aesthetics-vote",), _add_vote, _run_vote),
-    Command(("aesthetics-verify",), _add_verify, _run_verify),
-    Command(("aesthetics-inbox",), _add_inbox, _run_inbox),
-    Command(("aesthetics-harvest",), _add_harvest, _run_harvest),
-    Command(("aesthetics-atlas",), _add_atlas, _run_atlas),
-    Command(("aesthetics-sources",), _add_sources, _run_sources),
-    Command(("aesthetics-sync",), _add_sync, _run_sync),
+    Command(("aesthetics-search",), _add_search, _run_search, 'aesthetics-search "risograph poster"'),
+    Command(
+        ("aesthetics-compile",),
+        _add_compile,
+        _run_compile,
+        "aesthetics-compile print/two-ink-risograph-overprint",
+        ("library",),
+    ),
+    Command(
+        ("aesthetics-vote",),
+        _add_vote,
+        _run_vote,
+        "aesthetics-vote --winner print/two-ink-risograph-overprint --losers print/wpa-flat-silkscreen-poster",
+        ("library",),
+    ),
+    Command(
+        ("aesthetics-verify",),
+        _add_verify,
+        _run_verify,
+        "aesthetics-verify print/two-ink-risograph-overprint --proof-sheet proof.jpg",
+        ("library",),
+    ),
+    Command(("aesthetics-inbox",), _add_inbox, _run_inbox, "aesthetics-inbox my-references", ("library",)),
+    Command(
+        ("aesthetics-harvest",),
+        _add_harvest,
+        _run_harvest,
+        "aesthetics-harvest --mode stream --wellcome 20",
+        ("library",),
+    ),
+    Command(("aesthetics-atlas",), _add_atlas, _run_atlas, "aesthetics-atlas --out atlas.html", ("library",)),
+    Command(("aesthetics-sources",), _add_sources, _run_sources, "aesthetics-sources"),
+    Command(("aesthetics-sync",), _add_sync, _run_sync, "aesthetics-sync export --out-dir styles", ("library",)),
 )

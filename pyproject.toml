@@ -1,6 +1,6 @@
 [project]
 name = "dstack-skills"
-version = "9.0.0"
+dynamic = ["version"]
 description = "Agent skills for directing, comparing and revising visual work."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -14,6 +14,10 @@ dev = ["playwright>=1.45", "pytest>=8", "ruff>=0.6"]
 # The skills are installed by ./install.sh as plain directories, not as a Python package.
 [tool.setuptools]
 packages = []
+package-dir = { "" = "skills/dstack/scripts" }
+
+[tool.setuptools.dynamic]
+version = { attr = "dstack_commands.__version__" }
 
 [tool.ruff]
 target-version = "py312"

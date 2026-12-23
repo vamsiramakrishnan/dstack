@@ -30,6 +30,8 @@ from typing import Any
 import dstack_darkroom
 from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
+from dstack_commands import __version__
+
 _VALID_SIZE = ("1K", "2K", "4K", "8K")
 _VALID_THINKING = ("minimal", "medium", "high")
 _VALID_BACKGROUND = ("auto", "transparent", "opaque")
@@ -686,7 +688,7 @@ def extract_world_dna(
     dna_doc: dict[str, Any] = {
         "ok": True,
         "command": "dna-extract",
-        "version": "8.0.0",
+        "version": __version__,
         "name": name or (art_direction_analysis.get("world_premise") or "Atelier World DNA"),
         "backend": backend,
         "provider": used_provider,
@@ -1246,6 +1248,7 @@ def shoot_plate(
         and audit["tier1_pass"]
         and not (taste_res and taste_res["in_slop_basin"])
         and jury_res["route"] in ("SHIP_APPROVED", "HUMAN_TASTE_PINUP")
+        and backend != "local"
     )
 
     return {
@@ -1253,6 +1256,7 @@ def shoot_plate(
         "gate_passed": gate_passed,
         "command": "shoot",
         "backend": backend,
+        **(dstack_media.PLACEHOLDER if backend == "local" else {}),
         "provider": used_provider,
         "model": used_model,
         "turn": turn_number,
@@ -1300,7 +1304,7 @@ def shoot_plate(
             else None
         ),
         "jury": {
-            "route": jury_res["route"],
+            "route": "PLACEHOLDER" if backend == "local" else jury_res["route"],
             "mean_confidence": jury_res["mean_confidence"],
             "backend": jury_res["backend"],
         },
@@ -1380,6 +1384,8 @@ def refine_stage_loop(
     model: str = "gemini-nano-banana-3",
 ) -> dict[str, Any]:
     """Iteratively edit the output of Stage 1 in a stateful loop (Stage 0 -> Stage 1 -> Stage 2 ...)."""
+    import dstack_media
+
     clean_edits = [str(e).strip() for e in (edits or ()) if str(e).strip()]
     if not clean_edits:
         raise ValueError("refine requires at least one non-empty --edit delta.")
@@ -1553,6 +1559,7 @@ def refine_stage_loop(
         "ok": all(s["ok"] or s["rolled_back"] for s in stage_results),
         "command": "refine",
         "backend": backend,
+        **(dstack_media.PLACEHOLDER if backend == "local" else {}),
         "model": model,
         "out_dir": str(out_d),
         "session_path": str(sess_p),

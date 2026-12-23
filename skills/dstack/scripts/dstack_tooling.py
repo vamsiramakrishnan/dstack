@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dstack v8.0.0 Deterministic DOM, Responsive & Spatial Overlap Auditor (Playwright + RBush)."""
+"""Open a page in Chromium at several widths and measure its layout, contrast and accessibility."""
 
 from __future__ import annotations
 

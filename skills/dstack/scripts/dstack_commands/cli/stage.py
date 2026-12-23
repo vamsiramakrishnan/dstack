@@ -1,9 +1,11 @@
-"""Stage: Gemini Omni 1.2 Flash video, offline Three.js 0.187.0 bundler, PortalGL, and playable 3D cinema stages."""
+"""The ``stage`` commands."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
+from pathlib import Path
 from typing import Any
 
 import dstack_bundle
@@ -27,11 +29,13 @@ from ..workbench import (
 )
 from ._registry import Command
 
+SUMMARY = "Build motion, 3D and multi-step artwork"
+
 
 def _add_omni(sub: Any) -> None:
     p = sub.add_parser(
         "omni",
-        help="Generate, seamlessly loop (--first-frame == --last-frame), R2V-guide, extend, or turn-by-turn edit video with Gemini Omni 1.2 Flash.",
+        help="Generate, loop, extend or edit a video clip",
     )
     p.add_argument("prompt", help="Motion, camera, lighting, and sound direction prompt.")
     p.add_argument(
@@ -159,7 +163,7 @@ def _run_omni(args: argparse.Namespace) -> int | None:
 def _add_bundle(sub: Any) -> None:
     p = sub.add_parser(
         "bundle",
-        help="Bundle a local ES module scene OR a Three.js 0.187.0 add-on kit (SVGLoader, Line2, RectAreaLight, Reflector, Water2, LUTPass, Post) offline with zero CDNs.",
+        help="Bundle a script, or a Three.js kit, into one offline file",
     )
     p.add_argument(
         "entry",
@@ -195,7 +199,7 @@ def _run_bundle(args: argparse.Namespace) -> int | None:
 def _add_world_media(sub: Any) -> None:
     p_wm = sub.add_parser(
         "world-media",
-        help="Build materials, domes, Omni video shots/loops, and Lyria sound. Local mode works offline; --backend gemini calls live models.",
+        help="Make the textures, backdrops, video and sound of a 3D world",
     )
     p_wm.add_argument("project_dir", help="Target 3D world project directory.")
     p_wm.add_argument(
@@ -224,7 +228,7 @@ def _run_world_media(args: argparse.Namespace) -> int | None:
 
 
 def _add_portal_bundle(sub: Any) -> None:
-    parser = sub.add_parser("portal-bundle", help="Bundle an HTML article and its scroll-aligned Three.js figures.")
+    parser = sub.add_parser("portal-bundle", help="Bundle an article and its scrolling 3D figures into one page")
     parser.add_argument("project_dir", help="Directory with index.html and figures.js.")
     parser.add_argument("--out", required=True, help="Separate HTML output file.")
 
@@ -238,7 +242,7 @@ def _run_portal_bundle(args: argparse.Namespace) -> int | None:
 def _add_cinema_scaffold(sub: Any) -> None:
     p_cs = sub.add_parser(
         "cinema-scaffold",
-        help="Create an editable Three.js project with a shared model and three shots of Newton's cradle.",
+        help="Start an editable 3D presentation with three working shots",
     )
     p_cs.add_argument("out_dir", help="Target directory for the modular 3D cinema project.")
     p_cs.add_argument("--title", default="Untitled 3D Cinema Keynote", help="Presentation title.")
@@ -258,7 +262,7 @@ def _run_cinema_scaffold(args: argparse.Namespace) -> int | None:
 def _add_cinema_bundle(sub: Any) -> None:
     p_cbun = sub.add_parser(
         "cinema-bundle",
-        help="Bundle cached Three.js + cinema_foley.js + cinema_engine.js + scenes/*.js into one zero-CDN self-contained HTML.",
+        help="Bundle a 3D presentation into one offline page",
     )
     p_cbun.add_argument("project_dir", help="Path to modular 3D cinema project containing scenes/*.js.")
     p_cbun.add_argument("--out", required=True, help="Output path for the single-file offline HTML presentation.")
@@ -277,7 +281,7 @@ def _run_cinema_bundle(args: argparse.Namespace) -> int | None:
 def _add_cinema_qa(sub: Any) -> None:
     p_cqa = sub.add_parser(
         "cinema-qa",
-        help="Capture every (scene, beat) and +32/+16 deg orbit WebGL frame and verify the Studio Bus clock.",
+        help="Capture every beat of a 3D presentation and check it",
     )
     p_cqa.add_argument("html", help="Path to bundled 3D cinema HTML presentation.")
     p_cqa.add_argument("--out-dir", required=True, help="Output directory for per-beat PNGs and cinema_qa_sheet.jpg.")
@@ -306,7 +310,7 @@ def _run_cinema_qa(args: argparse.Namespace) -> int | None:
 def _add_audio_flex(sub: Any) -> None:
     p = sub.add_parser(
         "audio-flex",
-        help="Bake causal band-limited Parseval envelopes and damped spring curves into 400Hz JSON for renderAt(t) and Three.js.",
+        help="Turn a soundtrack into curves that drive motion",
     )
     p.add_argument("media", help="Path to WAV, MP3, or MP4 file with an audio stream.")
     p.add_argument("--out", required=True, help="Output JSON curve path (dstack.audio-flex/v1).")
@@ -348,9 +352,16 @@ def _run_audio_flex(args: argparse.Namespace) -> int | None:
 def _add_solve(sub: Any) -> None:
     p = sub.add_parser(
         "solve",
-        help="Deterministic 2-bone/FABRIK IK, 15-axis SAT OBB clearance, COM stability, 6-viewpoint scorer & 2D light/shadow/contour guide emitter.",
+        help="Work out poses, clearances, balance and light guides for a scene",
     )
-    p.add_argument("spec", help="Path to JSON specification (IK, box clearance, stability, or declarative 3D scene).")
+    p.add_argument(
+        "spec",
+        help=(
+            "JSON file; its fields choose the mode. scene: objects, light, canvas (see the example). "
+            "ik: root, target, pole, lengths. fabrik: the same with more than two lengths. "
+            "box: box, obstacles or slabs. clearances: boxes. stability: masses, supports."
+        ),
+    )
     p.add_argument(
         "--mode",
         choices=("auto", "ik", "fabrik", "box", "clearances", "stability", "scene", "bundle"),
@@ -370,13 +381,18 @@ def _add_solve(sub: Any) -> None:
 def _run_solve(args: argparse.Namespace) -> int | None:
     spec = _load_json_file(args.spec)
     result = run_solve(spec, mode=args.mode, out_dir=args.out_dir, camera=args.camera)
+    if args.out_dir and "viewpoints" in result:
+        out_json = Path(args.out_dir) / "solve.json"
+        result["out_json"] = str(out_json)
+        out_json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        return emit(result, gate=False, saved=("viewpoints",))
     return emit(result, gate=args.mode in ("clearances", "stability"))
 
 
 def _add_dag(sub: Any) -> None:
     p = sub.add_parser(
         "dag",
-        help="Hermetic multi-backend (python/node/dstack/command) artwork DAG runner with SHA-256 cache & RERUN.md bundle export.",
+        help="Build artwork in cached steps and export a bundle that reruns",
     )
     p.add_argument(
         "action", choices=("validate", "run", "export"), help="DAG action: validate, run, or export portable bundle."
@@ -430,7 +446,7 @@ def _run_dag(args: argparse.Namespace) -> int | None:
 def _add_workbench(sub: Any) -> None:
     p = sub.add_parser(
         "workbench",
-        help="Live Director's Workbench: JSON-Pointer params, movable layers, spatial pins, split-wipe diff & reproducible exports.",
+        help="Tune a finished piece by hand, pin notes and keep versions",
     )
     p.add_argument(
         "action",
@@ -438,17 +454,19 @@ def _add_workbench(sub: Any) -> None:
         help="Workbench operation.",
     )
     p.add_argument("root", help="Artwork workbench directory.")
-    p.add_argument("--image", default=None, help="Relative base PNG path for 'init'.")
-    p.add_argument("--html", default=None, help="Relative HTML/3D stage path for 'init'.")
+    p.add_argument(
+        "--image", default=None, help="The finished image, for 'init'. It is copied into the workbench folder."
+    )
+    p.add_argument("--html", default=None, help="A page inside the workbench folder, for 'init'.")
     p.add_argument("--dag-export", default=None, help="Declared project.json export name for 'init'.")
     p.add_argument("--title", default=None, help="Display title for 'init'.")
-    p.add_argument("--params", default=None, help="Relative JSON params file for typed JSON-Pointer bindings.")
+    p.add_argument("--params", default=None, help="A JSON file of adjustable values, for 'init'. It is copied in.")
     p.add_argument(
         "--layer",
         action="append",
         default=[],
         dest="layers",
-        help="Movable author layer ID:relative_path (repeatable).",
+        help="A movable image layer, written ID:path (repeatable). It is copied in.",
     )
     p.add_argument("--file", default=None, help="Patch JSON path (must include expectedRevision) for 'patch'.")
     p.add_argument("--kind", choices=("point", "rect"), default="point", help="Spatial note kind for 'note'.")
@@ -544,15 +562,34 @@ def _run_workbench(args: argparse.Namespace) -> int | None:
 
 
 COMMANDS: tuple[Command, ...] = (
-    Command(("omni",), _add_omni, _run_omni),
-    Command(("bundle",), _add_bundle, _run_bundle),
-    Command(("world-media",), _add_world_media, _run_world_media),
-    Command(("portal-bundle",), _add_portal_bundle, _run_portal_bundle),
-    Command(("cinema-scaffold",), _add_cinema_scaffold, _run_cinema_scaffold),
-    Command(("cinema-bundle",), _add_cinema_bundle, _run_cinema_bundle),
-    Command(("cinema-qa",), _add_cinema_qa, _run_cinema_qa),
-    Command(("audio-flex",), _add_audio_flex, _run_audio_flex),
-    Command(("solve",), _add_solve, _run_solve),
-    Command(("dag",), _add_dag, _run_dag),
-    Command(("workbench",), _add_workbench, _run_workbench),
+    Command(
+        ("omni",), _add_omni, _run_omni, 'omni "Slow push in on the camera" --duration 4 --out push.mp4', ("ffmpeg",)
+    ),
+    Command(("bundle",), _add_bundle, _run_bundle, "bundle --addons svg,lines,env --out three-kit.js", ("runtime",)),
+    Command(("world-media",), _add_world_media, _run_world_media, "world-media world --spec examples/world.json"),
+    Command(
+        ("portal-bundle",),
+        _add_portal_bundle,
+        _run_portal_bundle,
+        "portal-bundle examples/gears --out working-parts.html",
+        ("runtime",),
+    ),
+    Command(
+        ("cinema-scaffold",),
+        _add_cinema_scaffold,
+        _run_cinema_scaffold,
+        'cinema-scaffold cradle --title "Newton\'s cradle"',
+    ),
+    Command(
+        ("cinema-bundle",),
+        _add_cinema_bundle,
+        _run_cinema_bundle,
+        "cinema-bundle cradle --out cradle.html",
+        ("runtime",),
+    ),
+    Command(("cinema-qa",), _add_cinema_qa, _run_cinema_qa, "cinema-qa cradle.html --out-dir frames", ("browser",)),
+    Command(("audio-flex",), _add_audio_flex, _run_audio_flex, "audio-flex mix.wav --out curves.json", ("ffmpeg",)),
+    Command(("solve",), _add_solve, _run_solve, "solve examples/figure.json --out-dir guides"),
+    Command(("dag",), _add_dag, _run_dag, "dag run examples/poster-dag"),
+    Command(("workbench",), _add_workbench, _run_workbench, "workbench init piece --image poster.png"),
 )

@@ -65,6 +65,23 @@ def _safe_inside(root: Path, rel: str) -> Path:
     return target
 
 
+def _bring_inside(root: Path, name: str) -> str:
+    """Return ``name`` as a path inside the workbench, and copy the file in if it lives elsewhere."""
+    given = Path(name)
+    if not given.is_absolute() and (root / given).is_file():
+        return name
+    if not given.is_file():
+        raise FileNotFoundError(f"No file {name} in {root} or in {Path.cwd()}.")
+    source = given.resolve()
+    if source.is_relative_to(root):
+        return source.relative_to(root).as_posix()
+    kept = root / source.name
+    if kept.exists() and kept.read_bytes() != source.read_bytes():
+        raise ValueError(f"{kept} already exists and differs from {name}. Rename one of them.")
+    shutil.copy2(source, kept)
+    return source.name
+
+
 def _pointer_parts(pointer: str) -> list[str]:
     if not pointer.startswith("/") or pointer == "/":
         raise ValueError(f"Unsafe or root JSON Pointer: {pointer!r}")
@@ -242,6 +259,11 @@ def workbench_init(
     (wb_dir / "versions").mkdir(parents=True, exist_ok=True)
     (wb_dir / "snapshots").mkdir(parents=True, exist_ok=True)
 
+    if image is not None:
+        image = _bring_inside(root, image)
+    if params_file is not None:
+        params_file = _bring_inside(root, params_file)
+
     kind = "image"
     base_png: Path | None = None
     html_rel: str | None = None
@@ -264,8 +286,6 @@ def workbench_init(
             base_png = _safe_inside(root, image)
     elif image is not None:
         base_png = _safe_inside(root, image)
-        if not base_png.is_file():
-            raise FileNotFoundError(f"Base image not found: {base_png}")
         if renderer_cmd:
             kind = "native"
             renderer = {"kind": "native", "program": renderer_cmd[0], "args": renderer_cmd[1:], "initialImage": image}
@@ -282,8 +302,6 @@ def workbench_init(
     bindings: list[dict[str, Any]] = []
     if params_file is not None:
         p_abs = _safe_inside(root, params_file)
-        if not p_abs.is_file():
-            raise FileNotFoundError(f"params file not found: {p_abs}")
         pdata = json.loads(p_abs.read_text(encoding="utf-8"))
         if not isinstance(pdata, dict):
             raise ValueError("params file must be a JSON object")
@@ -305,9 +323,8 @@ def workbench_init(
         if ":" not in raw_l:
             raise ValueError(f"Layer spec must be ID:relative_path, got {raw_l!r}")
         lid, lrel = raw_l.split(":", 1)
-        lpath = _safe_inside(root, lrel.strip())
-        if not lpath.is_file():
-            raise FileNotFoundError(f"Layer asset not found: {lpath}")
+        lrel = _bring_inside(root, lrel.strip())
+        lpath = _safe_inside(root, lrel)
         with Image.open(lpath) as lim:
             lw, lh = lim.size
         layer_list.append(
@@ -316,7 +333,7 @@ def workbench_init(
                 "kind": "image",
                 "locked": False,
                 "visible": True,
-                "asset": lrel.strip(),
+                "asset": lrel,
                 "x": 0,
                 "y": 0,
                 "width": lw,

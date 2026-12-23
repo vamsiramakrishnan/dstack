@@ -1,4 +1,4 @@
-"""Review: minimal blind comparison and measurement utilities for harness-native subagent judging."""
+"""The ``review`` commands."""
 
 from __future__ import annotations
 
@@ -24,11 +24,13 @@ from ..review_sheet import build_review_sheet
 from ..rooms import listen_room, motion_pair, script_rehearse
 from ._registry import Command, add_backend
 
+SUMMARY = "Compare versions and record decisions"
+
 
 def _add_comp_sheet(sub: Any) -> None:
     p_comp = sub.add_parser(
         "comp-sheet",
-        help="Generate a self-contained, zero-CDN <agent-embed> interactive Comp-Sheet Arena HTML.",
+        help="Put candidates side by side on one interactive page",
     )
     p_comp.add_argument("images", nargs="*", help="Two or more candidate image paths.")
     p_comp.add_argument(
@@ -66,7 +68,7 @@ def _run_comp_sheet(args: argparse.Namespace) -> int | None:
 def _add_blind_pack(sub: Any) -> None:
     p_pack = sub.add_parser(
         "blind-pack",
-        help="Deterministically pack 2 to 6 candidate images into a leak-free CANDIDATE X..U sheet.",
+        help="Shuffle candidates onto an unlabelled sheet and keep the key apart",
     )
     p_pack.add_argument(
         "paths",
@@ -109,7 +111,7 @@ def _run_blind_pack(args: argparse.Namespace) -> int | None:
 def _add_grade_ab(sub: Any) -> None:
     p_grade = sub.add_parser(
         "grade-ab",
-        help="Unseal blind verdicts against answer_key.json and emit KEEP/REVERT/TUNE.",
+        help="Open the key and turn a blind verdict into keep, revert or tune",
     )
     p_grade.add_argument("--verdict", required=True, help="Path to blind verdict JSON.")
     p_grade.add_argument("--key", required=True, help="Path to answer_key.json.")
@@ -129,7 +131,7 @@ def _run_grade_ab(args: argparse.Namespace) -> int | None:
 def _add_lint_critique(sub: Any) -> None:
     p_lint = sub.add_parser(
         "lint-critique",
-        help="Reject unanchored empty adjectives (and optional --unslop AI prose tells) in critique text.",
+        help="Reject a critique that praises without evidence",
     )
     p_lint.add_argument("file", nargs="?", help="Path to critique text file.")
     p_lint.add_argument("--text", help="Inline critique text to lint.")
@@ -159,7 +161,7 @@ def _run_lint_critique(args: argparse.Namespace) -> int | None:
 def _add_diversity_check(sub: Any) -> None:
     p_div = sub.add_parser(
         "diversity-check",
-        help="Audit portfolio perceptual diversity (palette ΔE, polarity spread, operator entropy).",
+        help="Check that the images of a set do not all look alike",
     )
     p_div.add_argument("paths", nargs="+", help="Two or more image paths, or directories containing images.")
     p_div.add_argument(
@@ -185,7 +187,7 @@ def _run_diversity_check(args: argparse.Namespace) -> int | None:
 def _add_script_rehearse(sub: Any) -> None:
     p = sub.add_parser(
         "script-rehearse",
-        help="Generate a zero-CDN offline words-only rehearsal room from an .srt or edit.json plan before rendering.",
+        help="Read a script aloud against the clock before rendering anything",
     )
     p.add_argument("plan", help="Path to .srt subtitle file or edit.json beat map.")
     p.add_argument("--out", required=True, help="Output HTML file path.")
@@ -210,7 +212,7 @@ def _run_script_rehearse(args: argparse.Namespace) -> int | None:
 def _add_motion_pair(sub: Any) -> None:
     p = sub.add_parser(
         "motion-pair",
-        help="Generate a zero-CDN frame-aligned side-by-side motion comparator with ROI diff and optional blind sealing.",
+        help="Play two clips side by side, matched frame by frame",
     )
     p.add_argument("clip_a", help="Path to first video clip (MP4/WebM).")
     p.add_argument("clip_b", help="Path to second video clip (MP4/WebM).")
@@ -247,7 +249,7 @@ def _run_motion_pair(args: argparse.Namespace) -> int | None:
 def _add_listen_room(sub: Any) -> None:
     p = sub.add_parser(
         "listen-room",
-        help="Generate a zero-CDN LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo.",
+        help="Compare sound mixes at matched loudness",
     )
     p.add_argument("tracks", nargs="+", help="Two or more audio track paths (WAV/MP3/M4A).")
     p.add_argument("--out", required=True, help="Output HTML file path.")
@@ -289,7 +291,7 @@ def _run_listen_room(args: argparse.Namespace) -> int | None:
 def _add_edit_study(sub: Any) -> None:
     p = sub.add_parser(
         "edit-study",
-        help="Study reference videos/links with sound on, flag broken links, compare cut seams, and compile a reusable editing skill.",
+        help="Study how reference videos cut, and save it as a playbook",
     )
     p.add_argument(
         "sources",
@@ -391,13 +393,13 @@ def _run_edit_study(args: argparse.Namespace) -> int | None:
         workers=args.workers,
         timeout=args.timeout,
     )
-    return emit(result, gate=False)
+    return emit(result, gate=False, saved=("choices", "receipts") if args.out else ())
 
 
 def _add_review_sheet(sub: Any) -> None:
     p = sub.add_parser(
         "review-sheet",
-        help="Assemble 1:1 lossless ICC-checked region-by-version review sheets with optional blind shuffle, Delta-E diff strip & view_code.",
+        help="Crop the same regions out of each version at full size",
     )
     p.add_argument("--out", required=True, help="Output PNG path (or prefix when paginated).")
     p.add_argument("--labels", nargs="+", default=None, help="Column version labels.")
@@ -454,7 +456,7 @@ def _run_review_sheet(args: argparse.Namespace) -> int | None:
 def _add_review_ledger(sub: Any) -> None:
     p = sub.add_parser(
         "review-ledger",
-        help="Machine-enforced finding ledger: Required-vs-Refinement caps, Structural Redesign gate & blind-linted Fresh Acceptance Packet.",
+        help="Track each finding until it is fixed and checked",
     )
     p.add_argument(
         "action", choices=("init", "add", "revise", "verify", "status", "accept-pack"), help="Ledger action."
@@ -604,15 +606,59 @@ def _run_review_ledger(args: argparse.Namespace) -> int | None:
 
 
 COMMANDS: tuple[Command, ...] = (
-    Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
-    Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
-    Command(("grade-ab",), _add_grade_ab, _run_grade_ab),
-    Command(("lint-critique",), _add_lint_critique, _run_lint_critique),
-    Command(("diversity-check",), _add_diversity_check, _run_diversity_check),
-    Command(("script-rehearse",), _add_script_rehearse, _run_script_rehearse),
-    Command(("motion-pair",), _add_motion_pair, _run_motion_pair),
-    Command(("listen-room",), _add_listen_room, _run_listen_room),
-    Command(("edit-study",), _add_edit_study, _run_edit_study),
-    Command(("review-sheet",), _add_review_sheet, _run_review_sheet),
-    Command(("review-ledger",), _add_review_ledger, _run_review_ledger),
+    Command(
+        ("comp-sheet",),
+        _add_comp_sheet,
+        _run_comp_sheet,
+        'comp-sheet a.png b.png --titles "Ledger,Triage" --out compare.html',
+    ),
+    Command(("blind-pack",), _add_blind_pack, _run_blind_pack, "blind-pack a.png b.png blind"),
+    Command(
+        ("grade-ab",),
+        _add_grade_ab,
+        _run_grade_ab,
+        "grade-ab --verdict examples/verdict.json --key blind/answer_key.json",
+    ),
+    Command(
+        ("lint-critique",),
+        _add_lint_critique,
+        _run_lint_critique,
+        'lint-critique --unslop --text "At 390px the total sits 40px below the fold."',
+    ),
+    Command(("diversity-check",), _add_diversity_check, _run_diversity_check, "diversity-check a.png b.png c.png"),
+    Command(
+        ("script-rehearse",),
+        _add_script_rehearse,
+        _run_script_rehearse,
+        "script-rehearse script.srt --out rehearse.html",
+    ),
+    Command(
+        ("motion-pair",),
+        _add_motion_pair,
+        _run_motion_pair,
+        "motion-pair take-1.mp4 take-2.mp4 --out pair.html",
+        ("ffmpeg",),
+    ),
+    Command(
+        ("listen-room",),
+        _add_listen_room,
+        _run_listen_room,
+        "listen-room mix-a.wav mix-b.wav --out listen.html",
+        ("ffmpeg",),
+    ),
+    Command(
+        ("edit-study",), _add_edit_study, _run_edit_study, "edit-study --seed pacing-and-story --out playbook.json"
+    ),
+    Command(
+        ("review-sheet",),
+        _add_review_sheet,
+        _run_review_sheet,
+        "review-sheet --images a.png b.png --region headline:0.1,0.08,0.5,0.1 --out crops.png",
+    ),
+    Command(
+        ("review-ledger",),
+        _add_review_ledger,
+        _run_review_ledger,
+        'review-ledger init findings.json --brief "Show why the invoice is blocked"',
+    ),
 )

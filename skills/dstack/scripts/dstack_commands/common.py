@@ -239,7 +239,14 @@ def _load_json_file(path: str | Path) -> Any:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def emit(result: dict[str, Any], *, gate: bool = True) -> int:
-    """Print a command result as JSON and return its exit code (1 when a gate fails)."""
-    print(json.dumps(result, indent=2))
+def emit(result: dict[str, Any], *, gate: bool = True, saved: tuple[str, ...] = ()) -> int:
+    """Print a command result as JSON and return its exit code (1 when a gate fails).
+
+    ``saved`` names the fields that are already in a file the command wrote. They are counted, not repeated,
+    because an agent pays for every byte that a command prints.
+    """
+    shown = {key: value for key, value in result.items() if key not in saved}
+    if saved:
+        shown["saved_only"] = {key: len(result[key]) for key in saved if result.get(key)}
+    print(json.dumps(shown, indent=2))
     return 0 if not gate or result.get("ok") else 1
