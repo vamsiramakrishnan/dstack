@@ -409,6 +409,28 @@
         }
 
         const minTap = vw <= 480 ? 44 : 24;
+        // A link in a sentence is as tall as its line. Links that only stand next to each other are a menu.
+        const sentences = new Map();
+        const inSentence = (el) => {
+            if (el.localName !== "a" || css(el).display !== "inline") return false;
+            const block = blockOf(el);
+            if (!sentences.has(block)) {
+                const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+                let words = false;
+                while (!words && walker.nextNode()) {
+                    const { data, parentElement } = walker.currentNode;
+                    words = /[\p{L}\p{N}]/u.test(data) && !parentElement.closest("a, button, script, style");
+                }
+                sentences.set(block, words);
+            }
+            return sentences.get(block);
+        };
+        // A pseudo-element that is laid over a control makes its target larger.
+        const overlays = (el) =>
+            ["::before", "::after"]
+                .map((pseudo) => getComputedStyle(el, pseudo))
+                .filter((s) => s.content !== "none" && s.position === "absolute" && s.pointerEvents !== "none")
+                .map((s) => ({ width: parseFloat(s.width) || 0, height: parseFloat(s.height) || 0 }));
         for (const el of document.querySelectorAll("button, a[href], input, select, textarea, [role='button']")) {
             const type = (el.getAttribute("type") || "").toLowerCase();
             if (type === "hidden" || !hasBox(el)) continue;
@@ -422,12 +444,13 @@
                 el.querySelector('img[alt]:not([alt=""]), [aria-label], svg title');
             if (!named) report("a11y-control-label", el, "no accessible name");
 
-            if (el.localName === "a" && el.closest("p, li")) continue; // a link in running text
+            if (inSentence(el)) continue;
             if (place(el, el.getBoundingClientRect()).parked) continue;
             // An image inside a link and the label of a checkbox are part of the target.
             const rects = [el, ...el.querySelectorAll("img, svg"), ...labels, el.closest("label")]
                 .filter(Boolean)
                 .map((part) => part.getBoundingClientRect())
+                .concat(overlays(el))
                 .filter((r) => r.width && r.height);
             const widest = Math.max(...rects.map((r) => r.width));
             const tallest = Math.max(...rects.map((r) => r.height));

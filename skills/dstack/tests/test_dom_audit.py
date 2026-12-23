@@ -369,6 +369,23 @@ def test_a_control_named_by_its_picture_or_value_has_a_name(tmp_path):
 # --- The report ------------------------------------------------------------------------------------------------
 
 
+def test_a_tap_target_is_what_a_finger_can_hit(tmp_path):
+    body = """
+      <p>Read <a href="#a">the guide</a> first.</p>
+      <figure><figcaption>Made by <a href="#b">blind-pack</a>.</figcaption></figure>
+      <dl><dt>FFmpeg</dt><dd>For <a href="#c">omni</a>, <a href="#d">video-qa</a>.</dd></dl>
+      <button class="touch">Save</button> <a class="stretched" href="#e">Permalink</a>"""
+    css = """.touch{min-height:24px}.stretched{display:inline-block;position:relative}
+      .stretched::after{content:"";position:absolute;inset:-12px 0}
+      @media (pointer:coarse){.touch{min-height:44px}}"""
+    report = audit(tmp_path, body, css, check_a11y=True)
+    assert report["ok"], json.dumps(report["a11y"], indent=1)
+
+    menu = '<ul><li><a href="#a">Guide for new users</a></li><li><a href="#b">Install it now</a></li></ul>'
+    found = failures(audit(tmp_path, menu, check_a11y=True))["a11y-tap-target"]
+    assert (found["count"], found["widths"][-1]) == (2, PHONE)
+
+
 def test_a_plain_page_of_text_passes_and_an_empty_one_says_why(tmp_path):
     assert audit(tmp_path, "<p>Only words here.</p>", responsive=False)["ok"]
     empty = tmp_path / "empty.html"

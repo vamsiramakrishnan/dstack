@@ -234,7 +234,10 @@ def run_dom_audit(
             )
             for (width, height), shot in zip(viewports, shots, strict=True):
                 errors: dict[str, list[str]] = {"page-error": [], "console-error": []}
-                page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+                # A tablet or a phone is touched, and a page may answer that with larger controls.
+                page = browser.new_page(
+                    viewport={"width": width, "height": height}, device_scale_factor=1, has_touch=width < 1024
+                )
                 page.on("pageerror", lambda err, buf=errors["page-error"]: buf.append(str(err)))
                 page.on(
                     "console",
