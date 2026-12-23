@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<link rel="icon" href="data:," />
-<title>Optical Contrast Monograph &amp; Scoped Series — dstack Read Mode Showcase</title>
+<!-- gen:head --><title>Scoped revisions across an editorial series · dstack</title><!-- /gen:head -->
+<style>
+  .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
+    border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
+    letter-spacing:normal; text-transform:none; text-decoration:none; white-space:nowrap; }
+  .demo-back:focus-visible { outline:3px solid #2b5cff; outline-offset:2px; }
+  @media (pointer:coarse) { .demo-back { min-height:44px; } }
+</style>
 <style id="dstack-tokens">:root {
   --paper-ground: #F4F0E8;
   --paper-elevated: #FBF9F4;
@@ -72,6 +78,8 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+  .old-loop { margin:0; padding:8px 16px; text-align:center; font-size:13px; color:var(--ink-muted); background:var(--stone-mat); }
+  .old-loop a { color:inherit; }
   .site-header {
     border-block-end: 1px solid var(--hairline-rule);
     background: var(--paper-elevated);
@@ -92,21 +100,6 @@
     gap: 12px;
     flex-wrap: wrap;
   }
-  .crumb-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-block-size: 44px;
-    padding: 8px 14px;
-    border: 1px solid var(--hairline-rule);
-    border-radius: 3px;
-    background: var(--paper-ground);
-    color: var(--ink-primary);
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .crumb-link:hover { border-color: var(--ink-primary); }
   .mode-meta {
     font-size: 12px;
     letter-spacing: 0.05em;
@@ -281,6 +274,11 @@
   }
   .sp-title {
     margin: 14px 0;
+    flex: none;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    block-size: calc(clamp(1.9rem, 3.6vw, 2.75rem) * 0.94);
     font-family: var(--heading-font);
     font-size: clamp(1.6rem, 3vw, 2.3rem);
     line-height: 0.94;
@@ -481,24 +479,21 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    * { transition-duration: 0.01s !important; }
+    /* A 10 ms transition would make the measured readouts one change behind. */
+    * { transition: none !important; }
   }
 </style>
 </head>
 <body>
 <a href="#main-heading" class="skip-link">Skip to main content</a>
 
+<p class="old-loop">This demo shows an earlier version of dstack's review loop. <a href="../commands.html#review">See the current commands</a></p>
+
 <header class="site-header">
   <div class="header-inner">
     <div class="brand-row">
-      <a href="../index.html#showcases" class="crumb-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="1"/>
-          <circle cx="12" cy="12" r="4"/>
-        </svg>
-        <span>dstack studio</span>
-      </a>
-      <span class="mode-meta mono">Read Mode · Scoped Series Revisions · B &lt;= 2.6</span>
+      <a class="demo-back" href="../index.html#demos">← All demos</a>
+      <span class="mode-meta mono">Scoped revisions of a series</span>
     </div>
     <div class="issue-bar" role="group" aria-label="Series edition selector">
       <button type="button" class="seg-btn" id="view-estuary" aria-pressed="true">Issue 01 · Estuary</button>
@@ -511,7 +506,7 @@
 <main class="page-wrap">
   <div class="monograph-grid">
     <article aria-labelledby="main-heading">
-      <p class="eyebrow mono">Showcase 20 · Read Surface &amp; Scoped Revisions (revise / pixel-diff)</p>
+      <p class="eyebrow mono">Demo · Change one region, keep the rest</p>
       <h1 id="main-heading" tabindex="-1">Figure-Ground Contrast, Notan Massing, and Calm Ground</h1>
       <p class="deck">
         Why legible editorial layouts separate quiet paper mass from calibrated focal accents—and how scoped revisions carry one regional decision across a multi-issue series without disturbing locked zones.
@@ -525,7 +520,7 @@
           Checking a composition in two-value Notan removes hue distractions and reduces every shape to light versus dark mass. If a masthead disappears or merges into a background band under high-contrast thresholding, color tweaks will not rescue it—only mass separation or stronger luminance contrast (ΔE &gt;= 40 and &gt;= 4.5:1 WCAG AA) fixes the hierarchy.
         </p>
         <p>
-          When refining an accepted series across multiple issues—such as Issue 01 (Estuary) and Issue 02 (Channel) from examples/scoped-revision—a global prompt rewrite risks breaking layout choices already signed off. Instead, dstack revise updates only the named &lt;style id="dstack-tokens"&gt; variables inside the selected bounding region while pixel-diff verifies 0.00% drift across protected neighbors.
+          When refining an accepted series across multiple issues—such as Issue 01 (Estuary) and Issue 02 (Channel) —a global prompt rewrite risks breaking layout choices already signed off. A scoped revision changes only the style variables for the selected region. The page then measures whether the protected regions moved or changed.
         </p>
       </div>
 
@@ -623,7 +618,7 @@
       </div>
 
       <div class="rail-section">
-        <p class="rail-label mono">3. Live &lt;style id="dstack-tokens"&gt; Diff &amp; Receipt</p>
+        <p class="rail-label mono">3. Style Changes</p>
         <pre class="diff-block" id="token-diff-pre"><code></code></pre>
       </div>
 
@@ -721,6 +716,83 @@
     el.style.height = (box[3] * 100) + "%";
   }
 
+  function paint(tokens) {
+    var paperEst = darkPolarity ? "#14171C" : tokens.paper;
+    var inkEst = darkPolarity ? "#F4F0E8" : tokens.ink;
+    // Issue 02 (Channel) locks light unless dark polarity preview is explicitly active
+    var paperCh = darkPolarity ? "#14171C" : "#EEE9DA";
+    var inkCh = darkPolarity ? "#F4F0E8" : "#223029";
+    [[frameEstuary, paperEst, inkEst], [frameChannel, paperCh, inkCh]].forEach(function (f) {
+      f[0].style.background = f[1];
+      f[0].style.color = f[2];
+      f[0].setAttribute("data-notan", String(notan));
+      f[0].setAttribute("data-scale", tokens.scale);
+    });
+    chartEstuary.innerHTML = buildContourSvg(tokens.center, accentPct, false, paperEst, inkEst);
+    chartChannel.innerHTML = buildContourSvg(tokens.center, accentPct, true, paperCh, inkCh);
+  }
+
+  // Where each protected part sits inside its frame, and how it is painted.
+  function protectedParts() {
+    var parts = [];
+    var wasHidden = [mountEstuary.hidden, mountChannel.hidden];
+    mountEstuary.hidden = mountChannel.hidden = false;
+    var frames = selectedRegion === "light" ? [frameChannel] : [frameEstuary, frameChannel];
+    var names = selectedRegion === "typography" ? [".sp-chart", ".sp-foot"]
+      : selectedRegion === "geometry" ? [".sp-head", ".sp-title", ".sp-foot"]
+      : [".sp-head", ".sp-title", ".sp-chart", ".sp-foot"];
+    frames.forEach(function (frame) {
+      var origin = frame.getBoundingClientRect();
+      names.forEach(function (name) {
+        var el = frame.querySelector(name);
+        var box = el.getBoundingClientRect();
+        var style = getComputedStyle(el);
+        parts.push({
+          box: [box.left - origin.left, box.top - origin.top, box.width, box.height],
+          paint: style.color + getComputedStyle(frame).backgroundColor + el.innerHTML
+        });
+      });
+    });
+    mountEstuary.hidden = wasHidden[0];
+    mountChannel.hidden = wasHidden[1];
+    return parts;
+  }
+
+  // Compare the accepted tokens with the current ones, then leave the current ones on screen.
+  function measureDrift() {
+    paint(committed);
+    var before = protectedParts();
+    paint(active);
+    var after = protectedParts();
+    var px = 0;
+    var repainted = false;
+    before.forEach(function (part, i) {
+      part.box.forEach(function (v, k) { px = Math.max(px, Math.abs(v - after[i].box[k])); });
+      if (part.paint !== after[i].paint) repainted = true;
+    });
+    return { px: px, repainted: repainted };
+  }
+
+  function rgb(css) { return css.match(/[\d.]+/g).slice(0, 3).map(Number); }
+  function linear(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function luminance(c) { return 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]); }
+  function contrastRatio(a, b) {
+    var x = luminance(a), y = luminance(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  function lab(c) {
+    var r = linear(c[0]), g = linear(c[1]), b = linear(c[2]);
+    function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+    var x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+    var y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    var z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function deltaE(a, b) {
+    var p = lab(a), q = lab(b);
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  }
+
   function render() {
     btnEstuary.setAttribute("aria-pressed", String(viewMode === "estuary"));
     btnChannel.setAttribute("aria-pressed", String(viewMode === "channel"));
@@ -735,24 +807,11 @@
     btnLocks.setAttribute("aria-pressed", String(showLocks));
     accentReadout.textContent = accentPct + "%";
 
-    var paperEst = darkPolarity ? "#14171C" : active.paper;
-    var inkEst = darkPolarity ? "#F4F0E8" : active.ink;
-    // Issue 02 (Channel) locks light unless dark polarity preview is explicitly active
-    var paperCh = darkPolarity ? "#14171C" : "#EEE9DA";
-    var inkCh = darkPolarity ? "#F4F0E8" : "#223029";
-
-    frameEstuary.style.background = paperEst;
-    frameEstuary.style.color = inkEst;
-    frameEstuary.setAttribute("data-notan", String(notan));
-    frameEstuary.setAttribute("data-scale", active.scale);
-
-    frameChannel.style.background = paperCh;
-    frameChannel.style.color = inkCh;
-    frameChannel.setAttribute("data-notan", String(notan));
-    frameChannel.setAttribute("data-scale", active.scale);
-
-    chartEstuary.innerHTML = buildContourSvg(active.center, accentPct, false, paperEst, inkEst);
-    chartChannel.innerHTML = buildContourSvg(active.center, accentPct, true, paperCh, inkCh);
+    var drift = measureDrift();
+    var driftText = drift.px.toFixed(1) + " px" + (drift.repainted ? ", repainted" : "");
+    var locked = drift.px < 0.5 && !drift.repainted;
+    metricDrift.textContent = driftText + (locked ? " (Locked)" : " (Changed)");
+    metricDrift.className = "metric-v mono " + (locked ? "pass" : "warn");
 
     var targetBoxes = {
       typography: [0.04, 0.09, 0.92, 0.24],
@@ -779,28 +838,24 @@
       b.setAttribute("aria-pressed", String(b.dataset.region === selectedRegion));
     });
 
-    if (darkPolarity) {
-      metricWcag.textContent = "15.80 : 1 (AAA)";
-      metricDe.textContent = "87.7 ΔE";
-    } else if (active.paper === "#FBF9F4") {
-      metricWcag.textContent = "17.07 : 1 (AAA)";
-      metricDe.textContent = "90.6 ΔE";
-    } else {
-      metricWcag.textContent = "11.42 : 1 (AAA)";
-      metricDe.textContent = "64.8 ΔE";
-    }
-
     var accentPass = accentPct <= 8;
     metricAccent.textContent = accentPct.toFixed(1) + "% (" + (accentPass ? "Pass" : "Exceeds 8%") + ")";
     metricAccent.className = "metric-v mono " + (accentPass ? "pass" : "warn");
-    metricDrift.textContent = "0.00% (Locked)";
+    var shown = viewMode === "channel" ? frameChannel : frameEstuary;
+    var ink = rgb(getComputedStyle(shown).color);
+    var paper = rgb(getComputedStyle(shown).backgroundColor);
+    var ratio = contrastRatio(ink, paper);
+    metricWcag.textContent = ratio.toFixed(2) + " : 1 (" + (ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "Fail") + ")";
+    metricWcag.className = "metric-v mono " + (ratio >= 4.5 ? "pass" : "warn");
+    metricDe.textContent = deltaE(ink, paper).toFixed(1) + " ΔE";
+    metricDe.className = "metric-v mono " + (deltaE(ink, paper) >= 40 ? "pass" : "warn");
     figureStatus.textContent = candidateActive ? "Candidate Preview (Uncommitted)" : "Committed Baseline";
 
     var diffLines = [];
     if (selectedRegion === "typography") {
       diffLines = [
         "region: Masthead [0.04, 0.09, 0.92, 0.24]",
-        "protected: Contour field, Folio (0.00% drift)",
+        "protected: Contour field, Folio (" + driftText + " drift)",
         "--- a/estuary.html",
         "+++ b/estuary.html (candidate)",
         active.scale === "expanded"
@@ -810,7 +865,7 @@
     } else if (selectedRegion === "geometry") {
       diffLines = [
         "region: Contour field [0.00, 0.28, 1.00, 0.62]",
-        "protected: Masthead, Folio, Light (0.00% drift)",
+        "protected: Masthead, Folio, Light (" + driftText + " drift)",
         "--- a/estuary.html",
         "+++ b/estuary.html (candidate)",
         active.center !== 26
@@ -820,7 +875,7 @@
     } else {
       diffLines = [
         "region: Paper and ink [0.00, 0.00, 1.00, 1.00]",
-        "series lock: Issue 02 Channel locks [light] -> stays #EEE9DA",
+        "protected: Issue 02 Channel (" + driftText + " drift)",
         "--- a/estuary.html",
         "+++ b/estuary.html (candidate)",
         active.paper !== "#EEE9DA"
@@ -854,7 +909,8 @@
     candidateActive = true;
     if (selectedRegion === "typography") {
       active.scale = active.scale === "base" ? "expanded" : "base";
-      addLedger("REVISE · Masthead --heading-size -> " + (active.scale === "expanded" ? "2.75rem" : "2.35rem") + " (0.00% drift outside box).");
+      render();
+      addLedger("REVISE · Masthead --heading-size -> " + (active.scale === "expanded" ? "2.75rem" : "2.35rem") + " (protected: " + metricDrift.textContent + ").");
     } else if (selectedRegion === "geometry") {
       active.center = active.center === 26 ? 68 : 26;
       addLedger("REVISE · Contour --chart-center -> " + active.center + "% across coastal series.");
@@ -869,17 +925,18 @@
   btnAccept.addEventListener("click", function () {
     committed = Object.assign({}, active);
     candidateActive = false;
-    addLedger("ACCEPT · Promoted active tokens (" + selectedRegion + ") via accept-revision.");
+    addLedger("ACCEPT · Promoted active tokens (" + selectedRegion + ").");
     render();
   });
 
   btnUndo.addEventListener("click", function () {
     active = Object.assign({}, committed);
     candidateActive = false;
-    addLedger("UNDO · Rolled back candidate to last accepted snapshot via undo-revision.");
+    addLedger("UNDO · Rolled back candidate to the last accepted version.");
     render();
   });
 
+  window.addEventListener("resize", render);
   render();
 })();
 </script>

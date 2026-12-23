@@ -2,8 +2,14 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="data:,">
-<title>How heavy is a cloud? · Field notes</title>
+<!-- gen:head --><title>How heavy is a cloud? · dstack</title><!-- /gen:head -->
+<style>
+  .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
+    border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
+    letter-spacing:normal; text-transform:none; text-decoration:none; white-space:nowrap; }
+  .demo-back:focus-visible { outline:3px solid #2b5cff; outline-offset:2px; }
+  @media (pointer:coarse) { .demo-back { min-height:44px; } }
+</style>
 <style>
 * { box-sizing:border-box }
 :root { --blue:#123868; --paper:#faf6e9; --rust:#a03816; --edge:clamp(20px,6vw,108px) }
@@ -16,6 +22,7 @@ header { margin-inline:var(--edge); padding:max(18px, clamp(18px,3dvh,36px), env
 header::before { content:"✳"; font-size:24px;line-height:1 }
 header::after { content:""; flex:1; height:1px; background:currentColor;opacity:.43 }
 header span { order:3 }
+header .demo-back { order:4 }
 .copy { margin:clamp(24px,5svh,70px) var(--edge) 0; width:42% }
 h1,.quantity { margin:0; font:normal min(7.4vw,12svh,132px)/.93 Georgia,"Times New Roman",serif; letter-spacing:-.065em }
 h1, h2, h3 { text-wrap: balance; }
@@ -69,7 +76,7 @@ button:hover,button[aria-pressed=true]{color:var(--rust)}
 </style>
 <main>
 <section class="sky">
-<header>Field notes <span>01 &nbsp; / &nbsp; Atmosphere</span></header>
+<header>Field notes <span>01 &nbsp; / &nbsp; Atmosphere</span><a class="demo-back" href="../index.html#demos">← All demos</a></header>
 <div class="copy">
 <h1>How heavy<br>is a <em>cloud?</em></h1>
 
@@ -82,7 +89,7 @@ button:hover,button[aria-pressed=true]{color:var(--rust)}
 
 <div class="caption">
   <strong id="instruction">Drag to double the volume</strong>
-  <span><span class="assumption">Assume half a gram of water per cubic metre.</span><span id="samples">1 billion m³</span> × <b>0.5 g/m³</b> = <span id="total">500,000 kg</span></span>
+  <span><span class="assumption">Assume half a gram of water per cubic meter.</span><span id="samples">1 billion m³</span> × <b>0.5 g/m³</b> = <span id="total">500,000 kg</span></span>
 </div>
 <div class="scale">
 <div class="track"></div>

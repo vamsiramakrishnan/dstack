@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:,">
-<title>The Evolution of Agentic Systems — 15-World Playable 3D Atlas</title>
+<!-- gen:head --><title>The Evolution of Agentic Systems · dstack</title><!-- /gen:head -->
+<style>
+  .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
+    border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
+    letter-spacing:normal; text-transform:none; text-decoration:none; white-space:nowrap; }
+  .demo-back:focus-visible { outline:3px solid #2b5cff; outline-offset:2px; }
+  @media (pointer:coarse) { .demo-back { min-height:44px; } }
+</style>
 <style id="dstack-tokens">:root {
   --world-fov-scale: 1;
   --world-zoom-default: 1;
@@ -251,6 +257,7 @@
   .over .th { aspect-ratio:16/9; background:#1c2029 center/cover; border-radius:4px; outline:2px solid rgba(243,242,238,0.14); outline-offset:3px; }
   .over button:hover .th, .over button:focus-visible .th, .over button[aria-current=true] .th { outline-color:var(--sel); }
   .over span { color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-wrap:balance; }
+  .ladder, .over { grid-auto-rows:max-content; }
   .ladder { position:absolute; inset:0; background:rgba(12,13,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:max(24px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); display:grid; gap:10px; align-content:start; max-width:980px; margin:0 auto; }
   .ladder button { all:unset; cursor:pointer; display:grid; grid-template-columns:56px minmax(0,1fr); gap:14px; padding:12px 16px; border-radius:6px; border:1px solid rgba(243,242,238,0.12); background:rgba(24,27,36,0.78); min-block-size:var(--target-size); }
   .ladder button:hover, .ladder button:focus-visible, .ladder button[aria-current=true] { border-color:var(--sel); background:rgba(43,92,255,0.14); }
@@ -285,11 +292,32 @@
       padding:14px 16px; gap:6px 14px;
     }
   }
+  /* Shown while the inlined scripts are still arriving. */
+  #boot { position:fixed; inset:0; z-index:33; background:var(--bg); color:#15181f; display:grid; place-content:center; padding:24px; text-align:center; }
+  #boot p { margin:56px 0 0; }
+  #page-title { position:fixed; z-index:34; left:0; right:0; top:calc(50% - 56px); margin:0; padding:0 24px; text-align:center; color:#15181f; font-size:24px; line-height:1.2; }
+  .scene-ready #page-title { width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+  .demo-back { position:fixed; z-index:35; left:max(12px, env(safe-area-inset-left, 0px)); bottom:max(12px, env(safe-area-inset-bottom, 0px)); }
+  /* On a narrow screen the dock makes room for the link, so it covers nothing. */
+  @media (max-width:560px) {
+    #world-dock { padding-bottom:58px; }
+    .demo-back { left:50%; bottom:max(18px, calc(6px + env(safe-area-inset-bottom, 0px))); transform:translateX(-50%); }
+    .scene-intervention { bottom:max(174px, calc(166px + env(safe-area-inset-bottom, 0px))); }
+    .help { bottom:max(174px, calc(166px + env(safe-area-inset-bottom, 0px))); }
+  }
 </style>
 </head>
 <body>
+<a class="demo-back" href="index.html#demos">← All demos</a>
+<h1 id="page-title">The Evolution of Agentic Systems</h1>
+<div id="boot" role="status"><p id="boot-msg">Loading the 3D scene…</p></div>
+<script>
+if (!document.createElement('canvas').getContext('webgl2')) {
+  document.getElementById('boot-msg').textContent = 'This 3D scene needs WebGL, which this browser does not support or has turned off.';
+}
+</script>
 <main>
-  <canvas id="stage" tabindex="0" aria-label="The Evolution of Agentic Systems — 15-World Playable 3D Atlas"></canvas>
+  <canvas id="stage" tabindex="0" aria-label="3D scene: The Evolution of Agentic Systems"></canvas>
 </main>
 <div id="spatial-pins"></div>
 <nav id="world-dock" aria-label="3D World Controls"></nav>
@@ -3055,7 +3083,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           <b>Double-Tap / R</b><span>Reset camera to hero framing</span>
           <b>&larr; / &rarr; / Space</b><span>Step beats &amp; causal worlds</span>
           <b>L / O</b><span>14-Layer causal ladder / visual grid</span>
-          <b>M</b><span>Toggle looping Lyria soundscape &amp; foley</span>
+          <b>M</b><span>Turn sound on or off</span>
           <b>Esc / ?</b><span>Close / toggle help</span>
         `;
         uiRoot.appendChild(box);
@@ -3784,6 +3812,8 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           cur.inst.render(renderer, cur.state, 0);
         }
       }
+      document.getElementById('boot')?.remove();
+      document.body.classList.add('scene-ready');
       document.documentElement.dataset.essayReady = '1';
       global.__ready = true;
       global.__DSTACK_READY__ = true;
