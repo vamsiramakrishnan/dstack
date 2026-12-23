@@ -4,7 +4,6 @@ pixel-audit swiss-grid/product-ui presets, AestheticsDB canon seeds, and Playwri
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import sys
@@ -250,18 +249,8 @@ def test_aesthetics_seeds_have_unique_slugs_and_new_design_canon():
     assert not missing, f"Missing expected design-canon seeds: {sorted(missing)}"
 
 
-def _require_chromium() -> None:
-    pw = pytest.importorskip("playwright.sync_api")
-    with pw.sync_playwright() as driver:
-        exe = os.getenv("DSTACK_TEST_CHROMIUM")
-        if not exe and not Path(driver.chromium.executable_path).is_file():
-            pytest.skip("Playwright Chromium not installed")
-
-
 @pytest.mark.browser
 def test_dom_audit_craft_passes_well_crafted_page_and_catches_slop(tmp_path: Path):
-    _require_chromium()
-
     tokens_css = (BLOCKS / "swiss-typographic-tokens.css").read_text(encoding="utf-8")
     good_html = tmp_path / "crafted.html"
     good_html.write_text(

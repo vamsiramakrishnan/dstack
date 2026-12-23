@@ -16,7 +16,6 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import dstack_tooling
 
 pytestmark = pytest.mark.browser
-playwright = pytest.importorskip("playwright.sync_api")
 
 PHONE = 390
 
@@ -47,7 +46,9 @@ def failures(report: dict) -> dict:
 def assert_selectors_match_one_element(page_path: Path, report: dict) -> None:
     selectors = [s["selector"] for v in failures(report).values() for s in v["samples"] if "selector" in s]
     assert selectors
-    with playwright.sync_playwright() as driver:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as driver:
         browser = driver.chromium.launch()
         page = browser.new_page()
         page.goto(page_path.as_uri())
@@ -167,7 +168,9 @@ def test_a_selector_picks_the_faulty_one_of_two_alike(tmp_path):
     body = card.format("Short") + card.format("Every blocked invoice explained in one very long line")
     report = audit(tmp_path, body, ".card{overflow:hidden}.note{white-space:nowrap;font-size:30px}")
     selector = failures(report)["cut-text"]["samples"][0]["selector"]
-    with playwright.sync_playwright() as driver:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as driver:
         browser = driver.chromium.launch()
         page = browser.new_page()
         page.goto((tmp_path / "page.html").as_uri())

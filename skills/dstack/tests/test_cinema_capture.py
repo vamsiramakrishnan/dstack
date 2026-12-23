@@ -11,7 +11,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import dstack_cinema
 
 pytestmark = pytest.mark.browser
-playwright = pytest.importorskip("playwright.sync_api")
 
 SCENE = """
 window.__CINEMA_SCENES__.push({
@@ -57,7 +56,9 @@ def project(tmp_path):
 def frozen_scene(project, tmp_path):
     out = tmp_path / "deck.html"
     dstack_cinema.cinema_bundle(project, out)
-    with playwright.sync_playwright() as driver:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as driver:
         browser = driver.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         page = browser.new_page(viewport={"width": 360, "height": 240})
         page.goto(out.as_uri() + "?freeze=1")

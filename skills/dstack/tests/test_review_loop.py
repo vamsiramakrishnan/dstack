@@ -149,6 +149,7 @@ def sheet_page(tmp_path: Path, pair):
         browser.close()
 
 
+@pytest.mark.browser
 def test_a_comparison_records_no_vote_that_nobody_made(sheet_page):
     page = sheet_page(blind=True)
     page.click("#btn-export")
@@ -165,6 +166,7 @@ def test_a_comparison_records_no_vote_that_nobody_made(sheet_page):
     assert "Ledger" not in page.content() and "Triage" not in page.content()
 
 
+@pytest.mark.browser
 def test_a_blind_page_opens_its_labels_only_after_the_vote_and_only_when_asked(sheet_page):
     page = sheet_page(blind=True, reveal=True, seed=1)
     assert "Ledger" not in page.inner_text("body")
@@ -177,6 +179,7 @@ def test_a_blind_page_opens_its_labels_only_after_the_vote_and_only_when_asked(s
     )
 
 
+@pytest.mark.browser
 def test_a_named_comparison_puts_the_pictures_at_one_height(sheet_page):
     page = sheet_page(notes=["A long note about the first version, which needs more than one line of text", ""])
     page.locator("article h2").first.evaluate("heading => { heading.textContent += ' with a much longer title '.repeat(6) }")
