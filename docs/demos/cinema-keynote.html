@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- gen:head --><title>Quiet Physics: a five-slide deck · dstack</title><!-- /gen:head -->
+    <!-- gen:head -->
+<title>Quiet Physics, a five-slide deck · dstack</title>
+<meta name="description" content="A talk in one HTML file, with a title that stands behind real silk.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/demos/cinema-keynote.html">
+<link rel="icon" href="../assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Quiet Physics, a five-slide deck · dstack">
+<meta property="og:description" content="A talk in one HTML file, with a title that stands behind real silk.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/demos/cinema-keynote.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
 <style>
   .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
     border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
@@ -51,24 +60,28 @@
       background: #171A20;
       color: #F2F0EA;
       border-bottom: 1px solid #2A2E38;
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: system-ui, sans-serif;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
       z-index: 30;
     }
-    .deck-bar-title { font-weight: 700; letter-spacing: 0.08em; margin-right: auto; }
+    .deck-bar-title { font-size: 15px; font-weight: 700; margin-right: auto; }
     .d-btn {
       appearance: none;
       background: #0D0F13;
       color: #F2F0EA;
       border: 1px solid #303542;
       border-radius: 5px;
-      padding: 4px 9px;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
+      min-height: 32px;
+      padding: 4px 11px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .d-btn.active { background: #F2F0EA; color: #101216; border-color: #F2F0EA; }
+    kbd { margin-left: 5px; font: inherit; opacity: 0.7; }
+    @media (pointer: coarse) { kbd { display: none; } }
+    .d-btn[aria-pressed="true"] { background: #F2F0EA; color: #101216; border-color: #F2F0EA; }
     .stage-host {
       flex: 1;
       min-width: 0;
@@ -217,9 +230,10 @@
       padding-top: 1.1cqw;
       z-index: 6;
     }
+    .deck-viewport:not(.wall-mode) .hero-sub { font-size: clamp(12px, 1.45cqw, 19px); }
     .hero-sub {
       margin: 0;
-      font-size: clamp(5.5px, 1.45cqw, 19px);
+      font-size: 1.45cqw;
       max-width: 56%;
       text-align: right;
       color: var(--ink);
@@ -376,22 +390,28 @@
         padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
       }
     }
-    /* A 16:9 frame is too short for the comparison on a phone, so that slide grows to fit. */
+    /* A 16:9 frame is too small for text on a phone, so every slide but the first grows to fit. */
     @media (max-width: 720px) {
-      .deck-viewport:not(.wall-mode):has(> .slide.active[data-arch="counterfactual"]) { aspect-ratio: auto; }
-      .deck-viewport:not(.wall-mode) > .slide.active[data-arch="counterfactual"] { position: relative; }
-      .deck-viewport:not(.wall-mode) > .slide.active[data-arch="counterfactual"] .slide-grid-pad { height: auto; padding: 18px 16px; gap: 12px; }
-      .deck-viewport:not(.wall-mode) > [data-arch="counterfactual"].active .mono-tag { font-size: 11px; }
-      .deck-viewport:not(.wall-mode) > [data-arch="counterfactual"].active .slide-h2 { font-size: 24px; }
-      .deck-viewport:not(.wall-mode) > [data-arch="counterfactual"].active .slide-lead { font-size: 14px; }
-      .deck-viewport:not(.wall-mode) > [data-arch="counterfactual"].active .case-comparison { font-size: 15px; }
+      .deck-viewport:not(.wall-mode):has(> .slide.active:not([data-arch="hero-optical"])) { aspect-ratio: auto; }
+      .deck-viewport:not(.wall-mode) > .slide.active:not([data-arch="hero-optical"]) {
+        position: relative;
+        .slide-grid-pad { height: auto; padding: 18px 16px; gap: 14px; }
+        .mono-tag, .ed-idx { font-size: 12px; }
+        .slide-h2 { font-size: 24px; }
+        .slide-lead { font-size: 15px; }
+        .case-comparison, .deck-evidence, .ed-card p { font-size: 15px; }
+        .ed-grid { grid-template-columns: 1fr; gap: 10px; }
+        .ed-card { padding: 12px 14px; }
+        /* The diagram keeps its size and scrolls sideways. */
+        .elk-frame { display: block; padding: 12px; overflow-x: auto; }
+        .elk-svg { width: 900px; height: auto; }
+      }
     }
     @media (pointer: coarse), (max-width: 720px) {
       .d-btn {
         min-height: 44px;
         min-width: 44px;
         padding: 8px 11px;
-        font-size: 11px;
       }
       .case-comparison select {
         font-size: 16px;
@@ -415,10 +435,10 @@
     <span id="slide-counter">01 / 05</span>
     <button id="btn-prev" class="d-btn" type="button">← Prev</button>
     <button id="btn-next" class="d-btn" type="button">Next →</button>
-    <button id="btn-wall" class="d-btn" type="button">[W] Wall</button>
-    <button id="btn-optical" class="d-btn active" type="button">[O] Optical</button>
-    <button id="btn-notan" class="d-btn" type="button">[G] Notan</button>
-    <button id="btn-notes" class="d-btn" type="button">[P] Notes</button>
+    <button id="btn-wall" class="d-btn" type="button" aria-pressed="false">All slides <kbd>W</kbd></button>
+    <button id="btn-optical" class="d-btn" type="button" aria-pressed="true">Behind the silk <kbd>O</kbd></button>
+    <button id="btn-notan" class="d-btn" type="button" aria-pressed="false">Gray <kbd>G</kbd></button>
+    <button id="btn-notes" class="d-btn" type="button" aria-pressed="false">Notes <kbd>P</kbd></button>
   </header>
 
   <main class="stage-host">
@@ -448,16 +468,16 @@
 
               </div>
             </section>
-<section class="slide" data-idx="2" data-arch="evidence" data-notes="Source: the dstack example that moves a sphere and redraws its light. The cohesion values are model scores for one example.">
+<section class="slide" data-idx="2" data-arch="evidence" data-notes="Source: the dstack example that moves a sphere and redraws its light. The score is a model’s answer to one question: does this look like one photo?">
               <div class="slide-grid-pad">
                 <div class="slide-head">
                   <span class="mono-tag">03 / 05</span>
-                  <h2 class="slide-h2">What one rebake preserved</h2>
-                  <p class="slide-lead">One reported demo moved a chrome sphere 155 pixels to the right.</p>
+                  <h2 class="slide-h2">What one redraw kept</h2>
+                  <p class="slide-lead">In one example, a chrome sphere moved 155 pixels to the right.</p>
                 </div>
                 <div class="slide-evidence">
 
-                  <table class="deck-evidence"><thead><tr><th scope="col">Measurement</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Pixels within the lock threshold</td><td>86.5%</td></tr><tr><td>Optical cohesion before the rebake</td><td>0.441</td></tr><tr><td>Optical cohesion after the rebake</td><td>0.607</td></tr></tbody></table>
+                  <table class="deck-evidence"><thead><tr><th scope="col">Measurement</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Pixels that stayed the same</td><td>86.5%</td></tr><tr><td>Score before the light was redrawn</td><td>0.441</td></tr><tr><td>Score after</td><td>0.607</td></tr></tbody></table>
 
                 </div>
               </div>
@@ -466,12 +486,12 @@
               <div class="slide-grid-pad">
                 <div class="slide-head">
                   <span class="mono-tag">04 / 05</span>
-                  <h2 class="slide-h2">Compare the two passes</h2>
-                  <p class="slide-lead">The authored cases describe the same sphere edit.</p>
+                  <h2 class="slide-h2">Compare the two versions</h2>
+                  <p class="slide-lead">Both show the same edit, before and after the light was redrawn.</p>
                 </div>
                 <div class="slide-evidence">
 
-                  <div class="case-comparison"><label for="case-3">Which pass are you inspecting?</label><select id="case-3"><option value="0">Moved composite</option><option value="1">Rebaked composite</option></select><div aria-live="polite"><dl data-case="0"><dt>Changed</dt><dd>The sphere moved. Shadows and reflections still describe the previous placement.</dd><dt>Model cohesion score</dt><dd>0.441</dd></dl><dl data-case="1" hidden><dt>Changed</dt><dd>Contact shadow, reflection and bounce light follow the new placement.</dd><dt>Model cohesion score</dt><dd>0.607</dd></dl></div></div>
+                  <div class="case-comparison"><label for="case-3">Which version?</label><select id="case-3"><option value="0">Moved only</option><option value="1">Light redrawn</option></select><div aria-live="polite"><dl data-case="0"><dt>Changed</dt><dd>The sphere moved. Shadows and reflections still describe the previous placement.</dd><dt>Score</dt><dd>0.441</dd></dl><dl data-case="1" hidden><dt>Changed</dt><dd>Contact shadow, reflection and bounce light follow the new placement.</dd><dt>Score</dt><dd>0.607</dd></dl></div></div>
 
                 </div>
               </div>
@@ -516,7 +536,7 @@
         curIdx = Math.max(0, Math.min(slides.length - 1, Number(idx) || 0));
         slides.forEach((el, i) => el.classList.toggle("active", i === curIdx));
         counter.textContent = `${String(curIdx + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
-        notesDrawer.textContent = "NOTES: " + (slides[curIdx]?.dataset.notes || "");
+        notesDrawer.textContent = (slides[curIdx]?.dataset.notes || "");
         // Only the first slide has a layer for the optical switch to change.
         btnOptical.disabled = curIdx !== 0 && !vp.classList.contains("wall-mode");
         btnOptical.title = btnOptical.disabled ? "Changes slide 1 only" : "";
@@ -538,7 +558,7 @@
       btnNext.addEventListener("click", () => goToSlide(curIdx + 1));
       function setWall(on) {
         vp.classList.toggle("wall-mode", on);
-        btnWall.classList.toggle("active", on);
+        btnWall.setAttribute("aria-pressed", on);
         // In the wall, each slide is one button: its own controls are off.
         slides.forEach((sl) => sl.querySelectorAll(":scope > :not(.wall-pick)").forEach((el) => { el.inert = on; }));
         goToSlide(curIdx);
@@ -550,15 +570,15 @@
       });
       btnOptical.addEventListener("click", () => {
         const on = vp.classList.toggle("optical-pass");
-        btnOptical.classList.toggle("active", on);
+        btnOptical.setAttribute("aria-pressed", on);
       });
       btnNotan.addEventListener("click", () => {
         const on = vp.classList.toggle("notan");
-        btnNotan.classList.toggle("active", on);
+        btnNotan.setAttribute("aria-pressed", on);
       });
       btnNotes.addEventListener("click", () => {
         const on = notesDrawer.classList.toggle("open");
-        btnNotes.classList.toggle("active", on);
+        btnNotes.setAttribute("aria-pressed", on);
       });
 
       slides.forEach((sl, i) => {

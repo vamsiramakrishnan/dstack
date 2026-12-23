@@ -487,11 +487,9 @@ class TestAestheticsLanceDB(unittest.TestCase):
         personal_hits = mdb.search(None, collection="personal", k=10, backend="local", anti_slop=False)
         self.assertGreaterEqual(personal_hits["count"], 2)
 
-    def test_nb2_render_proofs_helium_redistill_atlas_and_cli(self) -> None:
+    def test_nb2_render_proofs_helium_redistill_and_atlas(self) -> None:
         import dstack_aesthetics_atlas as atlas
         import dstack_aesthetics_bulk as dbulk
-
-        from dstack_commands import cli as dstack_cli
 
         # 1. Bootstrap missing visual proof for text-only optical_rig row in self.db
         st_before = self.db.stats()
@@ -517,23 +515,6 @@ class TestAestheticsLanceDB(unittest.TestCase):
         self.assertIn("AestheticsDB Taste-Space Atlas", html_txt)
         self.assertIn("spatial/anamorphic-perspective-type", html_txt)
         self.assertIn("data:image/webp;base64,", html_txt)
-
-        # 3. Verify first-class dstack_cli aesthetics group & docs/index.html parity
-        group_keys = [g.__name__.split(".")[-1] for g in dstack_cli.GROUPS]
-        self.assertIn("aesthetics", group_keys)
-        aesthetics_grp = next(g for g in dstack_cli.GROUPS if g.__name__.endswith(".aesthetics"))
-        cmd_names = {n for c in aesthetics_grp.COMMANDS for n in c.names}
-        self.assertEqual(len(cmd_names), 9)
-        self.assertIn("aesthetics-sources", cmd_names)
-        self.assertIn("aesthetics-atlas", cmd_names)
-        self.assertIn("aesthetics-sync", cmd_names)
-        # Verify docs/index.html & docs/scripts/dstack-site.js stay strictly synchronized
-        docs_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        docs_js = (ROOT / "docs" / "scripts" / "dstack-site.js").read_text(encoding="utf-8")
-        self.assertIn('data-cli-group="aesthetics"', docs_html)
-        self.assertIn(f"Aesthetics ({len(cmd_names)})", docs_html)
-        for cname in cmd_names:
-            self.assertIn(f'"{cname}"', docs_js)
 
     def test_open_storage_export_pull_merge_and_duckdb_verify(self) -> None:
         import dstack_aesthetics_sync as sync

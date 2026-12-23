@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<!-- gen:head --><title>Saturday Morning Run: a watercolor map and splits · dstack</title><!-- /gen:head -->
+<!-- gen:head -->
+<title>Saturday morning run · dstack</title>
+<meta name="description" content="A 12.4 km run on a painted map. Only the map is a picture. The route, labels and numbers are live.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/watercolor-run-atlas.html">
+<link rel="icon" href="assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Saturday morning run · dstack">
+<meta property="og:description" content="A 12.4 km run on a painted map. Only the map is a picture. The route, labels and numbers are live.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/demos/watercolor-run-atlas.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
 <style>
   .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
     border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
@@ -744,7 +753,7 @@
             <button type="button" class="atlas-btn" data-layer="elevation" aria-pressed="true">Elevation</button>
             <button type="button" class="atlas-btn" data-layer="hr" aria-pressed="false">Heart Rate</button>
             <button type="button" class="atlas-btn" data-layer="pace" aria-pressed="false">Pace Split</button>
-            <button type="button" class="atlas-btn" id="btn-counterfactual" aria-pressed="true">Comparison line</button>
+            <button type="button" class="atlas-btn" id="btn-counterfactual" aria-pressed="true">Even pace</button>
           </div>
         </div>
 
@@ -1026,15 +1035,11 @@
     const splits = DATA.splits;
     if (layer === "elevation") {
       const pts = [[0, 18]].concat(splits.map((s) => [s.km, s.elev_m]));
-      const cfPts = pts.map(([x, y]) => [x, Math.round(y * 0.92 + 6)]);
-      return { min: 10, max: 72, unit: "m", pts, cfPts };
+      return { min: 10, max: 72, unit: "m", pts };
     }
     if (layer === "hr") {
       const pts = [[0, 128]].concat(splits.map((s) => [s.km, s.hr]));
-      const cfPts = [[0, 134]].concat(
-        splits.map((s) => [s.km, s.km <= 6 ? s.hr + 6 : Math.max(148, s.hr - 2)])
-      );
-      return { min: 124, max: 168, unit: "bpm", pts, cfPts };
+      return { min: 124, max: 168, unit: "bpm", pts };
     }
     const pts = [[0, 298]].concat(splits.map((s) => [s.km, s.sec * (s.km === 12.4 ? 2.5 : 1)]));
     const cfPts = pts.map(([x]) => [x, Math.round(DATA.evenPaceSec)]);
@@ -1054,14 +1059,15 @@
     const toY = (val) => Y0 - ((val - cfg.min) / Math.max(1, cfg.max - cfg.min)) * (Y0 - Y1);
 
     const mainCoords = cfg.pts.map(([km, val]) => [toX(km), toY(val)]);
-    const cfCoords = cfg.cfPts.map(([km, val]) => [toX(km), toY(val)]);
 
     const lineD = buildPathD(mainCoords);
     ridgeLine.setAttribute("d", lineD);
     ridgeArea.setAttribute("d", `${lineD} L ${X1} ${Y0} L ${X0} ${Y0} Z`);
 
-    cfLine.style.display = state.showCounterfactual ? "block" : "none";
-    cfLine.setAttribute("d", buildPathD(cfCoords));
+    // Only pace has something to compare with: an even pace.
+    cfBtn.style.display = cfg.cfPts ? "" : "none";
+    cfLine.style.display = cfg.cfPts && state.showCounterfactual ? "block" : "none";
+    if (cfg.cfPts) cfLine.setAttribute("d", buildPathD(cfg.cfPts.map(([km, val]) => [toX(km), toY(val)])));
 
     yTop.textContent = state.layer === "pace" ? `${formatPace(cfg.max)}` : `${cfg.max}${cfg.unit}`;
     yBot.textContent = state.layer === "pace" ? `${formatPace(cfg.min)}` : `${cfg.min}${cfg.unit}`;

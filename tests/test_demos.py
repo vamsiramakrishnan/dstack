@@ -1,15 +1,15 @@
 """Load every published demo page offline and check the behavior each one shows."""
 
 import io
-import os
 import time
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-PAGES = sorted(p for p in DOCS.glob("demos/*.html") if p.name != "blind-pinup-arena.html")
-PAGES += [DOCS / "agents-cinema.html", DOCS / "watercolor-run-atlas.html"]
+SITE = "https://vamsiramakrishnan.github.io/dstack/"
+PAGES = [*sorted(DOCS.glob("demos/*.html")), DOCS / "agents-cinema.html", DOCS / "watercolor-run-atlas.html"]
 DESKTOP, PHONE = (1440, 900), (390, 844)
 # The 3D essay redraws without end in software; freezing it keeps the run short.
 FROZEN = {"agents-cinema.html": "?freeze=1"}
@@ -30,22 +30,11 @@ COVERS = """link => {
 }"""
 
 
-@pytest.fixture(scope="module")
-def browser():
-    with pytest.importorskip("playwright.sync_api").sync_playwright() as driver:
-        executable = os.getenv("DSTACK_TEST_CHROMIUM")
-        if not executable and not Path(driver.chromium.executable_path).is_file():
-            pytest.skip("Install Playwright Chromium or set DSTACK_TEST_CHROMIUM")
-        instance = driver.chromium.launch(executable_path=executable)
-        yield instance
-        instance.close()
-
-
 @pytest.fixture
 def open_page(browser):
     contexts = []
 
-    def open_(name, size=DESKTOP, script=None, ready=None, **options):
+    def open_(name, size=DESKTOP, script=None, ready=None, published=False, **options):
         options.setdefault("reduced_motion", "reduce")
         context = browser.new_context(
             viewport={"width": size[0], "height": size[1]}, offline=True, has_touch=size == PHONE, **options
@@ -53,8 +42,12 @@ def open_page(browser):
         contexts.append(context)
         if script:
             context.add_init_script(script)
+        address = (DOCS / name).as_uri()
+        if published:
+            address = SITE + name
+            context.route(SITE + "**", lambda route: route.fulfill(path=DOCS / route.request.url.removeprefix(SITE)))
         page = context.new_page()
-        page.goto((DOCS / name).as_uri() + FROZEN.get(Path(name).name, ""))
+        page.goto(address + FROZEN.get(Path(name).name, ""))
         if ready:
             page.wait_for_function(ready, timeout=30000)
         return page
@@ -93,7 +86,9 @@ def test_every_page_loads_offline_with_a_way_back(browser, size):
     contexts, pages = [], []
     for path in PAGES:
         context = browser.new_context(
-            viewport={"width": size[0], "height": size[1]}, offline=True, has_touch=size == PHONE,
+            viewport={"width": size[0], "height": size[1]},
+            offline=True,
+            has_touch=size == PHONE,
             reduced_motion="reduce",
         )
         page = context.new_page()
@@ -122,8 +117,9 @@ def test_every_page_loads_offline_with_a_way_back(browser, size):
             assert link.bounding_box()["height"] >= 44, name
         looks[name] = link.evaluate(LOOK)
         head = path.read_text(encoding="utf-8")
-        assert head.count("<!-- gen:head --><title>") == 1 and "</title><!-- /gen:head -->" in head, name
-        assert '<meta name="description"' not in head and 'rel="icon"' not in head, name
+        generated = head.partition("<!-- gen:head -->")[2].partition("<!-- /gen:head -->")[0]
+        for once in ("<title>", '<meta name="description"', 'rel="icon"'):
+            assert head.partition("<body")[0].count(once) == generated.count(once) == 1, (name, once)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
         if size == DESKTOP:
             press_space_on_buttons(page, 2 if name == "agents-cinema.html" else 40)
@@ -159,6 +155,13 @@ def test_run_atlas_words_agree_with_the_splits(open_page):
     buttons.nth(5).click()
     assert "42s behind even pace" in page.locator("#note-body").inner_text()
 
+    # An even pace is the only line to compare with. The other two charts used to show an invented one.
+    for layer in ("elevation", "hr", "pace"):
+        page.locator(f"[data-layer={layer}]").click()
+        for part in ("#counterfactual-line", "#btn-counterfactual"):
+            shown = page.locator(part).evaluate("e => getComputedStyle(e).display") != "none"
+            assert shown is (layer == "pace"), (layer, part)
+
 
 # 9. Choosing a split keeps keyboard focus on it.
 @pytest.mark.browser
@@ -186,8 +189,10 @@ def test_scoped_revision_readouts_are_measured(open_page, size):
         page.locator("#btn-undo").click()
 
     # Break the layout and the colors: the readouts must report what is on screen.
-    page.add_style_tag(content="""[data-scale=expanded] .sp-title { margin-block-end: 44px !important }
-        .specimen-frame { color: #777777 !important; background: #ffffff !important }""")
+    page.add_style_tag(
+        content="""[data-scale=expanded] .sp-title { margin-block-end: 44px !important }
+        .specimen-frame { color: #777777 !important; background: #ffffff !important }"""
+    )
     page.locator("#btn-revise").click()
     assert page.locator("#metric-drift").inner_text().startswith("30.0 px")
     assert page.locator("#metric-wcag").inner_text() == "4.48 : 1 (Fail)"
@@ -229,7 +234,7 @@ def test_keynote_keys_work_after_a_click_and_on_the_wall(open_page):
     assert counter.inner_text() == "03 / 05"
     for key, button in (("g", "#btn-notan"), ("p", "#btn-notes"), ("w", "#btn-wall")):
         page.keyboard.press(key)
-        assert "active" in page.locator(button).get_attribute("class"), key
+        assert page.locator(button).get_attribute("aria-pressed") == "true", key
     picks = page.get_by_role("button", name="Open slide")
     assert picks.count() == 5
     picks.nth(2).focus()
@@ -249,7 +254,8 @@ def test_keynote_comparison_is_readable_on_a_phone(open_page):
     page.wait_for_timeout(100)
     for value, score in (("0", "0.441"), ("1", "0.607")):
         page.locator("#case-3").select_option(value)
-        assert page.evaluate("""score => {
+        assert page.evaluate(
+            """score => {
             const slide = document.querySelector('.slide.active');
             const dd = [...slide.querySelectorAll('[data-case]:not([hidden]) dd')].at(-1);
             const box = dd.getBoundingClientRect();
@@ -259,22 +265,42 @@ def test_keynote_comparison_is_readable_on_a_phone(open_page):
                 return s.overflow !== 'visible' && e.scrollHeight > e.clientHeight + 1;
             });
             return dd.textContent === score && hit === dd && !clipped && parseFloat(getComputedStyle(dd).fontSize) >= 14;
-        }""", score)
+        }""",
+            score,
+        )
+
+
+# 12. The layers of the darkroom come apart. Their blend modes used to flatten them onto each other.
+@pytest.mark.browser
+@pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
+def test_darkroom_layers_come_apart(open_page, size):
+    page = open_page("demos/optical-darkroom.html", size)
+    frame = page.locator(".canvas-card").first
+    apart = page.get_by_label("Pull the layers apart")
+    together = frame.screenshot()
+    # A flattened scene draws the same picture wherever its layers stand.
+    apart.fill("100")
+    page.wait_for_timeout(400)
+    spread = frame.screenshot()
+    page.add_style_tag(content=".layer-plane { transform: none !important; transition: none !important }")
+    page.wait_for_timeout(100)
+    assert spread != together and spread != frame.screenshot()
+    card = frame.bounding_box()
+    for layer in page.locator(".layer-badge").all():
+        assert card["x"] <= layer.bounding_box()["x"] <= card["x"] + card["width"]
 
 
 # 10. The optical switch changes the first slide plainly.
 @pytest.mark.browser
 def test_keynote_optical_switch_is_visible(open_page):
-    images = pytest.importorskip("PIL.Image")
-    chops = pytest.importorskip("PIL.ImageChops")
     page = open_page("demos/cinema-keynote.html")
 
     def shot():
-        return images.open(io.BytesIO(page.locator("#deck-vp").screenshot())).convert("RGB")
+        return Image.open(io.BytesIO(page.locator("#deck-vp").screenshot())).convert("RGB")
 
     on = shot()
     page.locator("#btn-optical").click()
-    difference = chops.difference(on, shot()).convert("L").point(lambda v: 255 if v > 40 else 0)
+    difference = ImageChops.difference(on, shot()).convert("L").point(lambda v: 255 if v > 40 else 0)
     assert difference.histogram()[255] / (on.width * on.height) > 0.004
     page.locator("#btn-next").click()
     assert page.locator("#btn-optical").is_disabled()
@@ -289,33 +315,29 @@ def test_keynote_optical_switch_is_visible(open_page):
 def test_space_presses_the_focused_button(open_page, name, button, animation):
     page = open_page(name)
     target, spin = page.locator(button), page.locator(animation)
-    before = (target.get_attribute("class"), spin.get_attribute("class"))
+    before = (target.get_attribute("aria-pressed"), spin.get_attribute("aria-pressed"))
     target.focus()
     page.keyboard.press("Space")
-    assert target.get_attribute("class") != before[0] and spin.get_attribute("class") == before[1]
+    assert target.get_attribute("aria-pressed") != before[0] and spin.get_attribute("aria-pressed") == before[1]
 
 
 # 8. A failed submission survives a reload, and the page does not claim more than it saved.
 @pytest.mark.browser
 def test_failed_invoice_submission_survives_a_reload(open_page):
-    page = open_page("demos/invoice-discrepancy-operate.html")
-    note, status = page.locator("#buyer-note"), page.locator("#status-badge")
+    # Chromium can lose what a page has stored when the page comes from disk and reloads at once.
+    page = open_page("demos/invoice-discrepancy-operate.html", published=True)
+    status = page.locator("#status-badge")
+    note = page.locator("#buyer-note")
     page.locator("[data-choice=hold]").click()
     note.fill("Waiting for purchasing.")
     page.locator("#test-fail-btn").click()
     page.wait_for_selector("#status-badge[data-state=failed]")
     assert "saved in this browser" in page.locator("#banner-copy").inner_text()
-    # Chromium hands storage to the browser process asynchronously. A second tab
-    # shows when it has arrived, so the reload below does not race it.
-    other = page.context.new_page()
-    other.goto(page.url)
-    other.wait_for_function("(localStorage.getItem('dstack-demo-invoice') || '').includes('failed\\x22:true')")
     page.reload()
     assert status.get_attribute("data-state") == "failed"
     assert note.input_value() == "Waiting for purchasing."
     assert page.locator("[data-choice=hold]").get_attribute("aria-checked") == "true"
     page.locator("#state-banner").get_by_role("button", name="Start over").click()
-    other.wait_for_function("localStorage.getItem('dstack-demo-invoice') === null")
     page.reload()
     assert status.get_attribute("data-state") == "review"
     assert note.input_value().startswith("Verified Mill Cert")

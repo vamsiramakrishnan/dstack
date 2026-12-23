@@ -23,7 +23,7 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Check formatting of the CLI package
-        run: ruff format --check skills/dstack/scripts/dstack_commands skills/dstack/scripts/dstack_cli.py scripts conftest.py tests/test_skill_audit.py
+        run: ruff format --check skills/dstack/scripts/dstack_commands skills/dstack/scripts/dstack_cli.py scripts conftest.py tests/test_site.py tests/test_skill_audit.py
       - name: Check Python syntax
         run: python -m compileall -q skills scripts benchmarks tests
 

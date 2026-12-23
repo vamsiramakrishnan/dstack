@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- gen:head --><title>Clay bake: a texture projected onto a 3D shape · dstack</title><!-- /gen:head -->
+    <!-- gen:head -->
+<title>Clay bake · dstack</title>
+<meta name="description" content="A simple gray 3D model, painted once by an image model. The painting is projected back onto it, so it turns as one object.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/demos/clay-bake-3d.html">
+<link rel="icon" href="../assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Clay bake · dstack">
+<meta property="og:description" content="A simple gray 3D model, painted once by an image model. The painting is projected back onto it, so it turns as one object.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/demos/clay-bake-3d.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
 <style>
   .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
     border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
@@ -16,7 +25,7 @@
     * { box-sizing: border-box; }
     html, body {
       margin: 0; width: 100%; height: 100%; height: 100dvh; background: #121418; color: #F2EFE9;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; display: flex; flex-direction: column; overflow: hidden;
+      font-family: system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden;
     }
     :where(a, button):focus-visible {
       outline: 3px solid #6BA3FF;
@@ -25,14 +34,16 @@
     .bar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
       padding: max(9px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 9px max(16px, env(safe-area-inset-left, 0px));
-      background: #181B22; border-bottom: 1px solid #2A2F3A; font-size: 11px;
+      background: #181B22; border-bottom: 1px solid #2A2F3A; font-size: 14px;
     }
     .btn {
       background: #0D0F13; color: #F2EFE9; border: 1px solid #303542; border-radius: 5px;
-      padding: 4px 9px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+      min-height: 32px; padding: 4px 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
     }
-    .btn.active { background: #F2EFE9; color: #121418; }
-    .bar h1 { margin: 0; font-size: 11px; text-transform: uppercase; }
+    .btn[aria-pressed="true"] { background: #F2EFE9; color: #121418; }
+    kbd { margin-left: 5px; font: inherit; opacity: 0.7; }
+    @media (pointer: coarse) { kbd { display: none; } }
+    .bar h1 { margin: 0 6px 0 0; font-size: 15px; }
     .wrap {
       flex: 1; min-width: 0; width: 100%; display: grid; place-items: center;
       padding: 16px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
@@ -50,17 +61,17 @@
       .vp { width: min(100%, 72dvh, 720px); }
     }
     @media (pointer: coarse), (max-width: 720px) {
-      .btn { min-height: 44px; min-width: 44px; padding: 8px 12px; font-size: 11.5px; }
+      .btn { min-height: 44px; min-width: 44px; padding: 8px 12px; }
     }
   </style>
 </head>
 <body>
   <header class="bar">
     <a class="demo-back" href="../index.html#demos">← All demos</a>
-    <h1>Clay bake: a texture projected onto a 3D shape</h1>
-    <button id="btn-mode" class="btn active" type="button">Projected texture</button>
-    <button id="btn-spin" class="btn" type="button">[Space] Orbit</button>
-    <span id="lbl-ang" style="margin-left:auto;">ORBIT 0°</span>
+    <h1>Clay bake: one painting projected onto a 3D model</h1>
+    <button id="btn-mode" class="btn" type="button" aria-pressed="true">Painted</button>
+    <button id="btn-spin" class="btn" type="button" aria-pressed="false">Turn <kbd>Space</kbd></button>
+    <span id="lbl-ang" style="margin-left:auto;font-variant-numeric:tabular-nums;">0°</span>
   </header>
   <main class="wrap">
     <div id="vp" class="vp"><canvas id="c"></canvas></div>
@@ -188,19 +199,18 @@
       camera.lookAt(0, 0, 0);
       projMat.uniforms.uShowClay.value = showClay ? 1.0 : 0.0;
       renderer.render(scene, camera);
-      lblAng.textContent = `ORBIT ${Math.round(yaw)}°`;
+      lblAng.textContent = `${Math.round(yaw)}°`;
     }
     window.renderAt = renderAt;
 
     btnMode.addEventListener("click", () => {
       showClay = !showClay;
-      btnMode.classList.toggle("active", !showClay);
-      btnMode.textContent = showClay ? "Plain clay" : "Projected texture";
+      btnMode.setAttribute("aria-pressed", !showClay);
       renderAt();
     });
     btnSpin.addEventListener("click", () => {
       spinning = !spinning;
-      btnSpin.classList.toggle("active", spinning);
+      btnSpin.setAttribute("aria-pressed", spinning);
     });
     vp.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
     window.addEventListener("pointerup", () => { dragging = false; });

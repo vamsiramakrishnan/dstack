@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- gen:head --><title>Quiet stage: flat layers in 3D · dstack</title><!-- /gen:head -->
+    <!-- gen:head -->
+<title>Quiet: flat layers in 3D · dstack</title>
+<meta name="description" content="Flat pictures stand at different depths around a 3D shape, and the silk in front bends what is behind it.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/demos/three-stage-275d.html">
+<link rel="icon" href="../assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Quiet: flat layers in 3D · dstack">
+<meta property="og:description" content="Flat pictures stand at different depths around a 3D shape, and the silk in front bends what is behind it.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/demos/three-stage-275d.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
 <style>
   .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
     border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
@@ -60,45 +69,33 @@
     }
     .brand-title {
       margin: 0;
-      text-transform: uppercase;
-      font-family: var(--mono);
-      font-size: 11px;
+      font-size: 15px;
       font-weight: 700;
-      letter-spacing: 0.1em;
-    }
-    .brand-sub {
-      font-family: var(--mono);
-      font-size: 9px;
-      color: var(--muted);
-      letter-spacing: 0.08em;
     }
     .grp { display: flex; align-items: center; gap: 6px; }
-    .lbl {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
+    .lbl { font-size: 13px; color: var(--muted); }
     .btn, .sel {
       appearance: none;
       background: #0B0D11;
       color: var(--ink);
       border: 1px solid var(--border);
       border-radius: 5px;
-      padding: 4px 8px;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
+      min-height: 32px;
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .btn.active {
+    .btn[aria-pressed="true"] {
       background: var(--ink);
       color: #0E1014;
       border-color: var(--ink);
     }
-    .rng { width: 92px; accent-color: var(--accent); cursor: pointer; }
-    .val { font-family: var(--mono); font-size: 10px; min-width: 34px; text-align: right; color: var(--ink); }
+    kbd { margin-left: 5px; font: inherit; opacity: 0.7; }
+    @media (pointer: coarse) { kbd { display: none; } }
+    .rng { width: 92px; min-height: 28px; accent-color: var(--accent); cursor: pointer; }
+    .val { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; color: var(--ink); }
     .stage-wrap {
       flex: 1;
       min-width: 0;
@@ -144,10 +141,8 @@
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
-      font-family: var(--mono);
-      font-size: 9.5px;
-      letter-spacing: 0.1em;
-      color: rgba(242, 239, 233, 0.86);
+      font-size: 12px;
+      color: rgba(242, 239, 233, 0.92);
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
     }
     .hud-pill {
@@ -190,35 +185,34 @@
   <header class="toolbar">
     <a class="demo-back" href="../index.html#demos">← All demos</a>
     <div class="brand">
-      <h1 class="brand-title">Quiet stage: flat layers in 3D</h1>
-      <span class="brand-sub">Image layers, a ground shadow and bent silk</span>
+      <h1 class="brand-title">Quiet: flat layers in 3D</h1>
     </div>
     <div class="grp">
-      <button id="btn-refract" class="btn active" type="button">[O] Refraction</button>
-      <button id="btn-notan" class="btn" type="button">[G] Notan</button>
-      <button id="btn-play" class="btn" type="button">[Space] Drift</button>
+      <button id="btn-refract" class="btn" type="button" aria-pressed="true">Bending <kbd>O</kbd></button>
+      <button id="btn-notan" class="btn" type="button" aria-pressed="false">Gray <kbd>G</kbd></button>
+      <button id="btn-play" class="btn" type="button" aria-pressed="false">Turn <kbd>Space</kbd></button>
     </div>
     <div class="grp">
-      <label class="lbl" for="sel-hero">Hero 3D</label>
+      <label class="lbl" for="sel-hero">Object</label>
       <select id="sel-hero" class="sel">
-        <option value="prism">OPTICAL PRISM</option>
-        <option value="sphere" selected>COBALT CHROME</option>
-        <option value="torus">BRUSHED BRASS</option>
-        <option value="none">LAYERS ONLY</option>
+        <option value="prism">Glass prism</option>
+        <option value="sphere" selected>Blue chrome</option>
+        <option value="torus">Brushed brass</option>
+        <option value="none">None</option>
       </select>
     </div>
     <div class="grp">
-      <label class="lbl" for="rng-yaw">Yaw</label>
+      <label class="lbl" for="rng-yaw">Angle</label>
       <input id="rng-yaw" class="rng" type="range" min="-18" max="18" step="0.5" value="0" />
       <span id="val-yaw" class="val">0.0°</span>
     </div>
     <div class="grp">
-      <label class="lbl" for="rng-spread">Z-Spread</label>
+      <label class="lbl" for="rng-spread">Depth</label>
       <input id="rng-spread" class="rng" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
       <span id="val-spread" class="val">1.00×</span>
     </div>
     <div class="grp">
-      <label class="lbl" for="rng-t">Clock t</label>
+      <label class="lbl" for="rng-t">Time</label>
       <input id="rng-t" class="rng" type="range" min="0" max="1" step="0.01" value="0.25" />
       <span id="val-t" class="val">0.25</span>
     </div>
@@ -236,7 +230,6 @@
       </svg>
       <div class="hud-foot">
         <span class="hud-pill" id="hud-layers">3 flat layers · silk refraction</span>
-        <span class="hud-pill" id="hud-cam">YAW 0.0° · t=0.25</span>
       </div>
     </div>
   </main>
@@ -261,7 +254,6 @@
     const valSpread = document.getElementById("val-spread");
     const rngT = document.getElementById("rng-t");
     const valT = document.getElementById("val-t");
-    const hudCam = document.getElementById("hud-cam");
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -590,7 +582,6 @@
 
       valYaw.textContent = `${state.yawDeg.toFixed(1)}°`;
       valSpread.textContent = `${state.spread.toFixed(2)}×`;
-      hudCam.textContent = `YAW ${state.yawDeg.toFixed(1)}° · t=${t.toFixed(2)}`;
     }
 
     window.renderAt = renderAt;
@@ -598,16 +589,16 @@
     // Interactive Controls
     btnRefract.addEventListener("click", () => {
       state.refractOn = !state.refractOn;
-      btnRefract.classList.toggle("active", state.refractOn);
+      btnRefract.setAttribute("aria-pressed", state.refractOn);
       renderAt(state.t);
     });
     btnNotan.addEventListener("click", () => {
       const on = viewport.classList.toggle("notan");
-      btnNotan.classList.toggle("active", on);
+      btnNotan.setAttribute("aria-pressed", on);
     });
     btnPlay.addEventListener("click", () => {
       state.playing = !state.playing;
-      btnPlay.classList.toggle("active", state.playing);
+      btnPlay.setAttribute("aria-pressed", state.playing);
     });
     selHero.addEventListener("change", (e) => {
       state.heroType = e.target.value;
@@ -623,7 +614,7 @@
     });
     rngT.addEventListener("input", (e) => {
       state.playing = false;
-      btnPlay.classList.remove("active");
+      btnPlay.setAttribute("aria-pressed", false);
       renderAt(parseFloat(e.target.value) || 0);
     });
 
