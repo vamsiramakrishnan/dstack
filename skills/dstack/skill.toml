@@ -16,7 +16,7 @@ exclude = ["tests", "evals"]
 
 [files.tool_loaded]
 "scripts/**" = "dstack_cli.py and the deterministic primitive modules it imports"
-"runtime/**" = "locked Three.js 0.187.0, esbuild, PortalGL, and rbush runtime for bundle/portal-bundle/cinema-bundle/dom-audit"
+"runtime/**" = "in-page scripts for dom-audit, cinema and portals, and the locked Three.js, esbuild and PortalGL packages"
 "examples/**" = "inputs for the example that each command prints in --help"
 "exemplars/blocks/*" = "borrowable atomic JS, GLSL, and CLI recipe blocks referenced from SKILL.md"
 
