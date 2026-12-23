@@ -1,37 +1,111 @@
-# Evolution Loop (Harness-Native + Anti-Gaming Gates)
+# Evolution Loop
 
-Antigravity already has parallel subagents (`invoke_subagent` / `/swarm`), multimodal visual inspection (`view_file`), direct code editing, and `git` rollback. Execute the evolutionary loop directly in the harness, backed by deterministic anti-gaming gates (`review-ledger`, `review-sheet`, `blind-pack`, `solve`).
+Make a few different candidates, compare them blind, fix what is wrong, and prove each fix. Your host does the looking and the delegating: open the image, and start a separate agent that has not seen the work. Run candidates side by side if your host can run several agents at once. Keep what works with `git` and roll back the rest. `dstack_cli.py` keeps the comparison and the record honest.
 
-## 0. Read-Before-Propose Reset
+## 0. Read before you propose
 
-Read `SKILL.md`, inspect [exemplars/INDEX.jpg](../exemplars/INDEX.jpg), and reconstruct a crisp source brief (explicit constraints, approved decisions, open choices) *before* proposing imagery, palettes, layouts, or tool roles. Discard any unapproved visual proposal generated prior to reading.
+Read `SKILL.md`, open [exemplars/INDEX.jpg](../exemplars/INDEX.jpg), and write down the brief: explicit constraints, approved decisions and open choices. Do this *before* you propose imagery, palettes, layouts or tool roles. Discard any visual proposal you made before reading that nobody approved.
 
-## The Atomic Repetitive Unit
+## The repeating unit
 
-Run 1 to 3 generations per deliverable. Record findings and enforce revision caps in a ledger (`dstack_cli.py review-ledger init <out>/ledger.json --brief "..."`).
+Run 1 to 3 generations per deliverable. Record findings in a ledger (`dstack_cli.py review-ledger`), which also caps how often you may polish one thing.
 
-### 1. Borrow, Solve & Route
-- Inspect [exemplars/INDEX.jpg](../exemplars/INDEX.jpg) with `view_file` and pick your surface stack in [Design Sensibilities](design-sensibilities.md) or pure-code craft in [Computational Craft](computational-craft.md).
-- Commit to a **Craft Tuple** (`Archetype × Dial/Chord × Motion Craft`) from [Craft Grammar](craft-grammar.md) before writing code or prompts, and borrow 2–3 orthogonal blocks from `exemplars/blocks/`.
-- **Dual-Route Spatial Study:** When viewpoint, pose, occlusion, or cast shadows carry the picture (even for stylized 2D art or NB3 shoots), run `dstack_cli.py solve <project>/scene.json --out-dir <out>/study_3d/` to score 6 viewpoints with measured visibility and emit pixel-aligned 2D light/shadow/part-ID/depth guides before detailed painting.
+### 1. Borrow, solve and route
 
-### 2. Parallel Dispatch (Divergent Hypotheses + Wildcard)
-- Spawn 2–3 independent candidate branches or artifacts concurrently via `invoke_subagent` (or parallel media shoots).
-- Each candidate must test a **structural** difference—grid architecture, viewpoint, spatial enclosure, information density, relational color chord, direct-manipulation control, or shader optics—never a superficial palette tint.
-- **Mandatory Wildcard:** At least one candidate MUST reject the obvious dark-void / rounded-card default and commit to a physical high-craft system (`swiss-editorial` with Sanzo Wada / Kenya Hara quiet ground, `braun-instrument`, `tufte-analytical`, `tactile-atlas`, or `cut-paper-cinema`).
-- **Observed-After-Receipt Rule:** Render and receive the image in a completed tool call before forming a diagnosis or coding a dependent revision. Never pre-code a later revision or author a diagnosis before inspecting pixels.
+- Open [exemplars/INDEX.jpg](../exemplars/INDEX.jpg). Pick your surface stack in [Design Sensibilities](design-sensibilities.md), or pure-code craft in [Computational Craft](computational-craft.md).
+- Commit to a **Craft Tuple** (`Archetype × Dial/Chord × Motion Craft`) from [Craft Grammar](craft-grammar.md) before you write code or prompts. Borrow 2 or 3 unrelated blocks from `exemplars/blocks/`.
+- **Spatial study.** When viewpoint, pose, occlusion or cast shadows carry the picture (also for flat 2D art and photo shoots), run `dstack_cli.py solve <project>/scene.json --out-dir <out>/study_3d/`. It scores 6 viewpoints by what stays visible and writes matching light, shadow, part and depth guides to paint over.
 
-### 3. Capture, Blind Anti-Slop Selection & Impact Classification
-- Render every candidate at delivery size (`1440×900`, `390×844`, and `+32°/+16°` 3D orbit when interactive) via Playwright Chromium.
-- Pack whole candidates anonymously (`dstack_cli.py blind-pack`) and pack 1:1 matched-scale local crops (`dstack_cli.py review-sheet --images <v1> <v2> --region R1:x,y,w,h --blind --diff-strip --view-code`).
-- Spawn a fresh-context `research` subagent given **only** the blind sheet(s) (zero branch names, prompts, or authoring history):
-  1. Run the **Tier-1 Anti-Slop Auto-Veto** ([Craft Grammar §3](craft-grammar.md)).
-  2. Name the winning slot anchored by observable pixel facts (`dstack_cli.py lint-critique --unslop`) and quote any `CODE:` stamp.
-  3. Identify **one concrete trait** to graft from a runner-up.
-  4. Classify remaining findings in `review-ledger add` as **`required`** (blocks acceptance; carried until verified with pixel evidence) vs. **`refinement`** (capped at 1 solo attempt to stop endless polish loops).
+### 2. Make candidates that differ
 
-### 4. Whole-Image Structural Redesign, Crossover & Fresh Acceptance Gate
-- **Mandatory Structural Redesign (Open-Ended Study):** Generation 2's first image-informed revision MUST change a governing structural axis (`viewpoint`, `layout_grid`, `hierarchy`, `enclosure_occlusion`, `figure_ground`, `typography_path`, `interaction_model`, `medium_construction`), validated via `dstack_cli.py review-ledger revise --structural-redesign` (rejects qualifier-only tuning like "larger/brighter/softer" and verifies real pixel delta).
-- Graft the winning trait and resolve every open `required` finding together. Run Tier-0 + craft gates (`contrast`, `font-audit`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`), verify findings (`review-ledger verify`), and keep via `git` only on visible/ergonomic gain.
-- **Separate Fresh Acceptance Reviewer:** Before final delivery (or opening `dstack_cli.py workbench`), run `dstack_cli.py review-ledger accept-pack` to strip author history/verdicts, pass `blind-lint --mode reviewer`, and hand the exact selected image + matched baseline crops to a fresh isolated reviewer for final pass/return.
+- Make 2 or 3 candidates, each from its own hypothesis.
+- Each must test a **structural** difference: grid, viewpoint, enclosure, information density, color chord, a control the viewer handles, or how the material is built. A palette tint is not a difference.
+- **One wildcard is required.** At least one candidate must reject the obvious dark-void or rounded-card default and commit to a physical, high-craft system: `swiss-editorial` with a quiet ground (Sanzo Wada, Kenya Hara), `braun-instrument`, `tufte-analytical`, `tactile-atlas` or `cut-paper-cinema`.
+- **Look before you diagnose.** Render, then open the image. Do not write a diagnosis or code the next change before you have seen the pixels.
 
+### 3. Compare blind, then record
+
+- Capture every candidate at delivery size: `1440×900`, `390×844`, and a `+32°/+16°` orbit when the piece is 3D and interactive. Playwright with Chromium does this.
+- Make one unlabelled sheet per reviewer. `review-sheet --blind` puts full-size crops side by side, or stacked when they are wide. `blind-pack` puts whole candidates on one sheet. Each shuffles on its own, so X on one sheet need not be X on another.
+- Leave `--seed` off. Keep the answer key out of the folder you hand over (`--key-out`).
+- Start a separate agent that has not seen the work. Give it the sheet and the brief, and nothing else: no file names, branch names, prompts or history. Ask it to:
+  1. Run the **Tier-1 anti-slop veto** ([Craft Grammar §3](craft-grammar.md)).
+  2. Name the winning slot and support it with things anyone can see. Quote the `CODE:` on the sheet.
+  3. Name **one concrete trait** to take from another candidate.
+- Check its text with `dstack_cli.py lint-critique --unslop`, then open the key with `dstack_cli.py grade-ab`.
+- Record each remaining problem with `review-ledger add`. A **`required`** finding blocks acceptance until someone verifies it in the pixels. A **`refinement`** gets one attempt on its own, which stops endless polishing.
+
+### 4. Redesign, verify and accept
+
+- **One structural redesign is required in a study.** The first change after seeing images must change a governing axis: `viewpoint`, `layout_grid`, `hierarchy`, `enclosure_occlusion`, `figure_ground`, `typography_path`, `interaction_model` or `medium_construction`. Record it with `review-ledger revise --structural-redesign` and both images. The gate rejects a description that only says larger, brighter or softer, and images that barely differ. It cannot see structure, so the acceptance reviewer is asked.
+- Take the winning trait and close every open `required` finding together. Run the checks that fit: `contrast`, `font-audit`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`.
+- Verify each finding with `review-ledger verify` and `--reviewer`. Name the maker with `--author` on `revise`. A check by the same name is recorded as not independent.
+- Keep a change in `git` only when you can see the gain or feel it in use.
+- **A fresh acceptance reviewer decides.** Before you deliver (or open `dstack_cli.py workbench`), run `review-ledger accept-pack`. It leaves out history and verdicts, and checks its own packet for leaks. Give the packet folder, not its parent, to an agent that has seen none of this. It passes or returns the work.
+
+## One complete run
+
+These commands work when pasted in order. Start in the skill folder. The stand-in images take the place of your captures, and the text in `critique.txt` and `verdict.json` takes the place of what the reviewer writes. `grade-ab` exits 1 when the verdict says to keep the first candidate. That is an answer, not a failure.
+
+```bash
+DSTACK="$PWD/scripts/dstack_cli.py"
+cd "$(mktemp -d)"
+
+python3 - <<'PY'
+from PIL import Image, ImageDraw
+
+
+def page(name, total, rows_left, ink):
+    image = Image.new("RGB", (900, 640), "#f4f0e8")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle(total, fill=ink)
+    for row in range(5):
+        draw.rectangle([rows_left, 80 + row * 70, rows_left + 340, 110 + row * 70], fill="#6b655c")
+    image.save(name)
+
+
+page("a.png", (270, 500, 630, 590), 280, "#1b1a17")
+page("b.png", (500, 70, 840, 220), 60, "#b23a24")
+PY
+
+# The brief
+python3 "$DSTACK" review-ledger init ledger.json --brief "Show why the invoice is blocked" \
+  --constraint "The total stays visible"
+
+# One blind sheet: the whole page and one crop. Hand over review/ only.
+python3 "$DSTACK" review-sheet --out review/sheet.png --key-out private/answer_key.json \
+  --images a.png b.png --region whole:0,0,1,1 --region total:0.25,0.7,0.5,0.28 \
+  --blind --diff-strip --view-code
+
+# What the reviewer writes
+cat > critique.txt <<'TXT'
+One version puts the total under five line items, 500px down the page.
+The other puts the total in the top right corner, 70px down, in red.
+TXT
+python3 "$DSTACK" lint-critique --unslop critique.txt
+echo '{"prefer": "X"}' > verdict.json
+python3 "$DSTACK" grade-ab --verdict verdict.json --key private/answer_key.json
+
+# Record what is wrong
+python3 "$DSTACK" review-ledger add ledger.json --id F01 \
+  --observation "The total sits under five line items, 500px down" \
+  --criterion "The total is the first thing read" \
+  --region total --bbox 0.25,0.7,0.5,0.28 --source-image a.png
+
+# The structural redesign that answers it
+python3 "$DSTACK" review-ledger revise ledger.json --summary "Total moved above the line items" \
+  --fixes F01 --author maker --structural-redesign --axis hierarchy \
+  --before-structure "Line items lead and the total closes the page" \
+  --after-structure "The total leads and the line items follow it" \
+  --from-image a.png --to-image b.png
+
+# Checks, then verification by someone else
+python3 "$DSTACK" pixel-diff a.png b.png --expect-change --out-heatmap changes.png
+python3 "$DSTACK" contrast "#b23a24" "#f4f0e8"
+python3 "$DSTACK" review-ledger verify ledger.json --id F01 --verdict verified_closed \
+  --evidence "The total block spans 70px to 220px, above every line item" --image b.png --reviewer checker
+python3 "$DSTACK" review-ledger status ledger.json
+
+# The packet for the fresh reviewer: hand over acceptance/ only
+python3 "$DSTACK" review-ledger accept-pack ledger.json --image b.png --out-dir acceptance
+```

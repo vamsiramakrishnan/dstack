@@ -6,6 +6,7 @@ import json
 import math
 import random
 import re
+import secrets
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -120,14 +121,35 @@ _DATA_URI_RE = re.compile(r"data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+")
 
 
 BLIND_SLOTS: tuple[str, ...] = ("X", "Y", "Z", "W", "V", "U")
-
-
-BLIND_SLOTS: tuple[str, ...] = ("X", "Y", "Z", "W", "V", "U")
-CANDIDATE_CODES: tuple[str, ...] = ("A", "B", "C", "D", "E", "F")
-
-
 CANDIDATE_CODES: tuple[str, ...] = ("A", "B", "C", "D", "E", "F")
 IMAGE_EXTENSIONS: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"})
+
+
+def fresh_seed(seed: int | None) -> int:
+    """The caller's seed, or a new random one, so that nobody can guess which column is which."""
+    return secrets.randbits(32) if seed is None else seed
+
+
+def write_answer_key(key_data: dict[str, Any], sheet: str | Path, key_out: str | Path | None = None) -> Path:
+    """Write the private answer key to ``key_out``, or beside ``sheet``, and return its path.
+
+    The default name is ``answer_key.json``. When that file holds the key of a different sheet, the new key gets the
+    sheet's name in front, so that one review never erases the key of another.
+    """
+    sheet = Path(sheet).resolve()
+    path = Path(key_out) if key_out is not None else sheet.parent / "answer_key.json"
+    if key_out is None and path.is_file():
+        try:
+            owner = json.loads(path.read_text(encoding="utf-8")).get("sheet", str(sheet))
+        except (ValueError, AttributeError):
+            owner = None
+        if owner != str(sheet):
+            path = sheet.parent / f"{sheet.stem}_answer_key.json"
+    if path.resolve() == sheet:
+        raise ValueError("Write the private answer key and the review sheet to different paths.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({**key_data, "sheet": str(sheet)}, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def _build_blind_answer_key(
@@ -167,14 +189,14 @@ def blind_pack(
     img_a: str | Path | Sequence[str | Path] | None = None,
     img_b: str | Path | None = None,
     out_dir: str | Path | None = None,
-    seed: int = 42,
+    seed: int | None = None,
     label_a: str = "specific",
     label_b: str = "generalized",
     *,
     images: Sequence[str | Path] | None = None,
     labels: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Deterministically shuffle 2 to 6 candidate images into a leak-free CANDIDATE X..U sheet."""
+    """Shuffle 2 to 6 candidate images onto a CANDIDATE X..U sheet. The answer key records the order and seed."""
     if images is not None:
         img_list = [Path(p) for p in images]
         target_out = out_dir
@@ -212,6 +234,7 @@ def blind_pack(
     out_path = Path(target_out)
     out_path.mkdir(parents=True, exist_ok=True)
 
+    seed = fresh_seed(seed)
     rng = random.Random(seed)
     rng.shuffle(loaded)
 
@@ -304,14 +327,12 @@ def blind_pack(
         label_a=label_list[0] if n == 2 else None,
         label_b=label_list[1] if n == 2 else None,
     )
-    key_path = out_path / "answer_key.json"
-    key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
+    key_path = write_answer_key(key_data, sheet_path)
 
     return {
         "ok": True,
         "blind_sheet": str(sheet_path),
         "answer_key": str(key_path),
-        "seed": seed,
         "count": n,
         "width": total_w,
         "height": total_h,

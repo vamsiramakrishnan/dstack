@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import html
 import io
-import json
 import random
 import uuid
 from collections.abc import Sequence
@@ -15,7 +14,7 @@ from typing import Any
 from PIL import Image
 
 from .audit import pixel_audit
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key
+from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key, fresh_seed, write_answer_key
 from .common import _to_rgb
 
 
@@ -26,6 +25,7 @@ def _encode_plate_b64(img_path: Path, max_edge: int = 960) -> tuple[str, int, in
         if max(nat_w, nat_h) > max_edge:
             rgb.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
         buf = io.BytesIO()
+        rgb.info.clear()  # a JPEG comment copied from the source can name the candidate
         rgb.save(buf, format="JPEG", quality=88, subsampling=0)
         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
         return f"data:image/jpeg;base64,{b64}", nat_w, nat_h
@@ -49,7 +49,7 @@ def comp_sheet(
     titles: Sequence[str] | None = None,
     notes: Sequence[str] | None = None,
     blind: bool = False,
-    seed: int = 42,
+    seed: int | None = None,
     key_out: str | Path | None = None,
     title: str = "Comp-Sheet Arena",
     max_edge: int = 960,
@@ -92,7 +92,9 @@ def comp_sheet(
 
     review_id = uuid.uuid4().hex
     key_path_str: str | None = None
+    unused: list[str] = []
     if blind:
+        seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(raw_items)
         key_data = _build_blind_answer_key(
@@ -105,12 +107,15 @@ def comp_sheet(
         if project_snapshot:
             key_data["project_snapshot"] = project_snapshot
         key_data["blind_html"] = str(out_path)
-        actual_key_path = Path(key_out) if key_out is not None else (out_path.parent / "answer_key.json")
-        if actual_key_path.resolve() == out_path.resolve():
-            raise ValueError("Write the private answer key and the review sheet to different paths.")
-        actual_key_path.parent.mkdir(parents=True, exist_ok=True)
-        actual_key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
-        key_path_str = str(actual_key_path)
+        if notes is not None:
+            key_data["notes"] = {BLIND_SLOTS[i]: it["note"] for i, it in enumerate(raw_items)}
+            unused.append("The notes are not shown on a blind sheet. They are kept in the answer key.")
+        key_path_str = str(write_answer_key(key_data, out_path, key_out))
+    else:
+        if seed is not None:
+            unused.append("The seed was not used, because the sheet is not blind.")
+        if key_out is not None:
+            unused.append(f"No answer key was written to {key_out}, because the sheet is not blind.")
 
     cards_html: list[str] = []
     slot_ids: list[str] = []
@@ -694,11 +699,13 @@ def comp_sheet(
 
     out_path.write_text(html_doc, encoding="utf-8")
 
-    return {
+    result: dict[str, Any] = {
         "ok": True,
         "out_html": str(out_path),
         "blind": blind,
         "count": n,
-        "seed": seed if blind else None,
         "answer_key": key_path_str,
     }
+    if unused:
+        result["unused"] = unused
+    return result

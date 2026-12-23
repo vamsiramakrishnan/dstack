@@ -16,13 +16,15 @@ import mimetypes
 import os
 import random
 import re
+import shutil
 import subprocess
+import tempfile
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key
+from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key, fresh_seed, write_answer_key
 from .temporal import (
     _require_tool,
     analyze_tempo,
@@ -60,6 +62,22 @@ def _media_source_uri(
         return f"data:{mime};base64,{b64}", True
     rel = os.path.relpath(media_path.resolve(), out_html.resolve().parent)
     return Path(rel).as_posix(), False
+
+
+def _blind_media_uri(media_path: Path, out_html: Path, slot: str, *, embed: bool, max_bytes: int) -> tuple[str, bool]:
+    """Like ``_media_source_uri``, but the page never sees the file's own name or its metadata tags."""
+    ffmpeg = _require_tool("ffmpeg")
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = Path(tmp) / f"{slot}{media_path.suffix.lower()}"
+        strip = ["-map_metadata", "-1", "-map_chapters", "-1", "-c", "copy", "-fflags", "+bitexact"]
+        run = subprocess.run([ffmpeg, "-v", "error", "-i", str(media_path), *strip, str(clean)], capture_output=True)
+        if run.returncode != 0:
+            raise ValueError(f"FFmpeg could not copy {media_path}: {run.stderr.decode(errors='replace').strip()}")
+        if not embed or clean.stat().st_size > max_bytes:
+            kept = out_html.parent / f"{out_html.stem}_media" / clean.name
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            clean = Path(shutil.copy(clean, kept))
+        return _media_source_uri(clean, out_html, embed=embed, max_bytes=max_bytes)
 
 
 def _measure_audio_ebu_and_profile(audio_path: Path) -> dict[str, Any]:
@@ -640,6 +658,15 @@ renderAt(0);
     }
 
 
+def _unused_blind_options(blind: bool, seed: int | None, key_out: str | Path | None) -> list[str]:
+    if blind:
+        return []
+    unused = ["The seed was not used, because the room is not blind."] if seed is not None else []
+    if key_out is not None:
+        unused.append(f"No answer key was written to {key_out}, because the room is not blind.")
+    return unused
+
+
 def motion_pair(
     clip_a: str | Path,
     clip_b: str | Path,
@@ -650,7 +677,7 @@ def motion_pair(
     label_a: str | None = None,
     label_b: str | None = None,
     blind: bool = False,
-    seed: int = 42,
+    seed: int | None = None,
     key_out: str | Path | None = None,
     title: str = "Motion Pair Studio",
     embed_media: bool = True,
@@ -673,16 +700,13 @@ def motion_pair(
 
     fps_a = meta_a["fps"] or 24.0
     fps_b = meta_b["fps"] or 24.0
-    uri_a, emb_a = _media_source_uri(pa, out_path, embed=embed_media, max_bytes=8 * 1024 * 1024)
-    uri_b, emb_b = _media_source_uri(pb, out_path, embed=embed_media, max_bytes=8 * 1024 * 1024)
 
     items = [
         {
             "orig_idx": 0,
             "code": CANDIDATE_CODES[0],
             "label": (label_a or pa.stem).strip(),
-            "uri": uri_a,
-            "embedded": emb_a,
+            "path": pa,
             "fps": fps_a,
             "duration": meta_a["duration_sec"],
             "anchor_sec": round(frame_a / fps_a, 6),
@@ -696,8 +720,7 @@ def motion_pair(
             "orig_idx": 1,
             "code": CANDIDATE_CODES[1],
             "label": (label_b or pb.stem).strip(),
-            "uri": uri_b,
-            "embedded": emb_b,
+            "path": pb,
             "fps": fps_b,
             "duration": meta_b["duration_sec"],
             "anchor_sec": round(frame_b / fps_b, 6),
@@ -712,6 +735,7 @@ def motion_pair(
     key_path_str: str | None = None
     review_id = uuid.uuid4().hex
     if blind:
+        seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(items)
         key_data = _build_blind_answer_key(
@@ -722,19 +746,21 @@ def motion_pair(
         )
         key_data["review_id"] = review_id
         key_data["blind_html"] = str(out_path)
-        actual_key = Path(key_out).resolve() if key_out else (out_path.parent / "answer_key.json")
-        if actual_key == out_path:
-            raise ValueError("Write answer_key.json and motion-pair HTML to different paths.")
-        actual_key.parent.mkdir(parents=True, exist_ok=True)
-        actual_key.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
-        key_path_str = str(actual_key)
+        key_path_str = str(write_answer_key(key_data, out_path, key_out))
         for idx, it in enumerate(items):
             it["display_label"] = f"CANDIDATE {BLIND_SLOTS[idx]}"
             it["slot"] = BLIND_SLOTS[idx]
+            it["uri"], it["embedded"] = _blind_media_uri(
+                it["path"], out_path, it["slot"], embed=embed_media, max_bytes=8 * 1024 * 1024
+            )
     else:
         for idx, it in enumerate(items):
             it["display_label"] = it["label"]
             it["slot"] = "A" if idx == 0 else "B"
+            it["uri"], it["embedded"] = _media_source_uri(
+                it["path"], out_path, embed=embed_media, max_bytes=8 * 1024 * 1024
+            )
+    unused = _unused_blind_options(blind, seed, key_out)
 
     # Strip secret labels when blind=True.
     public_items = [
@@ -1128,7 +1154,8 @@ updateMetrics();
         "blind": blind,
         "answer_key": key_path_str,
         "aligned_frames": [frame_a, frame_b],
-        "embedded": [emb_a, emb_b],
+        "embedded": [it["embedded"] for it in items],
+        **({"unused": unused} if unused else {}),
     }
 
 
@@ -1143,7 +1170,7 @@ def listen_room(
     target_lufs: float = -14.0,
     fps: float = 60.0,
     blind: bool = False,
-    seed: int = 42,
+    seed: int | None = None,
     key_out: str | Path | None = None,
     title: str = "Listening Room",
     embed_media: bool = True,
@@ -1167,15 +1194,13 @@ def listen_room(
         max_safe_gain_db = -1.0 - prof["true_peak_dbtp"]
         applied_gain_db = round(min(desired_gain_db, max_safe_gain_db), 2)
         gain_lin = round(10.0 ** (applied_gain_db / 20.0), 5)
-        uri, embedded = _media_source_uri(ap, out_path, embed=embed_media, max_bytes=6 * 1024 * 1024)
         lbl = labels[idx].strip() if labels is not None else ap.stem
         tracks_raw.append(
             {
                 "orig_idx": idx,
                 "code": CANDIDATE_CODES[idx] if idx < len(CANDIDATE_CODES) else f"T{idx + 1}",
                 "label": lbl,
-                "uri": uri,
-                "embedded": embedded,
+                "path": ap,
                 "duration_sec": prof["duration_sec"],
                 "integrated_lufs": prof["integrated_lufs"],
                 "true_peak_dbtp": prof["true_peak_dbtp"],
@@ -1189,6 +1214,7 @@ def listen_room(
     review_id = uuid.uuid4().hex
     key_path_str: str | None = None
     if blind:
+        seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(tracks_raw)
         key_data = _build_blind_answer_key(
@@ -1199,21 +1225,20 @@ def listen_room(
         )
         key_data["review_id"] = review_id
         key_data["blind_html"] = str(out_path)
-        actual_key = Path(key_out).resolve() if key_out else (out_path.parent / "answer_key.json")
-        if actual_key == out_path:
-            raise ValueError("Write answer_key.json and listen-room HTML to different paths.")
-        actual_key.parent.mkdir(parents=True, exist_ok=True)
-        actual_key.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
-        key_path_str = str(actual_key)
+        key_path_str = str(write_answer_key(key_data, out_path, key_out))
 
     public_tracks: list[dict[str, Any]] = []
     for idx, t in enumerate(tracks_raw):
         slot = BLIND_SLOTS[idx] if blind else f"T{idx + 1}"
+        if blind:
+            uri, _ = _blind_media_uri(t["path"], out_path, slot, embed=embed_media, max_bytes=6 * 1024 * 1024)
+        else:
+            uri, _ = _media_source_uri(t["path"], out_path, embed=embed_media, max_bytes=6 * 1024 * 1024)
         public_tracks.append(
             {
                 "slot": slot,
                 "label": f"TRACK {slot}" if blind else t["label"],
-                "uri": t["uri"],
+                "uri": uri,
                 "duration_sec": t["duration_sec"],
                 "gain_linear": t["gain_linear"],
                 "applied_gain_db": None if blind else t["applied_gain_db"],
@@ -1568,6 +1593,7 @@ document.addEventListener('keydown', (e) => {{
 </html>
 """
     out_path.write_text(html_doc, encoding="utf-8")
+    unused = _unused_blind_options(blind, seed, key_out)
     return {
         "ok": True,
         "room": "listen-room",
@@ -1586,4 +1612,5 @@ document.addEventListener('keydown', (e) => {{
             }
             for t in public_tracks
         ],
+        **({"unused": unused} if unused else {}),
     }

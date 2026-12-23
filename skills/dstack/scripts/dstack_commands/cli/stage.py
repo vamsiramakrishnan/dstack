@@ -28,6 +28,7 @@ from ..workbench import (
     workbench_render,
 )
 from ._registry import Command
+from .review import Action, add_actions, emit_action, unused_options
 
 SUMMARY = "Build motion, 3D and multi-step artwork"
 
@@ -443,114 +444,102 @@ def _run_dag(args: argparse.Namespace) -> int | None:
     return None
 
 
+_WORKBENCH_ACTIONS: dict[str, Action] = {
+    "init": Action(
+        "Open a workbench on a finished piece (give --image, --html or --dag-export)",
+        "workbench init piece --image poster.png",
+        {
+            "--image": {"help": "The finished image. It is copied into the workbench folder."},
+            "--html": {"help": "A page inside the workbench folder."},
+            "--dag-export": {"help": "An export name declared in project.json."},
+            "--title": {"help": "Display title."},
+            "--params": {"help": "A JSON file of adjustable values. It is copied in."},
+            "--layer": {
+                "action": "append",
+                "default": [],
+                "dest": "layers",
+                "help": "A movable image layer, written ID:path (repeatable). It is copied in.",
+            },
+        },
+    ),
+    "inspect": Action("Print the whole state", "workbench inspect piece", {}),
+    "render": Action("Publish a new version from the current settings", "workbench render piece", {}),
+    "patch": Action(
+        "Change values or layers, then publish a new version",
+        "workbench patch piece --file patch.json",
+        {"--file": {"required": True, "help": "JSON with expectedRevision, and params or edits."}},
+    ),
+    "note": Action(
+        "Pin a note to a point or a rectangle",
+        'workbench note piece --x 0.4 --y 0.2 --text "Title is tight against the top edge"',
+        {
+            "--x": {"required": True, "type": float, "help": "Left, from 0 to 1."},
+            "--y": {"required": True, "type": float, "help": "Top, from 0 to 1."},
+            "--text": {"required": True, "help": "The note."},
+            "--kind": {"choices": ("point", "rect"), "default": "point", "help": "Default: point."},
+            "--w": {"type": float, "help": "Width from 0 to 1, for --kind rect."},
+            "--h": {"type": float, "help": "Height from 0 to 1, for --kind rect."},
+            "--version": {"help": "Version the note is about (default: the latest)."},
+            "--viewport": {"help": "Viewport such as 390x844."},
+            "--t-sec": {"type": float, "help": "Time in an animation, in seconds."},
+        },
+    ),
+    "feedback": Action(
+        "List the notes",
+        "workbench feedback piece --pending",
+        {"--pending": {"action": "store_true", "help": "Only notes not yet handled."}},
+    ),
+    "handled": Action(
+        "Mark notes as handled by a version",
+        "workbench handled piece --ids N01 --version v002",
+        {
+            "--ids": {"required": True, "help": "Comma-separated note IDs."},
+            "--version": {"required": True, "help": "The version that handles them, such as v002."},
+        },
+    ),
+    "serve": Action(
+        "Serve the workbench on this computer until you stop it",
+        "workbench serve piece",
+        {"--port": {"type": int, "default": 0, "help": "Port (default: any free port)."}},
+    ),
+    "export-html": Action(
+        "Write a single page that works without a server",
+        "workbench export-html piece --to studio.html",
+        {"--to": {"required": True, "help": "Output .html path."}},
+    ),
+    "export": Action(
+        "Copy one version out, as an image or as sources",
+        "workbench export piece --version v002 --to final.png",
+        {
+            "--version": {"required": True, "help": "Version such as v002."},
+            "--to": {"required": True, "help": "Output file for png, output folder for source."},
+            "--format": {
+                "dest": "export_format",
+                "choices": ("png", "source"),
+                "default": "png",
+                "help": "Default: png.",
+            },
+        },
+    ),
+}
+
+
 def _add_workbench(sub: Any) -> None:
     p = sub.add_parser(
         "workbench",
         help="Tune a finished piece by hand, pin notes and keep versions",
     )
-    p.add_argument(
-        "action",
-        choices=("init", "inspect", "render", "patch", "note", "feedback", "handled", "serve", "export-html", "export"),
-        help="Workbench operation.",
-    )
-    p.add_argument("root", help="Artwork workbench directory.")
-    p.add_argument(
-        "--image", default=None, help="The finished image, for 'init'. It is copied into the workbench folder."
-    )
-    p.add_argument("--html", default=None, help="A page inside the workbench folder, for 'init'.")
-    p.add_argument("--dag-export", default=None, help="Declared project.json export name for 'init'.")
-    p.add_argument("--title", default=None, help="Display title for 'init'.")
-    p.add_argument("--params", default=None, help="A JSON file of adjustable values, for 'init'. It is copied in.")
-    p.add_argument(
-        "--layer",
-        action="append",
-        default=[],
-        dest="layers",
-        help="A movable image layer, written ID:path (repeatable). It is copied in.",
-    )
-    p.add_argument("--file", default=None, help="Patch JSON path (must include expectedRevision) for 'patch'.")
-    p.add_argument("--kind", choices=("point", "rect"), default="point", help="Spatial note kind for 'note'.")
-    p.add_argument("--x", type=float, default=None, help="Normalized X coordinate [0..1] for 'note'.")
-    p.add_argument("--y", type=float, default=None, help="Normalized Y coordinate [0..1] for 'note'.")
-    p.add_argument("--w", type=float, default=None, help="Normalized width [0..1] for rect 'note'.")
-    p.add_argument("--h", type=float, default=None, help="Normalized height [0..1] for rect 'note'.")
-    p.add_argument("--text", default=None, help="Note message for 'note'.")
-    p.add_argument("--viewport", default=None, help="Optional viewport tag (e.g. 390x844) for 'note'.")
-    p.add_argument("--t-sec", type=float, default=None, help="Optional animation timestamp in seconds for 'note'.")
-    p.add_argument("--pending", action="store_true", help="Filter to pending notes only for 'feedback'.")
-    p.add_argument("--ids", default=None, help="Comma-separated note IDs for 'handled'.")
-    p.add_argument(
-        "--version", default=None, help="Rendered version ID (e.g. v002) for 'note', 'handled', or 'export'."
-    )
-    p.add_argument(
-        "--format", dest="export_format", choices=("png", "source"), default="png", help="Export format for 'export'."
-    )
-    p.add_argument("--to", default=None, help="Destination path for 'export' or 'export-html'.")
-    p.add_argument("--port", type=int, default=0, help="Loopback port for 'serve' (default: 0 auto-assign).")
+    add_actions(p, "root", "The workbench folder.", _WORKBENCH_ACTIONS)
 
 
 def _run_workbench(args: argparse.Namespace) -> int | None:
     act = args.action
-    if act == "init":
-        return emit(
-            workbench_init(
-                args.root,
-                image=args.image,
-                html=args.html,
-                dag_export=args.dag_export,
-                title=args.title,
-                params_file=args.params,
-                layers=args.layers,
-            ),
-            gate=False,
-        )
-    if act == "inspect":
-        return emit(workbench_inspect(args.root), gate=False)
-    if act == "render":
-        return emit(workbench_render(args.root), gate=False)
-    if act == "patch":
-        if not args.file:
-            raise ValueError("'workbench patch' requires --file <patch.json>")
-        return emit(workbench_patch(args.root, _load_json_file(args.file)), gate=False)
-    if act == "note":
-        if args.x is None or args.y is None or not args.text:
-            raise ValueError("'workbench note' requires --x, --y, and --text")
-        return emit(
-            workbench_add_note(
-                args.root,
-                kind=args.kind,
-                x=args.x,
-                y=args.y,
-                w=args.w,
-                h=args.h,
-                note=args.text,
-                version=args.version,
-                viewport=args.viewport,
-                t_sec=args.t_sec,
-            ),
-            gate=False,
-        )
-    if act == "feedback":
-        return emit(workbench_feedback(args.root, pending_only=args.pending), gate=False)
-    if act == "handled":
-        if not args.ids or not args.version:
-            raise ValueError("'workbench handled' requires --ids and --version")
-        return emit(workbench_handled(args.root, ids=_parse_csv_list(args.ids), version=args.version), gate=False)
-    if act == "export-html":
-        if not args.to:
-            raise ValueError("'workbench export-html' requires --to <out.html>")
-        return emit(workbench_export_html(args.root, args.to), gate=False)
-    if act == "export":
-        if not args.version or not args.to:
-            raise ValueError("'workbench export' requires --version and --to")
-        return emit(
-            workbench_export(args.root, version=args.version, fmt=args.export_format, to_path=args.to), gate=False
-        )
     if act == "serve":
-        import json as _json
-
         server, url, _tok = create_workbench_server(args.root, port=args.port)
-        print(_json.dumps({"ok": True, "url": url, "port": server.server_address[1]}), flush=True)
+        started = {"ok": True, "url": url, "port": server.server_address[1]}
+        if unused := unused_options(args):
+            started["unused"] = unused
+        print(json.dumps(started), flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -558,7 +547,48 @@ def _run_workbench(args: argparse.Namespace) -> int | None:
         finally:
             server.server_close()
         return 0
-    return None
+    if act == "init":
+        if args.dag_export is not None and (args.image is not None or args.html is not None):
+            raise ValueError("--dag-export builds its own image. Remove --image and --html, or remove --dag-export.")
+        result = workbench_init(
+            args.root,
+            image=args.image,
+            html=args.html,
+            dag_export=args.dag_export,
+            title=args.title,
+            params_file=args.params,
+            layers=args.layers,
+        )
+    elif act == "inspect":
+        result = workbench_inspect(args.root)
+    elif act == "render":
+        result = workbench_render(args.root)
+    elif act == "patch":
+        result = workbench_patch(args.root, _load_json_file(args.file))
+    elif act == "note":
+        result = workbench_add_note(
+            args.root,
+            kind=args.kind,
+            x=args.x,
+            y=args.y,
+            w=args.w,
+            h=args.h,
+            note=args.text,
+            version=args.version,
+            viewport=args.viewport,
+            t_sec=args.t_sec,
+        )
+        if args.kind == "point" and (args.w is not None or args.h is not None):
+            result["unused"] = ["--w and --h were not used: a point has no size. Add --kind rect."]
+    elif act == "feedback":
+        result = workbench_feedback(args.root, pending_only=args.pending)
+    elif act == "handled":
+        result = workbench_handled(args.root, ids=_parse_csv_list(args.ids), version=args.version)
+    elif act == "export-html":
+        result = workbench_export_html(args.root, args.to)
+    else:
+        result = workbench_export(args.root, version=args.version, fmt=args.export_format, to_path=args.to)
+    return emit_action(args, result)
 
 
 COMMANDS: tuple[Command, ...] = (
