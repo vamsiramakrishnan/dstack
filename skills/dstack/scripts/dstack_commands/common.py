@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import re
-from collections.abc import Sequence
+import sys
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -16,20 +18,8 @@ _HEX_RE = re.compile(r"^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")
 
 # D65 reference white for CIE XYZ -> Lab
 _D65_XN = 0.95047
-
-
-_D65_XN = 0.95047
-_D65_YN = 1.00000
-
-
 _D65_YN = 1.00000
 _D65_ZN = 1.08883
-
-
-_D65_ZN = 1.08883
-_LAB_EPS = (6.0 / 29.0) ** 3
-
-
 _LAB_EPS = (6.0 / 29.0) ** 3
 _LAB_KAPPA_DIV = 3.0 * (6.0 / 29.0) ** 2
 
@@ -239,6 +229,21 @@ def _load_json_file(path: str | Path) -> Any:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+_results: Any = None  # the real stdout while a command runs
+
+
+@contextlib.contextmanager
+def results_only() -> Iterator[None]:
+    """Keep stdout for the one JSON result of ``emit``. Whatever else a command prints is progress, for stderr."""
+    global _results
+    _results = sys.stdout
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield
+    finally:
+        _results = None
+
+
 def emit(result: dict[str, Any], *, gate: bool = True, saved: tuple[str, ...] = ()) -> int:
     """Print a command result as JSON and return its exit code (1 when a gate fails).
 
@@ -248,5 +253,5 @@ def emit(result: dict[str, Any], *, gate: bool = True, saved: tuple[str, ...] = 
     shown = {key: value for key, value in result.items() if key not in saved}
     if saved:
         shown["saved_only"] = {key: len(result[key]) for key in saved if result.get(key)}
-    print(json.dumps(shown, indent=2))
+    print(json.dumps(shown, indent=2), file=_results or sys.stdout, flush=True)
     return 0 if not gate or result.get("ok") else 1

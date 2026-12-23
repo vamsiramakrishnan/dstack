@@ -20,6 +20,10 @@ _THIS_DIR = str(Path(__file__).resolve().parent)
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
+from dstack_commands.requirements import check_basics  # noqa: E402
+
+check_basics()
+
 # Other dstack modules and the tests import these names from here.
 import dstack_bundle  # noqa: E402,F401
 import dstack_cinema  # noqa: E402,F401

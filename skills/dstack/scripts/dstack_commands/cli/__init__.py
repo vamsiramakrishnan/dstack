@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from .. import __version__
+from ..common import results_only
 from ..requirements import NEEDS, explain
 from . import aesthetics, checks, darkroom, review, stage
 from ._registry import Command
@@ -145,11 +146,11 @@ def _usage_failure(exc: UsageError, parser: argparse.ArgumentParser, argv: list[
     unknown = re.match(r"argument <command>: invalid choice: '(.*?)' \(choose from", str(exc), re.S)
     if unknown:
         return _fail(_suggest(unknown.group(1)))
-    command = next((command for command in iter_commands() if set(argv) & set(command.names)), None)
     # argparse reports an unknown option from the top parser, whose usage would not help.
     source = _subparser(parser, argv) if exc.parser is parser else exc.parser
     usage = " ".join(source.format_usage().removeprefix("usage: ").split())
-    return _fail(str(exc), usage=usage, **({"example": _example(command)} if command else {}))
+    example = re.search(r"example:\n  (.+)", source.epilog or "")
+    return _fail(str(exc), usage=usage, **({"example": example[1]} if example else {}))
 
 
 def _subparser(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.ArgumentParser:
@@ -189,7 +190,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         args = parser.parse_args(argv)
-        code = args.handler(args)
+        with results_only():
+            code = args.handler(args)
     except UsageError as exc:
         return _usage_failure(exc, parser, argv)
     except Exception as exc:

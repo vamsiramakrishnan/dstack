@@ -28,6 +28,35 @@ def _library(db_path: str | None) -> Any:
     return db
 
 
+def _add_db(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--db", default=None, help="LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance)."
+    )
+
+
+def _add_embedder(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--backend",
+        choices=("local", "siglip", "gemini"),
+        default="local",
+        help="How styles are compared: local by default, siglip downloads a model once, gemini calls Google.",
+    )
+
+
+def _add_distill(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--distill-model",
+        default="gemini-4-helium",
+        help="Gemini model that describes a picture, with --backend gemini.",
+    )
+    parser.add_argument(
+        "--thinking-level",
+        default="LOW",
+        choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"),
+        help="How much that model thinks before it answers.",
+    )
+
+
 def _parse_kv(items: list[str] | None) -> dict[str, str]:
     out: dict[str, str] = {}
     for raw in items or ():
@@ -44,25 +73,46 @@ def _add_search(sub: Any) -> None:
         help="Search visual styles and code recipes by words, color or image",
     )
     p.add_argument("query", nargs="?", default=None, help="Natural language style or compositional mechanism query.")
-    p.add_argument(
-        "--db", default=None, help="LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance)."
-    )
+    _add_db(p)
     p.add_argument("--image", default=None, help="Reference image path for pure image_vec similarity search.")
     p.add_argument("--kind", default=None, help="Atom kind filter (blueprint, sref, optical_rig, palette, world).")
     p.add_argument("--family", default=None, help="Canonical aesthetic family filter.")
     p.add_argument("--collection", default=None, help="Collection namespace filter (e.g. public-cc0, personal).")
-    p.add_argument("--key", dest="key_luminance", choices=("low-key", "mid", "high-key"), default=None)
+    p.add_argument(
+        "--key",
+        dest="key_luminance",
+        choices=("low-key", "mid", "high-key"),
+        default=None,
+        help="Keep only dark, medium or bright styles.",
+    )
     p.add_argument("--near-hex", default=None, help="Brand hex anchor for CIE Lab matching (e.g. #C84B31).")
-    p.add_argument("--harmony", choices=("none", "complementary", "split-complementary", "analogous"), default="none")
-    p.add_argument("--max-de", type=float, default=24.0)
+    p.add_argument(
+        "--harmony",
+        choices=("none", "complementary", "split-complementary", "analogous"),
+        default="none",
+        help="With --near-hex, look for this harmony of the color instead of the color itself.",
+    )
+    p.add_argument(
+        "--max-de", type=float, default=24.0, help="Largest color difference (Delta E) that --near-hex accepts."
+    )
     p.add_argument("--avoid-hex", default=None, help="Comma-separated competitor hex colors to repel.")
-    p.add_argument("--min-avoid-de", type=float, default=22.0)
+    p.add_argument(
+        "--min-avoid-de",
+        type=float,
+        default=22.0,
+        help="Smallest color difference (Delta E) to every --avoid-hex color.",
+    )
     p.add_argument("--away-from-image", default=None, help="Competitor image path to visually repel via image_vec.")
-    p.add_argument("--repel-ceiling", type=float, default=0.78)
+    p.add_argument(
+        "--repel-ceiling",
+        type=float,
+        default=0.78,
+        help="Drop styles at least this similar (0 to 1) to --away-from-image.",
+    )
     p.add_argument("--visual-only", action="store_true", help="Restrict results to visual styles with thumbnails.")
-    p.add_argument("--k", type=int, default=6)
-    p.add_argument("--no-anti-slop", action="store_true")
-    p.add_argument("--no-wildcard", action="store_true")
+    p.add_argument("--k", type=int, default=6, help="Number of styles to return.")
+    p.add_argument("--no-anti-slop", action="store_true", help="Also return styles that failed the quality filter.")
+    p.add_argument("--no-wildcard", action="store_true", help="Do not keep the last place for an unexpected style.")
     p.add_argument("--sheet", default=None, help="Optional JPEG path for contact sheet.")
     p.add_argument(
         "--craft-mode",
@@ -70,7 +120,7 @@ def _add_search(sub: Any) -> None:
         default="all",
         help="Include executable pure-code failure-mode recipes ('code' works offline without LanceDB; default: all).",
     )
-    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
+    _add_embedder(p)
 
 
 def _run_search(args: argparse.Namespace) -> int | None:
@@ -126,15 +176,20 @@ def _add_compile(sub: Any) -> None:
         help="Turn a style from the library into an image prompt",
     )
     p.add_argument("style_id", help="Style ID, as aesthetics-search prints it.")
-    p.add_argument("--db", default=None)
+    _add_db(p)
     p.add_argument("--set", dest="sets", action="append", help="Slot assignment KEY=VALUE (repeatable).")
     p.add_argument("--sref", dest="srefs", action="append", help="Orthogonal SREF ID or ID::weight (repeatable).")
     p.add_argument("--optical", default=None, help="Optional optical_rig style ID.")
     p.add_argument("--attach-refs", action="store_true", help="Attach base64 JPEG reference plates from LanceDB.")
     p.add_argument("--emit-nb3-payload", default=None, help="Write ready-to-POST Nano Banana 3 JSON payload to path.")
-    p.add_argument("--aspect", default="3:4")
-    p.add_argument("--size", default="2K")
-    p.add_argument("--thinking", default="HIGH", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"))
+    p.add_argument("--aspect", default="3:4", help="Aspect ratio in the prompt payload.")
+    p.add_argument("--size", default="2K", help="Image size in the prompt payload.")
+    p.add_argument(
+        "--thinking",
+        default="HIGH",
+        choices=("MINIMAL", "LOW", "MEDIUM", "HIGH"),
+        help="Thinking level in the prompt payload.",
+    )
     p.add_argument("--out", default=None, help="Optional path to save compiled metadata JSON.")
 
 
@@ -167,10 +222,10 @@ def _add_vote(sub: Any) -> None:
         "aesthetics-vote",
         help="Record which style won a comparison",
     )
-    p.add_argument("--db", default=None)
+    _add_db(p)
     p.add_argument("--winner", required=True, help="Winning style ID.")
     p.add_argument("--losers", required=True, help="Comma-separated losing style IDs.")
-    p.add_argument("--k-factor", type=float, default=32.0)
+    p.add_argument("--k-factor", type=float, default=32.0, help="How far one vote moves the ratings (Elo K factor).")
 
 
 def _run_vote(args: argparse.Namespace) -> int | None:
@@ -185,13 +240,17 @@ def _add_verify(sub: Any) -> None:
         help="Test a style on two unrelated subjects",
     )
     p.add_argument("style_id", help="Style ID to transfer-verify.")
-    p.add_argument("--db", default=None)
+    _add_db(p)
     p.add_argument(
         "--probe", action="append", default=None, help="Custom probe subject (pass twice to override defaults)."
     )
-    p.add_argument("--model", default="gemini-3.1-flash-lite-image")
+    p.add_argument(
+        "--model",
+        default="gemini-3.1-flash-lite-image",
+        help="Model that draws the two subjects, with --backend gemini.",
+    )
     p.add_argument("--proof-sheet", default=None, help="Optional JPEG proof sheet path.")
-    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
+    _add_embedder(p)
 
 
 def _run_verify(args: argparse.Namespace) -> int | None:
@@ -212,11 +271,10 @@ def _add_inbox(sub: Any) -> None:
         help="Add your own references and prompts to the library",
     )
     p.add_argument("inbox_dir", help="Folder containing personal prompts, bookmark JSON exports, or reference images.")
-    p.add_argument("--db", default=None)
-    p.add_argument("--collection", default="personal")
-    p.add_argument("--distill-model", default="gemini-4-helium")
-    p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
-    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
+    _add_db(p)
+    p.add_argument("--collection", default="personal", help="Collection to add the references to.")
+    _add_distill(p)
+    _add_embedder(p)
 
 
 def _run_inbox(args: argparse.Namespace) -> int | None:
@@ -236,7 +294,7 @@ def _add_harvest(sub: Any) -> None:
         "aesthetics-harvest",
         help="Add public-domain references to the library",
     )
-    p.add_argument("--db", default=None)
+    _add_db(p)
     p.add_argument(
         "--mode",
         choices=(
@@ -249,28 +307,36 @@ def _add_harvest(sub: Any) -> None:
             "subagent-commit",
         ),
         default="auto-balance",
+        help="Fill the thinnest style families (default), stream every source, or run one maintenance step.",
     )
-    p.add_argument("--backend", choices=("local", "siglip", "gemini"), default="local")
-    p.add_argument("--distill-model", default="gemini-4-helium")
-    p.add_argument("--thinking-level", default="LOW", choices=("MINIMAL", "LOW", "MEDIUM", "HIGH", "NONE"))
-    p.add_argument("--proof-model", default="gemini-3.1-flash-lite-image")
-    p.add_argument("--chndm-design", type=int, default=35)
-    p.add_argument("--wellcome", type=int, default=35)
-    p.add_argument("--loc-habs", type=int, default=30)
-    p.add_argument("--openverse", type=int, default=30)
-    p.add_argument("--crello", type=int, default=150)
-    p.add_argument("--cma", type=int, default=80)
-    p.add_argument("--nga", type=int, default=80)
+    _add_embedder(p)
+    _add_distill(p)
+    p.add_argument(
+        "--proof-model",
+        default="gemini-3.1-flash-lite-image",
+        help="Model that draws missing samples, with --backend gemini.",
+    )
+    p.add_argument(
+        "--chndm-design", type=int, default=35, help="Most pictures to take from the Cooper Hewitt design museum."
+    )
+    p.add_argument("--wellcome", type=int, default=35, help="Most pictures to take from the Wellcome Collection.")
+    p.add_argument(
+        "--loc-habs", type=int, default=30, help="Most pictures to take from the Library of Congress building surveys."
+    )
+    p.add_argument("--openverse", type=int, default=30, help="Most pictures to take from Openverse.")
+    p.add_argument("--crello", type=int, default=150, help="Most pictures to take from the Crello design layouts.")
+    p.add_argument("--cma", type=int, default=80, help="Most pictures to take from the Cleveland Museum of Art.")
+    p.add_argument("--nga", type=int, default=80, help="Most pictures to take from the National Gallery of Art.")
     p.add_argument("--wave-dir", default=None, help="Directory for subagent-pack output or subagent-commit input.")
-    p.add_argument("--target-plates", type=int, default=256)
-    p.add_argument("--proof-limit", type=int, default=60)
-    p.add_argument("--redistill-limit", type=int, default=60)
-    p.add_argument("--families", default=None)
-    p.add_argument("--target-per-family", type=int, default=30)
-    p.add_argument("--gap-per-source", type=int, default=30)
-    p.add_argument("--wave", type=int, default=0)
-    p.add_argument("--workers", type=int, default=10)
-    p.add_argument("--report-out", default=None)
+    p.add_argument("--target-plates", type=int, default=256, help="Pictures that subagent-pack collects.")
+    p.add_argument("--proof-limit", type=int, default=60, help="Most missing samples to draw.")
+    p.add_argument("--redistill-limit", type=int, default=60, help="Most styles that redistill-helium describes again.")
+    p.add_argument("--families", default=None, help="Comma-separated style families for render-proofs.")
+    p.add_argument("--target-per-family", type=int, default=30, help="Pictures that auto-balance wants in each family.")
+    p.add_argument("--gap-per-source", type=int, default=30, help="Most pictures auto-balance takes from one source.")
+    p.add_argument("--wave", type=int, default=0, help="Raise by one for each run to get different pictures.")
+    p.add_argument("--workers", type=int, default=10, help="Downloads that run at the same time.")
+    p.add_argument("--report-out", default=None, help="Write the full report to this JSON file.")
 
 
 def _run_harvest(args: argparse.Namespace) -> int | None:
@@ -360,11 +426,11 @@ def _add_atlas(sub: Any) -> None:
         "aesthetics-atlas",
         help="Export the library as an interactive map",
     )
-    p.add_argument("--db", default=None)
+    _add_db(p)
     p.add_argument("--out", required=True, help="Output self-contained HTML file path.")
-    p.add_argument("--title", default="dstack AestheticsDB — 2D Visual Taste-Space Atlas")
-    p.add_argument("--max-items", type=int, default=2000)
-    p.add_argument("--thumb-dim", type=int, default=128)
+    p.add_argument("--title", default="dstack AestheticsDB — 2D Visual Taste-Space Atlas", help="Title of the page.")
+    p.add_argument("--max-items", type=int, default=2000, help="Most styles to show.")
+    p.add_argument("--thumb-dim", type=int, default=128, help="Thumbnail size in pixels.")
 
 
 def _run_atlas(args: argparse.Namespace) -> int | None:
@@ -468,7 +534,7 @@ def _add_sources(sub: Any) -> None:
         "aesthetics-sources",
         help="List the public sources that the library can draw from",
     )
-    p.add_argument("--db", default=None, help="Optional LanceDB path for --stats.")
+    _add_db(p)
     p.add_argument("--stats", action="store_true", help="Include live AestheticsDB stats when DB exists.")
 
 
@@ -501,7 +567,7 @@ def _add_sync(sub: Any) -> None:
         help="Download, export or publish the style library",
     )
     p.add_argument("action", choices=("export", "pull", "publish", "verify-remote"), help="Open storage sync action.")
-    p.add_argument("--db", default=None, help="Local LanceDB path (default: ~/.dstack/aesthetics.lance).")
+    _add_db(p)
     p.add_argument("--out-dir", default=None, help="Output bundle directory for `export`.")
     p.add_argument("--bundle-dir", default=None, help="Input bundle directory for `publish`.")
     p.add_argument(
@@ -538,12 +604,12 @@ def _add_sync(sub: Any) -> None:
     p.add_argument(
         "--include-personal", action="store_true", help="Include personal/private collection rows on `export`."
     )
-    p.add_argument("--no-verify-sha256", action="store_true")
-    p.add_argument("--no-atlas", action="store_true")
-    p.add_argument("--no-lance-tar", action="store_true")
-    p.add_argument("--no-pages", action="store_true")
-    p.add_argument("--title", default=None)
-    p.add_argument("--private", action="store_true")
+    p.add_argument("--no-verify-sha256", action="store_true", help="Skip the checksum of a `pull`.")
+    p.add_argument("--no-atlas", action="store_true", help="Leave the interactive map out of an `export`.")
+    p.add_argument("--no-lance-tar", action="store_true", help="Leave the LanceDB archive out of an `export`.")
+    p.add_argument("--no-pages", action="store_true", help="Do not turn on GitHub Pages with `publish`.")
+    p.add_argument("--title", default=None, help="Commit message or release title for `publish`.")
+    p.add_argument("--private", action="store_true", help="Make a Hugging Face dataset private.")
 
 
 def _run_sync(args: argparse.Namespace) -> int | None:

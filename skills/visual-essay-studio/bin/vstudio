@@ -24,9 +24,16 @@ _SDK_PYTHON = os.path.join(_SKILL_ROOT, "sdk", "python")
 if _SDK_PYTHON not in sys.path:
     sys.path.insert(0, _SDK_PYTHON)
 
+# This skill requires dstack, which says what to install when Python is too old or Pillow is missing.
+_DSTACK = os.path.join(os.path.dirname(_SKILL_ROOT), "dstack", "scripts")
+if os.path.isdir(_DSTACK):
+    sys.path.append(_DSTACK)
+    from dstack_commands.requirements import check_basics  # noqa: E402
+
+    check_basics()
+
 from visual_essay_sdk import (  # noqa: E402
     SIBLING_VISUAL_ESSAY,
-    SKILL_ROOT,
     StudioError,
     agents,
     archives,
@@ -86,7 +93,7 @@ def _load_json_arg(raw: str | None, flag_name: str) -> dict | None:
     text = raw.strip()
     if os.path.isfile(text):
         try:
-            with open(text, "r", encoding="utf-8") as fh:
+            with open(text, encoding="utf-8") as fh:
                 parsed = json.load(fh)
         except Exception as exc:
             raise StudioError("invalid_input", f"Invalid JSON file for {flag_name} ('{text}'): {exc}") from exc
@@ -463,7 +470,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not os.path.isfile(items_path):
                     raise StudioError("not_found", f"Items JSON file not found: {items_path}")
                 try:
-                    with open(items_path, "r", encoding="utf-8") as fh:
+                    with open(items_path, encoding="utf-8") as fh:
                         payload = json.load(fh)
                 except Exception as exc:
                     raise StudioError("invalid_input", f"Invalid JSON in '{items_path}': {exc}") from exc

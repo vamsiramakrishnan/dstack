@@ -5,6 +5,7 @@ The examples are the ones that ``--help``, the README and the site show, so a br
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -175,6 +176,24 @@ def test_the_summary_and_the_help_are_usable(command):
     assert "example:" in help_text
 
 
+def _parsers(parser: argparse.ArgumentParser):
+    yield parser
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for child in dict.fromkeys(action.choices.values()):
+                yield from _parsers(child)
+
+
+def test_every_option_is_explained():
+    silent = [
+        f"{parser.prog} {'/'.join(action.option_strings) or action.dest}"
+        for parser in _parsers(cli.build_parser())
+        for action in parser._actions
+        if not action.help and not isinstance(action, argparse._SubParsersAction)
+    ]
+    assert silent == []
+
+
 def test_command_names_are_unique_and_help_lists_each_once():
     assert len(set(NAMES)) == len(NAMES)
     lines = dstack("--help").stdout.splitlines()
@@ -209,6 +228,11 @@ def test_a_missing_argument_shows_the_example():
     assert "bg_hex" in report["error"] and report["example"].startswith("dstack_cli.py contrast")
 
 
+def test_a_failed_action_shows_its_own_example():
+    report = failure(dstack("workbench", "note", "piece"))
+    assert report["example"].startswith("dstack_cli.py workbench note piece --x ")
+
+
 def test_an_unknown_option_shows_the_usage_of_that_command():
     assert failure(dstack("dom-audit", "page.html", "--nope"))["usage"].startswith("dstack_cli.py dom-audit ")
 
@@ -234,6 +258,43 @@ def test_a_missing_package_says_what_to_install(module, command, tmp_path):
     assert module in report["install"]
 
 
+@pytest.mark.parametrize("program", [CLI, SKILL.parent / "visual-essay-studio/bin/vstudio"], ids=lambda path: path.name)
+def test_even_doctor_says_so_when_pillow_is_missing(program, tmp_path):
+    (tmp_path / "sitecustomize.py").write_text("import sys; sys.modules['PIL'] = None\n")
+    env = os.environ | {"PYTHONPATH": str(tmp_path)}
+    run = subprocess.run([sys.executable, str(program), "doctor"], env=env, capture_output=True, text=True)
+    report = failure(run)
+    assert "Pillow" in report["error"] and report["install"].endswith("-m pip install Pillow")
+
+
+def test_an_install_command_fills_the_python_that_runs_dstack(monkeypatch):
+    monkeypatch.setattr(requirements.shutil, "which", lambda name: "/usr/bin/python3")
+    for path, expected in (("/usr/bin/python3", "python3 -m pip"), ("/opt/python3.13", "/opt/python3.13 -m pip")):
+        monkeypatch.setattr(requirements.sys, "executable", path)
+        assert requirements.NEEDS["library"].hint()["install"].startswith(expected)
+
+
+def test_an_old_python_continues_in_a_newer_one_or_says_so(monkeypatch, capsys):
+    class Continued(Exception):
+        pass
+
+    def execv(path, argv):
+        raise Continued(path, argv)
+
+    monkeypatch.setattr(requirements.sys, "version_info", (3, 9, 6))
+    monkeypatch.setattr(requirements.sys, "argv", ["dstack_cli.py", "doctor"])
+    monkeypatch.setattr(requirements.os, "execv", execv)
+    monkeypatch.setattr(requirements.shutil, "which", lambda name: f"/bin/{name}" if name == "python3.13" else None)
+    with pytest.raises(Continued) as continued:
+        requirements.check_basics()
+    assert continued.value.args == ("/bin/python3.13", ["/bin/python3.13", "dstack_cli.py", "doctor"])
+
+    monkeypatch.setattr(requirements.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit) as stopped:
+        requirements.check_basics()
+    assert stopped.value.code == 2 and "This is Python 3.9" in json.loads(capsys.readouterr().err)["error"]
+
+
 def test_search_answers_from_the_shipped_recipes_without_the_library(tmp_path):
     (tmp_path / "sitecustomize.py").write_text("import sys; sys.modules['lancedb'] = None\n")
     run = dstack("aesthetics-search", "risograph poster", cwd=tmp_path, PYTHONPATH=str(tmp_path))
@@ -254,6 +315,20 @@ def test_a_crash_is_never_reported_as_a_failed_check(monkeypatch, capsys):
     assert cli.main(["contrast", "#000", "#fff"]) == 2
     report = json.loads(capsys.readouterr().err)
     assert "ZeroDivisionError" in report["error"] and report["where"].startswith("test_cli_contract.py")
+
+
+def test_progress_goes_to_stderr_and_stdout_holds_only_the_result(monkeypatch, capsys):
+    contrast = next(command for command in cli.iter_commands() if "contrast" in command.names)
+
+    def chatty(args):
+        print("[1/5] Reading the archive")
+        return contrast.run(args)
+
+    monkeypatch.setattr(cli.checks, "COMMANDS", (contrast._replace(run=chatty),))
+    assert cli.main(["contrast", "#000", "#fff"]) == 0
+    printed = capsys.readouterr()
+    assert json.loads(printed.out)["ok"] is True
+    assert "[1/5]" in printed.err
 
 
 # --- Honesty --------------------------------------------------------------------------------------------------

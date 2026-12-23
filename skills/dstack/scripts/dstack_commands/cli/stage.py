@@ -539,7 +539,7 @@ def _run_workbench(args: argparse.Namespace) -> int | None:
         started = {"ok": True, "url": url, "port": server.server_address[1]}
         if unused := unused_options(args):
             started["unused"] = unused
-        print(json.dumps(started), flush=True)
+        emit(started)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

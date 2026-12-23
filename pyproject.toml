@@ -22,6 +22,7 @@ version = { attr = "dstack_commands.__version__" }
 [tool.ruff]
 target-version = "py312"
 line-length = 120
+extend-include = ["**/bin/vstudio"]
 extend-exclude = ["showcases", "docs", "**/node_modules"]
 
 [tool.ruff.lint]
