@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--title--></title>
+<style>
+:root { --ink: #1c1c1a; --soft: #595955; --line: #d6d6d1; --paper: #f1f1ee; --card: #fff; --go: #1d4f8c; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 20px; line-height: 1.25; }
+h2 { font-size: 20px; line-height: 1.3; }
+button, select, textarea, input { font: inherit; font-weight: 400; color: inherit; }
+button, select { min-height: 44px; padding: 0 14px; border: 1px solid #8b8b85; border-radius: 8px; background: var(--card); }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--ink); }
+button[aria-pressed="true"] { color: #fff; background: var(--ink); border-color: var(--ink); }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+.top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--line); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tools label { display: flex; align-items: center; gap: 8px; }
+kbd { font: inherit; font-weight: 400; opacity: 0.7; }
+.arena { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 18px; max-width: 1720px; margin: 0 auto; padding: 18px 18px 0; }
+.arena[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+.arena[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.arena[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Rows are shared, so that every picture starts at the same height. */
+.plate-card { display: grid; grid-template-rows: subgrid; grid-row: span 3; margin-bottom: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.plate-card.chosen { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.card-head { display: flex; align-items: center; gap: 8px 14px; padding: 10px 14px; }
+.card-head button { margin-left: auto; }
+.badge { font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); }
+.badge-proven { background: #e3ebe6; color: #1e4631; }
+.badge-hybrid { background: #f7ead9; color: #7c3f0d; }
+.badge-wildcard { background: #e2e9fa; color: #1d3e8a; }
+.plate-stage { position: relative; overflow: hidden; background: #e4e4e0; user-select: none; }
+.plate-img { display: block; width: 100%; height: auto; }
+.gray :is(.plate-img, .loupe) { filter: grayscale(1); }
+.edges :is(.plate-img, .loupe) { filter: grayscale(1) contrast(3) invert(1); }
+.magnify .plate-stage, .mark-reference .plate-stage { cursor: crosshair; touch-action: none; }
+.loupe { display: none; position: absolute; z-index: 5; width: 180px; height: 180px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0008, 0 8px 24px #0005; pointer-events: none; background-repeat: no-repeat; transform: translate(-50%, -50%); }
+.loupe.visible { display: block; }
+.reference-box { position: absolute; pointer-events: none; border: 2px solid #fff; box-shadow: 0 0 0 1px #222, inset 0 0 0 1px #222; }
+[hidden] { display: none !important; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 10px 14px; font-size: 14.5px; color: var(--soft); }
+.facts b { color: var(--ink); }
+.swatches { display: flex; gap: 4px; }
+.swatches span { width: 20px; height: 20px; border-radius: 5px; border: 1px solid #0003; }
+.card-note { padding: 0 14px 12px; color: var(--soft); }
+.decision { max-width: 1720px; margin: 0 auto; padding: 0 18px 40px; }
+.panel { display: grid; gap: 18px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; }
+.fields label, .wide { display: grid; gap: 5px; font-weight: 600; }
+select[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
+textarea { width: 100%; padding: 10px 12px; border: 1px solid #8b8b85; border-radius: 8px; }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+summary::before { content: "＋"; margin-right: 8px; }
+details[open] summary::before { content: "−"; }
+details > * + * { margin-top: 10px; }
+details input[type="number"] { width: 6.5em; min-height: 44px; padding: 0 8px; border: 1px solid #8b8b85; border-radius: 8px; }
+fieldset { margin: 14px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+fieldset label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+input[type="checkbox"] { width: 20px; height: 20px; }
+.go { color: #fff; background: var(--go); border-color: var(--go); }
+#status { font-weight: 600; }
+#status code, .json-out { font: 14.5px/1.5 ui-monospace, Menlo, Consolas, monospace; font-weight: 400; overflow-wrap: anywhere; }
+.json-out { display: none; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--paper); white-space: pre-wrap; }
+.json-out.visible { display: block; }
+@media (max-width: 720px) {
+  .top { position: static; }
+  .arena[data-cols] { grid-template-columns: minmax(0, 1fr); }
+  .columns { display: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><!--title--></h1>
+  <div class="tools">
+    <button type="button" id="btn-loupe" aria-pressed="false">Magnifier <kbd>L</kbd></button>
+    <button type="button" id="btn-gray" aria-pressed="false">Gray <kbd>G</kbd></button>
+    <button type="button" id="btn-edge" aria-pressed="false">Edges <kbd>E</kbd></button>
+    <label class="columns">Columns <select id="sel-cols"><option value="">Auto</option><option>1</option><option>2</option><option>3</option></select></label>
+  </div>
+</header>
+
+<main class="arena" id="arena">
+<!--cards-->
+</main>
+
+<section class="decision" aria-labelledby="decide">
+  <div class="panel">
+    <h2 id="decide">Your choice</h2>
+    <div class="fields">
+      <label>I prefer <select id="sel-prefer"><option value="">Choose one</option><!--slots--><option value="tie">Neither: they are equal</option></select></label>
+      <label>Take the layout from <select id="sel-geom"><option value="">My choice</option><!--slots--></select></label>
+      <label>Take the light from <select id="sel-light"><option value="">My choice</option><!--slots--></select></label>
+      <label>Take the type from <select id="sel-type"><option value="">My choice</option><!--slots--></select></label>
+      <label>Use this decision for <select id="sel-scope"><option value="asset">This piece</option><option value="series">The whole series</option></select></label>
+    </div>
+    <details id="reference-detail">
+      <summary>Point at a detail to keep</summary>
+      <p>Drag a rectangle on an image. Or choose the version above and type the rectangle in percent.</p>
+      <label>What is good about it <select id="detail-property"><option value="geometry">Layout</option><option value="light">Light</option><option value="typography">Type</option></select></label>
+      <div class="tools">
+        <label>Left <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+        <label>Top <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+        <label>Width <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+        <label>Height <input type="number" min="0" max="100" step="any" data-region-coordinate></label>
+        <button type="button" id="set-region">Use this rectangle</button>
+        <button type="button" id="clear-region">Use the whole image</button>
+        <button type="button" id="show-source">Go to the image</button>
+      </div>
+      <p id="detail-status" role="status"></p>
+      <label class="wide">What should stay the same about it? <textarea id="detail-note" rows="2"></textarea></label>
+      <fieldset><legend>Do not change in the current design:</legend>
+        <label><input type="checkbox" name="lock-attribute" value="geometry"> Layout</label>
+        <label><input type="checkbox" name="lock-attribute" value="light"> Light</label>
+        <label><input type="checkbox" name="lock-attribute" value="typography"> Type</label>
+      </fieldset>
+    </details>
+    <label class="wide">Why <textarea id="txt-notes" rows="2" placeholder="For example: in X the total is visible without scrolling."></textarea></label>
+    <div class="tools">
+      <button type="button" class="go" id="btn-export">Save the decision</button>
+      <button type="button" id="btn-copy">Copy it as JSON</button>
+    </div>
+    <p id="status" role="status"></p>
+    <pre class="json-out" id="json-out" tabindex="0"></pre>
+  </div>
+</section>
+
+<script>
+/*regions*/
+</script>
+<script>
+{
+  const sheet = /*sheet*/;
+  const $ = (id) => document.getElementById(id);
+  const cards = [...document.querySelectorAll(".plate-card")];
+  const readReference = setupPinupRegions();
+
+  // --- Ways to look ---
+  const looks = { "btn-loupe": "magnify", "btn-gray": "gray", "btn-edge": "edges" };
+  const toggle = (id) => {
+    const on = document.body.classList.toggle(looks[id]);
+    if (on && id === "btn-gray") document.body.classList.remove("edges");
+    if (on && id === "btn-edge") document.body.classList.remove("gray");
+    for (const [button, name] of Object.entries(looks)) $(button).setAttribute("aria-pressed", document.body.classList.contains(name));
+    if (!document.body.classList.contains("magnify")) magnify(null);
+  };
+  for (const id of Object.keys(looks)) $(id).addEventListener("click", () => toggle(id));
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest("textarea, select, input")) return;
+    const id = { l: "btn-loupe", g: "btn-gray", e: "btn-edge" }[event.key.toLowerCase()];
+    if (id) toggle(id);
+  });
+  $("sel-cols").addEventListener("change", (event) => { $("arena").dataset.cols = event.target.value; });
+
+  /** Show the same spot of every version at twice the size. */
+  function magnify(at) {
+    for (const card of cards) {
+      const image = card.querySelector(".plate-img");
+      const loupe = card.querySelector(".loupe");
+      loupe.classList.toggle("visible", Boolean(at));
+      if (!at) continue;
+      const { width, height } = image.getBoundingClientRect();
+      const [x, y] = [at[0] * width, at[1] * height];
+      Object.assign(loupe.style, {
+        left: `${x}px`, top: `${y}px`, backgroundImage: `url("${image.src}")`,
+        backgroundSize: `${width * 2}px ${height * 2}px`, backgroundPosition: `${88 - x * 2}px ${88 - y * 2}px`,
+      });
+    }
+  }
+  for (const stage of document.querySelectorAll(".plate-stage")) {
+    const follow = (event) => {
+      if (!document.body.classList.contains("magnify")) return;
+      const box = stage.getBoundingClientRect();
+      const within = (value) => Math.max(0, Math.min(1, value));
+      magnify([within((event.clientX - box.left) / box.width), within((event.clientY - box.top) / box.height)]);
+    };
+    stage.addEventListener("pointerdown", follow);
+    stage.addEventListener("pointermove", follow);
+    stage.addEventListener("pointerleave", () => magnify(null));
+  }
+
+  // --- The decision ---
+  const prefer = $("sel-prefer");
+  const showChoice = () => {
+    prefer.removeAttribute("aria-invalid");
+    for (const card of cards) {
+      const chosen = card.dataset.slot === prefer.value;
+      card.classList.toggle("chosen", chosen);
+      card.querySelector("[data-choose]").setAttribute("aria-pressed", chosen);
+    }
+  };
+  prefer.addEventListener("change", showChoice);
+  for (const button of document.querySelectorAll("[data-choose]")) {
+    button.addEventListener("click", () => { prefer.value = button.dataset.choose; showChoice(); });
+  }
+
+  /** The decision as JSON, or null with a message when nothing was chosen. */
+  function decision() {
+    if (!prefer.value) {
+      prefer.setAttribute("aria-invalid", "true");
+      prefer.focus();
+      $("status").textContent = "Choose a version first. If you cannot, say that they are equal.";
+      return null;
+    }
+    const graft = {};
+    for (const [part, id] of [["geometry", "sel-geom"], ["light", "sel-light"], ["typography", "sel-type"]]) {
+      if ($(id).value) graft[part] = $(id).value;
+    }
+    const { labels, ...known } = sheet;
+    const json = JSON.stringify({ ...known, ...readReference(), prefer: prefer.value, graft, notes: $("txt-notes").value.trim() }, null, 2);
+    $("json-out").textContent = json;
+    $("json-out").classList.add("visible");
+    return json;
+  }
+
+  function finish(done) {
+    const status = $("status");
+    status.textContent = `${done} `;
+    if (sheet.labels) {
+      for (const card of cards) card.querySelector("h2").textContent = `${card.dataset.slot}: ${sheet.labels[card.dataset.slot]}`;
+      status.append(Object.entries(sheet.labels).map(([slot, label]) => `${slot} is ${label}.`).join(" "));
+    } else if (sheet.mode === "blind") {
+      const command = document.createElement("code");
+      command.textContent = "dstack_cli.py grade-ab --verdict blind_verdict.json --key answer_key.json";
+      status.append("To see which is which, run ", command);
+    }
+  }
+  $("btn-export").addEventListener("click", () => {
+    const json = decision();
+    if (!json) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([`${json}\n`], { type: "application/json" }));
+    link.download = sheet.mode === "blind" ? "blind_verdict.json" : "comp_sheet_verdict.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 500);
+    finish(`Saved ${link.download}.`);
+  });
+  $("btn-copy").addEventListener("click", async () => {
+    const json = decision();
+    if (!json) return;
+    try {
+      await navigator.clipboard.writeText(json);
+      finish("Copied.");
+    } catch {
+      getSelection().selectAllChildren($("json-out"));
+      finish("Press Ctrl+C or ⌘C to copy the selected text.");
+    }
+  });
+}
+</script>
+</body>
+</html>

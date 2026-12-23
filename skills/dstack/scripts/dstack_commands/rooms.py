@@ -1337,7 +1337,7 @@ video#pic {{ width: 100%; border-radius: 8px; background: #000; display: block; 
   <button type="button" id="btn-mono" aria-pressed="false">Small Speaker Mono <kbd>M</kbd></button>
   {"<button type='button' id='btn-sfx' aria-pressed='false'>SFX: Mix <kbd>X</kbd></button>" if sfx_uri else ""}
   <button type="button" id="btn-reset">Reset <kbd>R</kbd></button>
-  <button type="button" id="btn-copy-verdict">Copy Pick JSON</button>
+  <button type="button" id="btn-copy-verdict">Vote for This Mix (Copy JSON)</button>
 </div>
 
 <main id="main-stage" tabindex="-1">

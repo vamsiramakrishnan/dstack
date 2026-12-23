@@ -40,7 +40,8 @@ def _project_snapshot(manifest: Path, directions: dict[str, Any]) -> str:
     return h.hexdigest()
 
 
-def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, key_out=None, title="Direction review"):
+def capture_sheet(manifest_path, out_html, **options):
+    """Photograph each direction of a project and put the pictures on a comp sheet. ``options`` go to comp_sheet."""
     from dstack_cli import comp_sheet
 
     try:
@@ -51,7 +52,7 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
     manifest = Path(manifest_path).resolve()
     project = _load_manifest(manifest)
     directions = project.get("directions")
-    if not isinstance(directions, dict) or not 2 <= len(directions) or (blind and len(directions) > 6):
+    if not isinstance(directions, dict) or not 2 <= len(directions) or (options.get("blind") and len(directions) > 6):
         raise ValueError("A project pin-up needs at least two directions (at most six for a blind review).")
     viewport = project.get("proof_viewport", [1200, 900])
     if not isinstance(viewport, list) or len(viewport) != 2 or not all(type(n) is int and 1 <= n <= 8192 for n in viewport):
@@ -117,14 +118,4 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
             raise ValueError(f"Chromium could not capture the project proof: {exc}") from exc
         if digest != _project_snapshot(manifest, directions):
             raise ValueError("A source changed during capture. Generate a fresh pin-up.")
-        return comp_sheet(
-            images,
-            out_html,
-            titles=list(directions),
-            notes=notes,
-            blind=blind,
-            seed=seed,
-            key_out=key_out,
-            title=title,
-            project_snapshot=digest,
-        )
+        return comp_sheet(images, out_html, titles=list(directions), project_snapshot=digest, **options)

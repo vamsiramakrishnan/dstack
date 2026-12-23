@@ -1,4 +1,4 @@
-// Attach a reference crop to a ballot. Coordinates always use the reference image, at any zoom.
+// Point at a detail of a version. Coordinates are shares of the image, so they hold at any zoom.
 function setupPinupRegions() {
   const panel = document.getElementById('reference-detail');
   const property = document.getElementById('detail-property');
@@ -77,7 +77,7 @@ function setupPinupRegions() {
       if (selects[key].value !== source) delete notes[key];
       selects[key].value = source;
       refs[key] = [Math.min(a,c), Math.min(b,d), Math.abs(c-a), Math.abs(d-b)].map(n => n/100000);
-      status.textContent = 'Reference crop saved.';
+      status.textContent = 'Rectangle saved.';
       update();
     });
   }
@@ -86,16 +86,16 @@ function setupPinupRegions() {
     const [x,y,w,h] = values;
     if (!selects[property.value].value || !values.every(Number.isFinite) ||
         x < 0 || y < 0 || w <= 0 || h <= 0 || x+w > 1.000000001 || y+h > 1.000000001) {
-      status.textContent = 'Choose the source for this attribute and enter a rectangle inside the image.';
+      status.textContent = 'Choose a version above, then type a rectangle that lies inside its image.';
       return;
     }
     refs[property.value] = values;
-    status.textContent = 'Reference crop saved.';
+    status.textContent = 'Rectangle saved.';
     update();
   });
   document.getElementById('clear-region').addEventListener('click', () => {
     delete refs[property.value];
-    status.textContent = 'Using the whole attribute.';
+    status.textContent = 'Using the whole image.';
     update();
   });
   return function selection() {

@@ -107,18 +107,23 @@ def _add_comp_sheet(sub: Any) -> None:
     p_comp.add_argument(
         "--blind",
         action="store_true",
-        help="Shuffle into CANDIDATE X..U and strip titles, notes and file names.",
+        help="Shuffle the images and call them X, Y, Z, W, V and U. No title, note or file name is on the page.",
+    )
+    p_comp.add_argument(
+        "--reveal",
+        action="store_true",
+        help="With --blind: show the names once a choice is saved. Anyone who reads the page source can find them.",
     )
     p_comp.add_argument("--seed", type=int, default=None, help=SEED_HELP)
     p_comp.add_argument("--key-out", help=KEY_HELP)
-    p_comp.add_argument("--title", default=None, help='Page title (default: "Comp-Sheet Arena").')
+    p_comp.add_argument("--title", help='Page title (default: "Compare versions").')
 
 
 def _run_comp_sheet(args: argparse.Namespace) -> int | None:
     parsed_titles = _parse_csv_list(args.titles) if args.titles is not None else None
     parsed_notes = [n.strip() for n in args.notes.split("|")] if args.notes is not None else None
-    title = args.title or "Comp-Sheet Arena"
-    options = dict(notes=parsed_notes, blind=args.blind, seed=args.seed, key_out=args.key_out, title=title)
+    options = {name: getattr(args, name) for name in ("blind", "seed", "key_out", "title", "reveal")}
+    options["notes"] = parsed_notes
     if args.manifest:
         from dstack_pinup import capture_sheet
 

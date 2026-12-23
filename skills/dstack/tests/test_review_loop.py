@@ -131,6 +131,59 @@ def test_nothing_on_a_blind_page_names_a_candidate(tmp_path: Path):
             assert "comment" not in embedded.info
 
 
+@pytest.fixture
+def sheet_page(tmp_path: Path, pair):
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        page = browser.new_page()
+
+        def open_sheet(**options):
+            out = tmp_path / "sheet.html"
+            comp_sheet(list(pair), out, titles=["Ledger", "Triage"], **options)
+            page.goto(out.as_uri())
+            return page
+
+        yield open_sheet
+        browser.close()
+
+
+def test_a_comparison_records_no_vote_that_nobody_made(sheet_page):
+    page = sheet_page(blind=True)
+    page.click("#btn-export")
+    assert "Choose a version first" in page.inner_text("#status")
+    assert not page.locator("#json-out").is_visible()
+
+    page.click("[data-choose=Y]")
+    with page.expect_download() as saved:
+        page.click("#btn-export")
+    verdict = json.loads(Path(saved.value.path()).read_text())
+    assert saved.value.suggested_filename == "blind_verdict.json"
+    assert (verdict["mode"], verdict["prefer"], verdict["graft"]) == ("blind", "Y", {})
+    assert "grade-ab" in page.inner_text("#status")
+    assert "Ledger" not in page.content() and "Triage" not in page.content()
+
+
+def test_a_blind_page_opens_its_labels_only_after_the_vote_and_only_when_asked(sheet_page):
+    page = sheet_page(blind=True, reveal=True, seed=1)
+    assert "Ledger" not in page.inner_text("body")
+    page.select_option("#sel-prefer", "tie")
+    with page.expect_download():
+        page.click("#btn-export")
+    assert sorted(page.locator("article h2").all_inner_texts()) in (
+        ["X: Ledger", "Y: Triage"],
+        ["X: Triage", "Y: Ledger"],
+    )
+
+
+def test_a_named_comparison_puts_the_pictures_at_one_height(sheet_page):
+    page = sheet_page(notes=["A long note about the first version, which needs more than one line of text", ""])
+    page.locator("article h2").first.evaluate("heading => { heading.textContent += ' with a much longer title '.repeat(6) }")
+    tops = page.locator(".plate-img").evaluate_all("images => images.map(i => i.getBoundingClientRect().top)")
+    assert tops[0] == tops[1]
+
+
 def test_the_selected_image_in_the_packet_carries_no_metadata(tmp_path: Path, pair):
     named = tmp_path / "round-3.jpg"
     Image.new("RGB", (400, 300), "#b23a24").save(named, comment=b"source=round-3")
