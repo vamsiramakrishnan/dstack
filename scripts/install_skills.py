@@ -82,7 +82,7 @@ def locked_directory(path):
 
 def install_runtime():
     if not shutil.which("npm"):
-        raise ValueError("--with-runtime needs npm for layout and 3D. Install Node 22 (nodejs.org) or drop the flag.")
+        raise ValueError("--with-runtime needs npm. Install Node 22 (nodejs.org) or drop the flag.")
     cache = Path.home() / ".cache" / "dstack-runtime"
     with locked_directory(cache), tempfile.TemporaryDirectory(dir=cache) as staging:
         stage = Path(staging)
@@ -325,7 +325,9 @@ def main():
     parser.add_argument("--project", action="store_true", help="use the current project's skills folder for the agent")
     parser.add_argument("--only", help="comma-separated skills; installing one adds the skills it requires")
     action = parser.add_mutually_exclusive_group()
-    action.add_argument("--with-runtime", action="store_true", help="also install the packages for layout and 3D (npm)")
+    action.add_argument(
+        "--with-runtime", action="store_true", help="also install the npm packages that bundle 3D pages"
+    )
     action.add_argument("--list", action="store_true", help="show what is installed, where and which version")
     action.add_argument("--uninstall", action="store_true", help="remove dstack's skills from the chosen target")
     args = parser.parse_args()

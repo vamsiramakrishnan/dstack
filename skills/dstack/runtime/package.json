@@ -1,6 +1,5 @@
 {
   "name": "dstack-runtime",
-  "version": "6.0.0",
   "private": true,
   "type": "module",
   "description": "Offline JavaScript bundler, Three.js and PortalGL for dstack.",
