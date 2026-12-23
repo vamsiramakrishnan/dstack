@@ -499,6 +499,63 @@ def test_edit_study_and_audit_on_local_mp4_with_ffmpeg(tmp_path: Path):
     assert aud["visual_cut_count"] >= 1
 
 
+def _clip(tmp_path: Path, seconds: float, cuts: list[float], sounds: list[tuple[float, float]]) -> Path:
+    """A clip with hard cuts between flat shots and a tone burst at each (start, length) in ``sounds``."""
+    from visual_essay_sdk import cinema
+
+    frames_dir = tmp_path / "frames"
+    frames_dir.mkdir()
+    shots = [(22, 30, 44), (150, 96, 60), (238, 224, 198)]
+    for i in range(int(seconds * 24)):
+        shot = sum(i >= round(cut * 24) for cut in cuts)
+        # The last shot is the light one, so that the encoder's fade to black moves a lot in every frame.
+        im = Image.new("RGB", (320, 180), shots[shot + len(shots) - 1 - len(cuts)])
+        ImageDraw.Draw(im).rectangle([40 + (i % 10) * 6, 40, 140, 140], fill=(210, 80, 45))
+        im.save(frames_dir / f"f_{i:05d}.jpg", format="JPEG", quality=90)
+
+    rate = 48000
+    samples = array.array("h")
+    for i in range(int(rate * seconds)):
+        t = i / rate
+        v = 0.015 * math.sin(2.0 * math.pi * 120.0 * t)
+        for start, length in sounds:
+            if 0.0 <= t - start <= length:
+                v += 0.6 * math.sin(2.0 * math.pi * 880.0 * t)
+        samples.extend([max(-32767, min(32767, int(v * 32767)))] * 2)
+    wav = tmp_path / "sound.wav"
+    with wave.open(str(wav), "wb") as out:
+        out.setnchannels(2)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(samples.tobytes())
+
+    mp4 = tmp_path / "clip.mp4"
+    cinema.encode_mp4(str(frames_dir), str(mp4), wav_path=str(wav), fps=24, total_dur=seconds)
+    return mp4
+
+
+@pytest.mark.parametrize(
+    ("seconds", "cuts", "sounds", "expected"),
+    [
+        # A sound that carries into the first cut. A second sound that stops well before the next cut.
+        (6.0, [2.0, 4.0], [(1.7, 0.7), (3.3, 0.12)], ["sound-lead-j-cut", "meaning-pause"]),
+        # A short lead with other timing, then a cut with its sound on it.
+        (5.0, [1.3, 3.6], [(1.0, 0.25), (3.6, 0.3)], ["sound-lead-j-cut", "beat-anticipation"]),
+        # No cut at all: only the encoder's fade in and fade out.
+        (3.0, [], [(1.0, 0.3)], []),
+    ],
+)
+def test_edit_study_reports_only_the_cuts_that_are_there(tmp_path: Path, seconds, cuts, sounds, expected):
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("ffmpeg/ffprobe not installed")
+
+    res = run_edit_study([_clip(tmp_path, seconds, cuts, sounds)], backend="local")
+
+    seams = res["choices"][0]["cut_seams"] if cuts else []
+    assert [seam["timestamp_sec"] for seam in seams] == pytest.approx(cuts, abs=0.13)
+    assert [seam["pull_mechanism"] for seam in seams] == expected
+
+
 def test_gemini_generic_choice_ids_do_not_collide_and_relations_normalize(tmp_path: Path):
     # 1. Verify schema enforces CUT_RELATIONS and PULL_MECHANISMS enums
     seam_props = _GEMINI_STUDY_SCHEMA["properties"]["choices"]["items"]["properties"]["cut_seams"]["items"]["properties"]

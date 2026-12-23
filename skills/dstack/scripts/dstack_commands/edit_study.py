@@ -51,6 +51,7 @@ _API_REVISION = "2026-05-20"
 
 VIDEO_EXTENSIONS = frozenset({".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v", ".mpeg", ".mpg"})
 LIST_EXTENSIONS = frozenset({".md", ".txt", ".json"})
+_MIN_PAUSE_SEC = 0.22
 
 PULL_MECHANISMS: dict[str, str] = {
     "object-anchor": "Same physical object stays in a consistent screen region across an angle or scale change.",
@@ -922,7 +923,11 @@ def _detect_visual_cuts(
     cut_delta_threshold: float = 26.0,
     min_gap_sec: float = 0.35,
 ) -> list[dict[str, Any]]:
-    """Detect visual shot cuts and static hold windows via downsampled raw RGB frames from FFmpeg."""
+    """Detect hard visual cuts in downsampled raw RGB frames from FFmpeg.
+
+    A cut is one jump: it changes far more than the frame pairs on either side of it. A fade or a fast pan changes
+    as much in the neighboring pairs, so it is not a cut.
+    """
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return []
@@ -953,27 +958,29 @@ def _detect_visual_cuts(
     if n_frames < 2:
         return []
 
+    # Mean difference between each frame and the one before it, from every 3rd byte for speed.
+    frames = memoryview(raw)
+    diffs = [0.0]
+    for idx in range(1, n_frames):
+        prev = frames[(idx - 1) * frame_bytes : idx * frame_bytes : 3]
+        cur = frames[idx * frame_bytes : (idx + 1) * frame_bytes : 3]
+        diffs.append(sum(abs(a - b) for a, b in zip(cur, prev)) / (frame_bytes / 3))
+    diffs.append(0.0)
+
     cuts: list[dict[str, Any]] = []
     last_cut_t = -999.0
-    prev = memoryview(raw[:frame_bytes])
     for idx in range(1, n_frames):
-        cur = memoryview(raw[idx * frame_bytes : (idx + 1) * frame_bytes])
-        diff_sum = 0
-        # Subsample every 3rd byte for speed (~5k ops/frame)
-        for j in range(0, frame_bytes, 3):
-            d = cur[j] - prev[j]
-            diff_sum += -d if d < 0 else d
-        mean_diff = diff_sum / (frame_bytes / 3)
         t_sec = idx / sample_fps
-        if mean_diff >= cut_delta_threshold and (t_sec - last_cut_t) >= min_gap_sec:
-            cuts.append({"timestamp_sec": round(t_sec, 3), "visual_jump": round(mean_diff, 2)})
+        neighbor = max(diffs[idx - 1], diffs[idx + 1])
+        jumps = diffs[idx] >= cut_delta_threshold and diffs[idx] >= 2.0 * neighbor
+        if jumps and (t_sec - last_cut_t) >= min_gap_sec:
+            cuts.append({"timestamp_sec": round(t_sec, 3), "visual_jump": round(diffs[idx], 2)})
             last_cut_t = t_sec
-        prev = cur
     return cuts
 
 
 def _detect_audio_onsets_and_pauses(media_path: Path) -> dict[str, Any]:
-    """Extract audio onset transients and pause/silence valleys (>= 220ms) from decoded mono audio."""
+    """Extract audio onset transients and pause/silence valleys (>= _MIN_PAUSE_SEC) from decoded mono audio."""
     rate = 24000
     samples = decode_audio_mono(media_path, rate=rate)
     if not samples:
@@ -1018,7 +1025,7 @@ def _detect_audio_onsets_and_pauses(media_path: Path) -> dict[str, Any]:
         else:
             if start_idx is not None:
                 dur = (i - start_idx) * 0.02
-                if dur >= 0.22:
+                if dur >= _MIN_PAUSE_SEC:
                     pauses.append(
                         {
                             "start_sec": round(start_idx * 0.02, 3),
@@ -1029,7 +1036,7 @@ def _detect_audio_onsets_and_pauses(media_path: Path) -> dict[str, Any]:
                 start_idx = None
     if start_idx is not None:
         dur = (len(env) - start_idx) * 0.02
-        if dur >= 0.22:
+        if dur >= _MIN_PAUSE_SEC:
             pauses.append(
                 {
                     "start_sec": round(start_idx * 0.02, 3),
@@ -1083,20 +1090,25 @@ def analyze_local_video_seams(video_path: str | Path) -> dict[str, Any]:
             if abs(dt) <= 0.80 and (nearest_dt is None or abs(dt) < abs(nearest_dt)):
                 nearest_dt = dt
         in_pause = any(ps["start_sec"] - 0.12 <= tc <= ps["end_sec"] + 0.12 for ps in pauses)
+        # A sound leads into the next shot unless a whole pause separates it from the cut. Pauses are at least
+        # 220ms long, so one that began after the sound and at least that long before the cut ends the lead.
+        lead_died = nearest_dt is not None and any(
+            tc + nearest_dt < ps["start_sec"] <= tc - _MIN_PAUSE_SEC for ps in pauses
+        )
 
         offset_ms = round(nearest_dt * 1000.0) if nearest_dt is not None else None
         if not meta["has_audio"]:
             relation = "silent-cut"
             pull = "motion-match"
             explanation = "Clip has no audio stream; verify visual continuity or add sound lead."
+        elif offset_ms is not None and -800 <= offset_ms <= -120 and not lead_died:
+            relation = "audio-lead-j-cut"
+            pull = "sound-lead-j-cut"
+            explanation = f"Audio transient leads visual cut by {abs(offset_ms)}ms (J-cut / pre-beat anticipation)."
         elif in_pause and (offset_ms is None or abs(offset_ms) > 120):
             relation = "post-pause-hold"
             pull = "meaning-pause"
             explanation = f"Visual cut at {tc:.2f}s sits inside/adjacent to an audible pause valley."
-        elif offset_ms is not None and -800 <= offset_ms <= -120:
-            relation = "audio-lead-j-cut"
-            pull = "sound-lead-j-cut"
-            explanation = f"Audio transient leads visual cut by {abs(offset_ms)}ms (J-cut / pre-beat anticipation)."
         elif offset_ms is not None and -120 < offset_ms <= 120:
             relation = "early-pre-beat" if offset_ms >= 0 else "on-motion"
             pull = "beat-anticipation"
@@ -2556,7 +2568,8 @@ def run_edit_study(
         f"{c.get('editors_choice', '')} {c.get('what_breaks_if_removed', '')} {c.get('why_it_works', '')}"
         for c in final_choices
     )
-    critique_lint = lint_critique(prose_blob, unslop=True) if prose_blob.strip() else {"ok": True, "violation_count": 0}
+    # Playbook prose states craft rules, not observations of one image, so no evidence is required of it.
+    critique_lint = lint_critique(prose_blob, unslop=True, require_evidence=False)
 
     pull_dist = dict(
         Counter(
@@ -2583,7 +2596,7 @@ def run_edit_study(
         "receipts": receipts,
         "critique_hygiene": {
             "ok": critique_lint.get("ok", True),
-            "violation_count": critique_lint.get("violation_count", 0),
+            "violation_count": len(critique_lint["violations"]) + len(critique_lint["unslop_violations"]),
         },
     }
 
