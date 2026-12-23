@@ -1,0 +1,514 @@
+"""dom-audit must not send an agent after a false alarm, and must not let a broken page through."""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+SKILL = Path(__file__).resolve().parents[1]
+BLOCKS = SKILL / "exemplars" / "blocks"
+sys.path.insert(0, str(SKILL / "scripts"))
+import dstack_tooling
+
+pytestmark = pytest.mark.browser
+playwright = pytest.importorskip("playwright.sync_api")
+
+PHONE = 390
+
+
+def write(folder: Path, body: str, css: str = "", name: str = "page.html") -> Path:
+    page = folder / name
+    page.write_text(
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Page</title>'
+        f"<style>body{{margin:0;font:16px/1.5 Arial,sans-serif;color:#111;background:#fff}}{css}</style>"
+        f"<main><h1>Invoice</h1>{body}</main></html>",
+        encoding="utf-8",
+    )
+    return page
+
+
+def audit(folder: Path, body: str, css: str = "", **options) -> dict:
+    options.setdefault("responsive", True)
+    return dstack_tooling.run_dom_audit(write(folder, body, css), out_png=folder / "shot.png", **options)
+
+
+def failures(report: dict) -> dict:
+    return {
+        v["rule"]: v for family in ("layout", "a11y", "craft") if family in report for v in report[family]["violations"]
+    }
+
+
+def assert_selectors_match_one_element(page_path: Path, report: dict) -> None:
+    selectors = [s["selector"] for v in failures(report).values() for s in v["samples"] if "selector" in s]
+    assert selectors
+    with playwright.sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        page = browser.new_page()
+        page.goto(page_path.as_uri())
+        for selector in selectors:
+            assert page.locator(selector).count() == 1, selector
+        browser.close()
+
+
+# --- Text that the reader can reach, or was never meant to see -------------------------------------------------
+
+PARKED = {
+    "skip link far to the left": ('<a class="a" href="#x">Skip to main content</a>', ".a{position:absolute;left:-9999px}"),
+    "skip link moved up": (
+        '<a class="a" href="#x">Skip to main content</a>',
+        ".a{position:absolute;top:0;transform:translateY(-200%)}.a:focus{transform:none}",
+    ),
+    "skip link just above, shown on focus": (
+        '<a class="a" href="#x">Skip to main content</a>',
+        ".a{position:absolute;top:-30px}.a:focus{top:0}",
+    ),
+    "carousel moved by transform": (
+        '<div class="c"><div class="t"><div>Slide one is here</div><div>Slide two waits its turn</div></div></div>',
+        ".c{overflow:hidden}.t{display:flex;transform:translateX(0)}.t>div{flex:0 0 100%}",
+    ),
+    "carousel that only declares a transition": (
+        '<div class="c"><div class="t"><div>Slide one is here</div><div>Slide two waits its turn</div></div></div>',
+        ".c{overflow:hidden}.t{display:flex;transition:transform .3s}.t>div{flex:0 0 100%}",
+    ),
+    "carousel that peeks at the next slide": (
+        '<div class="c"><div class="t"><div>Slide one is here</div><div>Slide two waits its turn</div></div></div>',
+        ".c{overflow:hidden}.t{display:flex;transform:translateX(0)}"
+        ".t>div{flex:0 0 90%;white-space:nowrap;font-size:30px}",
+    ),
+    "sideways scroller": (
+        '<div class="s"><span style="margin-left:2000px">Scroll to see me</span></div>',
+        ".s{overflow-x:auto;white-space:nowrap}",
+    ),
+    "scroller inside a clipped box": (
+        '<div class="o"><div class="s">one<br>two<br>three<br>four<br>five<br>six<br>seven</div></div>',
+        ".o{height:60px;overflow:hidden}.s{height:60px;overflow:auto}",
+    ),
+    "closed accordion": ('<div class="a"><p>Folded answer text here</p></div><p>Next</p>', ".a{height:0;overflow:hidden}"),
+    "read more preview": (
+        '<div id="more" class="a">One<br>Two<br>Three<br>Four</div><button aria-controls="more" aria-expanded="false">'
+        "Read more</button>",
+        ".a{height:24px;overflow:hidden}",
+    ),
+    "screen reader text": (
+        '<span class="sr">Opens in a new window</span>',
+        ".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}",
+    ),
+    "ellipsis": (
+        '<div class="e">A very long supplier name that is shortened on purpose with an ellipsis at the end</div>',
+        ".e{width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}",
+    ),
+    "line clamp": (
+        '<div class="e">A very long note that goes on and on for several lines before it is clamped to two</div>',
+        ".e{width:160px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}",
+    ),
+    "absolute box that escapes a clipping parent": (
+        '<div class="p"><span class="q">Visible tooltip</span></div>',
+        ".p{overflow:hidden;height:4px}.q{position:absolute;top:120px}",
+    ),
+    "closed drawer": (
+        '<nav class="d"><a href="#x">Settings</a></nav>',
+        ".d{position:fixed;top:0;left:0;width:240px;transform:translateX(-100%)}",
+    ),
+    "endless marquee": (
+        '<div class="m"><div>Markets open higher as the invoice queue clears</div></div>',
+        "@keyframes r{to{transform:translateX(-100%)}}.m{overflow:hidden;white-space:nowrap;font-size:30px}"
+        ".m>div{animation:r 9s linear infinite}",
+    ),
+    "type that bleeds off on purpose": (
+        '<div class="h"><b data-decorative="true">INVOICES AND MORE INVOICES</b></div>',
+        ".h{overflow:hidden;white-space:nowrap;font-size:64px}",
+    ),
+    "tight headline": ('<div class="h">Glyphs gjpqy</div>', ".h{overflow:hidden;font-size:60px;line-height:1}"),
+}
+
+
+@pytest.mark.parametrize(("body", "css"), PARKED.values(), ids=PARKED)
+def test_text_the_reader_can_reach_is_not_a_failure(tmp_path, body, css):
+    assert failures(audit(tmp_path, body, css)) == {}
+
+
+LOST = {
+    "lines below a fixed height": (
+        '<div class="box"><p>First line shown.<br>Second line lost.<br>Third line lost.</p></div>',
+        ".box{height:40px;overflow:hidden}",
+    ),
+    "headline wider than its section": (
+        '<div class="box">Every blocked invoice explained</div>',
+        ".box{overflow:hidden;white-space:nowrap;font-size:44px}",
+    ),
+    "second column pushed off a phone": (
+        '<div class="g"><div>Left column</div><div>Right column is gone</div></div>',
+        "body{overflow-x:hidden}.g{display:grid;grid-template-columns:400px 200px}",
+    ),
+    "left of the page": ('<p class="box">Total overdue</p>', ".box{margin-left:-40px}"),
+    "wholly left of the page": ('<div class="box">Badge</div>', ".box{position:absolute;left:-200px;top:90px}"),
+    "below a page that cannot scroll": (
+        '<div class="box">The last step</div>',
+        "html,body{height:100%;overflow:hidden}.box{margin-top:1200px}",
+    ),
+}
+
+
+@pytest.mark.parametrize(("body", "css"), LOST.values(), ids=LOST)
+def test_text_the_reader_loses_is_reported(tmp_path, body, css):
+    report = audit(tmp_path, body, css)
+    assert "cut-text" in failures(report), report
+    assert_selectors_match_one_element(tmp_path / "page.html", report)
+
+
+def test_a_selector_picks_the_faulty_one_of_two_alike(tmp_path):
+    card = '<section class="card"><div><p class="note">{}</p></div></section>'
+    body = card.format("Short") + card.format("Every blocked invoice explained in one very long line")
+    report = audit(tmp_path, body, ".card{overflow:hidden}.note{white-space:nowrap;font-size:30px}")
+    selector = failures(report)["cut-text"]["samples"][0]["selector"]
+    with playwright.sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        page = browser.new_page()
+        page.goto((tmp_path / "page.html").as_uri())
+        assert page.locator(selector).all_inner_texts() == ["Every blocked invoice explained in one very long line"]
+        browser.close()
+
+
+# --- Sideways scroll -------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("overflow", ["clip", "hidden"])
+def test_a_page_that_cannot_scroll_sideways_does_not_overflow(tmp_path, overflow):
+    css = f"html,body{{overflow-x:{overflow}}}.wide{{width:120vw;height:4px}}"
+    assert failures(audit(tmp_path, '<div class="wide"></div><p>Nothing is cut</p>', css)) == {}
+
+
+def test_hiding_overflow_turns_it_into_cut_text(tmp_path):
+    line = "<p>This very long line of text runs off the right side of a phone and is lost to the reader</p>"
+    found = failures(audit(tmp_path, line, "html,body{overflow-x:hidden}p{white-space:nowrap}"))
+    assert list(found) == ["cut-text"]
+    assert PHONE in found["cut-text"]["widths"]
+
+
+@pytest.mark.parametrize(
+    "body", ['<pre id="wide">' + "x" * 200 + "</pre>", '<div id="wide" style="width:1600px">Wide</div>'], ids=["text", "box"]
+)
+def test_real_sideways_scroll_names_the_wide_element(tmp_path, body):
+    found = failures(audit(tmp_path, body))
+    assert found["overflow-x"]["samples"][0]["selector"] == "#wide"
+
+
+# --- Contrast --------------------------------------------------------------------------------------------------
+
+
+def test_every_text_is_checked_for_contrast_however_far_down(tmp_path):
+    body = "".join(f"<p>Line {n}</p>" for n in range(60))
+    body += '<footer><p style="color:#bbb">Faint footer</p><span style="color:oklch(85% 0 0)">faint note</span></footer>'
+    report = audit(tmp_path, body, check_craft=True)
+    assert report["checked"]["contrast"] == 63
+    contrast = failures(report)["craft-computed-contrast"]
+    assert contrast["count"] == 2
+    assert "needs 4.5:1" in contrast["samples"][0]["found"]
+
+
+def test_a_gradient_over_the_page_color_does_not_stop_the_contrast_check(tmp_path):
+    css = "body{background:#f5f0e4 radial-gradient(at 10% 0, #fffcf3aa, #f5f0e400 60%)}.faint{color:#c9c4b8}"
+    report = audit(tmp_path, '<p class="faint">Faint on a glow</p>', css, check_craft=True)
+    assert report["checked"]["contrast"] == 2
+    assert "craft-computed-contrast" in failures(report)
+
+
+def test_text_over_a_picture_is_not_guessed_at(tmp_path):
+    photo = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Crect width='9' height='9'/%3E%3C/svg%3E"
+    body = f'<div class="hero"><img src="{photo}" alt="" width="300" height="120"><p>White caption</p></div>'
+    report = audit(tmp_path, body, ".hero{position:relative}p{position:absolute;top:8px;color:#fff;margin:0}", check_craft=True)
+    assert "craft-computed-contrast" not in failures(report)
+    assert report["checked"]["contrast"] == 1
+
+
+# --- Collapsed columns -----------------------------------------------------------------------------------------
+
+
+def test_a_squeezed_column_is_reported_at_the_width_where_it_happens(tmp_path):
+    body = (
+        '<div class="g"><p>The quarterly review found that most blocked lines came from one price change.</p>'
+        "<div>Side</div></div>"
+    )
+    found = failures(audit(tmp_path, body, ".g{display:grid;grid-template-columns:minmax(0,1fr) 330px}"))
+    assert found["collapsed-text"]["widths"] == [PHONE]
+
+
+def test_short_labels_cells_and_deliberate_stacks_are_not_collapsed(tmp_path):
+    body = (
+        '<div class="narrow">Save all changes</div>'
+        "<table><tr><td>Zurich</td><td>Basel</td></tr></table>"
+        '<div class="up">Reading down the spine of the binder</div>'
+        '<div class="poster">Make it very small now</div>'
+        '<address class="narrow">221<br>Baker<br>Street<br>London</address>'
+        '<a class="narrow">Invoice Discrepancy Workbench &rarr;</a>'
+    )
+    css = ".narrow{display:block;width:60px}.up{writing-mode:vertical-rl;height:400px}.poster{font-size:120px;line-height:1.1}"
+    assert failures(audit(tmp_path, body, css)) == {}
+
+
+# --- Overlap ---------------------------------------------------------------------------------------------------
+
+
+def test_overlapping_text_is_found_without_node(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert shutil.which("node") is None
+    body = '<div class="s"><span>Alpha text here</span><span>Beta text here</span></div>'
+    css = ".s{position:relative;height:80px}.s>span{position:absolute;top:0;left:0}.s>span+span{top:4px;left:4px}"
+    report = audit(tmp_path, body, css)
+    overlap = failures(report)["text-overlap"]
+    assert overlap["count"] == 1
+    assert "shared with" in overlap["samples"][0]["found"]
+    assert_selectors_match_one_element(tmp_path / "page.html", report)
+
+
+def test_text_that_only_looks_stacked_is_not_overlap(tmp_path):
+    body = (
+        '<p class="w"><span class="tag">New</span> <a href="#x">a link long enough to wrap onto two lines</a></p>'
+        '<div class="a"><p>Folded answer</p></div><p>Following paragraph</p>'
+        + "<p>Filler</p>" * 40
+        + '<div class="bar">Total due today</div>'
+    )
+    css = ".w{max-width:220px;line-height:1}.tag{display:inline-block}.a{height:0;overflow:hidden}.bar{position:fixed;bottom:0;left:0}"
+    assert "text-overlap" not in failures(audit(tmp_path, body, css))
+
+
+def test_a_layered_headline_and_tall_inline_type_are_not_overlap(tmp_path):
+    body = (
+        '<div class="hero"><h2>Quiet physics</h2><div aria-hidden="true"><span>Quiet physics</span></div></div>'
+        '<div><span class="big">500,000</span><div>of liquid water</div></div>'
+    )
+    css = (
+        ".hero{position:relative}h2,.hero span{font:60px/1 Arial;margin:0}.hero>div{position:absolute;top:0;left:0}"
+        ".hero span{display:block}.big{font-size:80px;line-height:0.9}"
+    )
+    assert failures(audit(tmp_path, body, css)) == {}
+
+
+def test_a_fixed_header_that_hides_the_top_of_the_page_is_overlap(tmp_path):
+    body = '<div class="bar">Draft, not for release</div><p>Body</p>'
+    assert "text-overlap" in failures(audit(tmp_path, body, ".bar{position:fixed;top:20px;left:0}h1{margin:0}"))
+
+
+# --- Drawings and large pages ------------------------------------------------------------------------------------
+
+
+def test_a_standalone_drawing_is_audited(tmp_path):
+    drawing = tmp_path / "plate.svg"
+    drawing.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">'
+        '<text x="20" y="50" font-size="24">Quarterly total</text>'
+        '<text x="30" y="56" font-size="24">Overlapping label</text></svg>',
+        encoding="utf-8",
+    )
+    report = dstack_tooling.run_dom_audit(drawing, out_png=tmp_path / "plate.png", check_a11y=True, check_craft=True)
+    assert list(failures(report)) == ["text-overlap"]
+    assert report["checked"]["text"] == 2
+
+
+def test_text_past_the_edge_of_an_inline_drawing_is_cut(tmp_path):
+    body = '<svg width="120" height="60"><text x="60" y="30" font-size="20">Cut off by the drawing</text></svg>'
+    assert "cut-text" in failures(audit(tmp_path, body))
+
+
+def test_a_pile_of_thousands_of_labels_finishes_and_counts_each_once(tmp_path):
+    body = '<div class="pile">' + "".join(f"<span>label {n}</span>" for n in range(2000)) + "</div>"
+    css = ".pile{position:relative;height:40px}.pile>span{position:absolute;top:0;left:0}"
+    report = audit(tmp_path, body, css, responsive=False, check_craft=True)
+    assert failures(report)["text-overlap"]["count"] == 1999
+    assert report["checked"]["contrast"] == 2001
+
+
+# --- Measured when settled -------------------------------------------------------------------------------------
+
+
+def test_an_entry_animation_is_measured_after_it_ends(tmp_path):
+    css = (
+        "@keyframes arrive{from{opacity:0;transform:translateX(-600px)}to{opacity:1;transform:none}}"
+        "p{color:#ccc;animation:arrive 30s 10s both}"
+    )
+    found = failures(audit(tmp_path, "<p>Faint and late</p>", css, check_craft=True))
+    assert list(found) == ["craft-computed-contrast"]
+
+
+def test_content_revealed_by_scrolling_is_measured(tmp_path):
+    body = (
+        '<div style="height:2500px"></div><p class="io">Revealed by script</p><p class="view">Revealed by the timeline</p>'
+        "<script>const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')}));"
+        "io.observe(document.querySelector('.io'))</script>"
+    )
+    css = (
+        ".io{opacity:0;color:#ccc}.io.on{opacity:1}@keyframes ink{from{opacity:0}to{opacity:1}}"
+        ".view{animation:ink linear both;animation-timeline:view()}"
+    )
+    report = audit(tmp_path, body, css, check_craft=True)
+    contrast = failures(report)["craft-computed-contrast"]
+    assert [sample["text"] for sample in contrast["samples"]] == ["Revealed by script"]
+    assert report["checked"]["contrast"] == 3
+
+
+# --- Accessible names ------------------------------------------------------------------------------------------
+
+
+def test_a_control_named_by_its_picture_or_value_has_a_name(tmp_path):
+    body = (
+        '<a href="#x"><img alt="Home" width="48" height="48"></a><input type="submit" value="Send">'
+        '<label><input type="checkbox" class="sr"><span>Remember this choice for next time</span></label>'
+    )
+    css = "a,input,label{display:inline-block;min-width:60px;min-height:48px}.sr{position:absolute;opacity:0.01;width:1px;height:1px}"
+    found = failures(audit(tmp_path, body, css.replace("a,input,label", "a,[type=submit],label"), check_a11y=True))
+    assert "a11y-control-label" not in found
+    assert "a11y-tap-target" not in found
+
+
+# --- The report ------------------------------------------------------------------------------------------------
+
+
+def test_a_plain_page_of_text_passes_and_an_empty_one_says_why(tmp_path):
+    assert audit(tmp_path, "<p>Only words here.</p>", responsive=False)["ok"]
+    empty = tmp_path / "empty.html"
+    empty.write_text("<!doctype html><title>Empty</title>", encoding="utf-8")
+    report = dstack_tooling.run_dom_audit(empty, out_png=tmp_path / "empty.png")
+    assert list(failures(report)) == ["blank-page"]
+
+
+def test_a_clean_report_is_short(tmp_path):
+    report = audit(tmp_path, "<p>All good.</p>", check_a11y=True, check_craft=True)
+    assert report["ok"] and next(iter(report)) == "ok"
+    assert len(json.dumps(report, indent=2)) < 2_000
+
+
+def test_a_bad_report_leads_with_the_failures_and_names_each_thing_once(tmp_path):
+    body = (
+        '<div class="box"><p>One<br>Two<br>Three</p></div>'
+        + '<button class="t">x</button>' * 30
+        + '<p class="faint">Faint</p>' * 30
+        + '<img width="20" height="20">' * 9
+        + '<table><tr><td>1,200</td></tr></table><div class="a"><div class="a"><div class="a">Boxed</div></div></div>'
+        + f'<p class="wide">{"A long line of prose that nobody constrained. " * 8}</p>'
+        + '<div onclick="go()">Click here</div><pre>' + "x" * 300 + "</pre>"
+    )
+    css = (
+        "*:focus{outline:none}.box{height:20px;overflow:hidden}.t{width:8px;height:8px;transition:width 900ms ease-in}"
+        ".faint{color:#ccc;font-size:9px}.a{border:1px solid #000}.wide{width:1400px;line-height:1}"
+        "@keyframes pop{from{transform:scale(0)}}"
+    )
+    report = audit(tmp_path, body, css, check_a11y=True, check_craft=True)
+    assert len(failures(report)) >= 14
+    assert list(report)[:4] == ["ok", "layout", "a11y", "craft"]
+    rules = [v["rule"] for family in ("layout", "a11y", "craft") for v in report[family]["violations"]]
+    assert len(rules) == len(set(rules))
+    assert all(len(v["samples"]) <= 3 and v["widths"] for v in failures(report).values())
+    assert len(json.dumps(report, indent=2)) < 8_000
+    assert_selectors_match_one_element(tmp_path / "page.html", report)
+
+
+def test_a_typical_bad_report_fits_in_five_kilobytes(tmp_path):
+    body = '<button class="t">x</button>' * 30 + '<p class="faint">Faint</p>' * 30 + '<img width="20" height="20">' * 9
+    body += '<div class="box">One<br>Two</div>'
+    css = ".box{height:20px;overflow:hidden}.t{width:8px;height:8px}.faint{color:#ccc;font-size:9px}"
+    report = audit(tmp_path, body, css, check_a11y=True, check_craft=True)
+    assert len(failures(report)) == 5
+    assert len(json.dumps(report, indent=2)) < 5_000
+    assert failures(report)["a11y-tap-target"]["count"] == 30
+
+
+def test_passing_families_come_after_failing_ones(tmp_path):
+    report = audit(tmp_path, '<p style="color:#ccc">Faint</p>', check_a11y=True, check_craft=True)
+    assert list(report)[:2] == ["ok", "craft"]
+
+
+# --- Screenshots -----------------------------------------------------------------------------------------------
+
+
+def test_screenshots_stay_out_of_the_project_and_are_overwritten(tmp_path):
+    page = write(tmp_path, "<p>Proof</p>")
+    reference = tmp_path / "page.png"
+    reference.write_bytes(b"a reference image of the user's")
+    first = dstack_tooling.run_dom_audit(page, responsive=True)
+    again = dstack_tooling.run_dom_audit(page, responsive=True)
+    assert reference.read_bytes() == b"a reference image of the user's"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["page.html", "page.png"]
+    assert first["screenshots"] == again["screenshots"]
+    shots = [Path(p) for p in first["screenshots"]]
+    assert len(shots) == 3 and all(s.is_file() and s.is_relative_to(tempfile.gettempdir()) for s in shots)
+    other = dstack_tooling.run_dom_audit(write(tmp_path, "<p>Other</p>", name="other.html"))
+    assert Path(other["screenshots"][0]).parent != shots[0].parent
+
+
+def test_out_png_names_the_screenshots(tmp_path):
+    page = write(tmp_path, "<p>Proof</p>")
+    out = tmp_path / "out" / "audit.png"
+    run = subprocess.run(
+        [sys.executable, str(SKILL / "scripts/dstack_cli.py"), "dom-audit", str(page), "--responsive", "--out-png", out],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(run.stdout)["screenshots"] == [str(out), f"{out.parent}/audit_768.png", f"{out.parent}/audit_390.png"]
+    assert all(Path(p).is_file() for p in json.loads(run.stdout)["screenshots"])
+
+
+# --- The blocks that the skill ships ---------------------------------------------------------------------------
+
+
+def specimen(folder: Path, open_palette: bool) -> Path:
+    """One page that uses every UI block, once in the default colors and once in each chord."""
+    for name in ("swiss-typographic-tokens.css", "keyboard-command-surface.js", "tufte-data-micro.js"):
+        shutil.copy(BLOCKS / name, folder / name)
+    css = (BLOCKS / "swiss-typographic-tokens.css").read_text(encoding="utf-8")
+    chords = [""] + re.findall(r'\[data-chord="([\w-]+)"\]', css)
+    assert len(chords) > 5
+    sections = "".join(
+        f"""<section class="chord" data-chord="{chord}"><div class="swiss-grid">
+<div class="span-8 band-structural"><div class="label-caps">{chord or "default"}</div><h2>Release the invoice</h2>
+<p>One line is billed above the order, so the payment waits until someone checks the price against the contract.</p>
+<button type="button" class="ui-btn">Cancel <kbd class="keycap">Esc</kbd></button>
+<button type="button" class="ui-btn ui-btn--primary">Release</button>
+<button type="button" class="ui-btn" aria-label="Undo" data-icon="undo"></button></div>
+<div class="span-4 rule-top"><div class="value-primary" data-numeric>$1,420.50</div><span data-spark></span>
+<div class="row-item"><button type="button" class="ui-btn row-actions">Open</button></div></div></div></section>"""
+        for chord in chords
+    )
+    page = folder / "specimen.html"
+    page.write_text(
+        f"""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Blocks</title>
+<link rel="stylesheet" href="swiss-typographic-tokens.css">
+<style>.chord{{background:var(--ground);color:var(--ink);padding:var(--sp-6) 0}}</style>
+<main><h1 class="swiss-grid">UI blocks</h1>
+<div class="split-doc swiss-grid"><p>The document column.</p><p>The side column.</p></div>{sections}
+<dialog class="ui-dialog" aria-label="Commands"><input aria-label="Search commands" style="min-height:44px">
+<ul role="listbox"></ul></dialog></main>
+<script type="module">
+import {{mountCommandPalette}} from './keyboard-command-surface.js';
+import {{renderSparklineSVG, renderCrispIcon}} from './tufte-data-micro.js';
+for (const s of document.querySelectorAll('[data-spark]')) s.innerHTML = renderSparklineSVG([3,5,4,8,7], {{label: 'Price'}});
+for (const b of document.querySelectorAll('[data-icon]')) b.innerHTML = renderCrispIcon(b.dataset.icon);
+const dialog = document.querySelector('dialog');
+const palette = mountCommandPalette({{dialog, input: dialog.querySelector('input'), list: dialog.querySelector('ul'),
+  commands: [{{label: 'Release invoice', shortcut: 'R'}}, {{label: 'Ask the buyer', shortcut: 'A'}}]}});
+if ({str(open_palette).lower()}) palette.open();
+window.__DSTACK_READY__ = true;
+</script></html>""",
+        encoding="utf-8",
+    )
+    return page
+
+
+@pytest.mark.parametrize("open_palette", [False, True], ids=["page", "command palette open"])
+def test_the_shipped_ui_blocks_pass_their_own_audit(tmp_path, open_palette):
+    report = dstack_tooling.run_dom_audit(
+        specimen(tmp_path, open_palette),
+        out_png=tmp_path / "shot.png",
+        responsive=True,
+        check_a11y=True,
+        check_craft=True,
+    )
+    assert report["ok"], json.dumps(report, indent=2)
+    assert report["checked"]["contrast"] > 50

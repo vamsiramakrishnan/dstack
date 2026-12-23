@@ -261,22 +261,26 @@ def _add_dom_audit(sub: Any) -> None:
         help="Open a page at three widths and report what breaks",
     )
     p_dom.add_argument("html", help="Path to HTML file.")
-    p_dom.add_argument("--viewport", default="1200x1600", help="Viewport WxH (default: 1200x1600).")
-    p_dom.add_argument("--out-png", default=None, help="Optional screenshot PNG output path.")
+    p_dom.add_argument(
+        "--viewport", default="1200x1600", help="Canvas WxH that the page must fit (default: 1200x1600)."
+    )
+    p_dom.add_argument(
+        "--out-png", default=None, help="Keep the screenshot here (default: a temporary folder, one per page)."
+    )
     p_dom.add_argument(
         "--responsive",
         action="store_true",
-        help="Sweep 3 standard widths (1440x900, 768x1024, 390x844) verifying 0 horizontal overflow & 0 text overlaps.",
+        help="Check 1440x900, 768x1024 and 390x844 instead of --viewport, and let the page scroll down.",
     )
     p_dom.add_argument(
         "--a11y",
         action="store_true",
-        help="Run automated DOM accessibility checks (img alt, control labels, tap target size, body font floor, reduced motion).",
+        help="Also check image alt text, control names, tap target size and small body text.",
     )
     p_dom.add_argument(
         "--craft",
         action="store_true",
-        help="Run deterministic Design Sensibilities checks (Bringhurst measure/leading/tabular-nums, Kowalski motion hygiene, Refactoring UI border depth, Norman/Linear focus & semantics, Albers/WCAG computed contrast).",
+        help="Also check contrast, line length, leading, tabular numbers, motion, focus, borders and click targets.",
     )
 
 

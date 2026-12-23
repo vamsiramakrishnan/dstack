@@ -8,11 +8,16 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   ```bash
   python3 scripts/dstack_cli.py contrast "#1A1917" "#F4F0E8"
   ```
-- **Playwright Responsive DOM, Text Overlap (`rbush`), A11y & Craft Sensibility Sweep (`1440×900`, `768×1024`, `390×844`):**
+- **Page layout, accessibility and craft (`dom-audit`).** Needs Playwright and Chromium, not Node.
   ```bash
-  python3 scripts/dstack_cli.py dom-audit <project>/index.html --responsive --a11y --craft --out-png <out>/audit.png
+  python3 scripts/dstack_cli.py dom-audit <project>/index.html --responsive --a11y --craft
   ```
-  `--craft` deterministically enforces [Design Sensibilities](design-sensibilities.md) in real Chromium computed styles: Bringhurst prose measure (`<= 88ch`), leading (`1.25–2.0`), and `tabular-nums` on numeric cells; Emil Kowalski / WWDC 2018 motion hygiene (`<= 400ms` UI ceiling, no `ease-in`, no `scale(0)`, compositor-only properties); Refactoring UI / Rams border-soup depth (`< 3` nested boxes); Linear / Norman `:focus-visible` integrity and semantic clickable elements; and Josef Albers relational foreground-on-effective-ground WCAG contrast.
+  `--responsive` checks 1440x900, 768x1024 and 390x844, and lets the page scroll down. Without it, the page is a fixed canvas that must fit `--viewport`. The page is measured after fonts have loaded and entry animations have ended.
+  - **Always:** page and console errors, a blank page, sideways scroll, overlapping text, text that is cut off and cannot be scrolled to, and columns squeezed to one word per line. Text in a carousel, a scroller, a closed accordion or a parked skip link is not "cut off". Mark type that bleeds off an edge on purpose with `data-decorative="true"`.
+  - **`--a11y`:** image `alt`, control names, tap targets (44px up to 480px wide, else 24px) and 12px body text.
+  - **`--craft`** ([Design Sensibilities](design-sensibilities.md)): contrast of all text, prose measure (`<= 88ch`), leading (`1.25-2.15`), `tabular-nums` on numbers, transitions (`<= 400ms`, no `ease-in`, no layout properties, no `scale(0)`), a kept focus ring, fewer than three nested borders, and clickable elements a keyboard can reach. Text over a photo, canvas or video is not measured; `checked.contrast` says how many were.
+
+  The result lists what failed, by rule, with the widths and up to three samples: a CSS `selector`, its `text`, and what was `found` against what is needed. A sample taken at a later width says which. Screenshots go to a temporary folder per page, overwritten on each run; `--out-png <out>/audit.png` keeps them.
 - **Perceptual Pixel Telemetry (luma, grain, calm ground ratio, accent share, hue clusters):**
   ```bash
   python3 scripts/dstack_cli.py pixel-audit <out>/render.png --preset swiss-grid

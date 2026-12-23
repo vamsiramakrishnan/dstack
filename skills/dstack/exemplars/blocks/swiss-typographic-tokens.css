@@ -21,6 +21,7 @@
   --accent: #b63322;
   --accent-secondary: #1f4b6e;
   --focus-ring: #1f4b6e;
+  --on-accent: #ffffff;   /* text on an accent fill; dark chords override it */
 
   /* Dieter Rams / Braun functional semantics (reserved strictly for active state/trigger meaning) */
   --signal-confirm: #1d6b3c;
@@ -114,7 +115,7 @@
   --ground: #0d1014; --surface: #141920; --surface-sunk: #090b0e;
   --ink: #e8ecf1; --muted: #93a0b0;
   --rule: rgba(232, 236, 241, 0.13); --rule-strong: rgba(232, 236, 241, 0.28);
-  --accent: #f0a500; --accent-secondary: #36c98c; --focus-ring: #f0a500;
+  --accent: #f0a500; --accent-secondary: #36c98c; --focus-ring: #f0a500; --on-accent: #0d1014;
   --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
@@ -123,7 +124,7 @@
   --ground: #101216; --surface: #171a21; --surface-sunk: #0b0d10;
   --ink: #eceff4; --muted: #949cae;
   --rule: rgba(236, 239, 244, 0.11); --rule-strong: rgba(236, 239, 244, 0.24);
-  --accent: #7a9bff; --accent-secondary: #e06c60; --focus-ring: #7a9bff;
+  --accent: #7a9bff; --accent-secondary: #e06c60; --focus-ring: #7a9bff; --on-accent: #101216;
   --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -246,7 +247,12 @@ table, [data-numeric], .numeric, time, .kpi-value {
 .ui-btn--primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
+}
+
+/* A finger needs a 44px target; a mouse does not. */
+@media (pointer: coarse), (max-width: 480px) {
+  .ui-btn { min-height: 44px; min-width: 44px; justify-content: center; }
 }
 
 /* Linear inline shortcut keycap signifier */
