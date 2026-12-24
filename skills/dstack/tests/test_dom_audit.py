@@ -236,14 +236,50 @@ def test_text_over_a_picture_is_not_guessed_at(tmp_path):
     assert skipped == [("White caption", "placed over another element")]
 
 
+TALL = (
+    '@font-face{font-family:Tall;src:local("Liberation Sans"),local("Arial");ascent-override:140%}'
+    "div{overflow:hidden}h2{margin:0;font:90px/1 Tall}.flush{text-box:trim-both cap alphabetic}"
+)
+
+
+def lost(folder: Path, body: str) -> tuple[int, str]:
+    found = failures(audit(folder, body, TALL))["cut-text"]["samples"][0]["found"]
+    pixels, _, side = found.partition(",")[0].partition("px lost at the ")
+    return int(pixels), side
+
+
 def test_only_letters_count_as_cut_not_the_empty_part_of_their_line(tmp_path):
-    css = (
-        '@font-face{font-family:Tall;src:local("Liberation Sans"),local("Arial");ascent-override:140%}'
-        "div{overflow:hidden;height:300px}h2{margin:0;font:90px/1 Tall;text-box:trim-both cap alphabetic}.up{margin-top:-20px}"
+    # Round letters are drawn a little taller than flat ones, so a title flush with an edge loses a trace of them.
+    flush = "".join(
+        f'<div style="margin-bottom:40px"><h2 class="flush" style="font-size:{size}px">{word}</h2></div>'
+        for size in (20, 40, 64, 90, 120)
+        for word in ("DRIFT", "SOLO", "we can", "Type<br>SOLO")
     )
-    assert failures(audit(tmp_path, "<div><h2>DRIFT</h2></div>", css)) == {}
-    found = failures(audit(tmp_path, '<div><h2 class="up">DRIFT</h2></div>', css))
-    assert "20px lost at the top" in found["cut-text"]["samples"][0]["found"]
+    assert failures(audit(tmp_path, flush, TALL)) == {}
+    for size, up in ((90, 20), (90, 8), (20, 5)):
+        pixels, side = lost(tmp_path, f'<div><h2 class="flush" style="font-size:{size}px;margin-top:-{up}px">DRIFT</h2></div>')
+        assert abs(pixels - up) <= 1 and side == "top"
+
+
+def test_the_report_says_which_letters_are_lost_and_where(tmp_path):
+    # Two boxes cut the same line. The first takes only its empty part.
+    boxes = '<div style="margin-top:20px"><div style="margin-top:-55px"><h2 style="line-height:1.6;margin-top:-35px">DRIFT</h2></div></div>'
+    pixels, side = lost(tmp_path, boxes)
+    assert abs(pixels - 27) <= 2 and side == "top"
+    # The top of the box takes 57px of the line, but no letter. The bottom takes the end of g, y and p.
+    pixels, side = lost(tmp_path, '<div style="height:80px"><h2 style="line-height:1.6;margin-top:-57px">gypsy</h2></div>')
+    assert abs(pixels - 7) <= 2 and side == "bottom"
+    # The first line has only low letters. The tall ones of the second line do not count.
+    pixels, side = lost(tmp_path, '<div><h2 style="line-height:1.6;margin-top:-84px">we can<br>Jump</h2></div>')
+    assert abs(pixels - 7) <= 2 and side == "top"
+    # Lines and capitals of a drawing.
+    drawing = '<svg width="300" height="90" style="font:40px Arial"><text y="-2">Gone<tspan x="0" dy="40">Here</tspan><tspan x="0" dy="40">Here</tspan></text></svg>'
+    assert lost(tmp_path, drawing)[0] > 30
+    shaved = '<svg width="300" height="90" style="font:64px Arial"><text y="36" style="text-transform:uppercase">revenue</text></svg>'
+    assert lost(tmp_path, shaved)[0] > 9
+
+
+def test_text_that_runs_down_the_page_can_be_cut(tmp_path):
     sideways = "div{overflow:hidden;height:300px}p{margin:-90px 0 0;font:40px/1 Arial;writing-mode:vertical-rl}"
     assert "cut-text" in failures(audit(tmp_path, "<div><p>Reading down</p></div>", sideways))
 
@@ -260,11 +296,15 @@ def test_a_squeezed_column_is_reported_at_the_width_where_it_happens(tmp_path):
     assert found["collapsed-text"]["widths"] == [PHONE]
 
 
-def test_large_type_in_a_narrow_column_is_meant_only_for_a_few_words(tmp_path):
-    css = "h2{width:200px;font-size:48px;line-height:1.1}"
+def test_a_few_large_words_may_stand_one_below_the_other(tmp_path):
+    css = "h2{width:200px;font-size:48px;line-height:1.1}.row{display:flex;font-size:36px}.row div{flex:none;width:240px}"
     assert failures(audit(tmp_path, "<h2>Where the mesh ends.</h2>", css)) == {}
-    found = failures(audit(tmp_path, "<h2>Where the mesh ends and the paper begins</h2>", css))
-    assert "8 words on" in found["collapsed-text"]["samples"][0]["found"]
+    many = failures(audit(tmp_path, "<h2>Where the mesh ends and the paper begins</h2>", css))
+    assert "8 words on" in many["collapsed-text"]["samples"][0]["found"]
+    # Squeezed by what stands beside it: no room for a word, or words that break.
+    for style in ("width:94px;font-size:36px", "width:130px;font-size:40px;overflow-wrap:anywhere"):
+        headline = f'<h2 style="{style}">Frequently asked billing questions</h2>'
+        assert "collapsed-text" in failures(audit(tmp_path, headline, css)), style
 
 
 def test_short_labels_cells_and_deliberate_stacks_are_not_collapsed(tmp_path):

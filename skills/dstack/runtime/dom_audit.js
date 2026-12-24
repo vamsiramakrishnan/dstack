@@ -151,21 +151,38 @@
     const canvas = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
     const pen = canvas.getContext("2d", { willReadFrequently: true });
 
-    // How much of a line box is empty above and below these letters. In some fonts that is a third of it.
-    const emptyAround = (el, height) => {
+    // How much of a line is empty above and below its letters, and the size of the letters. In some fonts a third of
+    // the line is empty. Browsers report letters in whole pixels up to 256px, and in coarser steps beyond.
+    const emptyAround = (source, line) => {
+        const el = source.parentElement;
         const s = css(el);
-        if (s.writingMode !== "horizontal-tb" || turned(el)) return [0, 0];
-        pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-        const m = pen.measureText(el.innerText ?? el.textContent);
-        const scale = height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent);
-        return [m.fontBoundingBoxAscent - m.actualBoundingBoxAscent, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent]
-            .map((empty) => empty * scale);
+        // The box of an SVG text can hold several lines, and turned text has its empty part elsewhere.
+        const upright = source.nodeType === Node.TEXT_NODE && s.writingMode === "horizontal-tb" && !turned(el);
+        if (!upright) return { above: 0, below: 0, size: 0 };
+        const one = document.createRange();
+        let letters = "";
+        for (let i = 0; i < source.length; i++) {
+            one.setStart(source, i);
+            one.setEnd(source, i + 1);
+            if (Math.abs(one.getBoundingClientRect().top - line.top) < 1) letters += source.data[i];
+        }
+        const upper = letters.toUpperCase();
+        const drawn = { uppercase: upper, capitalize: letters + upper, lowercase: letters.toLowerCase() }[s.textTransform];
+        pen.font = `${s.fontStyle} ${s.fontWeight} 256px ${s.fontFamily}`;
+        const m = pen.measureText(drawn ?? letters);
+        const scale = line.height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent);
+        return {
+            above: (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * scale,
+            below: (m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) * scale,
+            size: 256 * scale,
+        };
     };
 
     // Follow one line of text outward. `cut` is what the reader can never see, `parked` marks text that is
     // hidden on purpose, and `shown` is the part that is on the page now.
-    const place = (el, rect) => {
+    const place = (el, rect, source) => {
         const box = { l: rect.left, t: rect.top, r: rect.right, b: rect.bottom };
+        const line = { ...box }; // moves with `box`, but keeps what other boxes have cut
         const shown = { ...box };
         let cut = null;
         let pinned = false;
@@ -176,17 +193,20 @@
         // Returns false when the text is hidden on purpose.
         const judge = (axis, limit, by) => {
             const size = box[axis.hi] - box[axis.lo];
-            const before = Math.max(0, limit[axis.lo] - box[axis.lo]);
-            const after = Math.max(0, box[axis.hi] - limit[axis.hi]);
+            let before = Math.max(0, limit[axis.lo] - box[axis.lo]);
+            let after = Math.max(0, box[axis.hi] - limit[axis.hi]);
             let lost = Math.min(size, before + after);
             const gone = lost >= size - 0.5;
             // A line box is taller than its letters, so a small vertical trim hides nothing.
             const slack = axis.lo === "l" ? 4 : Math.max(4, size * 0.25);
             if (lost <= slack && !gone) return true;
-            if (axis.lo === "t" && !gone) {
-                const [above, below] = emptyAround(el, rect.height);
-                lost = Math.max(0, before - above) + Math.max(0, after - below);
-                if (lost <= 1) return true;
+            if (axis.lo === "t" && !gone && source) {
+                const empty = emptyAround(source, rect);
+                before = Math.max(0, limit.t - Math.max(box.t, line.t + empty.above));
+                after = Math.max(0, Math.min(box.b, line.b - empty.below) - limit.b);
+                lost = before + after;
+                // Round letters reach up to 3% beyond the flat ones, and every browser rounds by up to a pixel.
+                if (lost <= 1 + empty.size * 0.03) return true;
             }
             if (el.closest('[data-decorative="true"]') || moving(el, by)) return !gone;
             if (by) {
@@ -229,6 +249,8 @@
                         const size = Math.min(box[axis.hi] - box[axis.lo], inner[axis.hi] - inner[axis.lo]);
                         const at = Math.min(Math.max(box[axis.lo], inner[axis.lo]), inner[axis.hi] - size);
                         clipShown(inner, axis);
+                        line[axis.lo] += at - box[axis.lo];
+                        line[axis.hi] += at - box[axis.lo];
                         box[axis.lo] = at;
                         box[axis.hi] = at + size;
                     } else {
@@ -260,7 +282,8 @@
         return el;
     };
     const texts = new Map(); // element that owns text -> { rects, words, said, placed }
-    const addText = (el, rects, content) => {
+    const addText = (el, rects, source) => {
+        const content = source.textContent;
         const entry = texts.get(el) || { rects: [], words: 0, said: "", placed: [] };
         texts.set(el, entry);
         entry.said += content;
@@ -268,7 +291,7 @@
         for (const rect of rects) {
             if (rect.width < 1 || rect.height < 1) continue;
             entry.rects.push(rect);
-            entry.placed.push(place(el, rect));
+            entry.placed.push(place(el, rect, source));
         }
     };
     if (body) {
@@ -278,12 +301,12 @@
             const el = node.parentElement;
             if (!node.data.trim() || el.closest("svg, script, style, noscript, template") || !visible(el)) continue;
             range.selectNodeContents(node);
-            addText(el, range.getClientRects(), node.data);
+            addText(el, range.getClientRects(), node);
         }
     }
     for (const el of document.querySelectorAll("svg text")) {
         if (el.getAttribute("data-decorative") === "true" || !el.textContent.trim() || !visible(el)) continue;
-        addText(el, [el.getBoundingClientRect()], el.textContent);
+        addText(el, [el.getBoundingClientRect()], el);
     }
     // Text that takes up space and is not hidden on purpose.
     const readable = [...texts].filter(([, t]) => t.placed.some((p) => !p.parked));
@@ -369,8 +392,10 @@
         if (lines <= el.querySelectorAll("br").length + 1) continue;
         const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
         const word = rects.reduce((sum, rect) => sum + rect.width, 0) / words;
-        // One word per line is meant that way in a wide box, and in a headline of a few large words.
-        if (room >= vw * 0.6 || room >= word * 2.5 || (words < 6 && parseFloat(s.fontSize) >= 32)) continue;
+        if (room >= vw * 0.6 || room >= word * 2.5) continue;
+        // A poster sets a few large words one below the other. A squeezed headline breaks them, or has no room for one.
+        const size = parseFloat(s.fontSize);
+        if (words < 6 && size >= 32 && lines <= words && room >= size * 3) continue;
         report("collapsed-text", el, `${words} words on ${lines} lines, column ${px(room)}px, needs ${px(word * 2.5)}px`);
     }
 
