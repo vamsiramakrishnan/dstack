@@ -41,7 +41,7 @@ QUESTIONS: dict[str, str] = {
 }
 ROLES = ("first", "then", "quiet")
 LAST_QUESTION: dict[str, str] = {
-    "picture": "Whose story is it, what happened a moment ago, and what will they do next?",
+    "picture": "Through whose eyes do we see this, what do they look at, and what do they feel in that second?",
     "page": "What is this page for, what would you press first, and what do you expect to happen?",
     "chart": "What is the answer, in one sentence with a number in it?",
     "film": "The views are frames in their order. What is different at the end, and where would you stop watching?",
