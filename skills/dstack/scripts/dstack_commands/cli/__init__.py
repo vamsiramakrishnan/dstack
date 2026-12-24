@@ -189,12 +189,20 @@ def _subparser(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.Arg
     return parser
 
 
+def _start_folder_is_gone() -> bool:
+    try:
+        os.getcwd()
+    except FileNotFoundError:
+        return True
+    return False
+
+
 def _failure(exc: Exception) -> int:
     """Report any failure as exit 2. Exit 1 means that a check ran and failed, so a crash must never use it."""
     missing = explain(exc)
     if missing:
         return _fail(missing.pop("error"), **missing)
-    if isinstance(exc, FileNotFoundError) and exc.errno and not exc.filename:  # os.getcwd() names no file
+    if isinstance(exc, FileNotFoundError) and _start_folder_is_gone():
         return _fail("The folder that you started this in no longer exists. Change to another folder and try again.")
     if isinstance(exc, KeyError) and exc.args and re.fullmatch(r"[\w.-]+", str(exc.args[0])):
         return _fail(f"The input has no field {str(exc.args[0])!r}.")

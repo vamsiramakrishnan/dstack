@@ -614,16 +614,18 @@ def ledger_build_acceptance_pack(
             raise FileNotFoundError(f"Baseline image not found: {base_path}")
     redesign = _last_redesign(data)
     recorded = (redesign or {}).get("from_image")
-    before = base_path or (Path(recorded) if recorded and Path(recorded).is_file() else None)
+    recorded_path = Path(recorded) if recorded and Path(recorded).is_file() else None
+    before = base_path or recorded_path
 
     out_p = Path(out_dir).resolve()  # so that "." has a parent, where the answer key goes
-    replaced = [*out_p.glob("evidence_sheet*.png"), *out_p.glob("selected_work*.png")]
-    for path in (*shown, *([before] if before else [])):
+    replaced = [path for path in out_p.glob("*.png") if re.fullmatch(r"evidence_sheet|selected_work(_\d+)?", path.stem)]
+    for path in filter(None, (*shown, base_path, recorded_path)):
         # An image from the earlier packet would be lost here, or replaced first and then compared with itself.
-        if any(path.samefile(old) for old in replaced):
+        if any(old.exists() and path.samefile(old) for old in replaced):
+            elsewhere = out_p.with_name(f"{out_p.name}-2")
             raise ValueError(
                 f"{path} belongs to the packet that this command would replace. "
-                f"Write the new packet to another folder, such as --out-dir {out_p.with_name(f'{out_p.name}-2')}"
+                f"Write the new packet to another folder, such as --out-dir {shlex.quote(str(elsewhere))}"
             )
     out_p.mkdir(parents=True, exist_ok=True)
     for old in replaced:

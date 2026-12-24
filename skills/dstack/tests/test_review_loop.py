@@ -410,6 +410,9 @@ def test_the_packet_shows_the_work_in_every_state_given(tmp_path: Path, pair):
     code, result = dstack(*make, str(offline), cwd=tmp_path)
 
     assert code == 0, result
+    mine = [tmp_path / "packet" / name for name in ("selected_works.png", "selected_work_dark.png", "evidence_sheet_a.png")]
+    for path in mine:
+        path.write_text("The packet did not make this")
     text = Path(result["acceptance_brief"]).read_text()
     assert "`selected_work.png`, `selected_work_2.png`" in text and "round-2" not in text
     assert Image.open(tmp_path / "packet/selected_work_2.png").getpixel((5, 5)) == Image.open(offline).getpixel((5, 5))
@@ -418,17 +421,18 @@ def test_the_packet_shows_the_work_in_every_state_given(tmp_path: Path, pair):
 
     assert code == 0 and "more_images" not in result
     assert not (tmp_path / "packet/selected_work_2.png").exists()
+    assert all(path.exists() for path in mine)
 
 
-@pytest.mark.parametrize("given_as", ["the work", "the baseline", "the image before the redesign"])
+@pytest.mark.parametrize("given_as", ["the work", "the baseline", "the image before the redesign", "that image, with a baseline"])
 def test_an_image_from_the_packet_that_is_replaced_is_refused_and_kept(tmp_path: Path, pair, given_as):
     """It would be lost, or replaced first and then compared with itself."""
     ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
-    make = ("review-ledger", "accept-pack", str(ledger), "--out-dir", str(tmp_path / "packet"), "--image")
+    make = ("review-ledger", "accept-pack", str(ledger), "--out-dir", str(tmp_path / "my packet"), "--image")
     assert dstack(*make, str(pair[0]), cwd=tmp_path)[0] == 0
-    earlier = tmp_path / "packet/selected_work.png"
+    earlier = tmp_path / "my packet/selected_work.png"
     kept = earlier.read_bytes()
-    if given_as == "the image before the redesign":
+    if "image" in given_as:
         ledger_record_revision(
             ledger,
             summary="New layout",
@@ -438,11 +442,16 @@ def test_an_image_from_the_packet_that_is_replaced_is_refused_and_kept(tmp_path:
             after_structure="One headline over a quiet table",
             from_image=earlier,
         )
-    inputs = {"the work": [str(earlier)], "the baseline": [str(pair[1]), "--baseline-image", str(earlier)]}
+    inputs = {
+        "the work": [str(earlier)],
+        "the baseline": [str(pair[1]), "--baseline-image", str(earlier)],
+        "that image, with a baseline": [str(pair[1]), "--baseline-image", str(pair[0])],
+    }
 
     code, result = dstack(*make, *inputs.get(given_as, [str(pair[1])]), cwd=tmp_path)
 
-    assert code == 2 and "--out-dir" in result["error"], result
+    assert code == 2, result
+    assert result["error"].endswith(f"--out-dir {shlex.quote(str(tmp_path / 'my packet-2'))}")
     assert earlier.read_bytes() == kept
 
 
