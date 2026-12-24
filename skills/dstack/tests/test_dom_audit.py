@@ -648,6 +648,17 @@ def test_a_page_with_links_from_the_top_is_served_from_the_top_of_its_site(tmp_p
     assert read(index, "/js/c.js", "../js/b.js") == ["js/c.js", "js/b.js"]
 
 
+def test_a_project_page_starts_with_the_name_of_its_repository(tmp_path):
+    """GitHub publishes it at /name/, where a link without the name is broken."""
+    folder = site(tmp_path / "my shop", ".git/config", "dist/a.css", "dist/js/b.js", "dist/logo.svg", "dist/about.html")
+    page = folder / "dist/index.html"
+    page.write_text('<link href="/my%20shop/a.css"><script src="/my%20shop/js/b.js"></script><img src="/logo.svg">')
+    assert dstack_tooling.Site(page).path == "/my%20shop/"
+    found = ["dist/a.css", "dist/js/b.js", "dist/about.html", MISSING]
+    assert read(page, "/my%20shop/a.css", "js/b.js", "about.html", "gone.css") == found
+    assert read(page, "/logo.svg") == ["Not below /my%20shop/, where the other files of this site are"]
+
+
 @pytest.mark.parametrize("copied", [(), ("dist/a.css",)])
 def test_a_built_site_does_not_borrow_what_its_build_forgot(tmp_path, copied):
     folder = site(tmp_path, ".git/config", "a.css", "logo.svg", "dist/index.html", *copied)

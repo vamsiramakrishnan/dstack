@@ -33,9 +33,10 @@ class Site:
     """Which files a page may load, and at which address it finds them.
 
     The page can use its project: the git repository, or the folder that the command was started in. If it has links
-    such as /logo.svg, it is served from the top of its site, the folder that has most of these files. Any other page
-    keeps its place on the disk, so that a link which leaves the project is noticed. A browser would else turn it into
-    a link to another file inside.
+    such as /logo.svg, it is served from the top of its site, the folder that has most of these files. GitHub publishes
+    a project at /name/, so these links may start with the name of a folder above the page. Any other page keeps its
+    place on the disk, so that a link which leaves the project is noticed. A browser would else turn it into a link to
+    another file inside.
     """
 
     def __init__(self, page: Path) -> None:
@@ -57,22 +58,27 @@ class Site:
         html = page.read_text(encoding="utf-8", errors="replace")
         links = {unquote(link) for link in _LINK_FROM_TOP.findall(html)}
         up = max((len(link) // 3 for link in _LINK_UP.findall(html)), default=0)
-        found = {folder: sum(os.path.isfile(folder / link) for link in links) for folder in self.folders[up:]}
+        found = {
+            (base, folder): sum(link.startswith(base) and os.path.isfile(folder / link[len(base) :]) for link in links)
+            for base in ("", *(f"{folder.name}/" for folder in project))
+            for folder in self.folders[up:]
+        }
         self.has_top = any(found.values())
-        self.top = max(found, key=lambda folder: found[folder]) if self.has_top else self.folders[-1]
+        base, self.top = max(found, key=lambda place: found[place]) if self.has_top else ("", self.folders[-1])
+        self.base = f"/{base}"
 
     @property
     def path(self) -> str:
         """Where the page is on the server. A visitor sees an index page as a folder, and so does a router."""
         path = quote(self.page.relative_to(self.top).as_posix())
         if self.has_top:
-            return "/" + re.sub(r"(^|/)index\.html$", r"\1", path)
+            return quote(self.base) + re.sub(r"(^|/)index\.html$", r"\1", path)
         return _ABOVE * (len(self.top.parts) - 1) + f"/{path}"
 
     def split(self, path: str) -> tuple[Path | None, str]:
-        """The folder that a path on the server starts in, and the rest. None if the page does not tell the folder."""
+        """The folder that a path on the server starts in, and the rest. None if the path does not tell the folder."""
         if self.has_top:
-            return self.top, path
+            return (self.top, path[len(self.base) - 1 :]) if path.startswith(self.base) else (None, path)
         rest = re.sub(rf"^({_ABOVE}(?=/))*", "", path)
         depth = (len(path) - len(rest)) // len(_ABOVE)
         return Path(*self.top.parts[: depth + 1]) if depth else None, rest
@@ -80,6 +86,8 @@ class Site:
     def find(self, path: str) -> tuple[Path, str]:
         """The file for a path on the server, and the reason if the page does not get it."""
         folder, rest = self.split(path)
+        if self.has_top and not folder:
+            return self.page, f"Not below {quote(self.base)}, where the other files of this site are."
         name = rest[1:] + ("index.html" if path.endswith("/") else "")
         files = [(place / name).resolve() for place in ([folder] if folder else self.folders)]
         file = next((file for file in files if os.path.exists(file)), files[0])
