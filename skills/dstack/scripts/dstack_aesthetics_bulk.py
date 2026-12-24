@@ -2273,7 +2273,7 @@ def run_auto_balance(
             )
 
     proof_rep = None
-    if proof_limit > 0:
+    if proof_limit > 0 and backend != "local":  # the local backend has no model that could draw a style
         proof_rep = render_missing_proofs(
             db_path=db_path,
             limit=proof_limit,

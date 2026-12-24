@@ -567,6 +567,8 @@ def build_universe(
     report_out: str | Path | None = None,
 ) -> dict[str, Any]:
     t0 = time.time()
+    db = ddb.AestheticsDB(db_path)
+    db.require_comparable(backend)
     funnel: dict[str, int] = {
         "ch1_text_seeds": 0,
         "ch1_shipped_plates": 0,
@@ -781,8 +783,7 @@ def build_universe(
 
     # --- STEP 5: Commit to LanceDB + Build Native BM25 FTS Index ---
     print(f"[Harvest 5/5] Committing {len(final_records)} gated, deduplicated styles into LanceDB...", flush=True)
-    db = ddb.AestheticsDB(db_path)
-    commit_res = db.create_or_overwrite(final_records)
+    commit_res = db.upsert(final_records)  # keeps the other styles of the library
     db_stats = db.stats()
     funnel["committed_total"] = len(final_records)
 

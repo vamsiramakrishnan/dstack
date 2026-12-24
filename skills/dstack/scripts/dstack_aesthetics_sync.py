@@ -510,6 +510,48 @@ def _safe_extract_tar(tar_path: Path, dest_dir: Path) -> None:
             tf.extractall(dest_resolved)
 
 
+# The styles that every new library starts with. They can always be made again.
+_STARTER_SOURCES = {
+    "dstack-canon",
+    "dstack-exemplar",
+    "dstack-optical-rig",
+    "taxonomic-matrix",
+    "visual-essay-palette",
+    "visual-essay-world",
+}
+
+
+def _carry_over(db: ddb.AestheticsDB, download: pa.Table, *, merge: bool) -> pa.Table:
+    """Give the downloaded styles the votes and pictures that the library has for them, and refuse to drop a style."""
+    tbl = db.open_table()
+    columns = ["id", "source", "thumb_webp", *ddb.VOTES]
+    stored = {row["id"]: row for row in tbl.search().select(columns).limit(tbl.count_rows() or 1).to_list()}
+
+    def voted(row: dict[str, Any]) -> bool:
+        return bool(row["elo_wins"] or row["elo_losses"])
+
+    if not merge:
+        absent = [stored[key] for key in stored.keys() - set(download["id"].to_pylist())]
+        lost = sum(voted(row) or row["source"] not in _STARTER_SOURCES for row in absent)
+        if lost:
+            raise ValueError(
+                f"{db.db_path} holds {lost} styles of yours, harvested or voted on, that this download does not have, "
+                "and it would replace them. Add --merge to keep them, or name another library with --db."
+            )
+    rows = download.select(columns).to_pylist()
+    for row in rows:
+        old = stored.get(row["id"])
+        if old and voted(old):
+            row.update({name: old[name] for name in ddb.VOTES})
+        if old and not row["thumb_webp"]:
+            row["thumb_webp"] = old["thumb_webp"]
+    for name in ("thumb_webp", *ddb.VOTES):
+        at = download.schema.get_field_index(name)
+        field = download.schema.field(at)
+        download = download.set_column(at, field, pa.array([row[name] for row in rows], type=field.type))
+    return download
+
+
 def pull_corpus(
     *,
     db_path: str | Path | None = None,
@@ -598,25 +640,9 @@ def pull_corpus(
             unpacked_db = extract_root / "aesthetics.lance"
             if not unpacked_db.is_dir():
                 raise ValueError("Archive did not contain expected 'aesthetics.lance/' directory.")
-            if target_db_path.exists():
-                shutil.rmtree(target_db_path)
-            shutil.move(str(unpacked_db), str(target_db_path))
-            db = ddb.AestheticsDB(target_db_path)
-            st = db.stats()
-            return {
-                "ok": True,
-                "mode": mode,
-                "source_url": dl_url,
-                "downloaded_mb": round(dl_bytes / (1024 * 1024), 2),
-                "sha256": actual_sha,
-                "sha256_verified": sha_verified,
-                "db_path": str(target_db_path),
-                "total_styles": st["total_styles"],
-                "visual_styles": st["with_image_vec_and_thumb"],
-            }
-
-        # Parquet / Lite Parquet hydration
-        arrow_tbl = pq.read_table(local_art)
+            arrow_tbl = ddb.AestheticsDB(unpacked_db).open_table().to_arrow()
+        else:
+            arrow_tbl = pq.read_table(local_art)
         vec_field = arrow_tbl.schema.field("text_vec")
         dim = int(vec_field.type.list_size) if hasattr(vec_field.type, "list_size") else 768
         if "thumb_webp" not in arrow_tbl.column_names:
@@ -626,12 +652,14 @@ def pull_corpus(
         arrow_tbl = arrow_tbl.select([f.name for f in schema]).cast(schema)
 
         db = ddb.AestheticsDB(target_db_path, dim=dim)
+        if db.has_table():
+            arrow_tbl = _carry_over(db, arrow_tbl, merge=merge)
         if merge and db.has_table():
             db.require_comparable("siglip" if ddb.are_full(arrow_tbl["text_vec"]).any() else "local")
             tbl = db.open_table()
             (
                 tbl.merge_insert("id")
-                .when_matched_update_all()
+                .when_matched_update_all(where="target.collection = 'public-cc0'")  # not a style of your own
                 .when_not_matched_insert_all()
                 .execute(arrow_tbl)
             )

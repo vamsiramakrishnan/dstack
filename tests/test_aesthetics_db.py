@@ -644,5 +644,115 @@ def test_a_download_never_replaces_your_own_styles_or_mixes_two_backends(siglip_
     assert sync.pull_corpus(db_path=mine.db_path, url=corpus, merge=True)["total_styles"] == 2
 
 
+def _row(db: ddb.AestheticsDB, style_id: str) -> dict:
+    return db.open_table().search().where(f"id = '{style_id}'").to_list()[0]
+
+
+def test_a_second_run_over_the_inbox_keeps_votes_and_pictures(siglip_library, tmp_path):
+    """The one prompt is there already, and the other one starts with the same 42 characters."""
+    db = ddb.AestheticsDB(tmp_path / "mine.lance")
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    start = "Create an editorial poster in the style of a "
+    (inbox / "a.txt").write_text(start + "letterpress broadside on cotton rag with deep deboss and two spot inks.")
+    (inbox / "b.txt").write_text(start + "cyanotype photogram of ferns, prussian blue wash, taped edges, raking sun.")
+    clear = {"is_duplicate": False}
+    with (
+        mock.patch.object(ddb.AestheticsDB, "check_duplicate", return_value=clear),
+        mock.patch.object(da, "passes_anti_slop_gate", return_value=True),
+    ):
+        first = db.ingest_inbox(inbox, backend="local")
+        ids = [item["id"] for item in first["items"]]
+        assert len(set(ids)) == 2 == db.open_table().count_rows()
+        db.record_vote(ids[0], [ids[1]])
+        db.open_table().update(where=f"id = '{ids[0]}'", values={"thumb_webp": b"a proof"})
+        again = db.ingest_inbox(inbox, backend="local")
+    assert [item["stage"] for item in again["items"]] == ["unchanged"] * 2
+    kept = _row(db, ids[0])
+    assert (kept["thumb_webp"], kept["elo_wins"]) == (b"a proof", 1)
+    db.upsert([db.get(ids[0]) | {"elo_wins": 0, "elo_losses": 0, "summary": "Described again"}])
+    assert (_row(db, ids[0])["elo_wins"], _row(db, ids[0])["summary"]) == (1, "Described again")
+
+
+def test_the_first_style_of_a_library_keeps_all_its_fields(tmp_path):
+    db = ddb.AestheticsDB(tmp_path / "new.lance")
+    db.upsert([{"id": "own/ink", "title": "Ink", "slots": {"SUBJECT": {}}, "invariants": ["A grid"], "medium": ["ink"]}])
+    style = db.get("own/ink")
+    assert (list(style["slots"]), style["invariants"], style["medium"]) == (["SUBJECT"], ["A grid"], ["ink"])
+
+
+@pytest.fixture
+def corpus(siglip_library, tmp_path):
+    import dstack_aesthetics_sync as sync
+
+    sync.export_corpus_bundle(db_path=siglip_library.db_path, out_dir=tmp_path / "bundle", include_atlas=False)
+    return str(tmp_path / "bundle")
+
+
+@pytest.mark.parametrize("how", [{}, {"merge": True}, {"mode": "lite"}, {"mode": "lite", "merge": True}, {"mode": "lance-tar"}])
+def test_an_update_keeps_votes_pictures_and_other_files(corpus, tmp_path, how):
+    import dstack_aesthetics_sync as sync
+
+    folder = tmp_path / "project"
+    sync.pull_corpus(db_path=folder, url=corpus)
+    (folder / "notes.md").write_text("Mine")
+    db = ddb.AestheticsDB(folder)
+    before = _row(db, "print/linen")["thumb_webp"]
+    db.open_table().update(where="id = 'print/linen'", values={"elo_rating": 1532.0, "elo_wins": 2})
+    sync.pull_corpus(db_path=folder, url=corpus, **how)
+    row = _row(ddb.AestheticsDB(folder), "print/linen")
+    assert (row["elo_rating"], row["elo_wins"]) == (1532.0, 2)
+    assert before and row["thumb_webp"] == before
+    assert (folder / "notes.md").read_text() == "Mine"
+
+
+def test_an_update_never_drops_a_harvested_style_or_replaces_your_own(corpus, tmp_path):
+    import dstack_aesthetics_sync as sync
+
+    db = ddb.AestheticsDB(tmp_path / "mine.lance")
+    db.upsert([{"id": "sref/plate", "title": "Plate", "source": "cma-cc0", "text_vec": FULL}])
+    for mode in ("parquet", "lance-tar"):
+        with pytest.raises(ValueError, match="1 styles of yours.*--merge"):
+            sync.pull_corpus(db_path=db.db_path, url=corpus, mode=mode)
+    db.upsert([{"id": "print/linen", "title": "My linen", "collection": "personal", "text_vec": FULL}])
+    assert sync.pull_corpus(db_path=db.db_path, url=corpus, merge=True)["total_styles"] == 2
+    db = ddb.AestheticsDB(db.db_path)
+    assert (db.get("sref/plate")["title"], db.get("print/linen")["title"]) == ("Plate", "My linen")
+
+
+def test_a_library_of_starter_styles_is_replaced_and_its_rebuild_keeps_your_own(corpus, tmp_path):
+    import dstack_aesthetics_sync as sync
+
+    path = tmp_path / "mine.lance"
+    dh.build_universe(db_path=path, backend="local", matrix_limit=5, workers=2)
+    ddb.AestheticsDB(path).upsert([{"id": "own/ink", "title": "Ink", "collection": "personal"}])
+    dh.build_universe(db_path=path, backend="local", matrix_limit=5, workers=2)
+    db = ddb.AestheticsDB(path)
+    assert db.get("own/ink")["title"] == "Ink"
+    db.open_table().delete("id = 'own/ink'")
+    assert sync.pull_corpus(db_path=path, url=corpus)["total_styles"] == 1
+
+
+def test_a_reference_can_be_added_to_a_downloaded_library_without_a_key(siglip_library, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    style = "Letterpress broadside on cotton rag with deep deboss, two spot inks and a visible grid of wood type."
+    clear = {"is_duplicate": False}
+    with (
+        mock.patch.object(da, "embed_style_text", return_value=FULL),
+        mock.patch.object(ddb.AestheticsDB, "check_duplicate", return_value=clear),
+    ):
+        assert siglip_library.ingest_prompt(style, backend="siglip")["accepted"] is True
+
+
+def test_pictures_and_texts_can_come_from_different_backends(tmp_path):
+    db = ddb.AestheticsDB(tmp_path / "mixed.lance")
+    vector = da.embed_style_text("linen", backend="local")
+    db.upsert([{"id": "a/linen", "title": "Linen", "text_vec": vector, "image_vec": FULL, "thumb_webp": b"x"}])
+    assert "note" not in db.search("linen", backend="local", anti_slop=False)
+    (tmp_path / "plate.jpg").write_bytes(_make_jpeg((200, 90, 40)))
+    with pytest.raises(ValueError, match="cannot be compared"):
+        db.search(None, image_path=tmp_path / "plate.jpg", backend="local")
+
+
 if __name__ == "__main__":
     unittest.main()

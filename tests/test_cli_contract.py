@@ -394,6 +394,12 @@ def test_a_start_folder_that_was_deleted_is_named_as_the_problem(tmp_path):
     assert run.returncode == 2 and "no longer exists" in json.loads(run.stderr)["error"]
 
 
+def test_a_full_disk_is_not_taken_for_a_deleted_start_folder(capsys):
+    """Python's tempfile raises the same kind of error, also without a file name."""
+    assert cli._failure(FileNotFoundError(2, "No usable temporary directory found in ['/tmp']")) == 2
+    assert "No usable temporary directory" in json.loads(capsys.readouterr().err)["error"]
+
+
 def test_a_new_style_library_is_never_compared_with_another_backend(tmp_path):
     """The styles that ship with dstack are embedded locally, and vectors of two backends cannot be compared."""
     pytest.importorskip("lancedb")
@@ -412,6 +418,8 @@ def test_harvest_starts_without_a_style_library(tmp_path):
     run = dstack(*collect)
     assert run.returncode == 0, run.stderr
     assert json.loads(run.stdout)["total_visual_after"] > 0
+    run = dstack(*collect[:3], "--proof-limit", "3", *collect[5:])  # without a model there is nothing to draw with
+    assert json.loads(run.stdout)["proof_report"] is None
     run = dstack(*collect[:-1], str(tmp_path / "other.lance"), "--backend", "gemini", GEMINI_API_KEY="x")
     assert run.returncode == 2 and "--mode stream" in json.loads(run.stderr)["error"]
 
