@@ -291,14 +291,19 @@
   }
   .map-pin-text {
     font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-    font-size: 14px;
+    font-size: var(--label, 14px);
     font-weight: 700;
     fill: var(--ink-color);
   }
   .map-sub-text {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--label, 12px);
     fill: var(--ink-color);
+  }
+  /* The pills are sized from their text, so the reduced-motion transition must not delay its new size. */
+  .map-pin-text,
+  .map-sub-text {
+    transition-property: none !important;
   }
   .map-pin-pill {
     fill: rgba(246, 241, 231, 0.92);
@@ -364,7 +369,7 @@
   }
   .ridge-axis-label {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--label, 12px);
     fill: var(--muted-ink);
   }
   .counterfactual-caption {
@@ -686,7 +691,7 @@
             <g transform="translate(362, 514)">
               <circle r="7" fill="#16191F" stroke="#F6F1E7" stroke-width="2" />
               <rect class="map-pin-pill" x="-134" y="14" width="144" height="26" rx="4" />
-              <text class="map-pin-text" x="-62" y="32" text-anchor="middle">START / 12.4 km</text>
+              <text class="map-pin-text" x="-62" y="50" text-anchor="middle">START / 12.4 km</text>
             </g>
 
             <g class="map-secondary-label" transform="translate(164, 266)">
@@ -698,13 +703,13 @@
             <g class="map-secondary-label" transform="translate(864, 326)">
               <circle r="5" fill="#215B4D" stroke="#F6F1E7" stroke-width="1.5" />
               <rect class="map-pin-pill" x="-152" y="-13" width="138" height="24" rx="4" />
-              <text class="map-sub-text" x="-83" y="3" text-anchor="middle">Pine Ridge &middot; 8 km</text>
+              <text class="map-sub-text" x="-14" y="3" text-anchor="end">Pine Ridge &middot; 8 km</text>
             </g>
 
             <g transform="translate(514, 574)">
               <circle r="5.5" fill="#A93E28" stroke="#F6F1E7" stroke-width="1.5" />
               <rect class="map-pin-pill" x="-86" y="14" width="172" height="24" rx="4" />
-              <text class="map-sub-text" x="0" y="30" text-anchor="middle">Cove Bridge &middot; 10.8 km</text>
+              <text class="map-sub-text" x="0" y="50" text-anchor="middle">Cove Bridge &middot; 10.8 km</text>
             </g>
 
             <!-- Active synchronized runner beacon -->
@@ -721,11 +726,11 @@
               <polygon points="0,-22 5,-4 -5,-4" fill="#A93E28" />
               <text class="map-sub-text" x="0" y="-29" text-anchor="middle" font-weight="700">N</text>
             </g>
-            <g transform="translate(128, 668)">
+            <g transform="translate(128, 682)">
               <line x1="0" y1="0" x2="80" y2="0" stroke="#16191F" stroke-width="2" />
               <line x1="0" y1="-5" x2="0" y2="5" stroke="#16191F" stroke-width="1.5" />
               <line x1="80" y1="-5" x2="80" y2="5" stroke="#16191F" stroke-width="1.5" />
-              <text class="map-sub-text" x="40" y="-9" text-anchor="middle">1 km scale</text>
+              <text class="map-sub-text" x="0" y="-9">1 km scale</text>
             </g>
           </svg>
         </div>
@@ -1052,6 +1057,27 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
+  const ridge = document.getElementById("ridge-svg");
+  const mapOverlay = document.getElementById("map-overlay");
+
+  // Both drawings shrink with the page. Keep their labels at 12px on screen.
+  function sizeLabels() {
+    const unit = 1000 / mapOverlay.clientWidth;
+    mapOverlay.style.setProperty("--label", `${12.2 * unit}px`);
+    for (const pill of mapOverlay.querySelectorAll(".map-pin-pill")) {
+      const box = pill.nextElementSibling.getBBox();
+      if (!box.width) continue;
+      pill.setAttribute("x", box.x - 6 * unit);
+      pill.setAttribute("y", box.y - 2 * unit);
+      pill.setAttribute("width", box.width + 12 * unit);
+      pill.setAttribute("height", box.height + 4 * unit);
+    }
+    // The y labels stand left of the plot and need more room as their type grows.
+    const room = Math.max(0, (44 * 760 / ridge.clientWidth - 36) / (1 - 44 / ridge.clientWidth));
+    ridge.setAttribute("viewBox", `${-room} 0 ${760 + room} 220`);
+    ridge.style.setProperty("--label", `${(12.2 * (760 + room)) / ridge.clientWidth}px`);
+  }
+
   function renderRidge() {
     const cfg = layerSeries(state.layer);
     const X0 = 44, X1 = 736, Y0 = 178, Y1 = 26;
@@ -1169,8 +1195,8 @@
   });
 
   document.getElementById("ridge-svg").addEventListener("click", (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const rel = Math.max(0, Math.min(1, ((e.clientX - rect.left) / rect.width * 760 - 44) / 692));
+    const x = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse()).x;
+    const rel = Math.max(0, Math.min(1, (x - 44) / 692));
     stopPlayback();
     setDistance((rel * DATA.totalDist).toFixed(1));
   });
@@ -1238,6 +1264,8 @@
 
   buildSplitsTable();
   syncUI();
+  sizeLabels();
+  addEventListener("resize", sizeLabels);
   window.__DSTACK_READY__ = true;
 })();
 </script>

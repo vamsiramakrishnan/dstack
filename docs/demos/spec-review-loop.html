@@ -833,11 +833,11 @@
       parts.push('<text x="216" y="112" text-anchor="middle" font-family="Charter, Georgia, serif" font-size="46" font-weight="600" letter-spacing="-1.5" fill="#14171C">TIDE LINE</text>');
       parts.push('<polygon points="150,350 282,350 250,248 182,248" fill="#0E44B8" opacity="0.72"/>');
       parts.push('<circle cx="216" cy="306" r="78" fill="none" stroke="#525760" stroke-width="1" stroke-dasharray="4 4"/>');
-      parts.push('<text x="216" y="486" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#525760">STATION 04 · LAT 44.38N · HIGH WATER +4.2M</text>');
+      parts.push('<text data-decorative="true" x="216" y="486" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#525760">STATION 04 · LAT 44.38N · HIGH WATER +4.2M</text>');
     } else if (roundNum === 2) {
       // Round 2: Unrequested pill F1:H1, masthead high, bottom text clipped/low contrast inside cobalt band
       parts.push('<rect x="276" y="28" width="124" height="24" rx="2" fill="#14171C"/>');
-      parts.push('<text x="338" y="44" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#F4F0E8">COASTAL EDITION</text>');
+      parts.push('<text data-decorative="true" x="338" y="44" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#F4F0E8">COASTAL EDITION</text>');
       parts.push('<text x="216" y="106" text-anchor="middle" font-family="Charter, Georgia, serif" font-size="56" font-weight="700" letter-spacing="-2" fill="#14171C">TIDE LINE</text>');
       // Tidal prism crossing masthead lower edge
       parts.push('<path d="M56,506 L56,162 Q156,104 238,140 T376,136 L376,506 Z" fill="#0E44B8" opacity="0.88"/>');
@@ -848,7 +848,7 @@
       parts.push('<line x1="36" y1="316" x2="396" y2="316" stroke="#EAE4D7" stroke-width="1"/>');
       parts.push('<rect x="196" y="309" width="68" height="14" rx="1" fill="#B23A24"/>');
       // Badly clipped/low-contrast bottom caption over cobalt
-      parts.push('<text x="216" y="516" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#6BA3FF">STATION 04 · LAT 44.38N · HIGH WATER +4.2M</text>');
+      parts.push('<text data-decorative="true" x="216" y="516" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#6BA3FF">STATION 04 · LAT 44.38N · HIGH WATER +4.2M</text>');
     } else {
       // Converged (Round 3 / 4)
       parts.push('<text x="36" y="48" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="#525760">ADMIRALTY TIDAL SURVEY · S1</text>');
@@ -870,7 +870,7 @@
       for (var t = 36; t <= 396; t += 18) {
         parts.push('<line x1="' + t + '" y1="482" x2="' + t + '" y2="' + (t % 72 === 36 ? 490 : 486) + '" stroke="#14171C" stroke-width="1"/>');
       }
-      parts.push('<text x="216" y="507" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#14171C">STATION 04 · LAT 44.38N · HIGH WATER +4.2M</text>');
+      parts.push('<text data-decorative="true" x="216" y="507" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#14171C">STATION 04 · LAT 44.38N · HIGH WATER +4.2M</text>');
     }
 
     if (opts.grid) {
