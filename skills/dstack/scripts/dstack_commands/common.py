@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import math
+import os
 import re
 import sys
 from collections.abc import Iterator, Sequence
@@ -261,5 +262,9 @@ def emit(result: dict[str, Any], *, gate: bool = True, saved: tuple[str, ...] = 
     shown = {key: value for key, value in result.items() if key not in saved}
     if saved:
         shown["saved_only"] = {key: len(result[key]) for key in saved if result.get(key)}
-    print(json.dumps(shown, indent=2), file=_results or sys.stdout, flush=True)
+    out = _results or sys.stdout
+    try:
+        print(json.dumps(shown, indent=2), file=out, flush=True)
+    except BrokenPipeError:  # `| head` has seen enough, and that is no error of this command
+        os.dup2(os.open(os.devnull, os.O_WRONLY), out.fileno())
     return 0 if not gate or result.get("ok") else 1

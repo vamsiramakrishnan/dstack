@@ -377,6 +377,20 @@ def test_search_answers_from_the_shipped_recipes_without_the_library(tmp_path):
     assert "lancedb" in report["library"]["install"]
 
 
+def test_a_reader_that_stops_early_is_no_error():
+    """As in ``dstack doctor | head``. The command keeps its own exit code."""
+    run = subprocess.Popen([sys.executable, str(CLI), "contrast", "#777", "#888"], stdout=-1, stderr=-1, text=True)
+    run.stdout.close()
+    assert (run.stderr.read(), run.wait(timeout=60)) == ("", 1)
+
+
+def test_a_start_folder_that_was_deleted_is_named_as_the_problem(tmp_path):
+    (tmp_path / "gone").mkdir()
+    shell = ["sh", "-c", 'rmdir "$PWD" && exec "$@"', "sh", sys.executable, str(CLI), "dom-audit", "page.html"]
+    run = subprocess.run(shell, cwd=tmp_path / "gone", capture_output=True, text=True, timeout=60)
+    assert run.returncode == 2 and "no longer exists" in json.loads(run.stderr)["error"]
+
+
 def test_a_crash_is_never_reported_as_a_failed_check(monkeypatch, capsys):
     """Exit 1 means that a check ran and failed. An agent acts on it, so a bug must not look the same."""
     contrast = next(command for command in cli.iter_commands() if "contrast" in command.names)

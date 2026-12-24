@@ -194,6 +194,8 @@ def _failure(exc: Exception) -> int:
     missing = explain(exc)
     if missing:
         return _fail(missing.pop("error"), **missing)
+    if isinstance(exc, FileNotFoundError) and exc.errno and not exc.filename:  # os.getcwd() names no file
+        return _fail("The folder that you started this in no longer exists. Change to another folder and try again.")
     if isinstance(exc, KeyError) and exc.args and re.fullmatch(r"[\w.-]+", str(exc.args[0])):
         return _fail(f"The input has no field {str(exc.args[0])!r}.")
     if isinstance(exc, KeyError) and exc.args:
