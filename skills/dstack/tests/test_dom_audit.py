@@ -687,15 +687,49 @@ def test_a_page_with_links_from_the_top_is_served_from_the_top_of_its_site(tmp_p
     assert read(index, "/js/c.js", "../js/b.js") == ["js/c.js", "js/b.js"]
 
 
-def test_a_project_page_starts_with_the_name_of_its_repository(tmp_path):
+@pytest.mark.parametrize("checkout", ["my shop", "my-shop-main"])
+def test_a_project_page_starts_with_the_name_of_its_repository(tmp_path, checkout):
     """GitHub publishes it at /name/, where a link without the name is broken."""
-    folder = site(tmp_path / "my shop", ".git/config", "dist/a.css", "dist/js/b.js", "dist/logo.svg", "dist/about.html")
+    names = ("dist/a.css", "dist/js/b.js", "dist/logo.svg", "dist/about.html", "other/index.html")
+    folder = site(tmp_path / checkout, ".git/config", *names)
     page = folder / "dist/index.html"
-    page.write_text('<link href="/my%20shop/a.css"><script src="/my%20shop/js/b.js"></script><img src="/logo.svg">')
-    assert dstack_tooling.Site(page).path == "/my%20shop/"
+    page.write_text(
+        '<link href="/my%20shop/a.css"><script src="/my%20shop/js/b.js"></script><img src="/logo.svg">'
+        '<a href="../other/index.html">Another project</a>'
+    )
+    checked = dstack_tooling.Site(page)
+    assert checked.path == "/my%20shop/"
     found = ["dist/a.css", "dist/js/b.js", "dist/about.html", MISSING]
     assert read(page, "/my%20shop/a.css", "js/b.js", "about.html", "gone.css") == found
     assert read(page, "/logo.svg") == ["Not below /my%20shop/, where the other files of this site are"]
+    # In a folder with another name, such as a second clone, the address is only known from the links.
+    guess = "Works only where the site is published at /my%20shop/, because its links start with that."
+    assert checked.notes() == ([] if checkout == "my shop" else [guess])
+
+
+def test_a_base_element_tells_where_the_links_of_a_page_start(tmp_path):
+    folder = site(tmp_path / "shop", ".git/config", "dist/main.js", "dist/a.css")
+    page = folder / "dist/de/index.html"
+    page.parent.mkdir()
+    page.write_text('<base href="/shop/"><script src="main.js"></script>')
+    assert dstack_tooling.Site(page).path == "/shop/de/"
+    assert read(page, "/shop/main.js") == ["dist/main.js"]
+    # Nothing is above the top of a site, so a browser asks for /a.css.
+    page.write_text('<base target="_top" href="/de/"><link rel="stylesheet" href="../../a.css">')
+    assert dstack_tooling.Site(page).path == "/de/"
+    assert read(page, "/a.css") == ["dist/a.css"]
+
+
+@pytest.mark.parametrize("name", ["docs", "site"])
+@pytest.mark.parametrize("link", ["../a.css", "/a.css"])
+def test_a_file_from_outside_a_folder_that_may_be_published_alone_is_named(tmp_path, name, link):
+    folder = site(tmp_path, ".git/config", "a.css", f"{name}/b.css").resolve()
+    report = audit(folder / name, f'<link rel="stylesheet" href="{link}"><link rel="stylesheet" href="b.css">')
+    assert report["ok"], report
+    assert report["warnings"][0] == (
+        f"Not in {name}, so missing where only that folder is published, as on GitHub Pages: {folder.as_posix()}/a.css."
+    )
+    assert "warnings" not in audit(folder / name, '<link rel="stylesheet" href="b.css">')
 
 
 @pytest.mark.parametrize("copied", [(), ("dist/a.css",)])

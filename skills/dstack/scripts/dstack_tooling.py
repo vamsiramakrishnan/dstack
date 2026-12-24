@@ -7,12 +7,14 @@ import hashlib
 import http.server
 import json
 import os
+import posixpath
 import re
 import tempfile
 import threading
+from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from itertools import takewhile
+from itertools import product, takewhile
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
@@ -24,8 +26,9 @@ _RUNTIME_DIR = _SKILL_ROOT / "runtime"
 
 # A folder with one of these names is a whole site. What a build forgot often lies at the same place outside it.
 _BUILT = {"dist", "build", "out", "public", "_site"}
-_LINK_FROM_TOP = re.compile(r"""["'`(=]/([^/\s"'`()<>?#][^\s"'`()<>?#]*\.\w+)""")  # /logo.svg
-_LINK_UP = re.compile(r"""["'`(=]((?:\.\./)+)""")  # ../../style.css
+_PERHAPS_PUBLISHED = {"docs", "site"}  # GitHub Pages and MkDocs publish these alone, but others do not
+_LINK = re.compile(r"""["'`(=]([^\s"'`()<>?#:]{1,300}\.\w+)""")  # /logo.svg, ../style.css or js/app.js
+_BASE = re.compile(r"""<base\s[^<>]*?href=["']?(/(?!/)(?:[^"'\s>]*/)?)""", re.IGNORECASE)  # /name/ of /name/page
 _ABOVE = "/~above~"  # stands for one folder above the project
 
 
@@ -33,10 +36,9 @@ class Site:
     """Which files a page may load, and at which address it finds them.
 
     The page can use its project: the git repository, or the folder that the command was started in. If it has links
-    such as /logo.svg, it is served from the top of its site, the folder that has most of these files. GitHub publishes
-    a project at /name/, so these links may start with the name of a folder above the page. Any other page keeps its
-    place on the disk, so that a link which leaves the project is noticed. A browser would else turn it into a link to
-    another file inside.
+    such as /logo.svg, it is served from the top of its site, the folder that has most of these files. Any other page
+    keeps its place on the disk, so that a link which leaves the project is noticed. A browser would else turn it into
+    a link to another file inside.
     """
 
     def __init__(self, page: Path) -> None:
@@ -55,17 +57,52 @@ class Site:
             else f"Not in {project[built].name}, so it is missing when that folder is published."
         )
 
-        html = page.read_text(encoding="utf-8", errors="replace")
-        links = {unquote(link) for link in _LINK_FROM_TOP.findall(html)}
-        up = max((len(link) // 3 for link in _LINK_UP.findall(html)), default=0)
-        found = {
-            (base, folder): sum(link.startswith(base) and os.path.isfile(folder / link[len(base) :]) for link in links)
-            for base in ("", *(f"{folder.name}/" for folder in project))
-            for folder in self.folders[up:]
-        }
-        self.has_top = any(found.values())
-        base, self.top = max(found, key=lambda place: found[place]) if self.has_top else ("", self.folders[-1])
-        self.base = f"/{base}"
+        tops = self._possible_tops(page.read_text(encoding="utf-8", errors="replace"))
+        self.has_top = bool(tops)
+
+        def rank(top: tuple[str, Path]) -> tuple[int, int, int]:
+            base, folder = top
+            return tops[top], -base.count("/"), -self.folders.index(folder)
+
+        # The address and the folder in which the site starts.
+        self.base, self.top = max(tops, key=rank, default=("/", self.folders[-1]))
+        self.perhaps = next((folder for folder in self.folders if folder.name in _PERHAPS_PUBLISHED), None)
+        self.outside: set[Path] = set()  # what the page got from outside the folder that is perhaps published
+
+    def _possible_tops(self, html: str) -> Counter[tuple[str, Path]]:
+        """How many links of the page lead to a file, for each address and folder in which its site could start."""
+        base = _BASE.search(html)
+        start = unquote(base[1]) if base else ""
+        links = (posixpath.join(start, unquote(link)) for link in _LINK.findall(html))
+        paths = dict.fromkeys(posixpath.normpath(link) for link in links)
+        tops: Counter[tuple[str, Path]] = Counter()
+        for path in paths:
+            if path.startswith("/") and not path.startswith("//"):
+                names = path[1:].split("/")
+                # GitHub publishes a project at /name/, and no folder on the disk needs to have that name.
+                for n, folder in product(range(len(names)), self.folders):
+                    if os.path.isfile(os.path.join(folder, *names[n:])):
+                        tops["/".join(["", *names[:n], ""]), folder] += 1
+        for path in paths:
+            if path.startswith("../") and os.path.isfile(file := os.path.normpath(self.page.parent / path)):
+                tops.update([top for top in tops if Path(file).is_relative_to(top[1])])
+        return tops
+
+    def notes(self) -> list[str]:
+        """What works only if the site is published in a certain way."""
+        notes = []
+        *_, name, _ = self.base.split("/")
+        if name and name not in {folder.name for folder in self.page.parents}:
+            address = quote(self.base)
+            notes.append(f"Works only where the site is published at {address}, because its links start with that.")
+        if self.perhaps and self.outside:
+            files = [file.as_posix() for file in sorted(self.outside)]
+            more = f" and {len(files) - 3} more" if len(files) > 3 else ""
+            notes.append(
+                f"Not in {self.perhaps.name}, so missing where only that folder is published, as on GitHub Pages: "
+                f"{', '.join(files[:3])}{more}."
+            )
+        return notes
 
     @property
     def path(self) -> str:
@@ -91,8 +128,12 @@ class Site:
         name = rest[1:] + ("index.html" if path.endswith("/") else "")
         files = [(place / name).resolve() for place in ([folder] if folder else self.folders)]
         file = next((file for file in files if os.path.exists(file)), files[0])
-        lost = folder is None and not os.path.exists(file)
-        return file, self.not_here if lost else self.refusal(file)
+        if folder is None and not os.path.exists(file):
+            return file, self.not_here
+        reason = self.refusal(file)
+        if self.perhaps and not reason and os.path.isfile(file) and not file.is_relative_to(self.perhaps):
+            self.outside.add(file)
+        return file, reason
 
     def refusal(self, file: Path) -> str:
         """Why the page may not load this file, or an empty text. A symbolic link counts as the file it leads to."""
@@ -421,9 +462,12 @@ def run_dom_audit(
         "screenshots": [str(shot) for shot in shots],
         "command": "dom-audit",
     }
+    warnings = site.notes()
     if from_disk:
-        rest["warnings"] = [
-            f"Works from a server, but fails when someone opens the file with a double click: {from_disk[0][:160]} "
-            "Put what it loads inside the file, or tell people how to serve the folder."
-        ]
+        warnings.append(
+            "Works from a server, but fails when someone opens the file with a double click. Put what it loads inside "
+            f"the file, or tell people how to serve the folder. The first error: {from_disk[0][:200]}"
+        )
+    if warnings:
+        rest["warnings"] = warnings
     return _report(runs, families, telemetry, rest)
