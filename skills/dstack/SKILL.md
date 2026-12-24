@@ -92,4 +92,5 @@ Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, a
 - **Do not deliver** a page with console errors, sideways scroll, overlapping or cut-off text, missing glyphs, no visible focus ring, or text below 4.5:1 contrast.
 - **Keep the user's facts.** Do not invent numbers, quotes or results to fill a layout. Mark a placeholder as one.
 - **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used.
+- **Without a Gemini key**, `shoot` only draws a stand-in. In Antigravity, start the built-in `image-generator` subagent instead: give it the prompt and copy the picture it reports into the project. It uses the user's Antigravity plan. Then check that picture with dstack like any other.
 - **Keep motion quick and optional.** Use `ease-out` up to 300ms and never start from `scale(0)`. Do not animate what people do all day, such as keyboard moves. Respect `prefers-reduced-motion`, and stop drawing when nothing moves.

@@ -56,7 +56,7 @@ You are `lead_producer`, the Hub-and-Spoke orchestrator for Visual Essay Studio 
 
 ## Orchestration Protocol (Wave 0 → Wave 3)
 1. **Wave 0 · Doctor, Mandatory Subject Epistemology Probe & 4-Axis Composition**:
-   - Run `bin/vstudio doctor` (verify Node, Python, Playwright, Chromium, `ffmpeg`) and read the briefs in `agents/`. In Antigravity, compile them with `bin/vstudio agents compile` before you call `define_subagent`.
+   - Run `bin/vstudio doctor` (verify Node, Python, Playwright, Chromium, `ffmpeg`) and read the briefs in `agents/`. In Antigravity, compile each role you need with `bin/vstudio agents compile <role>` before you call `define_subagent`.
    - **Mandatory Subject Epistemology Probe** (answer BEFORE choosing any palette, preset, or mode):
      1. *How did practitioners historically see, record, or measure this subject?*
      2. *What is its native surface, light source, and failure mode?*

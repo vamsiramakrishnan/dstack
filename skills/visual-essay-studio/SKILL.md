@@ -38,7 +38,7 @@ Use local scene code and existing assets first. For generated media, use an avai
 ## Gotchas
 1. **One clock**: Wire every 3D, `p5.js`, archival match-cut, GSAP and DOM layer to `sdk/js/bus-runtime.js` (`window.renderAt(t)` and `window.__essay`) so `?p=` seeks and MP4 renders are deterministic.
 2. **Probe before presets**: Don't apply wool felt, Ulm Bayer or warm-ivory cotton to a subject before running the Subject Epistemology Probe. Tier 0 requirements always hold; verify Tier 1 overrides with `dstack_cli.py pixel-audit --override`.
-3. **Subagents and shareable previews**: Each file in `agents/` is the brief for one role. Give it to a separate agent, or in Antigravity run `bin/vstudio agents compile` and pass the result to `define_subagent`. Deliver the self-contained HTML as an artifact available to the reviewer. Use the host's supported embed when available.
+3. **Subagents and shareable previews**: Each file in `agents/` is the brief for one role. Give it to a separate agent, or in Antigravity run `bin/vstudio agents compile <role>` for each role you need and pass its fields to `define_subagent`. Antigravity cuts longer output, so do not compile every role at once. Deliver the self-contained HTML as an artifact available to the reviewer. Use the host's supported embed when available.
 4. **Check `ffmpeg` and `THREE.NoColorSpace`**: Run `bin/vstudio doctor` in Wave 0. Set `THREE.NoColorSpace` on Sobel normal/roughness maps and `(1,0,1)` offscreen FBOs (`SRGBColorSpace` on albedos/renderers only).
 
 ## Subskills (open one when you need it)

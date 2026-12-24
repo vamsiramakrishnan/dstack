@@ -3,7 +3,7 @@
 Never funnel `5–9` complex 3D worlds or mechanical parts through one monolithic `2,500`-line agent, never cheat 3D exploration with flat static-image billboards, and **never let a single worker starve Wave 1**.
 
 ## 1. Breaking the Monolith: Parallel Native Subagent 3D Shards (`5×–6×` Faster, Richer Craft!)
-Whether building **Mode A (Explorable Tactile 3D Story Worlds)** or **Mode B (Mechanical Explainers)**, shard 3D authoring across parallel agents that do not share files. Each file in `agents/` is the brief for one role (in Antigravity, `bin/vstudio agents compile` turns them into `define_subagent` calls):
+Whether building **Mode A (Explorable Tactile 3D Story Worlds)** or **Mode B (Mechanical Explainers)**, shard 3D authoring across parallel agents that do not share files. Each file in `agents/` is the brief for one role (in Antigravity, `bin/vstudio agents compile <role>` turns one into the fields of a `define_subagent` call):
 
 ### Mode A · Explorable 3D Diorama Set-Builder Shards (`src/stages/stage*.js`)
 - **Wave 0 (`worldData.js` + `materials.js` + `Nano Banana 3` Blueprints & PBR Swatches)**: `lead_producer` freezes world stage offsets (`cx`), shared 3D Catmull-Rom hero path, shared `Nano Banana 3` PBR craft material factory (`woolKnit`, `feltSage`, `feltOchre`, `terracottaClay`, `balsaWood`, `frostedIce`, `papierMache`, `pleatedOcean`, `brushedBrass`, `flutedGlass`), and uniform stage contract:
