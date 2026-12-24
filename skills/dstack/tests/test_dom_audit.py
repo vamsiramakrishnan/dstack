@@ -602,58 +602,110 @@ def site(folder: Path, *names: str) -> Path:
     return folder
 
 
-def read(page: Path, *links: str) -> list[str | int]:
-    """What a page gets for each of its links: the text of the file, or the number of the error."""
-    answers: list[str | int] = []
-    with dstack_tooling.serve_page(page) as (address, _):
+def read(page: Path, *links: str) -> list[str]:
+    """What a page gets for each of its links: the text of the file, or the start of the reason why not."""
+    answers = []
+    with dstack_tooling.serve_page(dstack_tooling.Site(page)) as (address, _):
         for link in links:
             try:
                 answers.append(urlopen(urljoin(address, link)).read().decode())
             except HTTPError as error:
-                answers.append(error.code)
+                answers.append(error.reason.partition(".")[0])
     return answers
 
 
-def test_a_page_finds_the_files_of_its_site(tmp_path, monkeypatch):
-    folder = site(tmp_path, "style.css", "docs/index.html", "docs/logo.svg", "docs/docs/index.html", "docs/guide/a.html")
+OUTSIDE = "Not in the project"
+PRIVATE = "A name that starts with a dot is private, so the page does not get it"
+MISSING = "File not found"
+
+
+def test_a_page_finds_the_files_of_its_project(tmp_path, monkeypatch):
+    folder = site(tmp_path, "style.css", "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/guide/a.html")
     page = folder / "docs/guide/a.html"
-    outside = 403
-    assert read(page, "", "../index.html", "../../style.css", "/logo.svg") == ["docs/guide/a.html", *[outside] * 3]
-    found = ["docs/guide/a.html", "docs/index.html", "style.css", "docs/logo.svg", 404]
-    links = ("", "../index.html", "../../style.css", "/logo.svg", "gone.css")
+    links = ("", "../index.html", "../../style.css", "/logo.svg", "gone.css", "/gone.css", "../")
+    assert read(page, *links) == ["docs/guide/a.html", *[OUTSIDE] * 3, MISSING, *[OUTSIDE] * 2]
+    found = ["docs/guide/a.html", "docs/index.html", "style.css", "docs/logo.svg", MISSING, OUTSIDE, "docs/index.html"]
     with monkeypatch.context() as patch:
         patch.chdir(folder)
         assert read(page, *links) == found
     (folder / ".git").mkdir()
     assert read(page, *links) == found
-    assert read(folder / "docs/index.html", "", "docs/index.html") == ["docs/index.html", "docs/docs/index.html"]
+    (folder / "docs/.git").write_text("a repository inside another one")
+    assert read(page, "../index.html", "../../style.css") == ["docs/index.html", OUTSIDE]
+
+
+def test_a_page_with_links_from_the_top_is_served_from_the_top_of_its_site(tmp_path):
+    folder = site(tmp_path, ".git/config", "index.html", "a.css", "js/b.js", "js/c.js", "blog/js/c.js", "blog/index.html")
+    page = folder / "blog/post.html"
+    page.write_text('<link href="/a.css"><script src="/js/b.js"></script><a href="/js/c.js">c</a><a href="/">Home</a>')
+    assert dstack_tooling.Site(page).path == "/blog/post.html"
+    assert read(page, "/js/c.js", "js/c.js", "/", "/gone.css") == ["js/c.js", "blog/js/c.js", "index.html", MISSING]
+    index = folder / "blog/index.html"
+    index.write_text("<style>@import url(/a.css)</style>")
+    assert dstack_tooling.Site(index).path == "/blog/"
+    # The site cannot start in blog/, although it has one of these files, because the page also uses one above it.
+    index.write_text('<script type="module">import "/js/c.js"; import "../js/b.js"</script>')
+    assert read(index, "/js/c.js", "../js/b.js") == ["js/c.js", "js/b.js"]
+
+
+@pytest.mark.parametrize("copied", [(), ("dist/a.css",)])
+def test_a_built_site_does_not_borrow_what_its_build_forgot(tmp_path, copied):
+    folder = site(tmp_path, ".git/config", "a.css", "logo.svg", "dist/index.html", *copied)
+    page = folder / "dist/index.html"
+    page.write_text('<link rel="stylesheet" href="/a.css"><img src="/logo.svg" alt="">')
+    missing = "Not in dist, so it is missing when that folder is published"
+    assert read(page, "/a.css", "/logo.svg") == (["dist/a.css", MISSING] if copied else [missing] * 2)
+    page.write_text('<img src="../logo.svg" alt="">')
+    assert read(page, "../logo.svg") == [missing]
 
 
 def test_a_page_cannot_read_what_is_private(tmp_path, monkeypatch):
     secret = (site(tmp_path, "secret.txt") / "secret.txt").as_posix()
-    private = (".env", ".git/config", "web/.env")
-    pages = ("web/pages/a.html", "web/pages/.data/b.json", "web/.out/c.html", "web/.out/d/e.css")
+    private = (".env", ".git/config", "web/.env", "web/pages/.env")
+    pages = ("web/pages/a.html", "web/.out/c.html", "web/.out/d/e.css", "web/.out/.f.html")
     folder = site(tmp_path / "project", *private, *pages)
     page = folder / "web/pages/a.html"
-    assert read(page, "../../.env", "../../.git/config", "../.env", "/.env", "../", "/") == [404] * 6
-    tricks = (f"/~/{secret}", f"/{quote(secret, safe='')}", "/~/%2e%2e/secret.txt", "/%2e%2e/secret.txt")
-    assert set(read(page, *tricks)) <= {403, 404}
-    assert read(page, ".data/b.json") == ["web/pages/.data/b.json"]
-    assert read(folder / "web/.out/d/e.css", "", "../c.html", "../../.env") == ["web/.out/d/e.css", "web/.out/c.html", 404]
+    assert read(page, "../../.env", "../../.git/config", "../.env", "/.env", ".env") == [PRIVATE] * 5
+    above = dstack_tooling._ABOVE
+    tricks = (f"{above}/{secret}", f"/{quote(secret, safe='')}", f"{above}/%2e%2e/secret.txt", "/%2e%2e/secret.txt")
+    assert read(page, *tricks, above * 99 + "/%2e%2e/secret.txt") == [OUTSIDE] * 5
+    for name, target in (("env", folder / ".env"), ("secret", secret)):
+        (page.parent / name).mkdir()
+        (page.parent / name / "index.html").symlink_to(target)
+    assert read(page, "env/", "env/index.html", "secret/", "secret") == [PRIVATE, PRIVATE, OUTSIDE, OUTSIDE]
+    # A page may lie in a hidden folder, and may have a hidden name.
+    assert read(folder / "web/.out/d/e.css", "", "../c.html", "../../.env") == ["web/.out/d/e.css", "web/.out/c.html", PRIVATE]
+    assert read(folder / "web/.out/.f.html", "") == ["web/.out/.f.html"]
     monkeypatch.setenv("HOME", str(folder / "web"))
     monkeypatch.setenv("USERPROFILE", str(folder / "web"))
-    assert read(page, "", "../../.env", "../.out/c.html") == ["web/pages/a.html", 403, 403]
+    assert read(page, "", "../../.env", "../.out/c.html") == ["web/pages/a.html", OUTSIDE, OUTSIDE]
+
+
+def test_a_page_finds_packages_that_are_links_into_a_hidden_folder(tmp_path):
+    folder = site(tmp_path, ".git/config", "node_modules/.pnpm/three@1/node_modules/three/three.js", "demo/index.html")
+    (folder / "node_modules/three").symlink_to(".pnpm/three@1/node_modules/three", target_is_directory=True)
+    assert read(folder / "demo/index.html", "../node_modules/three/three.js")[0].endswith("three.js")
+
+
+def test_a_page_from_disk_cannot_run_a_private_file(tmp_path):
+    folder = site(tmp_path, ".git/config", "web/index.html")
+    (folder / ".env").write_text('KEY="made-up"')
+    load = "document.head.append(Object.assign(document.createElement('script'), {src: '../.env', onload}))"
+    body = f"<p>A</p><script>const onload = () => console.error(KEY); if (location.protocol === 'file:') {load}</script>"
+    report = audit(folder / "web", body)
+    assert report["ok"] and "/.env" in report["warnings"][0] and "made-up" not in json.dumps(report)
 
 
 def test_a_missing_file_is_named_and_a_missing_icon_is_not(tmp_path):
-    (tmp_path / "pages").mkdir()
-    (tmp_path / "style.css").write_text("")
-    links = '<link rel="stylesheet" href="../style.css?v=2"><img src="gone.png" alt="">'
-    found = [one["found"] for one in failures(audit(tmp_path / "pages", links))["console-error"]["samples"]]
+    folder = site(tmp_path, "style.css", "Über uns/a.txt") / "Über uns"
+    links = '<link rel="stylesheet" href="../style.css?v=2"><img src="team photo.png" alt="">'
+    found = [one["found"] for one in failures(audit(folder, links))["console-error"]["samples"]]
     assert sorted(found) == [
-        "403 (Outside the project. Run the command from the folder that holds the whole site.) /style.css?v=2",
-        f"404 (File not found) {tmp_path.as_posix()}/pages/gone.png",
+        "404 (File not found) " + (folder / "team photo.png").as_posix(),
+        f"404 ({dstack_tooling.Site(folder / 'page.html').not_here}) {tmp_path.as_posix()}/style.css?v=2",
     ]
+    long = f"<img src='/{'9j/4AAQSk' * 9000}' alt=''>"
+    assert "net::" not in json.dumps(failures(audit(tmp_path, long)))
 
 
 # --- Screenshots -----------------------------------------------------------------------------------------------

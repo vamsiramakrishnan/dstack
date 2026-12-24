@@ -6,58 +6,111 @@ from __future__ import annotations
 import hashlib
 import http.server
 import json
+import os
+import re
 import tempfile
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from itertools import takewhile
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
+from urllib.request import url2pathname
 
 _SKILL_ROOT = Path(__file__).resolve().parent.parent
 _RUNTIME_DIR = _SKILL_ROOT / "runtime"
 
 
-def _site_folders(page: Path) -> list[Path]:
-    """The page's folder and those above it, up to the git repository or the folder that the command was started in.
+# A folder with one of these names is a whole site. What a build forgot often lies at the same place outside it.
+_BUILT = {"dist", "build", "out", "public", "_site"}
+_LINK_FROM_TOP = re.compile(r"""["'`(=]/([^/\s"'`()<>?#][^\s"'`()<>?#]*\.\w+)""")  # /logo.svg
+_LINK_UP = re.compile(r"""["'`(=]((?:\.\./)+)""")  # ../../style.css
+_ABOVE = "/~above~"  # stands for one folder above the project
 
-    The page can read what is served, so the home folder and those above it are left out.
+
+class Site:
+    """Which files a page may load, and at which address it finds them.
+
+    The page can use its project: the git repository, or the folder that the command was started in. If it has links
+    such as /logo.svg, it is served from the top of its site, the folder that has most of these files. Any other page
+    keeps its place on the disk, so that a link which leaves the project is noticed. A browser would else turn it into
+    a link to another file inside.
     """
-    home, here = Path.home().resolve(), Path.cwd().resolve()
-    above = [folder for folder in page.parents if not home.is_relative_to(folder)]
-    site = max((i for i, folder in enumerate(above) if folder == here or (folder / ".git").exists()), default=0)
-    return above[: site + 1] or [page.parent]
+
+    def __init__(self, page: Path) -> None:
+        self.page = page
+        # The page can read what is served, so the home folder and those above it are left out.
+        home, start = Path.home().resolve(), Path.cwd().resolve()
+        above = [folder for folder in page.parents if not home.is_relative_to(folder)]
+        repository = next((i for i, folder in enumerate(above) if (folder / ".git").exists()), 0)
+        project = above[: max(repository, above.index(start) if start in above else 0) + 1] or [page.parent]
+        built = next((i for i, folder in enumerate(project) if folder.name in _BUILT), None)
+        self.folders = project if built is None else project[: built + 1]
+        self.not_here = (
+            "Not in the project. If the site starts higher up, start the command in its top folder, "
+            "which cannot be your home folder."
+            if built is None
+            else f"Not in {project[built].name}, so it is missing when that folder is published."
+        )
+
+        html = page.read_text(encoding="utf-8", errors="replace")
+        links = {unquote(link) for link in _LINK_FROM_TOP.findall(html)}
+        up = max((len(link) // 3 for link in _LINK_UP.findall(html)), default=0)
+        found = {folder: sum(os.path.isfile(folder / link) for link in links) for folder in self.folders[up:]}
+        self.has_top = any(found.values())
+        self.top = max(found, key=lambda folder: found[folder]) if self.has_top else self.folders[-1]
+
+    @property
+    def path(self) -> str:
+        """Where the page is on the server. A visitor sees an index page as a folder, and so does a router."""
+        path = quote(self.page.relative_to(self.top).as_posix())
+        if self.has_top:
+            return "/" + re.sub(r"(^|/)index\.html$", r"\1", path)
+        return _ABOVE * (len(self.top.parts) - 1) + f"/{path}"
+
+    def split(self, path: str) -> tuple[Path | None, str]:
+        """The folder that a path on the server starts in, and the rest. None if the page does not tell the folder."""
+        if self.has_top:
+            return self.top, path
+        rest = re.sub(rf"^({_ABOVE}(?=/))*", "", path)
+        depth = (len(path) - len(rest)) // len(_ABOVE)
+        return Path(*self.top.parts[: depth + 1]) if depth else None, rest
+
+    def find(self, path: str) -> tuple[Path, str]:
+        """The file for a path on the server, and the reason if the page does not get it."""
+        folder, rest = self.split(path)
+        name = rest[1:] + ("index.html" if path.endswith("/") else "")
+        files = [(place / name).resolve() for place in ([folder] if folder else self.folders)]
+        file = next((file for file in files if os.path.exists(file)), files[0])
+        lost = folder is None and not os.path.exists(file)
+        return file, self.not_here if lost else self.refusal(file)
+
+    def refusal(self, file: Path) -> str:
+        """Why the page may not load this file, or an empty text. A symbolic link counts as the file it leads to."""
+        near = next((folder for folder in self.folders if file.is_relative_to(folder)), None)
+        if near is None:
+            return self.not_here
+        # In node_modules, pnpm and Bun keep the packages in hidden folders.
+        names = takewhile(lambda name: name != "node_modules", file.relative_to(near).parts)
+        hidden = file != self.page and any(name.startswith(".") for name in names)
+        return "A name that starts with a dot is private, so the page does not get it." if hidden else ""
 
 
 @contextmanager
-def serve_page(page: Path) -> Iterator[tuple[str, Callable[[str], str]]]:
-    """Serve a page with the files of its site. Gives its address, and a function that names the files in a message.
-
-    The page and its relative links are below /~/ and match the disk. A link such as /logo.svg starts at the top of
-    the site, which is the nearest folder above the page that has the file.
-    """
-    folders = _site_folders(page)
-    site = folders[-1]
-
-    def is_served(file: Path) -> bool:
-        """Above the page's own folder, a name that starts with a dot is not for the page: .env, .git and so on."""
-        near = next((folder for folder in folders if file.is_relative_to(folder)), None)
-        if near is None or not file.exists():
-            return False
-        return near == page.parent or not any(part.startswith(".") for part in file.relative_to(near).parts)
+def serve_page(site: Site) -> Iterator[tuple[str, Callable[[str], str]]]:
+    """Serve a page with the files of its site. Gives its address, and a function that names the files in a message."""
 
     class Handler(http.server.SimpleHTTPRequestHandler):
+        index_pages = ()  # Site.find() names the index page, so that it is judged like any other file
+        reason = ""
+
         def translate_path(self, path: str) -> str:
-            wanted = unquote(urlsplit(path).path)
-            exact = wanted.startswith("/~/")
-            places = [site / wanted[3:]] if exact else [folder / wanted[1:] for folder in folders]
-            return next((str(file) for file in (place.resolve() for place in places) if is_served(file)), "")
+            file, self.reason = site.find(unquote(urlsplit(path).path))
+            return "" if self.reason else str(file)
 
         def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
-            wanted = unquote(urlsplit(self.path).path)[1:]
-            if code == 404 and any((folder / wanted).is_file() for folder in site.parents):
-                code, message = 403, "Outside the project. Run the command from the folder that holds the whole site."
-            super().send_error(code, message, explain)
+            super().send_error(code, self.reason or message if code == 404 else message, explain)
 
         def list_directory(self, path: Any) -> None:
             self.send_error(404)
@@ -65,15 +118,24 @@ def serve_page(page: Path) -> Iterator[tuple[str, Callable[[str], str]]]:
         def log_message(self, format: str, *args: Any) -> None:
             return
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class Server(http.server.ThreadingHTTPServer):
+        def handle_error(self, request: Any, client_address: Any) -> None:
+            return  # such as a download that the page stopped
+
+    server = Server(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     address = f"http://127.0.0.1:{server.server_address[1]}"
+
+    def with_files_named(message: str) -> str:
+        text, *paths = message.split(address)
+        for path in paths:
+            folder, rest = site.split(path)
+            text += (folder.as_posix().rstrip("/") if folder else "") + rest
+        return text
+
     try:
-        yield (
-            f"{address}/~/{quote(page.relative_to(site).as_posix())}",
-            lambda message: message.replace(f"{address}/~", site.as_posix()).replace(address, ""),
-        )
+        yield address + site.path, with_files_named
     finally:
         server.shutdown()
         server.server_close()
@@ -246,7 +308,7 @@ def listen_for_errors(page: Any) -> dict[str, list[str]]:
         text, url = message.text, message.location["url"]
         if message.type == "error" and not url.endswith("/favicon.ico"):
             if text.startswith(missing):  # the browser leaves out which one
-                text = f"{text.removeprefix(missing).removeprefix('the server responded with a status of ')} {url}"
+                text = f"{text.removeprefix(missing).removeprefix('the server responded with a status of ')} {unquote(url)}"
             errors["console-error"].append(text)
 
     page.on("pageerror", lambda error: errors["page-error"].append(str(error)))
@@ -254,13 +316,20 @@ def listen_for_errors(page: Any) -> dict[str, list[str]]:
     return errors
 
 
-def _errors_from_disk(browser: Any, page_path: Path) -> list[str]:
+def _errors_from_disk(browser: Any, site: Site) -> list[str]:
     """What breaks when someone double-clicks the file. The checks run on a server, which hides that."""
-    page = browser.new_page()
+
+    def guard(route: Any) -> None:
+        file = Path(url2pathname(urlsplit(route.request.url).path)).resolve()
+        route.abort("accessdenied") if os.path.exists(file) and site.refusal(file) else route.continue_()
+
+    context = browser.new_context()
+    context.route("file://**", guard)  # a page from disk can run a .env file as a script, also in a new window
+    page = context.new_page()
     errors = listen_for_errors(page)
-    page.goto(page_path.as_uri(), wait_until="load", timeout=45000)
+    page.goto(site.page.as_uri(), wait_until="load", timeout=45000)
     page.wait_for_timeout(300)
-    page.close()
+    context.close()
     return [message for messages in errors.values() for message in messages]
 
 
@@ -293,7 +362,8 @@ def run_dom_audit(
     checked: dict[str, Any] = {"text": 0, "contrast": 0}
     skipped: list[dict[str, str]] = []
     telemetry = None
-    with serve_page(hp) as (address, with_files_named), sync_playwright() as p:
+    site = Site(hp)
+    with serve_page(site) as (address, with_files_named), sync_playwright() as p:
         browser = launch_chromium(p)
         for (width, height), shot in zip(viewports, shots, strict=True):
             # A tablet or a phone is touched, and a page may answer that with larger controls.
@@ -329,7 +399,7 @@ def run_dom_audit(
             telemetry = telemetry or stats["telemetry"]
         # A page that already fails has nothing to add.
         failed = any(rule.endswith("-error") for _, found in runs for rule in found)
-        from_disk = [] if failed else _errors_from_disk(browser, hp)
+        from_disk = [] if failed else _errors_from_disk(browser, site)
         browser.close()
 
     families = ["layout"] + ["a11y"] * check_a11y + ["craft"] * check_craft
