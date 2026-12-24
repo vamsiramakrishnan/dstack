@@ -182,6 +182,10 @@ _LOOP_ACTIONS: dict[str, Action] = {
                 "choices": ("fits", "misses"),
                 "help": "Whether the readers tell what the piece should say. It is not done until this fits.",
             },
+            "--closer": {
+                "choices": ("new", "old", "same"),
+                "help": "Which version makes the readers tell more of what you meant. It outweighs which one they like.",
+            },
         },
     ),
 }
@@ -196,7 +200,7 @@ def _run_loop(args: argparse.Namespace) -> int | None:
     if args.action == "start":
         return emit_action(args, start_loop(args.file, args.medium))
     if args.action == "judge":
-        return emit_action(args, judge(args.file, args.answers, story=args.story))
+        return emit_action(args, judge(args.file, args.answers, story=args.story, closer=args.closer))
     if not 1 <= args.readers <= 12:
         raise ValueError("--readers takes a number from 1 to 12.")
     options = {name: getattr(args, name) for name in ("changed", "why", "backend", "readers", "model")}

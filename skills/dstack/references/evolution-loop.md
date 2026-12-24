@@ -57,7 +57,7 @@ build from parts → ask fresh critics → find the part under the point → cha
 2. `loop ask piece.json --out-dir <packet>` copies the views without their names. Give the packet, and nothing else, to three new agents, and collect their answers in one JSON list. `--backend gemini` asks the critics for you, sends them the views and costs money.
 3. `loop judge piece.json --answers <answers.json>` compares where they looked with where they should look. It names **one** part: the one that steals the first look, else the one that nobody finds, else the one that most of them fault.
 4. Change that part, render the views, and run `loop ask --changed "<part>" --why "<what it should do>"`. New critics see old and new without knowing which is which. If they do not prefer the new one, `loop judge` puts the old files back. A clean undo makes it cheap to try something bold.
-5. Read what the critics say it tells next to what you meant, and close with `--story fits` or `--story misses`. A piece can be better made and say less. Only you or the user can judge that.
+5. Read what the critics say it tells next to what you meant. Critics like the cleaner version, and if that alone decided, every round would polish the piece back to average. So say `--closer new` if the new one tells more of what you meant: it stays, and its flaws are the next thing to repair. Close the round with `--story fits` or `--story misses`.
 
 Never use a critic twice: after one round they remember. Never ask them for the repair: they see well and design badly.
 

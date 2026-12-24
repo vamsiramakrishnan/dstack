@@ -17,6 +17,7 @@ import json
 import re
 import secrets
 import shutil
+import time
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -279,13 +280,17 @@ def _ask_gemini(pictures: Sequence[Path], note: str, readers: int, model: str) -
             json.dumps(body).encode(),
             {"Content-Type": "application/json", "x-goog-api-key": key},
         )
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                answer = json.load(response)
-        except urllib.error.HTTPError as error:
-            raise RuntimeError(
-                f"Gemini answered {error.code}: {error.read().decode(errors='replace')[:300]}"
-            ) from error
+        for wait in (3, 10, 25, 0):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    answer = json.load(response)
+                break
+            except urllib.error.HTTPError as error:
+                if wait and error.code in (429, 500, 502, 503, 504):
+                    time.sleep(wait)
+                    continue
+                said = error.read().decode(errors="replace")[:300]
+                raise RuntimeError(f"Gemini answered {error.code}: {said}") from error
         try:
             text = "".join(part.get("text", "") for part in answer["candidates"][0]["content"]["parts"])
             found = json.loads(re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M))
@@ -380,16 +385,22 @@ def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], side: str) ->
 
 
 def judge(
-    path: str | Path, answers_file: str | Path, *, story: str | None = None, taste: str | Path = ""
+    path: str | Path,
+    answers_file: str | Path,
+    *,
+    story: str | None = None,
+    closer: str | None = None,
+    taste: str | Path = "",
 ) -> dict[str, Any]:
     """Keep or undo the last change, and name the one part to work on next."""
     source, plan = _load(path)
     if not plan["rounds"]:
         raise ValueError("There is nothing to judge. Run 'loop ask' first.")
     entry = plan["rounds"][-1]
-    again = entry.pop("kept", None) is not None  # judged before, and now it says whether the story fits
-    if again and story is None:
-        raise ValueError("This round is judged. Add --story, or change a part and run 'loop ask'.")
+    before = entry.pop("kept", None)  # judged already, when somebody has read what the critics tell
+    if before is not None and story is closer is None:
+        raise ValueError("This round is judged. Add --story or --closer, or change a part and run 'loop ask'.")
+    closer = entry["closer"] = closer or entry.get("closer")
     answers = _load_json_file(answers_file)
     answers = answers if isinstance(answers, list) else [answers]
     if not answers or not all(isinstance(answer, dict) for answer in answers):
@@ -397,7 +408,7 @@ def judge(
     sides, number = entry["sides"], entry["round"]
     mine = next(side for side, at in sides.items() if at == number)
     seen = {at: _seen(plan, answers, side) for side, at in sides.items()}
-    new, reason = seen[number], "It is the first version."
+    new, old, reason = seen[number], None, "It is the first version."
     kept = True
     if len(sides) > 1:
         old_side = "B" if mine == "A" else "A"
@@ -411,23 +422,27 @@ def judge(
         # One reader who looks elsewhere is chance. Two, or the majority, are not.
         lost = round((old["first_right"] - new["first_right"]) * len(answers))
         fell = lost > 1 or new["first_right"] <= 0.5 < old["first_right"]
-        kept = not fell and (
-            votes[mine] > votes[old_side]
-            or (votes[mine] == votes[old_side] and new["first_right"] > old["first_right"])
+        liked = votes[mine] > votes[old_side] or (
+            votes[mine] == votes[old_side] and new["first_right"] > old["first_right"]
         )
+        # Critics like the cleaner version. If that alone decided, every round would polish the meaning away.
+        kept = not fell and (closer == "new" or (liked and closer != "old"))
         reason = f"{votes[mine]} of {len(answers)} prefer the new version, and {votes[old_side]} the old one." + (
             " Fewer of them look at the right thing first." if fell else ""
         )
+        if closer in ("new", "old") and not fell:
+            reason += f" What the {closer} one tells is closer to what you meant, and that comes first."
     entry["kept"], entry["reason"] = kept, reason
     restored = []
-    if not kept and not again:  # a second time, there may be newer work in the folder
-        before = _store(source) / str(_best(plan)["round"])
+    if kept != (before is not False):  # the folder holds the other version. Do not touch newer work without a reason
+        stored = _best(plan)
         for file in _files(plan):
-            if (before / file).is_file() and _digest(before / file) != _digest(source.parent / file):
-                shutil.copyfile(before / file, source.parent / file)
+            copy = _store(source) / str(stored["round"]) / file
+            if copy.is_file() and _digest(copy) != _digest(source.parent / file):
+                shutil.copyfile(copy, source.parent / file)
                 restored.append(file)
         for part in plan["parts"]:
-            part["boxes"] = _best(plan)["boxes"].get(part["name"], part.get("boxes"))
+            part["boxes"] = stored["boxes"].get(part["name"], part.get("boxes"))
     now = seen[_best(plan)["round"]]
     entry |= {"first_right": now["first_right"], "then_right": now["then_right"]}
 
@@ -458,7 +473,7 @@ def judge(
         **({"put_back": restored} if restored else {}),
         "looked_first_at": now["first"],
         "meant": plan["say"],
-        "readers_tell": now["tells"],
+        "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
         "faults": now["faults"],
         "done": done,
         "next": work
@@ -466,6 +481,11 @@ def judge(
             "Show it to the user, and write down what they say."
             if done
             else "Read 'readers_tell' next to 'meant'. Then run this once more with --story fits or --story misses."
+        ),
+        **(
+            {"and": "If one version tells more of what you meant, run this again with --closer new or --closer old."}
+            if old and closer is None
+            else {}
         ),
     }
 

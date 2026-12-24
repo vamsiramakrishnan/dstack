@@ -44,7 +44,18 @@ def change(piece: Path, part: str, color: str) -> None:
     Image.new("RGB", (60, 40), color).save(piece.parent / "view.png")
 
 
-def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", faults=(), readers=3, story=None, **ask):
+def play(
+    piece: Path,
+    *,
+    new=(HERO, SECOND),
+    old=(HERO, SECOND),
+    better="new",
+    faults=(),
+    readers=3,
+    story=None,
+    closer=None,
+    **ask,
+):
     number = len(json.loads(piece.read_text())["rounds"]) + 1
     goldfish.ask_goldfish(piece, piece.parent / f"packet-{number}", **ask)
     sides = json.loads(piece.read_text())["rounds"][-1]["sides"]
@@ -61,7 +72,7 @@ def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", f
     answer["better"] = letter.get(better, "same")
     answers = piece.parent / f"answers-{number}.json"
     answers.write_text(json.dumps([answer] * readers))
-    return goldfish.judge(piece, answers, story=story)
+    return goldfish.judge(piece, answers, story=story, closer=closer)
 
 
 def test_the_loop_finds_the_part_that_steals_the_first_look(piece):
@@ -222,3 +233,22 @@ def test_a_long_exposure_adds_up_light(tmp_path):
     held = Image.open(out)
     assert held.size == (640, 480)
     assert held.getpixel((320, 240)) == (255, 0, 0) and abs(held.getpixel((5, 5))[1] - 186) <= 2
+
+
+def test_meaning_comes_before_polish(piece):
+    """In a live run, five of five took the cleaner picture, though neither one told them what it was about."""
+    play(piece)
+    change(piece, "crowd", "red")
+    answers = piece.parent / "answers-2.json"
+    assert not play(piece, better="old", changed="crowd", why="Says more")["kept"]
+    result = goldfish.judge(piece, answers, closer="new")
+    assert result["kept"] and (piece.parent / "crowd.css").read_text() == "red"
+    assert goldfish.judge(piece, answers, story="fits")["kept"], "the second time remembers it"
+    assert not goldfish.judge(piece, answers, closer="old")["kept"]
+    assert (piece.parent / "crowd.css").read_text() == "crowd"
+
+
+def test_meaning_does_not_save_a_version_that_nobody_looks_at_right(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    assert not play(piece, new=(CROWD, SECOND), closer="new", changed="crowd", why="Says more")["kept"]

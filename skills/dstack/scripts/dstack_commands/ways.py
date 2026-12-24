@@ -232,7 +232,7 @@ MEDIA: dict[str, tuple[str, ...]] = {
     "chart": ("chart",),
     "film": ("film",),
     "scene": ("scene",),
-    "slides": ("page", "chart", "picture"),
+    "slides": ("page", "chart"),
     "story": ("page", "scene", "film"),
 }
 

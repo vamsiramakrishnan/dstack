@@ -862,6 +862,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>start --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>start --answers UNUSED:--ANSWERS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>start --story UNUSED:--STORY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --closer UNUSED:--CLOSER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask</code></dt><dd>Keep this version and make a packet for critics who know nothing</dd>
 <dt><code>ask FILE</code></dt><dd>Path to the plan of the piece.</dd>
 <dt><code>ask --out-dir OUT_DIR</code></dt><dd>Required. Folder to hand to the critics. It must be new or empty.</dd>
@@ -873,10 +874,12 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>ask --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask --answers UNUSED:--ANSWERS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask --story UNUSED:--STORY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask --closer UNUSED:--CLOSER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge</code></dt><dd>Keep or undo the change, and name the one part to work on next</dd>
 <dt><code>judge FILE</code></dt><dd>Path to the plan of the piece.</dd>
 <dt><code>judge --answers ANSWERS</code></dt><dd>Required. JSON list with what each critic answered.</dd>
 <dt><code>judge --story {fits,misses}</code></dt><dd>Whether the readers tell what the piece should say. It is not done until this fits.</dd>
+<dt><code>judge --closer {new,old,same}</code></dt><dd>Which version makes the readers tell more of what you meant. It outweighs which one they like.</dd>
 <dt><code>judge --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --changed UNUSED:--CHANGED</code></dt><dd>==SUPPRESS==</dd>
