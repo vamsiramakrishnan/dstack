@@ -251,6 +251,8 @@ def pixel_diff(
 
     Supports visual-parity gates (--max-mean-de 0 --max-changed-pct 0) and
     look-dev single-variable verification (--expect-change, changed_box_2d).
+    Images of different sizes are compared over the area that both cover, from the top left. That fails
+    only if a limit is set, because an edited page is seldom as tall as it was.
     """
     p_before = Path(before_path)
     p_after = Path(after_path)
@@ -264,23 +266,12 @@ def pixel_diff(
     with Image.open(p_after) as im_b:
         rgb_b = _to_rgb(im_b)
 
+    before_size, after_size = rgb_a.size, rgb_b.size
+    size_mismatch = before_size != after_size
+    if size_mismatch:
+        shared = (0, 0, min(before_size[0], after_size[0]), min(before_size[1], after_size[1]))
+        rgb_a, rgb_b = rgb_a.crop(shared), rgb_b.crop(shared)
     w_a, h_a = rgb_a.size
-    w_b, h_b = rgb_b.size
-    if (w_a, h_a) != (w_b, h_b):
-        return {
-            "ok": False,
-            "before": str(p_before),
-            "after": str(p_after),
-            "size_mismatch": True,
-            "before_size": [w_a, h_a],
-            "after_size": [w_b, h_b],
-            "violations": [
-                {
-                    "rule": "T0-parity-dimensions",
-                    "message": f"Image dimensions differ: before={w_a}x{h_a} vs after={w_b}x{h_b}.",
-                }
-            ],
-        }
 
     exact_diff = ImageChops.difference(rgb_a, rgb_b)
     exact_bbox = exact_diff.getbbox()
@@ -292,7 +283,7 @@ def pixel_diff(
         max_de = 0.0
         changed_ratio = 0.0
         changed_box: list[int] | None = None
-        did_work_happen = False
+        did_work_happen = size_mismatch
         if out_heatmap is not None:
             hp = Path(out_heatmap)
             _render_diff_heatmap(
@@ -354,7 +345,7 @@ def pixel_diff(
         p95_de = round(sorted_des[min(total_px - 1, int(0.95 * total_px))], 4) if total_px > 0 else 0.0
         max_de = round(sorted_des[-1], 4) if total_px > 0 else 0.0
         changed_ratio = round(changed_cnt / total_px, 4) if total_px > 0 else 0.0
-        did_work_happen = changed_cnt > 0 or max_de > 0.0
+        did_work_happen = size_mismatch or changed_cnt > 0 or max_de > 0.0
 
         if max_x >= 0 and max_y >= 0:
             sx = w_a / gw
@@ -375,6 +366,17 @@ def pixel_diff(
 
     changed_pct = round(changed_ratio * 100.0, 2)
     violations: list[dict[str, Any]] = []
+    sizes: dict[str, Any] = {}
+    if size_mismatch:
+        message = (
+            f"The images differ in size: before {before_size[0]}x{before_size[1]}, after {after_size[0]}x{after_size[1]}. "
+            f"Only the {w_a}x{h_a} area that both cover was compared, from the top left."
+        )
+        sizes = {"before_size": list(before_size), "after_size": list(after_size)}
+        if max_mean_de is not None or max_changed_pct is not None:
+            violations.append({"rule": "T0-parity-dimensions", "message": message})
+        else:
+            sizes["warnings"] = [message]
     if expect_change and not did_work_happen:
         violations.append(
             {
@@ -407,7 +409,8 @@ def pixel_diff(
         "ok": len(violations) == 0,
         "before": str(p_before),
         "after": str(p_after),
-        "size_mismatch": False,
+        "size_mismatch": size_mismatch,
+        **sizes,
         "width": w_a,
         "height": h_a,
         "de_threshold": de_threshold,

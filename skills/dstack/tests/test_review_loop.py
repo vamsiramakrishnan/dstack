@@ -402,6 +402,24 @@ def test_the_packet_never_holds_its_own_answer_key(tmp_path: Path, pair):
     assert (tmp_path / "packet_answer_key.json").is_file()
 
 
+def test_the_packet_shows_the_work_in_every_state_given(tmp_path: Path, pair):
+    ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
+    offline = picture(tmp_path / "round-2-offline.png", "#999")
+    make = ("review-ledger", "accept-pack", str(ledger), "--out-dir", str(tmp_path / "packet"), "--image", str(pair[1]))
+
+    code, result = dstack(*make, str(offline), cwd=tmp_path)
+
+    assert code == 0, result
+    text = Path(result["acceptance_brief"]).read_text()
+    assert "`selected_work.png`, `selected_work_2.png`" in text and "round-2" not in text
+    assert Image.open(tmp_path / "packet/selected_work_2.png").getpixel((5, 5)) == Image.open(offline).getpixel((5, 5))
+
+    code, result = dstack(*make, cwd=tmp_path)  # one picture now, so the second one must not stay behind
+
+    assert code == 0 and "more_images" not in result
+    assert not (tmp_path / "packet/selected_work_2.png").exists()
+
+
 def test_a_withdrawn_finding_is_not_asked_about_again(tmp_path: Path, pair):
     ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
     ledger_add_finding(
@@ -681,6 +699,41 @@ def test_images_of_different_sizes_are_measured_over_the_shared_area(tmp_path: P
 
     assert result["ok"] is True
     assert result["measured"]["compared_size"] == [400, 300]
+
+
+def test_pixel_diff_shows_the_change_on_a_page_that_grew(tmp_path: Path):
+    before = picture(tmp_path / "before.png", "#1b1a17", size=(400, 300))
+    after = picture(tmp_path / "after.png", "#b23a24", (0, 0, 399, 200), size=(400, 500))
+    heat = tmp_path / "heat.png"
+
+    code, result = dstack(
+        "pixel-diff", str(before), str(after), "--expect-change", "--out-heatmap", str(heat), cwd=tmp_path
+    )
+
+    assert code == 0, result
+    assert "before 400x300, after 400x500" in result["warnings"][0]
+    assert result["changed_pixel_pct"] > 0 and Image.open(heat).size == (400, 300)
+
+    code, result = dstack("pixel-diff", str(before), str(after), "--max-changed-pct", "100", cwd=tmp_path)
+
+    assert code == 1
+    assert [v["rule"] for v in result["violations"]] == ["T0-parity-dimensions"]
+
+
+def test_a_longer_page_with_the_same_top_counts_as_a_change(tmp_path: Path):
+    before = picture(tmp_path / "before.png", "#1b1a17", (0, 0, 9, 9), size=(400, 300))
+    after = picture(tmp_path / "after.png", "#1b1a17", (0, 0, 9, 9), size=(400, 500))
+
+    assert dstack("pixel-diff", str(before), str(after), "--expect-change", cwd=tmp_path)[0] == 0
+    assert dstack("pixel-diff", str(before), str(before), "--expect-change", cwd=tmp_path)[0] == 1
+
+
+def test_the_studio_reports_how_much_a_stage_changed(tmp_path: Path):
+    import dstack_studio
+
+    black, white = (picture(tmp_path / f"{ink}.png", ink, (0, 0, 399, 299), size=(400, 300)) for ink in ("black", "white"))
+
+    assert dstack_studio._summarize_pixel_diff(black, white)["changed_pct"] == 100
 
 
 def study_ledger(tmp_path: Path) -> Path:

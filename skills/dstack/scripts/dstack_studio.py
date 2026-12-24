@@ -883,26 +883,12 @@ def _infer_aspect_ratio(image_path: Path) -> str:
 
 
 def _summarize_pixel_diff(before_path: Path, after_path: Path) -> dict[str, Any]:
-    """Compute a compact perceptual diff summary between two stages without raising on size mismatch."""
+    """What changed between two stages, in short."""
     import dstack_cli
 
     diff = dstack_cli.pixel_diff(before_path, after_path)
-    if diff.get("size_mismatch"):
-        return {
-            "before": str(before_path),
-            "after": str(after_path),
-            "size_mismatch": True,
-            "before_size": diff.get("before_size"),
-            "after_size": diff.get("after_size"),
-        }
-    return {
-        "before": str(before_path),
-        "after": str(after_path),
-        "size_mismatch": False,
-        "mean_delta_e": diff.get("mean_delta_e"),
-        "max_delta_e": diff.get("max_delta_e"),
-        "changed_pct": diff.get("changed_pct"),
-    }
+    keep = ("before", "after", "size_mismatch", "before_size", "after_size", "mean_delta_e", "max_delta_e")
+    return {key: diff[key] for key in keep if key in diff} | {"changed_pct": diff["changed_pixel_pct"]}
 
 
 def _synthesize_local_shoot_plate(

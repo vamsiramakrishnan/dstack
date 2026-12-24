@@ -13,7 +13,20 @@ Pick the primary surface first, then load its sensibility stack and borrowable b
 | **Instrument / Hardware / Control** | Dieter Rams · Teenage Engineering · SBB CFF FFS · Susan Kare · Bret Victor | Matte neutral chassis, 1:1 semantic color-coded triggers/encoders, live scrub feedback | `dense-instrument` |
 | **High-Density Ops / Terminal** | Bloomberg Terminal · SBB Timetable · Edward Tufte · Donis Dondis | Tabular monospace columns, `1px` hairlines, semantic-only peripheral color, multi-pane visibility | `dense-instrument` |
 | **Checkout / Guided Flow** | Stripe Checkout · Steve Krug · Don Norman · Refactoring UI | Progressive disclosure, forgiving auto-formatted inputs, non-scolding inline errors, work preserved on retry | `product-ui` |
+| **Public Status / Departures / Notice** | SBB CFF FFS · Massimo Vignelli · Don Norman · Dieter Rams | One block per route or service, the next time as the largest type, status in words as well as color, readable at arm's length in the sun | `swiss-grid` |
 | **Diagram / Map / Wayfinding** | Massimo Vignelli · SBB CFF FFS · Edward Tufte · Susan Kare · Paul Rand | `45°/90°` octilinear schematic topology, direct labels, unmistakable `16–24px` silhouettes | `swiss-grid` |
+
+## When data is old, missing or broken
+
+Design these with the first version, not after it. People meet them on the worst day.
+
+| State | Show |
+|---|---|
+| **Old data** | Its age, not only its time: "Updated 14:12, 8 minutes ago". Say so in the headline once it is too old to act on |
+| **Offline** | The last data that arrived, marked as old, and where else to ask |
+| **Failed** | What failed, what still works, and one next step. Keep what the person has typed |
+| **Empty** | Why it is empty, and how to fill it |
+| **Loading** | The layout with the previous data in it. A spinner only when there is none |
 
 ---
 

@@ -228,6 +228,33 @@ def test_every_option_is_explained():
     assert silent == []
 
 
+def _documented_calls():
+    """Each command that a document shows with options: (place, command, options)."""
+    names = "|".join(re.escape(command["name"]) for _, command in COMMANDS)
+    call = re.compile(rf"(?:^|dstack_cli\.py[\"']? |\$DSTACK[\"']? |\bdstack )({names})\b([^|;&`]*)")
+    root = SKILL.parents[1]
+    for doc in [*root.glob("*.md"), *root.glob("showcases/*.md"), *SKILL.parent.rglob("*.md")]:
+        if "node_modules" in doc.parts:
+            continue
+        text = doc.read_text(encoding="utf-8").replace("\\\n", " ")
+        fenced = [line.strip() for block in re.findall(r"```\w*[^\n]*\n(.*?)```", text, re.S) for line in block.split("\n")]
+        spans = re.findall(r"`([^`\n]+)`", re.sub(r"```.*?```", "", text, flags=re.S))
+        for code in fenced + spans:
+            for name, rest in call.findall(code):
+                if options := re.findall(r"(?<![\w-])--[a-z][\w-]*", rest):
+                    yield f"{doc.relative_to(root)}: {code[:90]}", name, options
+
+
+def test_every_option_in_the_documents_exists():
+    known: dict[str, set[str]] = {}
+    subcommands = next(a for a in cli.build_parser()._actions if isinstance(a, argparse._SubParsersAction))
+    for name, parser in subcommands.choices.items():
+        known[name] = {flag for p in _parsers(parser) for action in p._actions for flag in action.option_strings}
+    calls = list(_documented_calls())
+    assert len(calls) > 40, "the pattern no longer finds the commands"
+    assert [(place, option) for place, name, options in calls for option in options if option not in known[name]] == []
+
+
 def test_command_names_are_unique_and_help_lists_each_once():
     assert len(set(NAMES)) == len(NAMES)
     lines = dstack("--help").stdout.splitlines()

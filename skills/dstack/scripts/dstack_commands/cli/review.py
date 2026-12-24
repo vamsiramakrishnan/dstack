@@ -562,7 +562,11 @@ _LEDGER_ACTIONS: dict[str, Action] = {
         "Start a ledger from the brief",
         'review-ledger init findings.json --brief "Show why the invoice is blocked"',
         {
-            "--brief": {"required": True, "help": "The brief: its text, or a file that holds it."},
+            "--brief": {
+                "required": True,
+                "help": "The request: its text, or a file that holds it. The acceptance packet quotes it, "
+                "so leave out notes to reviewers.",
+            },
             "--constraint": {
                 "action": "append",
                 "default": [],
@@ -640,7 +644,11 @@ _LEDGER_ACTIONS: dict[str, Action] = {
         "Build the packet for a reviewer who has not seen the work",
         "review-ledger accept-pack findings.json --image b.png --baseline-image a.png --out-dir acceptance",
         {
-            "--image": {"required": True, "help": "The finished image."},
+            "--image": {
+                "required": True,
+                "nargs": "+",
+                "help": "The finished work. Add pictures of its other sizes and states, such as a phone or an error.",
+            },
             "--out-dir": {"required": True, "help": "Folder for the packet."},
             "--baseline-image": {
                 "help": "The image before the work. Default: the one recorded with the structural redesign."
@@ -722,7 +730,8 @@ def _run_review_ledger(args: argparse.Namespace) -> int | None:
         return emit_action(args, ledger_status(args.ledger), gate=True)
     result = ledger_build_acceptance_pack(
         args.ledger,
-        selected_image=args.image,
+        selected_image=args.image[0],
+        more_images=args.image[1:],
         out_dir=args.out_dir,
         baseline_image=args.baseline_image,
         seed=args.seed,

@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
-import tempfile
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -118,28 +118,18 @@ def _content_words(sentence: str) -> list[str]:
 
 def _measure_change(before_image: str | Path, after_image: str | Path, min_changed_pct: float) -> dict[str, Any]:
     """How much the pixels differ. Images of different sizes are compared over the area that both cover."""
-    for path in (before_image, after_image):
-        if not Path(path).is_file():
-            raise FileNotFoundError(f"Image not found: {path}")
-    before, after = open_upright(before_image), open_upright(after_image)
-    before_size, after_size = list(before.size), list(after.size)
-    width, height = min(before.width, after.width), min(before.height, after.height)
-    with tempfile.TemporaryDirectory() as tmp:
-        shared = [Path(tmp) / "before.png", Path(tmp) / "after.png"]
-        for image, path in zip((before, after), shared):
-            image.crop((0, 0, width, height)).save(path)
-        diff = pixel_diff(*shared)
+    diff = pixel_diff(before_image, after_image)
     changed_pct, mean_de = float(diff["changed_pixel_pct"]), float(diff["mean_delta_e"])
     measured: dict[str, Any] = {
         "changed_pct": changed_pct,
         "mean_delta_e": mean_de,
         "min_changed_pct": min_changed_pct,
         "min_mean_delta_e": MIN_MEAN_DELTA_E,
-        "compared_size": [width, height],
+        "compared_size": [diff["width"], diff["height"]],
         "passed": changed_pct >= min_changed_pct and mean_de >= MIN_MEAN_DELTA_E,
     }
-    if before_size != after_size:
-        measured["before_size"], measured["after_size"] = before_size, after_size
+    if diff["size_mismatch"]:
+        measured["before_size"], measured["after_size"] = diff["before_size"], diff["after_size"]
     return measured
 
 
@@ -574,6 +564,7 @@ def ledger_build_acceptance_pack(
     *,
     selected_image: str | Path,
     out_dir: str | Path,
+    more_images: Sequence[str | Path] = (),
     baseline_image: str | Path | None = None,
     seed: int | None = None,
     allow_carried: bool = False,
@@ -581,7 +572,8 @@ def ledger_build_acceptance_pack(
 ) -> dict[str, Any]:
     """Build a blind-linted Fresh Acceptance Reviewer packet stripping author history and prior verdicts.
 
-    The before image is ``baseline_image``, or else the one recorded with the structural redesign.
+    ``more_images`` show the same work at another size or in another state. The before image is
+    ``baseline_image``, or else the one recorded with the structural redesign.
     """
     data = _load_ledger(ledger_path)
     unused: list[str] = []
@@ -611,9 +603,10 @@ def ledger_build_acceptance_pack(
             "status": {key: value for key, value in status.items() if key != "next"},
         }
 
-    sel_path = Path(selected_image).resolve()
-    if not sel_path.is_file():
-        raise FileNotFoundError(f"Selected image not found: {sel_path}")
+    shown = [Path(image).resolve() for image in (selected_image, *more_images)]
+    for path in shown:
+        if not path.is_file():
+            raise FileNotFoundError(f"Selected image not found: {path}")
     base_path = None
     if baseline_image is not None:
         base_path = Path(baseline_image).resolve()
@@ -622,11 +615,13 @@ def ledger_build_acceptance_pack(
 
     out_p = Path(out_dir).resolve()  # so that "." has a parent, where the answer key goes
     out_p.mkdir(parents=True, exist_ok=True)
-    for stale in out_p.glob("evidence_sheet*.png"):
+    for stale in [*out_p.glob("evidence_sheet*.png"), *out_p.glob("selected_work_[0-9]*.png")]:
         stale.unlink()
-    # Copy selected image under neutral filename so path never leaks variant/version history
+    # Copy the images under neutral names, so that no path tells a version or its history
     neutral_final = out_p / "selected_work.png"
-    _plain_png(sel_path, neutral_final)
+    neutral = [neutral_final, *(out_p / f"selected_work_{n}.png" for n in range(2, len(shown) + 1))]
+    for source, target in zip(shown, neutral):
+        _plain_png(source, target)
 
     required_findings = [f for f in data["findings"] if f["impact"] == "required" and f["status"] != "withdrawn"]
 
@@ -634,7 +629,8 @@ def ledger_build_acceptance_pack(
     lines = [
         "# Independent Acceptance Check",
         "",
-        "Inspect `selected_work.png` cold against the brief and observable checks below.",
+        f"Inspect {', '.join(f'`{image.name}`' for image in neutral)} cold against the brief and observable checks below.",
+        *(["They show one piece of work at different sizes or in different states."] if more_images else []),
         "Do not assume any check already passes. Report pass or return with direct visible evidence for each item.",
         "",
         "## Original Brief",
@@ -721,6 +717,7 @@ def ledger_build_acceptance_pack(
         "packet_dir": str(out_p),
         "acceptance_brief": str(brief_path),
         "selected_work": str(neutral_final),
+        **({"more_images": [str(image) for image in neutral[1:]]} if more_images else {}),
         "evidence_sheet": sheet_info,
         "blind_lint_passed": True,
         "criteria_count": len(required_findings),

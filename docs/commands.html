@@ -981,7 +981,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
 <dt><code>init</code></dt><dd>Start a ledger from the brief</dd>
 <dt><code>init LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
-<dt><code>init --brief BRIEF</code></dt><dd>Required. The brief: its text, or a file that holds it.</dd>
+<dt><code>init --brief BRIEF</code></dt><dd>Required. The request: its text, or a file that holds it. The acceptance packet quotes it, so leave out notes to reviewers.</dd>
 <dt><code>init --constraint CONSTRAINTS</code></dt><dd>A requirement the user stated (repeatable).</dd>
 <dt><code>init --stage {study,formal}</code></dt><dd>Current stage (default: study).</dd>
 <dt><code>init --max-refinement-attempts MAX_REFINEMENT_ATTEMPTS</code></dt><dd>How often one refinement may be tried on its own (default: 1).</dd>
@@ -1136,7 +1136,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>status --allow-carried</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>accept-pack</code></dt><dd>Build the packet for a reviewer who has not seen the work</dd>
 <dt><code>accept-pack LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
-<dt><code>accept-pack --image IMAGE</code></dt><dd>Required. The finished image.</dd>
+<dt><code>accept-pack --image IMAGE [IMAGE ...]</code></dt><dd>Required. The finished work. Add pictures of its other sizes and states, such as a phone or an error.</dd>
 <dt><code>accept-pack --out-dir OUT_DIR</code></dt><dd>Required. Folder for the packet.</dd>
 <dt><code>accept-pack --baseline-image BASELINE_IMAGE</code></dt><dd>The image before the work. Default: the one recorded with the structural redesign.</dd>
 <dt><code>accept-pack --seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
