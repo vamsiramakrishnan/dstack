@@ -33,34 +33,27 @@ Write these down before any prompt. It costs nothing, and it decides more than t
 
 ## 2. Cast it, find the place, plan the shots
 
-A director does this before the first shot, and it is where most sets fail. **What you leave out, the model fills with its habit**: a white person in worn clothes, in a shabby Western kitchen, seen from behind in gray light. Hiding the face is not subtlety. It is a way around the hardest part.
+A director does this before the first shot, and it is where most sets fail. **What you leave out, the model fills with its habit**: a white person in worn clothes, in a shabby Western kitchen, in gray light, or a good-looking one in a palace.
 
-Write a shot list with one row for each picture, and fill in every column:
+```bash
+python3 scripts/dstack_cli.py shot-list start <project>/shots.json --subjects <one>,<two>
+python3 scripts/dstack_cli.py shot-list check <project>/shots.json
+```
 
-| Column | What goes in it |
-|---|---|
-| **Who** | One particular person: a first name, an age, where in the world they live and come from, what they do, what they put on this morning and why |
-| **Whose eyes** | Who is looking, from where, and at what. This person is cast too: age, skin color, sleeve. Say where their eyes stop first and what they find second. What the eyes stop at is the largest or the clearest thing, and their own things are smaller, cut off or out of focus. The other people are busy and do not look into the camera, unless being seen is what the picture is about |
-| **How much** | The size of the difference, in plain numbers or words: two years older, one seat further, a slightly better version of the same thing |
-| **Where** | A place that this person is in every week. Name the city, the walls, the seats, what is on the table |
-| **Face** | What the person is trying to do, and what crosses their face while they do it. Direct an actor: "she tries not to laugh while the priest is speaking" plays. "She looks joyful" does not |
-| **Camera** | How far away, how high, and from which side |
-| **Light and color** | The light that this place really has at that hour, and the colors that people really brought into it. Not a glow, not a sunbeam |
+`start` writes one row for each picture, asks a question for every column, and shows what the user has kept and rejected so far. Add rows for rivals. `check` finds what you left to habit. `shoot --shot` refuses to spend money on a list that does not pass.
 
-Then read the list down each column, not along the rows:
+What the check cannot know:
 
-- **People:** the set looks like the world. Different continents, skin colors, ages, bodies, faiths, and rich as well as poor. Each is somebody at home in their own life, and not a stand-in for a group, in costume or in misery.
-- **The one who looks:** not the same skin, sleeve or seat each time. Their hands are in at most one picture of three. A glance needs no hands to be a glance.
-- **Faces:** most pictures show somebody's face, busy with their own thing. At most one shows a back.
-- **Camera:** no distance and angle twice. Have at least one close face, one wide view and one seen from above or below.
-- **Places, hours and colors:** no two alike. Have both day and night, indoors and outdoors, warm and cool.
-- **Nice to look at:** ordinary places are full of good color, faces, cloth and pattern. Would you stop at this picture in somebody's phone? If a row fails, look harder at the place. Do not move to a grander one.
+- **People:** the set looks like the world. Different continents, skin colors, ages, bodies, faiths, and rich as well as poor. Each is somebody at home in their own life, and not a stand-in for a group, in costume or in misery. The one whose eyes we borrow is cast with the same care.
+- **What the eyes stop at** is the largest or the clearest thing. What belongs to the one who looks is smaller, cut off or out of focus.
+- **Faces:** direct an actor. "She tries not to laugh while the priest is speaking" plays. "She looks joyful" does not. People are busy, and look into the camera only if being seen is the point.
+- **Nice to look at:** ordinary places are full of good color, faces, cloth and pattern. Would you stop at this picture in somebody's phone? If not, look harder at the place. Do not move to a grander one.
 
 ## 3. Let the points of view compete
 
 Take the two hardest subjects. Draft both in all three points of view at `--image-size 1K`, from finished rows of the shot list. Also draft the **plain control**: only the subject's name, with no other words. It shows you the average that you have to beat.
 
-Write a prompt as a director talks to a crew, in under 150 words:
+Write each prompt into its row, as a director talks to a crew, in under 150 words, and send it with `shoot --shot <project>/shots.json#<name>`:
 
 - **Say what is happening** and who is there, from the row: the person, the place, the light and the colors by name.
 - **Never name the feeling or the theme.** Naming it brings back the average. Say what the person is doing with their face, eyes and hands, and why.
@@ -83,8 +76,13 @@ These pictures were all generated, so do not judge whether they look real. For e
 3. Could anyone have got this by typing one word? Answer yes or no, and say what gives it away.
 Then: which one feels like something you have seen yourself? Which one is staged, or too grand for what happens?
 Which one would you like to look at for longer? Which one would you still
-remember tomorrow? Looking at all of them: who is missing, and what is the same in too many of them?
+remember tomorrow? Looking at all of them: who is missing?
+Last, for each letter list six to ten short notes on what is there: who, how much of them we see, any part of the
+viewer's own body, where people look, the angle, the place, the light, the objects. Use the same words for the same
+thing. Answer this part as JSON: {"A": ["...", "..."], "B": ["..."]}
 ```
+
+Save that JSON without the controls, and run `shot-list repeats <project>/seen.json`. It names whatever came back in too many pictures. **Every rule turns into a habit**: told to avoid clichéd faces, dstack showed only backs, and told to look through somebody's eyes, it put their hands into every frame. So do not add a ban for the last habit. Count, and break the next one.
 
 Open the key and select in this order:
 
@@ -93,13 +91,13 @@ Open the key and select in this order:
 3. **Out:** a picture that is staged or too grand, and a picture that nobody wants to look at for longer.
 4. **Stays:** the one that is remembered, and that could belong to no other set.
 
-If a control wins or no draft survives, your points of view were finishes. Go back to step 1. If the reader says that something is the same in too many of them, correct the shot list before you go on.
+If a control wins or no draft survives, your points of view were finishes. Go back to step 1. Correct the shot list for every repeat before you go on.
 
 ## 5. Breed inside the winner
 
 One point of view goes on, with its medium. Take one thing from a loser if the reader named it.
 
-- Fill in the shot list for every subject. Then draft two rivals each. Rivals differ in **who, where and what happens**, not only in light or color.
+- Add a row to the shot list for every subject. Then draft two rivals each. Rivals differ in **who, where and what happens**, not only in light or color.
 - Hide and mix them again, and ask a reader who has not seen the first round.
 - For each subject, the survivor has two children. They keep what happens, and what the reader named in question 2. They change **how it is seen**: see the next step.
 
@@ -136,7 +134,7 @@ A child wins only if the reader looks at it longest **and** the light tells some
 
 ## 7. Look at the set, then finish
 
-Lay the survivors side by side and go through the columns of the shot list again, on the pictures and not on the plan. Count the faces, the backs, the hands at the bottom edge, the smiles into the camera, the doorways, the kitchens, the gray rooms, and who is there. Whatever comes back three times has become a trick. If two share a viewpoint, a kind of light or a room, take the runner-up of one. If the set does not look like the world, or fewer than two of three show a face, shoot again before you finish. `diversity-check` finds pictures that are too alike in color and layout. It cannot see that two say the same thing. `pixel-audit` measures order and calm, which a picture may not want, so do not choose by it.
+Lay the survivors side by side. Have a reader note them in the same way as before, and run `shot-list repeats` on the finals. If two share a habit, take the runner-up of one. If the set does not look like the world, shoot again before you finish. `diversity-check` finds pictures that are too alike in color and layout. It cannot see that two say the same thing. `pixel-audit` measures order and calm, which a picture may not want, so do not choose by it.
 
 Shoot the finals larger with `--ref base:<draft>`, and compare each with its draft. Keep the draft if the large one became prettier and weaker. Do not add grain or a film look at the end.
 

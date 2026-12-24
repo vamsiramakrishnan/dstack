@@ -8,7 +8,7 @@ from typing import Any
 import dstack_darkroom
 
 from ..audit import AUDIT_PRESETS
-from ..common import emit
+from ..common import _parse_csv_list, emit
 from ..matte import extract_matte
 from ..sandwich import (
     _SANDWICH_BLENDS,
@@ -18,7 +18,9 @@ from ..sandwich import (
     _SANDWICH_TYPE_LAYOUTS,
     build_hybrid_sandwich,
 )
+from ..shots import check_shots, find_repeats, shot_prompt, start_shots
 from ._registry import Command, add_backend
+from .review import Action, add_actions, emit_action
 
 SUMMARY = "Prepare, generate and finish still images"
 
@@ -425,12 +427,44 @@ def _run_dna(args: argparse.Namespace) -> int | None:
         return emit(dstack_studio.list_srefs(sref_dir=args.sref_dir))
 
 
+_SHOT_ACTIONS: dict[str, Action] = {
+    "start": Action(
+        "Write an empty list, and show its questions and the user's taste",
+        "shot-list start shots.json --subjects pride,relief",
+        {"--subjects": {"required": True, "help": "Comma-separated subjects, one row for each."}},
+    ),
+    "check": Action("Find what was left to the model's habit", "shot-list check examples/shots.json", {}),
+    "repeats": Action(
+        "Find what a reader saw in too many pictures",
+        "shot-list repeats examples/seen.json --allow daylight",
+        {"--allow": {"action": "append", "default": [], "help": "A repeat that is the idea of the set (repeatable)."}},
+    ),
+}
+
+
+def _add_shot_list(sub: Any) -> None:
+    p = sub.add_parser("shot-list", help="Plan what each picture sees, and find what repeats")
+    add_actions(p, "file", "Path to the shot list, or for 'repeats' to the notes of a reader.", _SHOT_ACTIONS)
+
+
+def _run_shot_list(args: argparse.Namespace) -> int | None:
+    if args.action == "start":
+        return emit_action(args, start_shots(args.file, _parse_csv_list(args.subjects)))
+    if args.action == "check":
+        return emit_action(args, check_shots(args.file), gate=True)
+    return emit_action(args, find_repeats(args.file, args.allow), gate=True)
+
+
 def _add_shoot(sub: Any) -> None:
     p_shoot = sub.add_parser(
         "shoot",
         help="Generate a photograph from a prompt, references and camera settings",
     )
-    p_shoot.add_argument("--prompt", required=True, help="Subject and staging prompt.")
+    words = p_shoot.add_mutually_exclusive_group(required=True)
+    words.add_argument("--prompt", help="Subject and staging prompt.")
+    words.add_argument(
+        "--shot", help="Take the prompt from a shot list, as shots.json#name. The list has to pass 'shot-list check'."
+    )
     p_shoot.add_argument("--out", required=True, help="Output image path (.png, .jpg, or .webp).")
     p_shoot.add_argument("--dna", default=None, help="Optional World DNA JSON path from `dna extract`.")
     p_shoot.add_argument(
@@ -567,7 +601,7 @@ def _run_shoot(args: argparse.Namespace) -> int | None:
     import dstack_studio
 
     result = dstack_studio.shoot_plate(
-        args.prompt,
+        shot_prompt(args.shot) if args.shot else args.prompt,
         args.out,
         refs=args.ref,
         dna_path=args.dna,
@@ -908,6 +942,7 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command(("rebake",), _add_rebake, _run_rebake, "rebake composite.png --out final.jpg", ("gemini",)),
     Command(("dna",), _add_dna, _run_dna, "dna extract ref-1.png ref-2.png --out style.json"),
+    Command(("shot-list",), _add_shot_list, _run_shot_list, "shot-list check examples/shots.json"),
     Command(
         ("shoot",),
         _add_shoot,

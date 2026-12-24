@@ -14,14 +14,14 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 
 ## Start here
 
-1. **Read the brief.** Write down the facts, wording and decisions that must not change, and what is still open.
+1. **Read the brief, and `TASTE.md`** in the project or `~/.dstack`: what this user kept or rejected, and why. It beats any reviewer. When they react, add their words. Then write down what must not change, and what is open.
 2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. It shows effects to borrow, not a mood to copy.
 3. **Find your row below** and open its reference before you write code or a prompt.
 4. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It lists what is ready and how to install the rest.
 
 `scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. In the references, `<project>` and `<out>` are folders of the user.
 
-**A small change does not need the loop.** Make it, look at it, and run the checks in your row.
+**A small change does not need the loop.** Make it, look at it, run its checks.
 
 ## What are you making?
 
@@ -33,7 +33,7 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 | Poster or cover | The image or headline that carries it, at final size | [Pictures](references/pictures.md), [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
 | Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
 | Texture, plate or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
-| Picture or set that has to say something | A cast and a shot list, then two rivals | [Pictures](references/pictures.md) only | A blind reader |
+| Picture or set that has to say something | What somebody sees at that moment | [Pictures](references/pictures.md) only | `shot-list`, a blind reader |
 | Video edit or launch film | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
 | Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
 
@@ -44,15 +44,13 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
 2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
 3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
-4. **Fix what the reviewer saw.** Record each problem with `review-ledger add --impact`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
+4. **Fix what the reviewer saw.** Record each problem with `review-ledger add --impact`. `required` blocks delivery. `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
 5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
 6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
 
-[Evolution loop](references/evolution-loop.md) has the details and one complete run to paste.
+[Evolution loop](references/evolution-loop.md) has the details and a run to paste.
 
 ## The shelf
-
-Look at the picture, then borrow the code.
 
 | Effect | Picture | Block |
 |---|---|---|
@@ -72,7 +70,7 @@ Look at the picture, then borrow the code.
 | Settings that a person can change later | | [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
 | Transitions, type and sound that move together | | [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js), [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js) |
 
-Keep type, grids, controls, charts and geometry in code, so that they stay sharp and editable. Use a model for photographs, textures, sound and movement that code cannot make well.
+Keep type, grids, controls, charts and geometry in code, so that they stay sharp and editable. Use a model for photographs, textures, sound and movement.
 
 ## Commands
 
@@ -81,7 +79,7 @@ Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, a
 <!-- gen:commands -->
 | Group | Commands |
 | --- | --- |
-| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
+| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
 | **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
 | **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
 | **Review**: compare versions and record decisions | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |

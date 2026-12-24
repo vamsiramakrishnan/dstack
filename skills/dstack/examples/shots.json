@@ -1,0 +1,34 @@
+{
+  "shots": [
+    {
+      "name": "gate",
+      "subject": "pride",
+      "happens": "The first graders come out of school, and one of them has tied their own laces.",
+      "who_feels": "viewer",
+      "looker": "Ngozi, 34, dark brown skin, green wax-print blouse, waiting at the school gate after work",
+      "sees_first": "One small shoe with a lopsided double bow",
+      "finds_late": "The other shoe, which is still open",
+      "difference": "One bow. This morning there was none",
+      "people": "Six children who look for their own parents, and a teacher counting them",
+      "place": "The gate of a primary school in Enugu, red earth and a yellow wall",
+      "camera": "Standing, looking steeply down, two steps away",
+      "light": "Three in the afternoon under a mango tree, patchy shade, red and yellow",
+      "prompt": "Looking down from standing height at six children in blue school uniforms coming through a gate in a yellow wall in Enugu. The nearest child, a boy of six, holds out his left foot. That shoe has a large, lopsided double bow. The laces of the other shoe trail in the red earth. He watches a friend who is shouting something. Patchy shade from a mango tree at three in the afternoon. The shoe with the bow is the sharpest thing. No text."
+    },
+    {
+      "name": "keys",
+      "subject": "relief",
+      "happens": "The keys that were lost for an hour are in the fridge, next to the milk.",
+      "who_feels": "viewer",
+      "looker": "Tomasz, 58, pale freckled skin, still in his coat, in front of his own fridge",
+      "sees_first": "A bunch of keys on the shelf, beside the milk",
+      "finds_late": "Everything he took out of the cupboards, all over the counter",
+      "difference": "Ten centimeters to the left of where he looked before",
+      "people": "nobody",
+      "place": "A small tiled kitchen in Gdansk, magnets from other people's holidays",
+      "camera": "At eye level, at arm's length",
+      "light": "The bulb of the fridge at seven in the morning, white and a little green, the room behind it blue",
+      "prompt": "The open door of a full, ordinary fridge at arm's length, seen at eye level. On the middle shelf, between a carton of milk and half a lemon on a saucer, lies a bunch of keys with a red plastic tag. At the right edge, past the door with its holiday magnets, a kitchen counter is covered with emptied drawers, tea towels and a tipped-over bowl. The only light is the bulb of the fridge, and the room behind is blue with early morning. No people. No text."
+    }
+  ]
+}

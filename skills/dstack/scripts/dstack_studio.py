@@ -31,6 +31,7 @@ import dstack_darkroom
 from PIL import Image, ImageDraw, ImageFilter, ImageStat
 
 from dstack_commands import __version__
+from dstack_commands.shots import read_taste, taste_lines
 
 _VALID_SIZE = ("1K", "2K", "4K", "8K")
 _VALID_THINKING = ("minimal", "medium", "high")
@@ -358,19 +359,13 @@ def compile_personal_taste_block(
 ) -> str:
     """Turn what one person wrote about their taste into prompt lines. Never make up a taste for them."""
     cues: list[str] = []
-    if taste_md is not None:
-        tp: Path | None = Path(taste_md)
-        if not tp.is_file():
-            raise FileNotFoundError(f"Taste file not found: {tp}")
+    if taste_md is None:
+        _, lines = taste_lines()
+    elif Path(taste_md).is_file():
+        lines = read_taste(Path(taste_md))
     else:
-        tp = next((p for p in (Path("TASTE.md"), Path.home() / ".dstack" / "TASTE.md") if p.is_file()), None)
-    if tp is not None:
-        for line in tp.read_text(encoding="utf-8").splitlines():
-            s = line.strip().lstrip("-* ").strip()
-            if s and not s.startswith("#") and len(s) >= 12:
-                cues.append(s.rstrip(".") + ".")
-            if len(cues) >= 4:
-                break
+        raise FileNotFoundError(f"Taste file not found: {taste_md}")
+    cues += [line.rstrip(".") + "." for line in lines]
     if manifold_path is not None:
         mp = Path(manifold_path)
         if mp.is_file():

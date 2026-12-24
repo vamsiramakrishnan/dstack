@@ -48,7 +48,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <label class="find">Find a command<input type="search" id="find" autocomplete="off" spellcheck="false"></label>
 <p class="quiet" role="status" id="found"></p>
 <!-- gen:command-nav -->
-<div><a href="#darkroom">Darkroom</a><ul><li><a href="#matte">matte</a></li><li><a href="#relief">relief</a></li><li><a href="#sandwich">sandwich</a></li><li><a href="#decompose">decompose</a></li><li><a href="#svg-layer">svg-layer</a></li><li><a href="#rebake">rebake</a></li><li><a href="#dna">dna</a></li><li><a href="#shoot">shoot</a></li><li><a href="#refine">refine</a></li><li><a href="#perceive">perceive</a></li><li><a href="#film-finish">film-finish</a></li><li><a href="#finish-audit">finish-audit</a></li></ul></div>
+<div><a href="#darkroom">Darkroom</a><ul><li><a href="#matte">matte</a></li><li><a href="#relief">relief</a></li><li><a href="#sandwich">sandwich</a></li><li><a href="#decompose">decompose</a></li><li><a href="#svg-layer">svg-layer</a></li><li><a href="#rebake">rebake</a></li><li><a href="#dna">dna</a></li><li><a href="#shot-list">shot-list</a></li><li><a href="#shoot">shoot</a></li><li><a href="#refine">refine</a></li><li><a href="#perceive">perceive</a></li><li><a href="#film-finish">film-finish</a></li><li><a href="#finish-audit">finish-audit</a></li></ul></div>
 <div><a href="#stage">Stage</a><ul><li><a href="#omni">omni</a></li><li><a href="#bundle">bundle</a></li><li><a href="#world-media">world-media</a></li><li><a href="#portal-bundle">portal-bundle</a></li><li><a href="#cinema-scaffold">cinema-scaffold</a></li><li><a href="#cinema-bundle">cinema-bundle</a></li><li><a href="#cinema-qa">cinema-qa</a></li><li><a href="#audio-flex">audio-flex</a></li><li><a href="#solve">solve</a></li><li><a href="#dag">dag</a></li><li><a href="#workbench">workbench</a></li></ul></div>
 <div><a href="#checks">Checks</a><ul><li><a href="#contrast">contrast</a></li><li><a href="#pixel-audit">pixel-audit</a></li><li><a href="#pixel-diff">pixel-diff</a></li><li><a href="#safe-zone">safe-zone</a></li><li><a href="#crop-cell">crop-cell</a></li><li><a href="#dom-audit">dom-audit</a></li><li><a href="#video-qa">video-qa</a></li><li><a href="#edit-audit">edit-audit</a></li><li><a href="#font-audit">font-audit</a></li><li><a href="#doctor">doctor</a></li></ul></div>
 <div><a href="#review">Review</a><ul><li><a href="#comp-sheet">comp-sheet</a></li><li><a href="#blind-pack">blind-pack</a></li><li><a href="#grade-ab">grade-ab</a></li><li><a href="#lint-critique">lint-critique</a></li><li><a href="#diversity-check">diversity-check</a></li><li><a href="#script-rehearse">script-rehearse</a></li><li><a href="#motion-pair">motion-pair</a></li><li><a href="#listen-room">listen-room</a></li><li><a href="#edit-study">edit-study</a></li><li><a href="#review-sheet">review-sheet</a></li><li><a href="#review-ledger">review-ledger</a></li></ul></div>
@@ -181,12 +181,32 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>srefs --sref-dir SREF_DIR</code></dt><dd>Optional SREF library directory override (default: $DSTACK_SREF_DIR or ~/.dstack/srefs).</dd>
 </dl></details>
 </article>
+<article class="ref" id="shot-list">
+<h3><a href="#shot-list"><code>shot-list</code></a></h3>
+<p>Plan what each picture sees, and find what repeats.</p>
+<div class="command"><pre tabindex="0"><code>dstack shot-list check ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>shots.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>start</code></dt><dd>Write an empty list, and show its questions and the user's taste</dd>
+<dt><code>start FILE</code></dt><dd>Path to the shot list, or for 'repeats' to the notes of a reader.</dd>
+<dt><code>start --subjects SUBJECTS</code></dt><dd>Required. Comma-separated subjects, one row for each.</dd>
+<dt><code>start --allow UNUSED:--ALLOW</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>check</code></dt><dd>Find what was left to the model's habit</dd>
+<dt><code>check FILE</code></dt><dd>Path to the shot list, or for 'repeats' to the notes of a reader.</dd>
+<dt><code>check --subjects UNUSED:--SUBJECTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>check --allow UNUSED:--ALLOW</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>repeats</code></dt><dd>Find what a reader saw in too many pictures</dd>
+<dt><code>repeats FILE</code></dt><dd>Path to the shot list, or for 'repeats' to the notes of a reader.</dd>
+<dt><code>repeats --allow ALLOW</code></dt><dd>A repeat that is the idea of the set (repeatable).</dd>
+<dt><code>repeats --subjects UNUSED:--SUBJECTS</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
 <article class="ref" id="shoot">
 <h3><a href="#shoot"><code>shoot</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Generate a photograph from a prompt, references and camera settings.</p>
 <div class="command"><pre tabindex="0"><code>dstack shoot <span class="flag">--prompt</span> "A brass camera on pale stone" <span class="flag">--out</span> camera.png</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
-<dt><code>--prompt PROMPT</code></dt><dd>Required. Subject and staging prompt.</dd>
+<dt><code>--prompt PROMPT</code></dt><dd>Subject and staging prompt.</dd>
+<dt><code>--shot SHOT</code></dt><dd>Take the prompt from a shot list, as shots.json#name. The list has to pass 'shot-list check'.</dd>
 <dt><code>--out OUT</code></dt><dd>Required. Output image path (.png, .jpg, or .webp).</dd>
 <dt><code>--dna DNA</code></dt><dd>Optional World DNA JSON path from `dna extract`.</dd>
 <dt><code>--ref REF</code></dt><dd>Reference image as 'role:path' (e.g. material:ref1.png, lighting:ref2.png) or bare path (repeatable, &lt;= 14 refs).</dd>
