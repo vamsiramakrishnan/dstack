@@ -33,6 +33,14 @@ Start a new session and say what you want to make:
 | Cursor | `./install.sh --target cursor` | `~/.cursor/skills` | Say what you want to make. The agent picks up dstack when the request fits. |
 <!-- /gen:hosts -->
 
+**Antigravity's sandbox** has no network unless you allow it, and may not write to the project. If you want pictures from Gemini, add these rules to its permissions, with your own folder:
+
+```json
+{"permissions": {"allow": ["read_url(generativelanguage.googleapis.com)", "write_file(/path/to/your/project)"]}}
+```
+
+The Antigravity CLI keeps them in `~/.gemini/antigravity-cli/settings.json`. The app has them under Settings, Permissions.
+
 | To do this | Run |
 | --- | --- |
 | Install for every agent that it finds | `./install.sh` |

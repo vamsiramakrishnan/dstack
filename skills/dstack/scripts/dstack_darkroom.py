@@ -6,7 +6,7 @@ Provides four composable modules imported cleanly by dstack_cli.py:
   2. Taste Manifold (taste_add / taste_score / taste_antipode) — 64-dim Perceptual Craft Vector
      or live gemini-embedding-2 vector space with T+ canon attraction, T- slop repulsion, & antipode jump.
   3. Calibrated Jury (calibrate_jury) — Deterministic + local-calibrated-v6 or live v1beta
-     gemini-decision-1 confidence-gated action router (SHIP_APPROVED | ROUND_TRIP_RELIGHT |
+     gemini-decision-1 confidence-gated action router (PIXELS_PASSED | ROUND_TRIP_RELIGHT |
      AUTO_FIX_HTML | HUMAN_TASTE_PINUP | ANTIPODE_JUMP).
   4. Nano Banana 3 Optical Darkroom (decompose_layers / generate_svg_layering / rebake_physics) —
      Single-call layer decomposition with alpha bbox manifests, editable layered SVG generation
@@ -1051,10 +1051,10 @@ def calibrate_jury(
                 route = "HUMAN_TASTE_PINUP"
                 reason = f"Mean confidence ({mean_conf:.2f}) requires human aesthetic adjudication; present blind pin-up."
             else:
-                route = "SHIP_APPROVED"
-                reason = "gemini-decision-1 cleared all 5 perceptual & craft checks (0 output tokens)."
+                route = "PIXELS_PASSED"
+                reason = "gemini-decision-1 cleared all 5 perceptual & craft checks. Nobody has judged what the image says."
             return {
-                "ok": route == "SHIP_APPROVED",
+                "ok": route == "PIXELS_PASSED",
                 "command": "jury",
                 "backend": "gemini-decision-1",
                 "preset": preset,
@@ -1150,14 +1150,14 @@ def calibrate_jury(
         route = "HUMAN_TASTE_PINUP"
         reason = f"Mean confidence ({mean_conf:.2f}) below threshold ({low_conf}); defer taste decision to human pin-up."
     elif mean_conf >= high_conf or (audit["tier0_pass"] and audit["tier1_pass"]):
-        route = "SHIP_APPROVED"
-        reason = "All Tier 0/1 perceptual invariants and craft checks clear with high confidence."
+        route = "PIXELS_PASSED"
+        reason = "Contrast, color and edges pass. Nobody has judged what the image says: open it and look."
     else:
         route = "HUMAN_TASTE_PINUP"
         reason = "Mid-confidence ambiguous judgment; present blind pin-up."
 
     return {
-        "ok": route == "SHIP_APPROVED",
+        "ok": route == "PIXELS_PASSED",
         "command": "jury",
         "backend": "local-calibrated-v6",
         "preset": preset,

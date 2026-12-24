@@ -1233,7 +1233,7 @@ def shoot_plate(
         audit["tier0_pass"]
         and audit["tier1_pass"]
         and not (taste_res and taste_res["in_slop_basin"])
-        and jury_res["route"] in ("SHIP_APPROVED", "HUMAN_TASTE_PINUP")
+        and jury_res["route"] in ("PIXELS_PASSED", "HUMAN_TASTE_PINUP")
         and backend != "local"
     )
 

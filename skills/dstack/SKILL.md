@@ -21,7 +21,7 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 
 `scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. In the references, `<project>` and `<out>` are folders of the user.
 
-**A small change does not need the loop.** Make it, look at it, and run the checks in your row. The loop is for a choice that is still open.
+**A small change does not need the loop.** Make it, look at it, and run the checks in your row.
 
 ## What are you making?
 
@@ -33,6 +33,7 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 | Poster, cover or illustration | The image or headline that carries it, at final size | [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
 | Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
 | Photo, texture or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
+| Set of pictures, such as ten feelings | Rivals for the hardest one | [A set of pictures](references/evolution-loop.md#a-set-of-pictures) | A blind reader, `diversity-check` |
 | Video edit or launch film | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
 | Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
 
@@ -43,7 +44,7 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
 2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
 3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
-4. **Fix what the reviewer saw.** Record each problem with `review-ledger`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
+4. **Fix what the reviewer saw.** Record each problem with `review-ledger add --impact`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
 5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
 6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
 
@@ -90,7 +91,7 @@ Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, a
 ## Always
 
 - **Do not deliver** a page with console errors, sideways scroll, overlapping or cut-off text, missing glyphs, no visible focus ring, or text below 4.5:1 contrast.
-- **Keep the user's facts.** Do not invent numbers, quotes or results to fill a layout. Mark a placeholder as one.
-- **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used.
-- **Without a Gemini key**, `shoot` only draws a stand-in. In Antigravity, start the built-in `image-generator` subagent instead: give it the prompt and copy the picture it reports into the project. It uses the user's Antigravity plan. Then check that picture with dstack like any other.
+- **Keep the user's facts.** Do not invent numbers, quotes or results to fill a layout. Mark a placeholder as one. Label a generated picture as generated, and never credit the camera named in its prompt.
+- **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used. Your own turns can cost more than the pictures, so open only what your row needs.
+- **Without a Gemini key**, `shoot` only draws a stand-in. In Antigravity, give the prompt to the built-in `image-generator` subagent, which uses the user's plan, and copy its picture here.
 - **Keep motion quick and optional.** Use `ease-out` up to 300ms and never start from `scale(0)`. Do not animate what people do all day, such as keyboard moves. Respect `prefers-reduced-motion`, and stop drawing when nothing moves.
