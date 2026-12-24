@@ -612,11 +612,22 @@ def ledger_build_acceptance_pack(
         base_path = Path(baseline_image).resolve()
         if not base_path.is_file():
             raise FileNotFoundError(f"Baseline image not found: {base_path}")
+    redesign = _last_redesign(data)
+    recorded = (redesign or {}).get("from_image")
+    before = base_path or (Path(recorded) if recorded and Path(recorded).is_file() else None)
 
     out_p = Path(out_dir).resolve()  # so that "." has a parent, where the answer key goes
+    replaced = [*out_p.glob("evidence_sheet*.png"), *out_p.glob("selected_work*.png")]
+    for path in (*shown, *([before] if before else [])):
+        # An image from the earlier packet would be lost here, or replaced first and then compared with itself.
+        if any(path.samefile(old) for old in replaced):
+            raise ValueError(
+                f"{path} belongs to the packet that this command would replace. "
+                f"Write the new packet to another folder, such as --out-dir {out_p.with_name(f'{out_p.name}-2')}"
+            )
     out_p.mkdir(parents=True, exist_ok=True)
-    for stale in [*out_p.glob("evidence_sheet*.png"), *out_p.glob("selected_work_[0-9]*.png")]:
-        stale.unlink()
+    for old in replaced:
+        old.unlink()
     # Copy the images under neutral names, so that no path tells a version or its history
     neutral_final = out_p / "selected_work.png"
     neutral = [neutral_final, *(out_p / f"selected_work_{n}.png" for n in range(2, len(shown) + 1))]
@@ -654,15 +665,10 @@ def ledger_build_acceptance_pack(
         lines.append("")
 
     # The gate cannot see structure, so a fresh pair of eyes is asked whether the declared axis really differs.
-    redesign = _last_redesign(data)
     question = None
-    before = base_path
     axis_check: dict[str, Any] | None = None
     if redesign is not None:
         axis = redesign["redesign_check"]["structural_axis"]
-        recorded = redesign.get("from_image")
-        if before is None and recorded and Path(recorded).is_file():
-            before = Path(recorded)
         axis_check = {"axis": axis, "asked": before is not None}
         if before is None:
             axis_check["why_not"] = "There is no image from before the redesign. Pass --baseline-image."

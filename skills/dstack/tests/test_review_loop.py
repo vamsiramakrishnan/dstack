@@ -420,6 +420,32 @@ def test_the_packet_shows_the_work_in_every_state_given(tmp_path: Path, pair):
     assert not (tmp_path / "packet/selected_work_2.png").exists()
 
 
+@pytest.mark.parametrize("given_as", ["the work", "the baseline", "the image before the redesign"])
+def test_an_image_from_the_packet_that_is_replaced_is_refused_and_kept(tmp_path: Path, pair, given_as):
+    """It would be lost, or replaced first and then compared with itself."""
+    ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
+    make = ("review-ledger", "accept-pack", str(ledger), "--out-dir", str(tmp_path / "packet"), "--image")
+    assert dstack(*make, str(pair[0]), cwd=tmp_path)[0] == 0
+    earlier = tmp_path / "packet/selected_work.png"
+    kept = earlier.read_bytes()
+    if given_as == "the image before the redesign":
+        ledger_record_revision(
+            ledger,
+            summary="New layout",
+            structural_redesign=True,
+            structural_axis="hierarchy",
+            before_structure="Six equal cards",
+            after_structure="One headline over a quiet table",
+            from_image=earlier,
+        )
+    inputs = {"the work": [str(earlier)], "the baseline": [str(pair[1]), "--baseline-image", str(earlier)]}
+
+    code, result = dstack(*make, *inputs.get(given_as, [str(pair[1])]), cwd=tmp_path)
+
+    assert code == 2 and "--out-dir" in result["error"], result
+    assert earlier.read_bytes() == kept
+
+
 def test_a_withdrawn_finding_is_not_asked_about_again(tmp_path: Path, pair):
     ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
     ledger_add_finding(
