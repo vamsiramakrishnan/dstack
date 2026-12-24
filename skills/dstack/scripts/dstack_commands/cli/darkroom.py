@@ -546,8 +546,8 @@ def _add_shoot(sub: Any) -> None:
     p_shoot.add_argument(
         "--preset",
         choices=sorted(AUDIT_PRESETS.keys()),
-        default="atelier-world",
-        help="Post-shoot audit preset (default: atelier-world).",
+        default="expressive-narrative",
+        help="Post-shoot audit preset (default: expressive-narrative).",
     )
     p_shoot.add_argument("--manifold", default=None, help="Optional Taste Manifold JSON for post-shoot scoring.")
     p_shoot.add_argument(
@@ -695,8 +695,8 @@ def _add_refine(sub: Any) -> None:
     p_ref.add_argument(
         "--preset",
         choices=sorted(AUDIT_PRESETS.keys()),
-        default="atelier-world",
-        help="Post-stage audit preset (default: atelier-world).",
+        default="expressive-narrative",
+        help="Post-stage audit preset (default: expressive-narrative).",
     )
     p_ref.add_argument("--manifold", default=None, help="Optional Taste Manifold JSON for post-stage scoring.")
     p_ref.add_argument(

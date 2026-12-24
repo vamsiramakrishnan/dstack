@@ -15,7 +15,7 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 ## Start here
 
 1. **Read the brief.** Write down the facts, wording and decisions that must not change, and what is still open.
-2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. It shows the finish to aim for.
+2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. It shows effects to borrow, not a mood to copy.
 3. **Find your row below** and open its reference before you write code or a prompt.
 4. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It lists what is ready and how to install the rest.
 
@@ -30,10 +30,10 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 | Product screen, form, dashboard or status page | The answer people come for, and what they see when something fails | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft` |
 | Article, documentation or landing page | The main claim beside its evidence, at phone width | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft`, `font-audit` |
 | Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast`, `pixel-audit` |
-| Poster, cover or illustration | The image or headline that carries it, at final size | [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
+| Poster or cover | The image or headline that carries it, at final size | [Pictures](references/pictures.md), [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
 | Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
-| Photo, texture or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
-| Set of pictures, such as ten feelings | Rivals for the hardest one | [A set of pictures](references/evolution-loop.md#a-set-of-pictures) | A blind reader, `diversity-check` |
+| Texture, plate or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
+| Picture or set that has to say something | What you noticed, beside the obvious version | [Pictures](references/pictures.md) only | A blind reader |
 | Video edit or launch film | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
 | Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
 

@@ -210,7 +210,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>--background {auto,transparent,opaque}</code></dt><dd>Background mode (transparent emits RGBA PNG).</dd>
 <dt><code>--mask MASK</code></dt><dd>Optional hard-mask PNG (white edits, black preserves) paired with first --ref.</dd>
 <dt><code>--session SESSION</code></dt><dd>Optional session JSON path enabling multi-turn previous_interaction_id continuity.</dd>
-<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-shoot audit preset (default: atelier-world).</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-shoot audit preset (default: expressive-narrative).</dd>
 <dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for post-shoot scoring.</dd>
 <dt><code>--no-dna-refs</code></dt><dd>Apply DNA prompt directives/palette without attaching DNA anchor images.</dd>
 <dt><code>--backend {local,gemini}</code></dt><dd>Generation backend (default: local).</dd>
@@ -244,7 +244,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Optional aspect ratio override (inferred from Stage 1 if omitted).</dd>
 <dt><code>--image-size {1K,2K,4K,8K}</code></dt><dd>Output resolution tier (default: 2K).</dd>
 <dt><code>--thinking-level {minimal,medium,high}</code></dt><dd>NB3 thinking level (default: high).</dd>
-<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-stage audit preset (default: atelier-world).</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-stage audit preset (default: expressive-narrative).</dd>
 <dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for post-stage scoring.</dd>
 <dt><code>--rollback-on-fail</code></dt><dd>Keep the prior active head if a stage fails Tier-0 audit or is routed REJECT_REGENERATE.</dd>
 <dt><code>--backend {local,gemini}</code></dt><dd>Generation backend (default: local).</dd>

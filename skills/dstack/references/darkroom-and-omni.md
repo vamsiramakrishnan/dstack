@@ -1,13 +1,15 @@
 # Darkroom (Nano Banana 3) & Video (Gemini Omni 1.2 Flash)
 
-Keep media prompts **lean (<180 words)** and grounded in real optical physics (camera body, lens focal length + aperture, film stock, motivated practical light source, single focal subject). Avoid 400-word adjective piles.
+If the picture has to say something, start with [Pictures](pictures.md): a camera and a film stock give a finish, not an idea, and the same recipe on every picture is what makes a set look generated. This page is for the tools, and for plates where finish is the point: textures, sets, product shots and clips.
+
+Keep media prompts **lean (<180 words)**. Say what is there and where the light comes from. Name a lens or film only when you want what it does to the picture. Avoid 400-word adjective piles.
 
 ## Nano Banana 3 Primitives
 
 | Task | Command |
 |---|---|
 | Distill 6-slot Text-SREF | `python3 scripts/dstack_cli.py dna extract <ref.png> --out <out>/dna.json --save-sref <name> --backend gemini` |
-| Studio shoot + optical rig | `python3 scripts/dstack_cli.py shoot --prompt "<prompt>" --out <out>/plate.png --aspect-ratio 3:4 --image-size 2K --optical-preset hasselblad-portra-daylight --backend gemini` |
+| New picture | `python3 scripts/dstack_cli.py shoot --prompt "<prompt>" --out <out>/plate.png --aspect-ratio 3:4 --image-size 1K --backend gemini`. Add `--optical-preset` only for a film look. |
 | Weighted SREF chord | Add `--sref noir::4.5 velvia::1.8 --raw` to `shoot` or `refine`. |
 | Iterative refinement loop | `python3 scripts/dstack_cli.py refine --stage1 <out>/plate.png --edit "<single concrete fix>" --lock "<what stays fixed>" --out-dir <out>/refined --backend gemini` |
 | Photochemical 35mm print | `python3 scripts/dstack_cli.py film-finish <out>/plate.png --out <out>/print.png --profile 2383-noir` |

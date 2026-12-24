@@ -32,7 +32,7 @@ For product UIs, docs, data workbenches, checkout flows, and hardware-inspired c
 
 ### B. Five Cinematography Dials (For NB3 `shoot`, Omni `1080p`, and Three.js Rigs)
 
-Never write "cinematic lighting." Specify one physical optical rig:
+These are finishes for sets and plates. A picture that has to say something starts with [Pictures](pictures.md) instead. Never write "cinematic lighting." Specify one physical optical rig:
 
 1. **`deakins-naturalism`** — Single motivated practical or window key (`4:1–8:1` negative fill ratio), airborne dust/mist catching backlight, `32–40mm` eye-level framing, honest color temperature.
 2. **`lubezki-drift`** — `18–24mm` close-focus wide lens, continuous fluid Steadicam push-in, golden/blue-hour backlit silhouettes, organic optical flare.

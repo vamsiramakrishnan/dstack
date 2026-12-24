@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import subprocess
 import sys
@@ -13,6 +14,8 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "skills" / "dstack" / "scrip
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import dstack_cli  # noqa: E402
+import dstack_darkroom  # noqa: E402
 import dstack_studio  # noqa: E402
 
 CLI = SCRIPTS_DIR / "dstack_cli.py"
@@ -262,3 +265,28 @@ def test_film_finish_and_finish_audit_cli(tmp_path: Path) -> None:
     assert res_fa["route"] in ("PASS", "REFINE_PATCH", "RESHOOT_REQUIRED")
 
 
+
+
+def test_shoot_adds_no_art_direction_of_its_own():
+    """A plain prompt has to reach the model plain, or every picture gets the same look."""
+    brief = "Two men carry a wardrobe down a narrow stair."
+    sent = dstack_studio._shoot_prompt(
+        brief, [], None, [], explicit_palette=False, ratio="3:4", transparent=False, masked=False, continuing=False
+    )
+    assert sent.startswith(brief)
+    for word in ("light", "focus", "detail", "photograph", "grain"):
+        assert word not in sent.removeprefix(brief).lower()
+
+
+def test_shoot_does_not_judge_a_crowded_colorful_picture_like_a_poster(tmp_path):
+    """The old default wanted calm ground and two hues, so it marked down any busy street."""
+    picture = Image.new("RGB", (480, 640), "#ddd3bf")
+    draw = ImageDraw.Draw(picture)
+    for i in range(600):
+        x, y = (i * 97) % 480, (i * 61) % 640
+        draw.rectangle([x, y, x + 20, y + 28], fill=("#b3402c", "#2f5f8f", "#d9a52b", "#3f7a4d", "#241f1c")[i % 5])
+    picture.save(tmp_path / "street.png")
+    default = inspect.signature(dstack_studio.shoot_plate).parameters["preset"].default
+    assert dstack_cli.pixel_audit(tmp_path / "street.png", preset="atelier-world")["tier1_pass"] is False
+    verdict = dstack_darkroom.calibrate_jury(tmp_path / "street.png", preset=default, backend="local")
+    assert verdict["tier1_pass"], verdict

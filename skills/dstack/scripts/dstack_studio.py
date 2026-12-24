@@ -783,8 +783,7 @@ def _shoot_prompt(
         )
     elif not raw and not camera_post_block:
         lines.append(
-            f"Compose for {ratio}. Use placement, focus or light to draw the eye to the defining detail. "
-            "Keep any requested copy area clear. Include only requested lettering."
+            f"Compose for {ratio}. Keep any requested copy area clear. Include only requested lettering."
         )
     if transparent:
         lines.append("Keep the background transparent. Preserve openings and fine edges in the silhouette.")
@@ -985,7 +984,7 @@ def shoot_plate(
     background: str = "auto",
     mask_path: str | Path | None = None,
     session_path: str | Path | None = None,
-    preset: str = "atelier-world",
+    preset: str = "expressive-narrative",
     manifold_path: str | Path | None = None,
     include_dna_refs: bool = True,
     backend: str = "local",
@@ -1363,7 +1362,7 @@ def refine_stage_loop(
     aspect_ratio: str | None = None,
     image_size: str = "2K",
     thinking_level: str = "high",
-    preset: str = "atelier-world",
+    preset: str = "expressive-narrative",
     manifold_path: str | Path | None = None,
     rollback_on_fail: bool = False,
     backend: str = "local",
