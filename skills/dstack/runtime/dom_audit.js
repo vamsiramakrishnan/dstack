@@ -98,6 +98,11 @@
         return chain;
     };
     const moving = (el, stop) => between(el, stop).some((node) => animating.has(node));
+    const turned = (el) =>
+        between(el, null).some((node) => {
+            const s = css(node);
+            return s.rotate !== "none" || !/^(none|matrix\([^,]+, 0, 0, )/.test(s.transform);
+        });
     const movement = /transform|translate|left|right|top|bottom|margin/;
     // Does something between the text and the box that clips it move content around, as a carousel or drawer does?
     const shifted = (el, stop) =>
@@ -142,6 +147,21 @@
         { lo: "t", hi: "b", size: "sy", overflow: "overflowY", scroll: "scrollTop", full: "scrollHeight", sides: ["top", "bottom"] },
     ];
 
+    // The namespace matters in a .svg document, where a plain createElement does not make a canvas.
+    const canvas = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+
+    // How much of a line box is empty above and below these letters. In some fonts that is a third of it.
+    const emptyAround = (el, height) => {
+        const s = css(el);
+        if (s.writingMode !== "horizontal-tb" || turned(el)) return [0, 0];
+        pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        const m = pen.measureText(el.innerText ?? el.textContent);
+        const scale = height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent);
+        return [m.fontBoundingBoxAscent - m.actualBoundingBoxAscent, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent]
+            .map((empty) => empty * scale);
+    };
+
     // Follow one line of text outward. `cut` is what the reader can never see, `parked` marks text that is
     // hidden on purpose, and `shown` is the part that is on the page now.
     const place = (el, rect) => {
@@ -158,11 +178,16 @@
             const size = box[axis.hi] - box[axis.lo];
             const before = Math.max(0, limit[axis.lo] - box[axis.lo]);
             const after = Math.max(0, box[axis.hi] - limit[axis.hi]);
-            const lost = Math.min(size, before + after);
+            let lost = Math.min(size, before + after);
             const gone = lost >= size - 0.5;
             // A line box is taller than its letters, so a small vertical trim hides nothing.
             const slack = axis.lo === "l" ? 4 : Math.max(4, size * 0.25);
             if (lost <= slack && !gone) return true;
+            if (axis.lo === "t" && !gone) {
+                const [above, below] = emptyAround(el, rect.height);
+                lost = Math.max(0, before - above) + Math.max(0, after - below);
+                if (lost <= 1) return true;
+            }
             if (el.closest('[data-decorative="true"]') || moving(el, by)) return !gone;
             if (by) {
                 const s = css(by);
@@ -328,11 +353,6 @@
         entry.rects.push(...text.rects);
         entry.words += text.words;
     }
-    const turned = (el) =>
-        between(el, null).some((node) => {
-            const s = css(node);
-            return s.rotate !== "none" || !/^(none|matrix\([^,]+, 0, 0, )/.test(s.transform);
-        });
     for (const [el, { rects, words }] of blocks) {
         if (words < 4) continue;
         let lines = 0;
@@ -349,8 +369,8 @@
         if (lines <= el.querySelectorAll("br").length + 1) continue;
         const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
         const word = rects.reduce((sum, rect) => sum + rect.width, 0) / words;
-        // A wide box with one word per line is large display type, set that way on purpose.
-        if (room >= vw * 0.6 || room >= word * 2.5) continue;
+        // One word per line is meant that way in a wide box, and in a headline of a few large words.
+        if (room >= vw * 0.6 || room >= word * 2.5 || (words < 6 && parseFloat(s.fontSize) >= 32)) continue;
         report("collapsed-text", el, `${words} words on ${lines} lines, column ${px(room)}px, needs ${px(word * 2.5)}px`);
     }
 
@@ -498,10 +518,6 @@
     const contrastSkipped = [];
     let telemetry = null;
     if (craft) {
-        // The namespace matters in a .svg document, where a plain createElement does not make a canvas.
-        const canvas = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
-        const pen = canvas.getContext("2d", { willReadFrequently: true });
-
         // Any CSS color, whatever its notation, as sRGB.
         const colors = new Map();
         const rgba = (value) => {

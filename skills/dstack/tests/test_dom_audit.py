@@ -236,6 +236,18 @@ def test_text_over_a_picture_is_not_guessed_at(tmp_path):
     assert skipped == [("White caption", "placed over another element")]
 
 
+def test_only_letters_count_as_cut_not_the_empty_part_of_their_line(tmp_path):
+    css = (
+        '@font-face{font-family:Tall;src:local("Liberation Sans"),local("Arial");ascent-override:140%}'
+        "div{overflow:hidden;height:300px}h2{margin:0;font:90px/1 Tall;text-box:trim-both cap alphabetic}.up{margin-top:-20px}"
+    )
+    assert failures(audit(tmp_path, "<div><h2>DRIFT</h2></div>", css)) == {}
+    found = failures(audit(tmp_path, '<div><h2 class="up">DRIFT</h2></div>', css))
+    assert "20px lost at the top" in found["cut-text"]["samples"][0]["found"]
+    sideways = "div{overflow:hidden;height:300px}p{margin:-90px 0 0;font:40px/1 Arial;writing-mode:vertical-rl}"
+    assert "cut-text" in failures(audit(tmp_path, "<div><p>Reading down</p></div>", sideways))
+
+
 # --- Collapsed columns -----------------------------------------------------------------------------------------
 
 
@@ -246,6 +258,13 @@ def test_a_squeezed_column_is_reported_at_the_width_where_it_happens(tmp_path):
     )
     found = failures(audit(tmp_path, body, ".g{display:grid;grid-template-columns:minmax(0,1fr) 330px}"))
     assert found["collapsed-text"]["widths"] == [PHONE]
+
+
+def test_large_type_in_a_narrow_column_is_meant_only_for_a_few_words(tmp_path):
+    css = "h2{width:200px;font-size:48px;line-height:1.1}"
+    assert failures(audit(tmp_path, "<h2>Where the mesh ends.</h2>", css)) == {}
+    found = failures(audit(tmp_path, "<h2>Where the mesh ends and the paper begins</h2>", css))
+    assert "8 words on" in found["collapsed-text"]["samples"][0]["found"]
 
 
 def test_short_labels_cells_and_deliberate_stacks_are_not_collapsed(tmp_path):
@@ -533,25 +552,6 @@ def test_passing_families_come_after_failing_ones(tmp_path):
     assert list(report)[:2] == ["ok", "craft"]
 
 
-# --- Screenshots -----------------------------------------------------------------------------------------------
-
-
-def test_screenshots_stay_out_of_the_project_and_are_overwritten(tmp_path):
-    page = write(tmp_path, "<p>Proof</p>")
-    reference = tmp_path / "page.png"
-    reference.write_bytes(b"a reference image of the user's")
-    first = dstack_tooling.run_dom_audit(page, responsive=True)
-    again = dstack_tooling.run_dom_audit(page, responsive=True)
-    assert reference.read_bytes() == b"a reference image of the user's"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["page.html", "page.png"]
-    assert first["screenshots"] == again["screenshots"]
-    shots = [Path(p) for p in first["screenshots"]]
-    assert len(shots) == 3 and all(s.is_file() and s.is_relative_to(tempfile.gettempdir()) for s in shots)
-    other = dstack_tooling.run_dom_audit(write(tmp_path, "<p>Other</p>", name="other.html"))
-    assert Path(other["screenshots"][0]).parent != shots[0].parent
-
-
-def test_a_responsive_check_keeps_a_picture_of_the_whole_page(tmp_path):
 # --- The files of a page ----------------------------------------------------------------------------------------
 
 
@@ -616,6 +616,25 @@ def test_a_missing_file_is_named_and_a_missing_icon_is_not(tmp_path):
     ]
 
 
+# --- Screenshots -----------------------------------------------------------------------------------------------
+
+
+def test_screenshots_stay_out_of_the_project_and_are_overwritten(tmp_path):
+    page = write(tmp_path, "<p>Proof</p>")
+    reference = tmp_path / "page.png"
+    reference.write_bytes(b"a reference image of the user's")
+    first = dstack_tooling.run_dom_audit(page, responsive=True)
+    again = dstack_tooling.run_dom_audit(page, responsive=True)
+    assert reference.read_bytes() == b"a reference image of the user's"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["page.html", "page.png"]
+    assert first["screenshots"] == again["screenshots"]
+    shots = [Path(p) for p in first["screenshots"]]
+    assert len(shots) == 3 and all(s.is_file() and s.is_relative_to(tempfile.gettempdir()) for s in shots)
+    other = dstack_tooling.run_dom_audit(write(tmp_path, "<p>Other</p>", name="other.html"))
+    assert Path(other["screenshots"][0]).parent != shots[0].parent
+
+
+def test_a_responsive_check_keeps_a_picture_of_the_whole_page(tmp_path):
     body = "<p>Line</p>" * 60
     tall = [Image.open(shot).size for shot in audit(tmp_path, body, responsive=True)["screenshots"]]
     assert [width for width, _ in tall] == [1440, 768, 390]
