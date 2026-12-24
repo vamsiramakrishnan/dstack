@@ -31,10 +31,10 @@ class InstallerTests(unittest.TestCase):
         self.project = self.home / "project space"
         self.project.mkdir()
 
-    def install(self, *args, check=True, env=None, cwd=None, script=None):
+    def install(self, *args, check=True, env=None, cwd=None, script=None, shell="bash"):
         base = {key: value for key, value in os.environ.items() if key not in KEYS}
         return subprocess.run(
-            ["bash", str(script or ROOT / "install.sh"), *args], cwd=cwd or self.project, text=True,
+            [shell, str(script or ROOT / "install.sh"), *args], cwd=cwd or self.project, text=True,
             capture_output=True, check=check, env={**base, "HOME": str(self.home), **(env or {})},
         )
 
@@ -408,6 +408,11 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn("Errno", result.stderr)
         self.assertFalse((self.home / ".gemini").exists())
         self.install(env=env)
+
+    def test_sh_install_works_where_sh_is_not_bash(self):
+        self.copy_checkout(self.home / "my tools", ["visual-essay"])
+        self.install("--only", "visual-essay", cwd=self.home, script="my tools/install.sh", shell="sh")
+        self.assertTrue((self.home / ".gemini/config/skills/visual-essay/SKILL.md").is_file())
 
     def test_runs_from_a_path_with_spaces_and_another_directory(self):
         self.copy_checkout(self.home / "my tools", ["visual-essay"])
