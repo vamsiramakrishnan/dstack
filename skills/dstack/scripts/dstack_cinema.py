@@ -207,7 +207,7 @@ def cinema_bundle(
     --brass:#a67c2e;
     --target-size:32px;
   }}
-  @media (pointer: coarse) {{ :root {{ --target-size:44px; }} }}
+  @media (pointer: coarse), (max-width: 720px) {{ :root {{ --target-size:44px; }} }}
   html, body {{
     height:100%; height:100dvh; margin:0; padding:0; overflow:hidden;
     overscroll-behavior:none; background:var(--bg); color:var(--text);
@@ -236,7 +236,7 @@ def cinema_bundle(
     transition:opacity 180ms ease-out;
   }}
   .pin-svg {{
-    position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;
+    position:absolute; inset:0; width:100%; height:100%; overflow:hidden; pointer-events:none;
   }}
   .pin-leader {{
     fill:none; stroke:rgba(22,25,32,0.56); stroke-width:1.35;
@@ -247,12 +247,12 @@ def cinema_bundle(
   }}
   .pin-beacon {{
     position:absolute; left:0; top:0; pointer-events:auto;
-    display:inline-flex; align-items:center; gap:6px;
-    min-block-size:var(--target-size); padding:4px 10px 4px 6px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-inline-size:var(--target-size); min-block-size:var(--target-size); padding:4px 10px 4px 6px;
     border-radius:999px; border:1px solid rgba(20,23,30,0.22);
     background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 4px 14px rgba(15,18,26,0.14);
-    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; will-change:transform,opacity;
     transition:box-shadow 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
   }}
@@ -267,7 +267,7 @@ def cinema_bundle(
   }}
   .pin-num {{
     display:inline-grid; place-items:center; width:20px; height:20px;
-    border-radius:50%; background:rgba(21,24,31,0.10); font-size:11px;
+    border-radius:50%; background:rgba(21,24,31,0.10); font-size:12px;
   }}
   .pin-beacon.is-active .pin-num {{ background:var(--sel); color:#fff; }}
   .pin-chip {{ letter-spacing:0.01em; white-space:nowrap; }}
@@ -283,7 +283,7 @@ def cinema_bundle(
     border-radius:999px; border:1px solid rgba(166,124,46,0.55);
     background:rgba(26,23,18,0.94); color:#f7efe0;
     box-shadow:0 6px 18px rgba(0,0,0,0.22);
-    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:box-shadow 150ms ease-out, scale 150ms ease-out;
   }}
   .pin-portal:hover {{ border-color:#e2b969; box-shadow:0 8px 22px rgba(0,0,0,0.28); }}
@@ -306,16 +306,16 @@ def cinema_bundle(
   }}
   @media (prefers-reduced-motion: no-preference) {{
     .pin-card {{
-      animation:pin-grow 280ms linear(0, 0.45 15%, 1.05 38%, 0.99 64%, 1) both, pin-fade 150ms ease-out both;
+      animation:pin-grow 240ms ease-out both, pin-fade 150ms ease-out both;
     }}
   }}
-  @keyframes pin-grow {{ from {{ scale:0.92; }} }}
+  @keyframes pin-grow {{ from {{ scale:0.96; }} }}
   @keyframes pin-fade {{ from {{ opacity:0; }} }}
   .pin-card-head {{
     display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;
   }}
   .pin-badge {{
-    font:600 10.5px/1.2 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1.2 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     letter-spacing:0.05em; text-transform:uppercase; color:var(--sel);
   }}
   .pin-card.is-sky .pin-badge {{ color:#8fb4ff; }}
@@ -335,7 +335,7 @@ def cinema_bundle(
   .pin-card.is-sky .pin-body {{ color:rgba(232,239,250,0.84); }}
   .pin-bridge {{
     margin-top:8px; padding-top:7px; border-top:1px solid rgba(21,24,31,0.10);
-    font:500 11px/1.35 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:500 12px/1.35 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     color:rgba(21,24,31,0.72);
   }}
   .pin-card.is-sky .pin-bridge {{ border-top-color:rgba(220,232,250,0.16); color:rgba(218,230,248,0.80); }}
@@ -343,8 +343,8 @@ def cinema_bundle(
   .pin-act-btn {{
     border:1px solid rgba(43,92,255,0.28); border-radius:6px;
     background:rgba(43,92,255,0.09); color:var(--sel);
-    padding:5px 10px; min-block-size:28px;
-    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    padding:5px 10px; min-block-size:28px; min-inline-size:var(--target-size);
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:background-color 140ms ease-out, scale 140ms ease-out;
   }}
   .pin-card.is-sky .pin-act-btn {{
@@ -352,6 +352,10 @@ def cinema_bundle(
   }}
   .pin-act-btn:hover {{ background:rgba(43,92,255,0.17); }}
   .pin-act-btn:active {{ scale:0.97; }}
+  @media (pointer: coarse), (max-width: 720px) {{
+    .pin-close {{ width:var(--target-size); height:var(--target-size); font-size:20px; margin:-8px -8px -8px 0; }}
+    .pin-act-btn {{ min-block-size:var(--target-size); padding:8px 14px; font-size:12.5px; }}
+  }}
 
   /* Tactile Bottom World Exploration Dock */
   #world-dock {{
@@ -361,7 +365,8 @@ def cinema_bundle(
     padding:5px 8px; border-radius:999px;
     background:rgba(22,24,31,0.93); border:1px solid rgba(245,243,238,0.18);
     box-shadow:0 8px 26px rgba(10,12,18,0.26);
-    max-width:calc(100vw - 20px);
+    width:max-content;
+    max-width:calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }}
   .dock-btn, .dock-spot {{
     border:none; background:transparent; color:#f2f0ea;
@@ -380,8 +385,8 @@ def cinema_bundle(
     display:inline-flex; align-items:center; gap:3px;
     padding:0 4px; border-left:1px solid rgba(255,255,255,0.12); border-right:1px solid rgba(255,255,255,0.12);
   }}
-  .dock-spot {{ min-inline-size:28px; min-block-size:28px; padding:0 6px; font-size:11px; color:#b9c0ce; }}
-  @media (pointer: coarse) {{ .dock-spot {{ min-inline-size:36px; min-block-size:36px; }} }}
+  .dock-spot {{ min-inline-size:28px; min-block-size:28px; padding:0 6px; font-size:12px; color:#b9c0ce; }}
+  @media (pointer: coarse), (max-width: 720px) {{ .dock-spot {{ min-inline-size:var(--target-size); min-block-size:var(--target-size); }} }}
   .dock-spot.is-active {{ background:var(--sel); color:#ffffff; }}
 
   /* Presenter & Overview Drawers */
@@ -390,7 +395,8 @@ def cinema_bundle(
   .scene-intervention {{
     position:absolute; right:max(12px, env(safe-area-inset-right, 0px));
     bottom:max(58px, calc(50px + env(safe-area-inset-bottom, 0px)));
-    max-width:min(320px, 85vw); padding:2px 12px 8px; border-radius:6px;
+    max-width:min(320px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    padding:2px 12px 8px; border-radius:6px;
     background:#fcfbf8; color:#191a19; box-shadow:0 4px 16px rgba(10,12,18,0.14), 0 0 0 1px #777;
   }}
   .scene-intervention label {{ display:flex; align-items:center; gap:8px; min-block-size:44px; cursor:pointer; font-weight:600; }}
@@ -400,7 +406,7 @@ def cinema_bundle(
   #ui .scene-caption {{
     position:absolute; left:5vw; top:max(5vh, env(safe-area-inset-top)); color:#14262b; pointer-events:none;
   }}
-  .scene-caption small {{ font:600 11px/1.3 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.13em; }}
+  .scene-caption small {{ font:600 12px/1.3 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.13em; }}
   .scene-caption h1 {{ font:normal clamp(29px,4vw,62px)/1.08 Georgia,serif; margin:6px 0 0; letter-spacing:-.045em; }}
   .scene-intervention.has-caption {{
     right:5vw; top:max(5vh, env(safe-area-inset-top)); bottom:auto; max-width:245px;
@@ -438,6 +444,7 @@ def cinema_bundle(
   .over .th {{ aspect-ratio:16/9; background:#1c2029 center/cover; border-radius:4px; outline:2px solid rgba(243,242,238,0.14); outline-offset:3px; }}
   .over button:hover .th, .over button:focus-visible .th, .over button[aria-current=true] .th {{ outline-color:var(--sel); }}
   .over span {{ color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-wrap:balance; }}
+  .ladder, .over {{ grid-auto-rows:max-content; }}
   .ladder {{ position:absolute; inset:0; background:rgba(12,13,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:max(24px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); display:grid; gap:10px; align-content:start; max-width:980px; margin:0 auto; }}
   .ladder button {{ all:unset; cursor:pointer; display:grid; grid-template-columns:56px minmax(0,1fr); gap:14px; padding:12px 16px; border-radius:6px; border:1px solid rgba(243,242,238,0.12); background:rgba(24,27,36,0.78); min-block-size:var(--target-size); }}
   .ladder button:hover, .ladder button:focus-visible, .ladder button[aria-current=true] {{ border-color:var(--sel); background:rgba(43,92,255,0.14); }}
@@ -448,6 +455,28 @@ def cinema_bundle(
   .help {{ position:absolute; right:max(24px, env(safe-area-inset-right, 0px)); bottom:max(68px, env(safe-area-inset-bottom, 0px)); background:var(--panel); border:1px solid rgba(243,242,238,0.16); border-radius:8px; padding:18px 22px; display:grid; grid-template-columns:auto auto; gap:6px 22px; font-size:13px; }}
   .help b {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text); }}
   .help span {{ color:var(--dim); }}
+  @media (max-width: 560px) {{
+    /* Two rows: moving between scenes, then the controls of this scene. */
+    #world-dock:not(.has-caption) {{ flex-wrap:wrap; justify-content:center; border-radius:18px; padding:6px 8px; gap:4px; }}
+    #world-dock:not(.has-caption)::before {{ content:""; order:1; flex-basis:100%; }}
+    #world-dock:not(.has-caption) :is(.dock-spots, [data-act="reset"], [data-act="sound"]) {{ order:2; }}
+    .dock-spots {{ border-left:0; border-right:0; padding:0 2px; }}
+    .scene-intervention:not(.has-caption) {{ bottom:max(122px, calc(114px + env(safe-area-inset-bottom, 0px))); }}
+    .notes {{
+      grid-template-columns:1fr;
+      padding:14px max(16px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }}
+    .notes p {{ font-size:15px; }}
+    .notes .meta {{ text-align:left; white-space:normal; }}
+    .ladder {{
+      padding:max(16px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    }}
+    .ladder button {{ grid-template-columns:44px minmax(0,1fr); gap:10px; padding:12px; }}
+    .help {{
+      left:max(12px, env(safe-area-inset-left, 0px)); right:max(12px, env(safe-area-inset-right, 0px));
+      bottom:max(122px, calc(114px + env(safe-area-inset-bottom, 0px))); padding:14px 16px; gap:6px 14px;
+    }}
+  }}
 
   /* Diegetic / Silent Cinema Mode */
   #diegetic-reticle {{
@@ -479,9 +508,7 @@ def cinema_bundle(
     all:unset; cursor:pointer; display:inline-grid; place-items:center;
     min-inline-size:24px; min-block-size:26px; border-radius:999px;
   }}
-  @media (pointer: coarse) {{
-    .dock-dot-btn {{ min-inline-size:36px; min-block-size:40px; }}
-  }}
+  @media (pointer: coarse), (max-width: 720px) {{ .dock-dot-btn {{ min-inline-size:var(--target-size); min-block-size:var(--target-size); }} }}
   .dock-dot {{
     width:7px; height:7px; border-radius:999px;
     background:rgba(255,255,255,0.42);
@@ -500,9 +527,7 @@ def cinema_bundle(
     display:inline-flex; align-items:center; justify-content:center;
     transition:background-color 140ms ease-out, color 140ms ease-out, scale 140ms ease-out;
   }}
-  @media (pointer: coarse) {{
-    .dock-icon {{ min-inline-size:40px; min-block-size:40px; }}
-  }}
+  @media (pointer: coarse), (max-width: 720px) {{ .dock-icon {{ min-inline-size:var(--target-size); min-block-size:var(--target-size); }} }}
   .dock-icon:hover {{ background:rgba(255,255,255,0.14); color:#ffffff; }}
   .dock-icon.is-on {{ background:rgba(255,255,255,0.22); color:#ffffff; }}
 
@@ -520,7 +545,7 @@ def cinema_bundle(
     display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;
   }}
   .fn-kicker {{
-    font:600 11px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     letter-spacing:0.06em; color:rgba(244,242,236,0.58);
   }}
   .fn-close {{
@@ -535,11 +560,12 @@ def cinema_bundle(
     border:1px solid rgba(255,255,255,0.18); border-radius:999px;
     background:rgba(255,255,255,0.06); color:#f4f2ec;
     padding:5px 10px; min-block-size:28px; cursor:pointer;
-    font:600 11px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
   }}
   .fn-pill:hover {{ background:rgba(255,255,255,0.14); }}
   .fn-pill.is-on {{ background:rgba(244,242,236,0.92); color:#121318; border-color:transparent; }}
   .fn-pill.is-warn {{ background:rgba(235,64,42,0.88); color:#ffffff; border-color:transparent; }}
+  @media (pointer: coarse), (max-width: 720px) {{ .fn-pill, .fn-close {{ min-inline-size:var(--target-size); min-block-size:var(--target-size); }} }}
 </style>
 </head>
 <body>

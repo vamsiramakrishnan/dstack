@@ -49,4 +49,7 @@ testpaths = [
     "benchmarks/design-outcomes/tests",
 ]
 addopts = "--import-mode=importlib -p no:cacheprovider"
-markers = ["browser: needs Playwright and Chromium"]
+markers = [
+    "browser: needs Playwright and Chromium",
+    "xdist_group(name): tests that share a slow setup run on one worker (with --dist loadgroup)",
+]

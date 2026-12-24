@@ -2141,7 +2141,7 @@ main {{ max-width: 1280px; margin: 0 auto; padding: 20px; display: flex; flex-di
   font-size: 0.85rem;
 }}
 .seam-box h3 {{
-  margin: 0 0 6px; font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase;
+  margin: 0 0 6px; font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase;
   letter-spacing: 0.06em; color: var(--ink-muted);
 }}
 .seam-pull {{
@@ -2149,7 +2149,7 @@ main {{ max-width: 1280px; margin: 0 auto; padding: 20px; display: flex; flex-di
   display: flex; flex-direction: column; justify-content: center; gap: 6px;
 }}
 .pull-tag {{
-  display: inline-block; align-self: flex-start; font-family: var(--mono); font-size: 0.74rem;
+  display: inline-block; align-self: flex-start; font-family: var(--mono); font-size: 0.75rem;
   padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600;
 }}
 .rubric-grid {{
@@ -2160,7 +2160,7 @@ main {{ max-width: 1280px; margin: 0 auto; padding: 20px; display: flex; flex-di
   background: var(--surface-2); border-radius: 8px; padding: 12px; font-size: 0.86rem;
 }}
 .rubric-cell strong {{
-  display: block; font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase;
+  display: block; font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--accent); margin-bottom: 4px;
 }}
 .rubric-cell.ablation strong {{ color: var(--danger); }}

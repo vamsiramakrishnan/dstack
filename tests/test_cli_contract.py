@@ -128,14 +128,22 @@ def _inputs(folder: Path) -> None:
             )
 
 
+# The examples take a minute, so the tests that use them share one pytest worker and run them once.
+uses_the_examples = pytest.mark.xdist_group("examples")
+
+
 @pytest.fixture(scope="module")
-def example_runs(tmp_path_factory) -> dict[str, subprocess.CompletedProcess[str]]:
+def example_folder(tmp_path_factory) -> Path:
+    return tmp_path_factory.mktemp("examples")
+
+
+@pytest.fixture(scope="module")
+def example_runs(example_folder) -> dict[str, subprocess.CompletedProcess[str]]:
     """Run every example that needs no live model. Groups run side by side, and in order within a group."""
     found = {key: need.found() for key, need in requirements.NEEDS.items()} | {"gemini": False}
-    root = tmp_path_factory.mktemp("examples")
 
     def run_group(name: str) -> dict[str, subprocess.CompletedProcess[str]]:
-        folder = root / name
+        folder = example_folder / name
         shutil.copytree(SKILL / "examples", folder / "examples")
         _inputs(folder)
         library = str(folder / "library" / "aesthetics.lance")
@@ -150,6 +158,7 @@ def example_runs(tmp_path_factory) -> dict[str, subprocess.CompletedProcess[str]
         return {name: run for runs in pool.map(run_group, groups) for name, run in runs.items()}
 
 
+@uses_the_examples
 @pytest.mark.parametrize("command", [command for _, command in COMMANDS], ids=NAMES)
 def test_the_example_runs(command, example_runs):
     if command["name"] in DOWNLOADS or "gemini" in command["needs"]:
@@ -164,6 +173,22 @@ def test_the_example_runs(command, example_runs):
     assert report["ok"] is True
     assert report.get("placeholder", False) is (command["gemini"] == "stand-in"), "Command.stand_in does not fit"
     assert len(run.stdout) <= EXAMPLE_OUTPUT_LIMIT, f"printed {len(run.stdout)} bytes"
+
+
+@uses_the_examples
+@pytest.mark.browser
+def test_every_page_that_a_command_makes_passes_the_audit(example_folder, example_runs):
+    inputs = ("page.html", "index.html")
+    pages = [page for page in sorted(example_folder.rglob("*.html")) if page.name not in inputs]
+    assert len(pages) >= 9
+
+    def audit(page: Path) -> dict:
+        return json.loads(dstack("dom-audit", str(page), "--responsive", "--a11y", "--craft", cwd=page.parent).stdout)
+
+    with ThreadPoolExecutor(3) as pool:
+        reports = dict(zip((page.name for page in pages), pool.map(audit, pages), strict=True))
+    failed = {name: report for name, report in reports.items() if not report["ok"] or "warnings" in report}
+    assert not failed, json.dumps(failed, indent=1)
 
 
 # --- The registry ---------------------------------------------------------------------------------------------

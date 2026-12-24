@@ -520,7 +520,7 @@ header#app-header {
 .lbl-short { display: none; }
 .brand .badge {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
   background: var(--surface);
@@ -737,7 +737,7 @@ aside.right {
 }
 .section-lbl {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--ink-muted);
@@ -750,7 +750,7 @@ aside.right {
   background: transparent;
   color: var(--accent);
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
@@ -776,7 +776,7 @@ aside.right {
   position: absolute;
   right: 9px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
   background: var(--surface);
   border: 1px solid var(--glass-border);
@@ -872,7 +872,7 @@ input[type="search"]:focus, select:focus {
 .fam-chip .cnt {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -932,7 +932,7 @@ input[type="search"]:focus, select:focus {
 .rail-btn.accent:hover { background: var(--accent-btn-hover); }
 .rail-btn .rail-txt {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -957,7 +957,7 @@ input[type="search"]:focus, select:focus {
   padding: 6px 14px;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   pointer-events: none;
   white-space: nowrap;
@@ -1013,7 +1013,7 @@ input[type="search"]:focus, select:focus {
 }
 .hover-tip .meta {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--tip-meta);
 }
 
@@ -1036,7 +1036,6 @@ input[type="search"]:focus, select:focus {
   border-radius: 9px;
   overflow: hidden;
   background: var(--input-bg);
-  border: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1059,7 +1058,7 @@ input[type="search"]:focus, select:focus {
 }
 .spec-id {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   margin: 4px 0 8px;
   overflow-wrap: anywhere;
@@ -1090,7 +1089,7 @@ input[type="search"]:focus, select:focus {
   color: var(--tip-ink);
   border: 1px solid var(--glass-border-strong);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   padding: 2px 6px;
   border-radius: 5px;
   white-space: nowrap;
@@ -1110,8 +1109,7 @@ input[type="search"]:focus, select:focus {
   margin: 9px 0;
 }
 .stat-cell {
-  background: var(--surface);
-  border: 1px solid var(--glass-border);
+  background: var(--input-bg);
   border-radius: 9px;
   padding: 7px 6px;
   text-align: center;
@@ -1119,7 +1117,7 @@ input[type="search"]:focus, select:focus {
 .stat-cell span {
   display: block;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--ink-muted);
   text-transform: uppercase;
@@ -1134,11 +1132,10 @@ input[type="search"]:focus, select:focus {
 
 .prompt-box {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.48;
   background: var(--code-bg);
   color: var(--code-ink);
-  border: 1px solid var(--glass-border);
   border-radius: 9px;
   padding: 10px 11px;
   max-height: 165px;
@@ -1165,14 +1162,14 @@ input[type="search"]:focus, select:focus {
 .btn-row.chord-actions { gap: 4px; }
 .btn-row.chord-actions .btn {
   padding: 5px 7.5px;
-  font-size: 10.75px;
+  font-size: 12px;
   min-inline-size: 0;
 }
 .pill {
   display: inline-flex;
   align-items: center;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--surface);
@@ -1267,7 +1264,7 @@ input[type="search"]:focus, select:focus {
   .brand { gap: 6px; }
   .brand-mark { width: 17px; height: 17px; }
   .brand h1 { font-size: clamp(0.8rem, 3.6vw, 0.98rem); }
-  .brand .badge { font-size: 10.5px; padding: 2px 7px; }
+  .brand .badge { font-size: 12px; padding: 2px 7px; }
   .head-controls { gap: 5px; }
   .seg { padding: 2px; }
   .seg-thumb { top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); }
@@ -1275,7 +1272,7 @@ input[type="search"]:focus, select:focus {
     min-block-size: 44px;
     min-inline-size: 44px;
     padding: 0 9px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
   .btn.icon-pill {
     width: 44px;
@@ -1306,7 +1303,7 @@ input[type="search"]:focus, select:focus {
     transform: none !important;
     max-width: calc(100% - 76px);
     padding: 6px 11px;
-    font-size: 10.5px;
+    font-size: 12px;
     line-height: 1.25;
   }
   .hud-sep, .hud-hint { display: none; }
@@ -1329,7 +1326,6 @@ input[type="search"]:focus, select:focus {
     -webkit-backdrop-filter: blur(22px) saturate(1.35);
     border: 1px solid var(--glass-border-strong);
     box-shadow: var(--shadow-island), var(--glass-highlight);
-    cursor: pointer;
     opacity: 1;
     translate: 0 0;
     transition:
@@ -1347,6 +1343,9 @@ input[type="search"]:focus, select:focus {
       translate: 0 18px;
     }
   }
+  /* A tap anywhere on the card is a tap on its button. */
+  .mobile-peek .btn { position: static; }
+  .mobile-peek .btn::after { content: ""; position: absolute; inset: 0; }
   .mobile-peek[hidden] {
     display: none;
     opacity: 0;
@@ -1374,8 +1373,7 @@ input[type="search"]:focus, select:focus {
     text-overflow: ellipsis;
   }
   .peek-sub {
-    font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--ink-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -1441,7 +1439,7 @@ input[type="search"]:focus, select:focus {
     background: var(--accent-btn);
     color: #FFFFFF;
     font-family: var(--mono);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
   }
   .dock-badge[hidden] { display: none; }
@@ -1653,9 +1651,9 @@ input[type="search"]:focus, select:focus {
   .brand-mark { display: none; }
   .brand { gap: 4px; }
   .brand h1 { font-size: 12px; }
-  .brand .badge { font-size: 10px; padding: 2px 5px; }
+  .brand .badge { font-size: 12px; padding: 2px 5px; }
   .head-controls { gap: 4px; }
-  .seg button { padding: 0 7px; font-size: 11px; min-inline-size: 44px; }
+  .seg button { padding: 0 7px; font-size: 12px; min-inline-size: 44px; }
   .dock-btn { font-size: 12px; padding: 6px 4px; gap: 4px; }
 }
 
@@ -2208,9 +2206,8 @@ const ATLAS = __ATLAS_DATA_JSON__;
   document.getElementById("btn-close-right").onclick = () => closeSheet();
   mobileBackdrop.onclick = () => closeSheet();
 
-  mobilePeek.addEventListener("click", () => {
-    openSheet("inspector", document.getElementById("peek-inspect"));
-  });
+  const peekInspect = document.getElementById("peek-inspect");
+  peekInspect.onclick = () => openSheet("inspector", peekInspect);
 
   function clearAllFilters() {
     document.getElementById("search-input").value = "";
@@ -3236,7 +3233,7 @@ const ATLAS = __ATLAS_DATA_JSON__;
         <div class="stat-cell"><span>Elo</span><strong>${n.elo}</strong></div>
       </div>
       <p style="font-size:12.5px;line-height:1.48;margin:7px 0;color:var(--ink);">${escapeHtml(n.summary)}</p>
-      <div style="font-family:var(--mono);font-size:10.5px;color:var(--ink-muted);margin-bottom:8px;overflow-wrap:anywhere;">
+      <div style="font-family:var(--mono);font-size:12px;color:var(--ink-muted);margin-bottom:8px;overflow-wrap:anywhere;">
         Source: ${escapeHtml(n.source)} · ${escapeHtml(n.license)}
       </div>
       <div class="btn-row">
@@ -3304,7 +3301,7 @@ const ATLAS = __ATLAS_DATA_JSON__;
       row.innerHTML = `
         <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(s.node.id)}">${escapeHtml(s.node.title)}</span>
         <input type="range" min="0.1" max="1.0" step="0.05" value="${s.weight}" aria-label="Weight for ${escapeHtml(s.node.title)}" />
-        <span style="font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;width:34px;text-align:right;flex-shrink:0;">${s.weight.toFixed(2)}</span>
+        <span style="font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;width:34px;text-align:right;flex-shrink:0;">${s.weight.toFixed(2)}</span>
         <button type="button" class="btn chord-remove" aria-label="Remove ${escapeHtml(s.node.title)}" style="padding:2px 8px;">×</button>
       `;
       row.querySelector("input").oninput = ev => { s.weight = parseFloat(ev.target.value); renderChord(); requestFrame(); };

@@ -68,7 +68,7 @@ jobs:
         run: ./install.sh --target "$RUNNER_TEMP/dstack-skills" --with-runtime
 
       - name: Python tests (installer, commands, website and demos)
-        run: python -B -m pytest -n auto -v
+        run: python -B -m pytest -n auto --dist loadgroup -v
 
       - name: Visual essay compiler tests
         run: node skills/visual-essay/test/run.mjs

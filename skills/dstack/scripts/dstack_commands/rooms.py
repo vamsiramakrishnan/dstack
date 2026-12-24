@@ -212,7 +212,7 @@ header.topbar h1 { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spaci
 .meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-family: var(--mono); font-size: 0.78rem; color: var(--ink-muted); }
 .pill {
   display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
-  border: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); font-size: 0.74rem;
+  border: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); font-size: 0.75rem;
 }
 .pill-warn { border-color: rgba(233, 180, 76, 0.55); color: var(--warn); }
 .pill-ok { border-color: rgba(91, 194, 140, 0.5); color: var(--ok); }
@@ -242,7 +242,7 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; min-block-si
   }
 }
 kbd {
-  display: inline-block; padding: 1px 5px; font-family: var(--mono); font-size: 0.72rem;
+  display: inline-block; padding: 1px 5px; font-family: var(--mono); font-size: 0.75rem;
   border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--ink-muted);
 }
 main { padding: 18px 20px 28px; max-width: 1400px; margin: 0 auto; }
@@ -358,7 +358,7 @@ def script_rehearse(
 }}
 .stage-eyebrow {{
   position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between;
-  font-family: var(--mono); font-size: 0.74rem; opacity: 0.65;
+  font-family: var(--mono); font-size: 0.75rem; opacity: 0.65;
 }}
 .stage-line {{
   font-size: clamp(1.3rem, 2.9vw, 2.35rem); font-weight: 500; letter-spacing: -0.02em;
@@ -385,8 +385,8 @@ def script_rehearse(
 .cue-btn.is-active {{ border-color: var(--accent); background: rgba(229, 154, 60, 0.14); }}
 .cue-ts {{ font-family: var(--mono); font-size: 0.75rem; color: var(--ink-muted); }}
 .cue-text {{ font-size: 0.86rem; color: var(--ink); }}
-.cue-carry-tag {{ display: block; font-family: var(--mono); font-size: 0.72rem; color: var(--accent); margin-top: 3px; }}
-.cue-wpm {{ font-family: var(--mono); font-size: 0.72rem; color: var(--ink-muted); }}
+.cue-carry-tag {{ display: block; font-family: var(--mono); font-size: 0.75rem; color: var(--accent); margin-top: 3px; }}
+.cue-wpm {{ font-family: var(--mono); font-size: 0.75rem; color: var(--ink-muted); }}
 .cue-wpm.fast {{ color: var(--warn); font-weight: 600; }}
 .notes-bar {{ display: flex; gap: 8px; align-items: center; margin-top: 4px; }}
 .notes-bar input {{
@@ -1316,7 +1316,7 @@ video#pic {{ width: 100%; border-radius: 8px; background: #000; display: block; 
 .track-card.is-active {{ border-color: var(--accent); background: rgba(229, 154, 60, 0.12); }}
 .track-head {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }}
 .wave-cv {{ width: 100%; height: 42px; display: block; }}
-.band-bars {{ display: flex; gap: 8px; font-family: var(--mono); font-size: 0.72rem; color: var(--ink-muted); }}
+.band-bars {{ display: flex; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--ink-muted); }}
 .cue-chips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
 .cue-chips button {{ font-size: 0.78rem; padding: 6px 10px; min-block-size: 36px; }}
 @media (max-width: 640px), (pointer: coarse) {{ .cue-chips button {{ min-block-size: 44px; }} }}

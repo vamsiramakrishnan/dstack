@@ -57,7 +57,7 @@ button[disabled],input[disabled]{display:none}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
 .meter{position:relative;flex:1;min-width:60px;margin-top:-12px}
 .meter::after{content:'';position:absolute;left:8px;right:8px;top:calc(50% + 5px);height:7px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 2.5%);z-index:-1}
-.ends{position:absolute;top:calc(50% + 14px);left:5px;right:5px;display:flex;justify-content:space-between;font:11px/1.2 var(--mono);color:#535551}
+.ends{position:absolute;top:calc(50% + 14px);left:5px;right:5px;display:flex;justify-content:space-between;font:12px/1.2 var(--mono);color:#535551}
 input{margin:0;display:block;width:100%;height:44px;cursor:ew-resize;background:transparent;appearance:none;--progress:0%}
 input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--accent) 0 var(--progress),var(--ink) var(--progress))}
 input::-moz-range-track{height:2px;background:var(--ink)}
@@ -106,14 +106,14 @@ html:not([data-running]) :is(.controls,.stage .caption,.interactive){display:non
   .angles{justify-self:end}
   .angles output{font-size:clamp(23px,7.4vw,29px)}
   button{padding:0 12px;gap:8px;min-height:48px}
-  .angles,.label,.keys,button,.caption,header,footer,.sample .caption{font-size:11px}
+  .angles,.label,.keys,button,.caption,header,footer,.sample .caption{font-size:12px}
   .compare{padding:42px 0}
   .intro{gap:18px}
   .studies{margin:32px 0 16px;gap:12px}
   .sample [data-portal]{height:clamp(157px,48vw,305px)}
   .sample .caption{border:0;padding-top:0}
   .sample{padding:8px 0}
-  h3 span,select{font-size:11px}
+  h3 span,select{font-size:12px}
 }
 @media(max-width:360px){
   .angles{gap:10px;white-space:nowrap}

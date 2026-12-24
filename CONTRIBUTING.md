@@ -11,7 +11,7 @@ python -m playwright install chromium
 
 ```sh
 ruff check .
-python -m pytest -n auto                        # installer, commands, website and demos
+python -m pytest -n auto --dist loadgroup       # installer, commands, website and demos
 node skills/visual-essay/test/run.mjs           # the visual essay compiler
 python scripts/skill_audit.py --run-examples    # links, paths, budgets and examples of every skill
 ```
