@@ -268,7 +268,7 @@ kbd.keycap {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--muted);
-  font: 500 11px / 1 var(--font-mono);
+  font: 500 var(--text-xs) / 1 var(--font-mono);
 }
 
 /* Guard hover styling for fine pointers; keep actions reachable on focus-within and touch */

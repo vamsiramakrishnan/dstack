@@ -293,6 +293,30 @@ def test_a_layered_headline_and_tall_inline_type_are_not_overlap(tmp_path):
     assert failures(audit(tmp_path, body, css)) == {}
 
 
+def test_sentences_with_marked_up_words_that_collide_are_overlap(tmp_path):
+    body = (
+        '<div class="s"><div>Total due today <b>now</b></div>'
+        '<div>Shipping is free <b style="margin-left:300px">yes</b></div></div>'
+    )
+    report = audit(tmp_path, body, ".s{position:relative;height:80px}.s>div{position:absolute;top:0;left:0}")
+    assert "text-overlap" in failures(report), report
+    assert_selectors_match_one_element(tmp_path / "page.html", report)
+
+
+def test_marked_up_words_in_tight_lines_are_not_overlap(tmp_path):
+    body = (
+        '<p class="w">The <b>total</b> due is <a href="#x">shown on the invoice</a> and <em>never changes</em> after '
+        '<span class="tag">approval</span> by the <code>buyer</code> or <b>anyone else</b></p>'
+        '<h2 class="w">A headline with <em>one word</em> in italics over three lines</h2>'
+        '<div class="hero"><h2>Quiet <em>physics</em></h2><div aria-hidden="true"><h2>Quiet <em>physics</em></h2></div></div>'
+    )
+    css = (
+        ".w{max-width:220px;line-height:0.95}.tag{display:inline-block}.hero{position:relative}"
+        ".hero h2{margin:0;line-height:1}.hero>div{position:absolute;top:0;left:0}"
+    )
+    assert "text-overlap" not in failures(audit(tmp_path, body, css))
+
+
 def test_a_fixed_header_that_hides_the_top_of_the_page_is_overlap(tmp_path):
     body = '<div class="bar">Draft, not for release</div><p>Body</p>'
     assert "text-overlap" in failures(audit(tmp_path, body, ".bar{position:fixed;top:20px;left:0}h1{margin:0}"))
@@ -367,6 +391,66 @@ def test_a_control_named_by_its_picture_or_value_has_a_name(tmp_path):
     found = failures(audit(tmp_path, body, css.replace("a,input,label", "a,[type=submit],label"), check_a11y=True))
     assert "a11y-control-label" not in found
     assert "a11y-tap-target" not in found
+
+
+def test_the_options_of_a_select_and_the_text_of_a_textarea_are_not_its_name(tmp_path):
+    body = "<select><option>Switzerland</option></select><textarea>Dear supplier</textarea>"
+    found = failures(audit(tmp_path, body, "select,textarea{width:200px;height:48px}", check_a11y=True))
+    assert found["a11y-control-label"]["count"] == 2
+
+
+def test_a_labeled_select_or_textarea_has_a_name(tmp_path):
+    body = (
+        '<label for="c">Country</label><select id="c"><option>Switzerland</option></select>'
+        "<label>Note <textarea>Dear supplier</textarea></label>"
+        '<select aria-label="Currency"><option>CHF</option></select><textarea placeholder="Reason"></textarea>'
+        '<div role="button" tabindex="0">Approve</div>'
+    )
+    css = "select,textarea,[role=button]{display:block;width:200px;height:48px}"
+    assert "a11y-control-label" not in failures(audit(tmp_path, body, css, check_a11y=True))
+
+
+# --- Small text ------------------------------------------------------------------------------------------------
+
+SMALL = {
+    "div": '<div class="s">Due soon</div>',
+    "span beside larger text": '<p>Total <span class="s">excluding tax</span></p>',
+    "label": '<label class="s">Name <input></label>',
+    "time": '<time class="s">12 May</time>',
+    "button": '<button class="s">Save</button>',
+    "header cell": '<table><tr><th class="s">Amount</th></tr></table>',
+    "drawing scaled down": '<svg viewBox="0 0 1000 100" width="100%"><text x="0" y="50" font-size="16">Paid</text></svg>',
+    "part of a drawing": '<svg width="200" height="50"><text y="30" font-size="16">Paid <tspan font-size="8">net</tspan></text></svg>',
+    "box scaled down": '<div style="transform:scale(.5)"><p>Half size</p></div>',
+    "box with the scale property": '<div style="scale:.5"><p>Half size</p></div>',
+    "zoomed out box": '<div style="zoom:.5"><p>Half size</p></div>',
+}
+
+
+@pytest.mark.parametrize("body", SMALL.values(), ids=SMALL)
+def test_small_text_is_reported_in_any_element(tmp_path, body):
+    report = audit(tmp_path, body, ".s{font-size:11px}", check_a11y=True)
+    assert "a11y-body-font-floor" in failures(report), report
+    assert_selectors_match_one_element(tmp_path / "page.html", report)
+
+
+def test_text_that_need_not_be_read_or_shows_large_enough_is_not_small(tmp_path):
+    body = (
+        "<p>A note<sup>1</sup> on H<sub>2</sub>O<sup><a href='#x'>2</a></sup></p>"
+        '<div data-decorative="true"><span class="s">LOREM</span><svg width="90" height="20">'
+        '<text y="15" font-size="5">Ipsum</text></svg></div>'
+        '<svg width="90" height="20"><g data-decorative="true"><text y="15" font-size="5">Dolor</text></g></svg>'
+        '<svg viewBox="0 0 100 20" width="300" height="60"><text y="15" font-size="6">Drawn large</text></svg>'
+        '<div style="transform:scale(2);transform-origin:0 0;height:40px"><span class="s">Shown large</span></div>'
+        '<span style="transform:scale(.5)">An inline box ignores a transform</span>'
+        '<span class="s sr">Opens in a new window</span><div class="s folded">Folded away</div>'
+        '<div class="s" style="display:none">Gone</div><p style="font-size:12px">Just large enough</p>'
+    )
+    css = (
+        ".s{font-size:9px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
+        ".folded{height:0;overflow:hidden}"
+    )
+    assert "a11y-body-font-floor" not in failures(audit(tmp_path, body, css, check_a11y=True))
 
 
 # --- The report ------------------------------------------------------------------------------------------------

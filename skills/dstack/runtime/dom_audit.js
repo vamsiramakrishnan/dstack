@@ -234,10 +234,11 @@
         while (el.parentElement && ["inline", "contents"].includes(css(el).display)) el = el.parentElement;
         return el;
     };
-    const texts = new Map(); // element that owns text -> { rects, words, placed }
+    const texts = new Map(); // element that owns text -> { rects, words, said, placed }
     const addText = (el, rects, content) => {
-        const entry = texts.get(el) || { rects: [], words: 0, placed: [] };
+        const entry = texts.get(el) || { rects: [], words: 0, said: "", placed: [] };
         texts.set(el, entry);
+        entry.said += content;
         entry.words += content.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
         for (const rect of rects) {
             if (rect.width < 1 || rect.height < 1) continue;
@@ -275,24 +276,17 @@
         report("cut-text", el, () => `${px(cut.px)}px lost at the ${cut.side}, cut by ${cut.by ? selectorFor(cut.by) : "the page edge"}`);
     }
 
-    // Overlap: boxes of elements that hold only text.
+    // Overlap: one box for each line of the text that an element owns.
     const boxes = [];
-    const leaves = new Set([...document.querySelectorAll("body *, svg text")].filter((el) => {
-        if (el.closest("svg")) return el.localName === "text" && el.getAttribute("data-decorative") !== "true";
-        if (el.matches("script, style, meta, link")) return false;
-        const holdsElements = [...el.children].some((child) => child.localName !== "br");
-        return !holdsElements || el.getAttribute("data-audit-text") === "leaf";
-    }));
-    for (const el of leaves) {
-        if (!(el.innerText || el.textContent || "").trim() || !visible(el)) continue;
+    for (const [el, { rects, said }] of texts) {
         if (el.closest('[data-decorative="true"]')) continue;
-        const inline = css(el).display === "inline";
-        const words = el.textContent.trim();
-        const meta = { el, inline, words, block: blockOf(el), layer: el.closest("dialog:modal, :popover-open") };
-        // An inline box is as tall as its font, which with tight leading is taller than the line it sits on.
-        const leading = inline ? parseFloat(css(el).lineHeight) : NaN;
-        // One box per line: the single box around a wrapped link would cover its neighbors.
-        for (const rect of el.getClientRects()) {
+        // data-audit-text="leaf" makes one piece of text of everything inside the element.
+        const owner = el.closest('[data-audit-text="leaf"]') || el;
+        const words = said.trim().replace(/\s+/g, " ");
+        const meta = { el: owner, words, block: blockOf(owner), layer: el.closest("dialog:modal, :popover-open") };
+        // A font can be taller than its line, and with tight leading that is not a collision.
+        const leading = el instanceof HTMLElement ? parseFloat(css(el).lineHeight) : NaN;
+        for (const rect of rects) {
             if (rect.width < 2 || rect.height < 2) continue;
             const trim = rect.height > leading ? (rect.height - leading) / 2 : 0;
             const { left, right } = rect;
@@ -311,9 +305,8 @@
             const b = boxes[j];
             const ix = Math.min(a.r, b.r) - Math.max(a.l, b.l);
             const iy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
-            if (ix <= 1 || iy <= 1 || a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
-            // Lines of one paragraph can touch when the leading is tight.
-            if (a.inline && b.inline && a.block === b.block) continue;
+            // Text that flows in one block is laid out by the browser and only touches.
+            if (ix <= 1 || iy <= 1 || a.block === b.block) continue;
             if (a.layer !== b.layer) continue;
             // The same words in the same place are one headline drawn in layers.
             if (a.words === b.words && Math.abs(a.l - b.l) < 2 && Math.abs(a.t - b.t) < 2) continue;
@@ -436,12 +429,14 @@
             if (type === "hidden" || !hasBox(el)) continue;
             const labels = el.labels ? [...el.labels] : [];
             const attr = (name) => (el.getAttribute(name) || "").trim();
+            // Only these take their name from what they hold. The options of a <select> do not name it.
+            const fromContent = el.matches("button, a, [role='button']") &&
+                ((el.innerText || el.textContent).trim() || el.querySelector('img[alt]:not([alt=""]), [aria-label], svg title'));
             const named =
-                attr("aria-label") || attr("aria-labelledby") || attr("title") || (el.innerText || el.textContent).trim() ||
+                attr("aria-label") || attr("aria-labelledby") || attr("title") || fromContent ||
                 labels.length || el.closest("label") || attr("placeholder") ||
                 (["button", "submit", "reset"].includes(type) && (el.value || type !== "button")) ||
-                (type === "image" && attr("alt")) ||
-                el.querySelector('img[alt]:not([alt=""]), [aria-label], svg title');
+                (type === "image" && attr("alt"));
             if (!named) report("a11y-control-label", el, "no accessible name");
 
             if (inSentence(el)) continue;
@@ -459,10 +454,41 @@
             }
         }
 
-        for (const el of document.querySelectorAll("p, li, td")) {
-            if (!hasBox(el) || !(el.innerText || "").trim()) continue;
+        // How much CSS transforms and zoom shrink or enlarge the lines of an element.
+        const scales = new Map();
+        const scaleOf = (el) => {
+            if (!el) return 1;
+            if (!scales.has(el)) {
+                const s = css(el);
+                let own = 1;
+                // An inline box ignores transforms, and an endless animation has no one size.
+                if (s.display !== "inline" && !animating.has(el)) {
+                    if (s.transform !== "none") {
+                        const m = new DOMMatrix(s.transform);
+                        own = Math.hypot(m.c, m.d);
+                    }
+                    if (s.scale !== "none") own *= Number(s.scale.split(" ")[1] ?? s.scale.split(" ")[0]);
+                }
+                scales.set(el, own * scaleOf(el.parentElement));
+            }
+            return scales.get(el);
+        };
+        // The height of the type on screen. A drawing scales its text along with itself.
+        const shownSize = (el) => {
             const size = parseFloat(css(el).fontSize);
-            if (size < 11.9) report("a11y-body-font-floor", el, `${Number(size.toFixed(1))}px, needs 12px`);
+            if (el instanceof HTMLElement) return size * scaleOf(el) * el.currentCSSZoom;
+            const m = el.getScreenCTM();
+            return m ? size * Math.hypot(m.c, m.d) : size;
+        };
+        const ownsText = (el) => [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim());
+        for (const [el] of readable) {
+            if (el.closest('sup, sub, [data-decorative="true"]')) continue;
+            // A drawing's <text> can keep its words, at other sizes, in <tspan>s.
+            const parts = el instanceof SVGElement ? [el, ...el.querySelectorAll("*")].filter(ownsText) : [el];
+            for (const part of parts) {
+                const size = shownSize(part);
+                if (size < 11.9) report("a11y-body-font-floor", part, `${Number(size.toFixed(1))}px on screen, needs 12px`);
+            }
         }
     }
 

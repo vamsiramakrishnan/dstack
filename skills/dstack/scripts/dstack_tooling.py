@@ -60,7 +60,7 @@ _PROBLEMS = {
     "a11y-img-alt": "An image has no alt attribute.",
     "a11y-control-label": "A control has no name for a screen reader.",
     "a11y-tap-target": "A control is too small to tap.",
-    "a11y-body-font-floor": "Body text is too small to read.",
+    "a11y-body-font-floor": "Text is too small to read.",
     "craft-computed-contrast": "Text is too faint against its background.",
     "craft-measure": "A line of prose is too long.",
     "craft-leading": "Line height is too tight or too loose.",

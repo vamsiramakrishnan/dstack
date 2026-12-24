@@ -265,7 +265,9 @@ def _add_dom_audit(sub: Any) -> None:
         "--viewport", default="1200x1600", help="Canvas WxH that the page must fit (default: 1200x1600)."
     )
     p_dom.add_argument(
-        "--out-png", default=None, help="Keep the screenshot here (default: a temporary folder, one per page)."
+        "--out-png",
+        default=None,
+        help="Keep the screenshot here (default: the system's temporary folder, so your project stays clean).",
     )
     p_dom.add_argument(
         "--responsive",
@@ -275,7 +277,7 @@ def _add_dom_audit(sub: Any) -> None:
     p_dom.add_argument(
         "--a11y",
         action="store_true",
-        help="Also check image alt text, control names, tap target size and small body text.",
+        help="Also check image alt text, control names, tap target size and small text.",
     )
     p_dom.add_argument(
         "--craft",
