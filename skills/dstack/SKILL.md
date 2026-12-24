@@ -33,7 +33,7 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 | Poster or cover | The image or headline that carries it, at final size | [Pictures](references/pictures.md), [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
 | Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
 | Texture, plate or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
-| Picture or set that has to say something | What you noticed, beside the obvious version | [Pictures](references/pictures.md) only | A blind reader |
+| Picture or set that has to say something | What you noticed, then the light that tells it | [Pictures](references/pictures.md) only | A blind reader |
 | Video edit or launch film | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
 | Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
 

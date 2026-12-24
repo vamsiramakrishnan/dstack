@@ -2,6 +2,8 @@
 
 For a picture, or a set of them, that has to say something: a mood, a person, a month, a cover, an illustration. Read this page and nothing else before your first draft.
 
+It has to be worth looking at **and** have something to say. Settle what happens first, then let the light and the frame tell it. Beauty that tells nothing is a stock photo. An idea without beauty is a note to yourself.
+
 A picture model answers with the average of everything that fits your words. Name a subject and you get the picture that everyone has already seen: one good-looking person, one clear expression, soft light, a tidy room with exactly the right props. Better light and finer grain do not help. They make the average more expensive. What is missing is **someone who noticed something, and chose it over the obvious**. That has to come from you, because the model will not supply it.
 
 **Do not fake the evidence of a photographer.** Camera names, film stocks, grain, scratches and light leaks do not make a picture true. They only pretend that somebody was there. Label the picture as generated. Then it does not have to pass for a photograph, and you are free to choose a drawing, a print, a collage, a cut-out, a plain snapshot or a photograph, for what it lets you say.
@@ -12,7 +14,7 @@ Write these down before any prompt. It costs nothing, and it decides more than t
 
 1. **The expected picture.** For each subject, name the first three pictures that come to mind. Those are out: the pose, the props, the light and the setting.
 2. **What you know about it.** For each subject, write one thing that is true, small and rarely shown. Look at what people do, hide, keep, put off or get wrong, and not at how they look. If it would suit another subject just as well, dig again.
-3. **Three points of view.** Each is one sentence that somebody could disagree with, plus one rule that every picture in the set obeys, such as what is never shown, where the viewer stands, or how much time has passed. The rule must cost you something. Each point of view brings its own medium. "Moody and cinematic" is a finish, not a point of view.
+3. **Three points of view.** Each is one sentence that somebody could disagree with, plus one rule that every picture in the set obeys, such as what is never shown, where the viewer stands, or how much time has passed. The rule must cost you something. Each point of view brings its own medium. "Moody and cinematic" is a finish, not a point of view. A rule about what is shown is better than one about where the camera stands: ten pictures through ten doorways are one picture.
 
 ## 2. Let the points of view compete
 
@@ -23,7 +25,7 @@ Write a prompt as a witness, not as an art director:
 - **Say what is happening**, who is there, and what has just gone wrong or right. Use nouns and verbs, in under 90 words.
 - **Never name the feeling or the theme**, and do not describe the expression that goes with it. Naming it brings back the average.
 - **Keep one thing that does not fit**: an object in the wrong place, a second feeling, somebody who is not paying attention, something cut off by the edge.
-- **Leave out praise and atmosphere**: beautiful, cinematic, intimate, authentic, timeless, golden light, shallow focus.
+- **Leave out praise**: beautiful, cinematic, intimate, authentic, timeless. In this round, keep the light plain, so that a weak idea cannot hide behind it.
 - Say plainly what the model tends to add and you do not want.
 
 `shoot --backend gemini` adds only the aspect ratio to your prompt. `--raw`, `--camera` and `--optical-preset` add photographic language, so leave them off unless that is the medium.
@@ -56,11 +58,42 @@ One point of view goes on, with its rule and its medium. Take one thing from a l
 
 - Draft every subject in it, two or three rivals each. Rivals differ in **what happens**, not in light or color.
 - Hide and mix them again, and ask a reader who has not seen the first round.
-- For each subject, the survivor has one or two children. A child keeps what the reader named in question 2 and changes one other thing. It replaces its parent only if the reader prefers it.
+- For each subject, the survivor has two children. They keep what happens, and what the reader named in question 2. They change **how it is seen**: see the next step.
 
-## 5. Look at the set, then finish
+## 5. Let the light and the frame tell it
 
-Lay the survivors side by side. If two do the same thing, or if one breaks the rule, take its runner-up. `diversity-check` finds pictures that are too alike in color and layout. It cannot see that two say the same thing. `pixel-audit` measures order and calm, which a picture may not want, so do not choose by it.
+This is where a cinematographer works. The scene is settled, so every choice of light, frame, focus and color has to say something about it. For each survivor, finish this sentence before you write the prompt: *"The light comes from ___, so that you see ___ first and find ___ late."* Then make one strong choice from this list, or two. All of them at once is decoration.
+
+| Choice | What to decide | Seen in |
+|---|---|---|
+| **Who gets the light** | Light the thing that carries the meaning, often not the face. Let the person fall into shadow | *The Godfather*: light from above leaves Brando's eyes dark. It began as a way to light his makeup, and it became the character |
+| **What is kept back** | Leave out the one thing that everybody would show, and let its absence have a place in the frame | *In the Mood for Love*: the unfaithful wife and husband are heard, or seen from behind, and never shown |
+| **What stands between** | Glass, a doorway or a curtain, if the distance is what the scene is about | *Paris, Texas*: a one-way mirror. The lamp is on her side, so he sees her and she cannot see him |
+| **How near** | Go so close to one small thing that the rest of the world is gone, or so far away that the person is small in it | *Three Colours: Blue*: a sugar cube soaks up coffee, because nothing else matters to her now |
+| **Two kinds of light** | Give two people, or two halves of a room, light of different color or strength, from sources that are in the scene | A lamp left on in the next room, and gray morning in this one |
+| **How much is empty** | Give the largest part of the frame to a wall, the dark or the sky, and say what that emptiness is | An empty side of a table |
+
+- **Every light has a source** that belongs there: a window, a fridge, a phone, a street lamp. Say what it falls on and what it leaves dark. Real darkness is allowed.
+- **Two or three colors**, with one of them kept for the thing that matters.
+- **Choose the shape of the frame for the scene.** Wide, such as 16:9 or 21:9, gives room for distance. Tall or square closes in.
+- **Stop the action half way**, before anyone knows how it ends. A still has no next shot to explain it.
+- Do not put the name of a cinematographer, a film or an artist in a prompt. Take the reason, not the look.
+
+Hide each parent among its children, and ask a new reader:
+
+```text
+These are versions of one scene, all generated. Do not judge whether they look real.
+1. Which one would you look at longest?
+2. For each: what does the light or the framing tell you that the objects do not? Write "nothing" if there is nothing.
+3. For each: where does your eye go first, and what do you find late?
+4. Does any of them look like an advertisement, a film poster or a stock photo? Say what gives it away.
+```
+
+A child wins only if the reader looks at it longest **and** the light tells something. If the prettiest one lost what was happening, keep its light and go back to the staging of the parent, once.
+
+## 6. Look at the set, then finish
+
+Lay the survivors side by side. If two do the same thing, share a viewpoint or a kind of light, or if one breaks the rule, take its runner-up. `diversity-check` finds pictures that are too alike in color and layout. It cannot see that two say the same thing. `pixel-audit` measures order and calm, which a picture may not want, so do not choose by it.
 
 Shoot the finals larger with `--ref base=<draft>`, and compare each with its draft. Keep the draft if the large one became prettier and weaker. Do not add grain or a film look at the end.
 
