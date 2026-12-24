@@ -11,7 +11,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageFont
+from PIL import Image, ImageFont, ImageOps
 
 _HEX_RE = re.compile(r"^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")
 
@@ -196,9 +196,17 @@ def _suggest_fg_hex(
     return _rgb_to_hex(chosen_rgb), chosen_ratio
 
 
+def open_upright(path: str | Path) -> Image.Image:
+    """The picture as a person sees it, turned the way its camera tag says, with its color profile."""
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image)
+
+
 def _to_rgb(img: Image.Image) -> Image.Image:
+    """A copy as a person sees the picture: turned the way its camera tag says, on an opaque ground."""
+    img = ImageOps.exif_transpose(img)
     if img.mode == "RGB":
-        return img.copy()
+        return img
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         rgba = img.convert("RGBA")
         bg = Image.new("RGBA", rgba.size, (245, 244, 240, 255))

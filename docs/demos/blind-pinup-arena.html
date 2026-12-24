@@ -349,7 +349,7 @@ function setupPinupRegions() {
     for (const [part, id] of [["geometry", "sel-geom"], ["light", "sel-light"], ["typography", "sel-type"]]) {
       if ($(id).value) graft[part] = $(id).value;
     }
-    const { labels, ...known } = sheet;
+    const { labels, answer_key, ...known } = sheet;
     const json = JSON.stringify({ ...known, ...readReference(), prefer: prefer.value, graft, notes: $("txt-notes").value.trim() }, null, 2);
     $("json-out").textContent = json;
     $("json-out").classList.add("visible");
@@ -364,8 +364,8 @@ function setupPinupRegions() {
       status.append(Object.entries(sheet.labels).map(([slot, label]) => `${slot} is ${label}.`).join(" "));
     } else if (sheet.mode === "blind") {
       const command = document.createElement("code");
-      command.textContent = "dstack_cli.py grade-ab --verdict blind_verdict.json --key answer_key.json";
-      status.append("To see which is which, run ", command);
+      command.textContent = `dstack_cli.py grade-ab --verdict blind_verdict.json --key ${sheet.answer_key}`;
+      status.append("Give it to your agent, or see which is which with ", command);
     }
   }
   $("btn-export").addEventListener("click", () => {

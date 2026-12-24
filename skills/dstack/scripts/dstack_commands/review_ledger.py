@@ -23,11 +23,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageOps
-
 from .blind import blind_lint
+from .common import open_upright
 from .compare import pixel_diff
-from .review_sheet import build_review_sheet
+from .review_sheet import build_review_sheet, checked_box
 
 SCHEMA_VERSION = "dstack.review-ledger/v1"
 
@@ -122,14 +121,14 @@ def _measure_change(before_image: str | Path, after_image: str | Path, min_chang
     for path in (before_image, after_image):
         if not Path(path).is_file():
             raise FileNotFoundError(f"Image not found: {path}")
-    with Image.open(before_image) as before, Image.open(after_image) as after:
-        before_size, after_size = list(before.size), list(after.size)
-        width, height = min(before.width, after.width), min(before.height, after.height)
-        with tempfile.TemporaryDirectory() as tmp:
-            shared = [Path(tmp) / "before.png", Path(tmp) / "after.png"]
-            for image, path in zip((before, after), shared):
-                image.crop((0, 0, width, height)).save(path)
-            diff = pixel_diff(*shared)
+    before, after = open_upright(before_image), open_upright(after_image)
+    before_size, after_size = list(before.size), list(after.size)
+    width, height = min(before.width, after.width), min(before.height, after.height)
+    with tempfile.TemporaryDirectory() as tmp:
+        shared = [Path(tmp) / "before.png", Path(tmp) / "after.png"]
+        for image, path in zip((before, after), shared):
+            image.crop((0, 0, width, height)).save(path)
+        diff = pixel_diff(*shared)
     changed_pct, mean_de = float(diff["changed_pixel_pct"]), float(diff["mean_delta_e"])
     measured: dict[str, Any] = {
         "changed_pct": changed_pct,
@@ -285,11 +284,15 @@ def ledger_init(
         old = _load_ledger(ledger_path)
         replaced = f"Replaced a ledger that held {len(old['findings'])} findings and {len(old['revisions'])} revisions."
     _save_ledger(ledger_path, data)
+    steps = ["Verify each required finding with review-ledger verify."]
+    if require_structural_redesign:
+        steps.append("Record one structural redesign, or start again with --no-structural-redesign if none is needed.")
     return {
         "ok": True,
         "ledger": str(ledger_path),
         "stage": stage,
         "require_structural_redesign": data["require_structural_redesign"],
+        "before_acceptance": steps,
         **({"warnings": [replaced]} if replaced else {}),
     }
 
@@ -322,6 +325,8 @@ def ledger_add_finding(
     fid = finding_id or f"F{len(data['findings']) + 1:02d}"
     if any(f["id"] == fid for f in data["findings"]):
         raise ValueError(f"Finding ID '{fid}' already exists in ledger")
+    if bbox is not None:
+        bbox = checked_box(fid, *bbox)
     entry: dict[str, Any] = {
         "id": fid,
         "impact": impact,
@@ -522,10 +527,9 @@ def ledger_status(ledger_path: str | Path) -> dict[str, Any]:
 
 def _plain_png(source: Path, target: Path) -> None:
     """Copy the pixels of an image and nothing else: tags and comments can name the version."""
-    with Image.open(source) as opened:
-        icc_profile = opened.info.get("icc_profile")
-        image = ImageOps.exif_transpose(opened)
-        image = image.convert("RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB")
+    image = open_upright(source)
+    icc_profile = image.info.get("icc_profile")
+    image = image.convert("RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB")
     image.info.clear()
     image.save(target, format="PNG", icc_profile=icc_profile)
 
@@ -540,9 +544,8 @@ def _evidence_sheet(
     seed: int | None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Put the two images side by side, blind: a crop for each finding with a box, and the whole image if asked."""
-    with Image.open(before) as image_a, Image.open(after) as image_b:
-        same_size = image_a.size == image_b.size
-        longest = max(*image_a.size, *image_b.size)
+    size_a, size_b = open_upright(before).size, open_upright(after).size
+    same_size, longest = size_a == size_b, max(*size_a, *size_b)
     boxed = [f for f in findings if f.get("bbox") and len(f["bbox"]) == 4]
     unused: list[str] = []
     if boxed and not same_size:
@@ -617,7 +620,7 @@ def ledger_build_acceptance_pack(
         if not base_path.is_file():
             raise FileNotFoundError(f"Baseline image not found: {base_path}")
 
-    out_p = Path(out_dir)
+    out_p = Path(out_dir).resolve()  # so that "." has a parent, where the answer key goes
     out_p.mkdir(parents=True, exist_ok=True)
     for stale in out_p.glob("evidence_sheet*.png"):
         stale.unlink()
@@ -625,7 +628,7 @@ def ledger_build_acceptance_pack(
     neutral_final = out_p / "selected_work.png"
     _plain_png(sel_path, neutral_final)
 
-    required_findings = [f for f in data["findings"] if f["impact"] == "required"]
+    required_findings = [f for f in data["findings"] if f["impact"] == "required" and f["status"] != "withdrawn"]
 
     # Build clean, history-free acceptance prompt (zero words from BLIND_REVIEWER_HISTORY_TERMS!)
     lines = [

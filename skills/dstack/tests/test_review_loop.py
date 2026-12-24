@@ -23,7 +23,7 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 from dstack_commands import cli  # noqa: E402
-from dstack_commands.blind import blind_pack  # noqa: E402
+from dstack_commands.blind import blind_pack, grade_ab  # noqa: E402
 from dstack_commands.comp_sheet import comp_sheet  # noqa: E402
 from dstack_commands.critique import lint_critique  # noqa: E402
 from dstack_commands.review_ledger import (  # noqa: E402
@@ -36,6 +36,7 @@ from dstack_commands.review_ledger import (  # noqa: E402
     ledger_verify_finding,
 )
 from dstack_commands.review_sheet import build_review_sheet  # noqa: E402
+from dstack_commands.rooms import listen_room, motion_pair  # noqa: E402
 
 
 def dstack(*args: str, cwd: Path) -> tuple[int, dict]:
@@ -65,7 +66,9 @@ def closed_ledger(tmp_path: Path, pair, *, author: str | None, reviewer: str | N
         ledger, impact="required", observation="Total is low", criterion="Total is read first", bbox=bbox
     )
     ledger_record_revision(ledger, summary="Moved the total", fixes=["F01"], author=author)
-    ledger_verify_finding(ledger, finding_id="F01", verdict="verified_closed", evidence="The total is at the top", reviewer=reviewer)
+    ledger_verify_finding(
+        ledger, finding_id="F01", verdict="verified_closed", evidence="The total is at the top", reviewer=reviewer
+    )
     return ledger
 
 
@@ -132,21 +135,17 @@ def test_nothing_on_a_blind_page_names_a_candidate(tmp_path: Path):
 
 
 @pytest.fixture
-def sheet_page(tmp_path: Path, pair):
-    from playwright.sync_api import sync_playwright
+def sheet_page(browser, tmp_path: Path, pair):
+    page = browser.new_page()
 
-    with sync_playwright() as driver:
-        browser = driver.chromium.launch()
-        page = browser.new_page()
+    def open_sheet(**options):
+        out = tmp_path / "sheet.html"
+        comp_sheet(list(pair), out, titles=["Ledger", "Triage"], **options)
+        page.goto(out.as_uri())
+        return page
 
-        def open_sheet(**options):
-            out = tmp_path / "sheet.html"
-            comp_sheet(list(pair), out, titles=["Ledger", "Triage"], **options)
-            page.goto(out.as_uri())
-            return page
-
-        yield open_sheet
-        browser.close()
+    yield open_sheet
+    page.close()
 
 
 @pytest.mark.browser
@@ -162,8 +161,14 @@ def test_a_comparison_records_no_vote_that_nobody_made(sheet_page):
     verdict = json.loads(Path(saved.value.path()).read_text())
     assert saved.value.suggested_filename == "blind_verdict.json"
     assert (verdict["mode"], verdict["prefer"], verdict["graft"]) == ("blind", "Y", {})
-    assert "grade-ab" in page.inner_text("#status")
+    assert "--key answer_key.json" in page.inner_text("#status")
     assert "Ledger" not in page.content() and "Triage" not in page.content()
+
+
+@pytest.mark.browser
+def test_a_page_does_not_say_where_a_hidden_key_is(sheet_page, tmp_path: Path):
+    page = sheet_page(blind=True, key_out=tmp_path / "private/secret.json")
+    assert "secret" not in page.content()
 
 
 @pytest.mark.browser
@@ -182,7 +187,9 @@ def test_a_blind_page_opens_its_labels_only_after_the_vote_and_only_when_asked(s
 @pytest.mark.browser
 def test_a_named_comparison_puts_the_pictures_at_one_height(sheet_page):
     page = sheet_page(notes=["A long note about the first version, which needs more than one line of text", ""])
-    page.locator("article h2").first.evaluate("heading => { heading.textContent += ' with a much longer title '.repeat(6) }")
+    page.locator("article h2").first.evaluate(
+        "heading => { heading.textContent += ' with a much longer title '.repeat(6) }"
+    )
     tops = page.locator(".plate-img").evaluate_all("images => images.map(i => i.getBoundingClientRect().top)")
     assert tops[0] == tops[1]
 
@@ -206,7 +213,9 @@ def test_a_blind_listening_page_names_no_file(tmp_path: Path):
             out.setnchannels(1)
             out.setsampwidth(2)
             out.setframerate(16_000)
-            out.writeframes(b"".join((level if i % 40 < 20 else -level).to_bytes(2, "little", signed=True) for i in range(16_000)))
+            out.writeframes(
+                b"".join((level if i % 40 < 20 else -level).to_bytes(2, "little", signed=True) for i in range(16_000))
+            )
         tag = ["-metadata", f"comment={name}", "-metadata", f"title={name}"]
         subprocess.run(["ffmpeg", "-v", "error", "-i", str(raw), *tag, str(tmp_path / f"{name}.wav")], check=True)
 
@@ -223,14 +232,71 @@ def test_a_blind_listening_page_names_no_file(tmp_path: Path):
         assert not any(b"zebra" in data or b"walrus" in data for data in media)
 
 
-def test_a_second_blind_sheet_in_a_folder_keeps_the_first_key(tmp_path: Path, pair):
-    first = comp_sheet(list(pair), tmp_path / "one.html", blind=True)
-    before = Path(first["answer_key"]).read_text()
+def test_blind_sheets_in_one_folder_never_erase_a_key(tmp_path: Path, pair):
+    (tmp_path / "answer_key.json").write_text('{"X": "from an older version"}')
+    sheets = [tmp_path / name for name in ("one.html", "two.html", "two.png", "two.webp", "one.html")]
+    for sheet in sheets:
+        if sheet.suffix == ".html":
+            comp_sheet(list(pair), sheet, blind=True)
+        else:
+            build_review_sheet(sheet, images=list(pair), regions=["all:0,0,1,1"], blind=True)
 
-    second = comp_sheet(list(pair), tmp_path / "two.html", blind=True)
+    keys = [json.loads(path.read_text()) for path in tmp_path.glob("*answer_key*.json")]
+    assert sorted(key.get("sheet", "") for key in keys) == ["", *sorted({str(sheet) for sheet in sheets})]
 
-    assert second["answer_key"] != first["answer_key"]
-    assert Path(first["answer_key"]).read_text() == before
+
+def test_a_vote_is_opened_only_with_the_key_of_its_own_sheet(tmp_path: Path, pair):
+    keys = [
+        json.loads(Path(comp_sheet(list(pair), tmp_path / name, blind=True)["answer_key"]).read_text())
+        for name in ("one.html", "two.html")
+    ]
+    vote = {"prefer": "X", "review_id": keys[1]["review_id"]}
+
+    assert grade_ab(vote, keys[1])["name"] == keys[1]["X"]
+    with pytest.raises(ValueError, match="one.html"):
+        grade_ab(vote, keys[0])
+
+
+@pytest.mark.parametrize("count", [2, 3, 6])
+def test_the_version_that_was_chosen_is_named(tmp_path: Path, count):
+    images = [picture(tmp_path / f"take-{n}.png", "#1b1a17") for n in range(count)]
+    key = json.loads(Path(blind_pack(images=images, out_dir=tmp_path / "pack")["answer_key"]).read_text())
+    letters = "XYZWVU"[:count]
+
+    names = [grade_ab({"prefer": letter}, key)["name"] for letter in letters]
+    assert sorted(names) == [image.stem for image in images]
+    assert grade_ab({"prefer": "tie"}, key)["chosen"] == "tie"
+    for wrong in ({"prefer": "Q"}, {"notes": "no choice"}):
+        with pytest.raises(ValueError, match="choice"):
+            grade_ab(wrong, key)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+@pytest.mark.browser
+def test_a_vote_from_every_blind_page_can_be_opened(browser, tmp_path: Path, pair):
+    clips = [tmp_path / "one.mp4", tmp_path / "two.mp4"]
+    mixes = [tmp_path / "one.wav", tmp_path / "two.wav"]
+    sources = ["testsrc=d=1:s=160x120:r=24", "testsrc2=d=1:s=160x120:r=24", "sine=440:d=1", "sine=880:d=1"]
+    for source, path in zip(sources, clips + mixes):
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, str(path)], check=True)
+    page = browser.new_page()
+    page.add_init_script(
+        "Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text } } })"
+    )
+    for result, choose, copy in (
+        (comp_sheet(list(pair), tmp_path / "sheet.html", blind=True), "[data-choose=Y]", "#btn-copy"),
+        (motion_pair(*clips, tmp_path / "pair.html", blind=True), "[data-pick=Y]", "#btn-copy-verdict"),
+        (listen_room(mixes, tmp_path / "listen.html", blind=True), "#btn-next-trk", "#btn-copy-verdict"),
+    ):
+        page.goto(Path(result.get("out_html") or result["html"]).as_uri())
+        if choose != "#btn-next-trk":  # the listening room always plays a mix, and the vote is for that one
+            page.click(copy)
+            assert page.evaluate("window.copied") is None
+        page.click(choose)
+        page.click(copy)
+        key = json.loads(Path(result["answer_key"]).read_text())
+        assert grade_ab(json.loads(page.evaluate("window.copied")), key)["name"] == key["Y"]
+    page.close()
 
 
 # --- 2 and 3. Nothing given is dropped without a word -------------------------------------------------------
@@ -246,7 +312,7 @@ def test_review_sheet_keeps_the_answer_key_it_was_not_asked_to_place(tmp_path: P
     assert Path(result["answer_key_path"]) == tmp_path / "out/answer_key.json"
     (tmp_path / "verdict.json").write_text('{"prefer": "tie"}')
     code, graded = dstack("grade-ab", "--verdict", "verdict.json", "--key", "out/answer_key.json", cwd=tmp_path)
-    assert graded["decision"] == "TUNE"
+    assert (code, graded["chosen"]) == (0, "tie")
 
 
 def test_accept_pack_compares_whole_images_when_no_finding_has_a_box(tmp_path: Path, pair):
@@ -273,7 +339,10 @@ def test_accept_pack_compares_whole_images_when_no_finding_has_a_box(tmp_path: P
     [
         ("review-ledger status ledger.json --brief x", "--brief"),
         ("review-ledger revise ledger.json --summary x --axis hierarchy", "--axis"),
-        ("review-ledger verify ledger.json --id F01 --verdict still_open --evidence still-too-low --image gone.png", "--image"),
+        (
+            "review-ledger verify ledger.json --id F01 --verdict still_open --evidence still-too-low --image gone.png",
+            "--image",
+        ),
         ("comp-sheet before.png after.png --out c.html --seed 3", "seed"),
         ("comp-sheet before.png after.png --out c.html --key-out k.json", "k.json"),
         ("comp-sheet before.png after.png --out c.html --blind --title New", "--title"),
@@ -312,6 +381,94 @@ def test_starting_a_ledger_again_says_what_was_replaced(tmp_path: Path, pair):
     again = ledger_init(ledger, brief="A new brief")
 
     assert "1 findings" in again["warnings"][0]
+
+
+def test_the_packet_never_holds_its_own_answer_key(tmp_path: Path, pair):
+    ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
+    packet = tmp_path / "packet"
+    packet.mkdir()
+
+    code, result = dstack(
+        "review-ledger", "accept-pack", str(ledger), "--image", str(pair[1]), "--baseline-image", str(pair[0]),
+        "--out-dir", ".", cwd=packet,
+    )  # fmt: skip
+
+    assert code == 0, result
+    assert sorted(path.name for path in packet.iterdir()) == [
+        "acceptance_packet.md",
+        "evidence_sheet.png",
+        "selected_work.png",
+    ]
+    assert (tmp_path / "packet_answer_key.json").is_file()
+
+
+def test_a_withdrawn_finding_is_not_asked_about_again(tmp_path: Path, pair):
+    ledger = closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
+    ledger_add_finding(
+        ledger, impact="required", observation="Red is loud", criterion="Red is quieter", bbox=(0, 0, 1, 0.5)
+    )
+    ledger_verify_finding(ledger, finding_id="F02", verdict="withdrawn", evidence="The brief asks for this red")
+
+    result = ledger_build_acceptance_pack(
+        ledger, selected_image=pair[1], baseline_image=pair[0], out_dir=tmp_path / "packet"
+    )
+
+    assert result["criteria_count"] == 1
+    assert "Red is quieter" not in Path(result["acceptance_brief"]).read_text()
+
+
+@pytest.mark.parametrize("box", ["10,10,200,50", "0,0,390,120", "0.1,0.1,0,0.5", "1,0,0.5,0.5"])
+def test_a_box_outside_the_image_is_refused_when_it_is_recorded(tmp_path: Path, pair, box):
+    closed_ledger(tmp_path, pair, author="maker", reviewer="checker")
+    saved = (tmp_path / "ledger.json").read_text()
+
+    add = f"review-ledger add ledger.json --observation Low --criterion High --bbox {box}"
+    code, result = dstack(*add.split(), cwd=tmp_path)
+
+    assert code == 2 and "from 0 to 1" in result["error"]
+    assert (tmp_path / "ledger.json").read_text() == saved
+
+
+def test_a_photo_is_turned_the_way_its_camera_says(tmp_path: Path):
+    photos = []
+    for name, color in (("before", "#1b1a17"), ("after", "#b23a24")):
+        photo = Image.open(picture(tmp_path / f"{name}.png", color))
+        photo.getexif()[0x0112] = 6  # the camera was held upright
+        photo.save(tmp_path / f"{name}.jpg", exif=photo.getexif())
+        photos.append(tmp_path / f"{name}.jpg")
+    ledger = closed_ledger(tmp_path, photos, author="maker", reviewer="checker", bbox=(0, 0, 1, 0.5))
+
+    packet = ledger_build_acceptance_pack(
+        ledger, selected_image=photos[1], baseline_image=photos[0], out_dir=tmp_path / "packet"
+    )
+    comp_sheet(photos, tmp_path / "sheet.html")
+
+    assert "unused" not in packet
+    assert "<b>300 × 400</b>" in (tmp_path / "sheet.html").read_text()
+
+
+def test_two_versions_never_share_a_name(tmp_path: Path):
+    files = []
+    for folder in ("v1", "v2"):
+        (tmp_path / folder).mkdir()
+        files.append(picture(tmp_path / folder / "hero.png", "#1b1a17"))
+
+    comp_sheet(files, tmp_path / "sheet.html")
+
+    assert re.findall('data-choose="(.*?)"', (tmp_path / "sheet.html").read_text()) == ["v1/hero", "v2/hero"]
+    with pytest.raises(ValueError, match="both called 'Hero'.*--titles"):
+        comp_sheet(files, tmp_path / "sheet.html", titles=["Hero", "Hero"])
+
+
+def test_a_brief_can_be_text_or_a_file_but_never_a_file_name(tmp_path: Path):
+    (tmp_path / "brief.md").write_text("Show why the invoice is blocked\n")
+
+    for brief in ("brief.md", "Show why the invoice is blocked"):
+        code, started = dstack("review-ledger", "init", "ledger.json", "--brief", brief, cwd=tmp_path)
+        assert code == 0 and "structural redesign" in " ".join(started["before_acceptance"])
+        assert json.loads((tmp_path / "ledger.json").read_text())["brief"] == "Show why the invoice is blocked"
+    code, result = dstack("review-ledger", "init", "ledger.json", "--brief", "breif.md", cwd=tmp_path)
+    assert code == 2 and "breif.md" in result["error"]
 
 
 # --- 4. Each action has its own options ---------------------------------------------------------------------

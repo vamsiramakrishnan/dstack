@@ -24,7 +24,14 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key, fresh_seed, write_answer_key
+from .blind import (
+    BLIND_SLOTS,
+    CANDIDATE_CODES,
+    _build_blind_answer_key,
+    fresh_seed,
+    version_names,
+    write_answer_key,
+)
 from .temporal import (
     _require_tool,
     analyze_tempo,
@@ -246,6 +253,19 @@ main { padding: 18px 20px 28px; max-width: 1400px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}
+"""
+
+_COPY_VOTE_JS = """
+// Copy the vote as JSON for grade-ab, and say on the button itself what happened.
+async function copyVote(button, vote) {
+  const label = button.dataset.label ||= button.textContent;
+  const say = (text) => { button.textContent = text; document.getElementById('status-live').textContent = text; };
+  setTimeout(() => { button.textContent = label; }, 3000);
+  if (!vote) return say('Choose one first');
+  const text = JSON.stringify(vote, null, 2);
+  try { await navigator.clipboard.writeText(text); say('Copied: give it to your agent'); }
+  catch { window.prompt('Copy your vote:', text); }
 }
 """
 
@@ -701,11 +721,13 @@ def motion_pair(
     fps_a = meta_a["fps"] or 24.0
     fps_b = meta_b["fps"] or 24.0
 
+    given = [label_a or pa.stem, label_b or pb.stem] if label_a or label_b else None
+    names = version_names([pa, pb], given, "--label-a and --label-b")
     items = [
         {
             "orig_idx": 0,
             "code": CANDIDATE_CODES[0],
-            "label": (label_a or pa.stem).strip(),
+            "label": names[0],
             "path": pa,
             "fps": fps_a,
             "duration": meta_a["duration_sec"],
@@ -719,7 +741,7 @@ def motion_pair(
         {
             "orig_idx": 1,
             "code": CANDIDATE_CODES[1],
-            "label": (label_b or pb.stem).strip(),
+            "label": names[1],
             "path": pb,
             "fps": fps_b,
             "duration": meta_b["duration_sec"],
@@ -738,12 +760,7 @@ def motion_pair(
         seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(items)
-        key_data = _build_blind_answer_key(
-            [(it["orig_idx"], it["code"], it["label"]) for it in items],
-            seed=seed,
-            label_a=(label_a or pa.stem).strip(),
-            label_b=(label_b or pb.stem).strip(),
-        )
+        key_data = _build_blind_answer_key([(it["orig_idx"], it["code"], it["label"]) for it in items], seed)
         key_data["review_id"] = review_id
         key_data["blind_html"] = str(out_path)
         key_path_str = str(write_answer_key(key_data, out_path, key_out))
@@ -904,7 +921,7 @@ def motion_pair(
 
 <script id="pair-data" type="application/json">{_safe_json_script(payload)}</script>
 <script>
-{_TOOLBAR_ROVING_JS}
+{_TOOLBAR_ROVING_JS}{_COPY_VOTE_JS}
 const DATA = JSON.parse(document.getElementById('pair-data').textContent);
 const vids = [document.getElementById('vid-0'), document.getElementById('vid-1')];
 const cards = [document.getElementById('card-0'), document.getElementById('card-1')];
@@ -1116,17 +1133,12 @@ document.querySelectorAll('.verdict-btn').forEach((btn) => {{
     live.textContent = 'Selected ' + pickedSlot;
   }});
 }});
-document.getElementById('btn-copy-verdict').addEventListener('click', async () => {{
-  const payload = {{
-    review_id: DATA.review_id,
-    winner: pickedSlot || 'UNDECIDED',
-    reason: document.getElementById('verdict-note').value.trim(),
-    aligned_rel_sec: Number(relTime.toFixed(3)),
-  }};
-  const txt = JSON.stringify(payload, null, 2);
-  try {{ await navigator.clipboard.writeText(txt); live.textContent = 'Verdict JSON copied'; }}
-  catch {{ window.prompt('Copy verdict JSON:', txt); }}
-}});
+document.getElementById('btn-copy-verdict').addEventListener('click', (e) => copyVote(e.currentTarget, pickedSlot && {{
+  review_id: DATA.review_id,
+  prefer: pickedSlot,
+  reason: document.getElementById('verdict-note').value.trim(),
+  aligned_rel_sec: Number(relTime.toFixed(3)),
+}}));
 
 document.addEventListener('keydown', (e) => {{
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -1181,8 +1193,7 @@ def listen_room(
         raise ValueError(f"listen-room requires at least 2 audio tracks, got {len(paths)}")
     if blind and len(paths) > len(BLIND_SLOTS):
         raise ValueError(f"Blind listen-room supports up to {len(BLIND_SLOTS)} tracks, got {len(paths)}")
-    if labels is not None and len(labels) != len(paths):
-        raise ValueError(f"Number of labels ({len(labels)}) must match number of tracks ({len(paths)})")
+    names = version_names(paths, labels)
 
     out_path = Path(out_html).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1194,12 +1205,11 @@ def listen_room(
         max_safe_gain_db = -1.0 - prof["true_peak_dbtp"]
         applied_gain_db = round(min(desired_gain_db, max_safe_gain_db), 2)
         gain_lin = round(10.0 ** (applied_gain_db / 20.0), 5)
-        lbl = labels[idx].strip() if labels is not None else ap.stem
         tracks_raw.append(
             {
                 "orig_idx": idx,
                 "code": CANDIDATE_CODES[idx] if idx < len(CANDIDATE_CODES) else f"T{idx + 1}",
-                "label": lbl,
+                "label": names[idx],
                 "path": ap,
                 "duration_sec": prof["duration_sec"],
                 "integrated_lufs": prof["integrated_lufs"],
@@ -1217,12 +1227,7 @@ def listen_room(
         seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(tracks_raw)
-        key_data = _build_blind_answer_key(
-            [(t["orig_idx"], t["code"], t["label"]) for t in tracks_raw],
-            seed=seed,
-            label_a=(labels[0].strip() if labels else paths[0].stem) if len(paths) == 2 else None,
-            label_b=(labels[1].strip() if labels else paths[1].stem) if len(paths) == 2 else None,
-        )
+        key_data = _build_blind_answer_key([(t["orig_idx"], t["code"], t["label"]) for t in tracks_raw], seed)
         key_data["review_id"] = review_id
         key_data["blind_html"] = str(out_path)
         key_path_str = str(write_answer_key(key_data, out_path, key_out))
@@ -1362,7 +1367,7 @@ video#pic {{ width: 100%; border-radius: 8px; background: #000; display: block; 
 
 <script id="listen-data" type="application/json">{_safe_json_script(payload)}</script>
 <script>
-{_TOOLBAR_ROVING_JS}
+{_TOOLBAR_ROVING_JS}{_COPY_VOTE_JS}
 const DATA = JSON.parse(document.getElementById('listen-data').textContent);
 const pic = document.getElementById('pic');
 if (pic && DATA.picture_uri) {{
@@ -1567,16 +1572,12 @@ if (sfxBtn) {{
   }});
 }}
 document.getElementById('btn-reset').addEventListener('click', () => {{ loopBounds = null; setPlaying(false); seekAll(0); }});
-document.getElementById('btn-copy-verdict').addEventListener('click', async () => {{
-  const out = JSON.stringify({{
-    review_id: DATA.review_id,
-    winner: DATA.tracks[activeTrack].slot,
-    active_label: DATA.tracks[activeTrack].label,
-    checked_mono: monoMode,
-  }}, null, 2);
-  try {{ await navigator.clipboard.writeText(out); live.textContent = 'Copied audio verdict JSON'; }}
-  catch {{ window.prompt('Copy audio verdict JSON:', out); }}
-}});
+document.getElementById('btn-copy-verdict').addEventListener('click', (e) => copyVote(e.currentTarget, {{
+  review_id: DATA.review_id,
+  prefer: DATA.tracks[activeTrack].slot,
+  active_label: DATA.tracks[activeTrack].label,
+  checked_mono: monoMode,
+}}));
 scrub.addEventListener('input', () => {{ loopBounds = null; seekAll(parseFloat(scrub.value)); }});
 
 document.addEventListener('keydown', (e) => {{

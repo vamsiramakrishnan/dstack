@@ -24,8 +24,15 @@ from typing import Any, NamedTuple
 
 from PIL import Image, ImageDraw
 
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key, fresh_seed, write_answer_key
-from .common import _delta_e76, _load_font, _rgb_to_lab, _to_rgb
+from .blind import (
+    BLIND_SLOTS,
+    CANDIDATE_CODES,
+    _build_blind_answer_key,
+    fresh_seed,
+    version_names,
+    write_answer_key,
+)
+from .common import _delta_e76, _load_font, _rgb_to_lab, _to_rgb, open_upright
 
 GAP = 10
 LABEL_HEIGHT = 24
@@ -43,10 +50,16 @@ def parse_region_spec(raw: str) -> tuple[str, tuple[float, float, float, float]]
     parts = [p.strip() for p in coords.split(",")]
     if len(parts) != 4:
         raise ValueError(f"Region '{ident}' needs 4 comma-separated floats (x,y,w,h), got '{coords}'")
-    x, y, w, h = (float(p) for p in parts)
-    if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0 and w > 0.0 and h > 0.0):
-        raise ValueError(f"Region '{ident}' coordinates out of bounds: {(x, y, w, h)}")
-    return (ident, (x, y, min(w, 1.0 - x), min(h, 1.0 - y)))
+    return ident, checked_box(ident, *(float(p) for p in parts))
+
+
+def checked_box(ident: str, x: float, y: float, w: float, h: float) -> tuple[float, float, float, float]:
+    """A region in shares of the image, cut at its edges. Pixels or percent by mistake are refused."""
+    if not (0.0 <= x < 1.0 and 0.0 <= y < 1.0 and 0.0 < w <= 1.0 and 0.0 < h <= 1.0):
+        raise ValueError(
+            f"The box of '{ident}' must be x,y,w,h as shares of the image, each from 0 to 1: got {x:g},{y:g},{w:g},{h:g}"
+        )
+    return x, y, min(w, 1.0 - x), min(h, 1.0 - y)
 
 
 def load_regions_from_feedback(
@@ -244,13 +257,10 @@ def build_review_sheet(
             for p_str in r_paths:
                 p = Path(p_str)
                 source_paths.append(p.resolve())
-                with Image.open(p) as im:
-                    if im.mode not in ("RGB", "RGBA"):
-                        raise ValueError(f"Crop {p} must be RGB or RGBA, got {im.mode}")
-                    copied = im.copy()
-                    if "icc_profile" in im.info:
-                        copied.info["icc_profile"] = im.info["icc_profile"]
-                    crops.append(copied)
+                crop = open_upright(p)
+                if crop.mode not in ("RGB", "RGBA"):
+                    raise ValueError(f"Crop {p} must be RGB or RGBA, got {crop.mode}")
+                crops.append(crop)
             if len({c.size for c in crops}) != 1:
                 raise ValueError(f"All crops in row '{r_name}' must have identical 1:1 pixel dimensions")
             rows.append((r_name, crops))
@@ -259,15 +269,8 @@ def build_review_sheet(
         if len(img_paths) < 1:
             raise ValueError("Provide at least one image path")
         source_paths.extend(p.resolve() for p in img_paths)
-        loaded_imgs: list[Image.Image] = []
-        for p in img_paths:
-            with Image.open(p) as im:
-                if im.mode not in ("RGB", "RGBA"):
-                    im = im.convert("RGB")
-                copied = im.copy()
-                if "icc_profile" in im.info:
-                    copied.info["icc_profile"] = im.info["icc_profile"]
-                loaded_imgs.append(copied)
+        loaded_imgs = [open_upright(p) for p in img_paths]
+        loaded_imgs = [im if im.mode in ("RGB", "RGBA") else im.convert("RGB") for im in loaded_imgs]
         parsed_regions: list[tuple[str, tuple[float, float, float, float]]] = []
         if from_feedback is not None:
             parsed_regions.extend(load_regions_from_feedback(from_feedback))
@@ -279,9 +282,7 @@ def build_review_sheet(
         if len({im.size for im in loaded_imgs}) != 1 and not whole_only:
             raise ValueError("All full images must share identical pixel dimensions for matched-scale region slicing")
 
-        version_labels = list(labels) if labels else [p.stem for p in img_paths]
-        if len(version_labels) != len(img_paths):
-            raise ValueError(f"Expected {len(img_paths)} labels to match --images, got {len(version_labels)}")
+        version_labels = version_names(img_paths, labels or None)
         for r_name, bbox in parsed_regions:
             crops = [_crop_normalized(im, bbox, pad_px=16 if pad_px is None else pad_px) for im in loaded_imgs]
             rows.append((r_name, crops))
@@ -308,12 +309,7 @@ def build_review_sheet(
         order = [orig_i for orig_i, _, _ in indexed]
         rows = [(r_name, [crops[i] for i in order]) for r_name, crops in rows]
         col_labels = [f"CANDIDATE {BLIND_SLOTS[slot_idx]}" for slot_idx in range(n)]
-        answer_key = _build_blind_answer_key(
-            indexed,
-            seed,
-            label_a=version_labels[0] if n == 2 else None,
-            label_b=version_labels[1] if n == 2 else None,
-        )
+        answer_key = _build_blind_answer_key(indexed, seed)
 
     # Optional perceptual Delta-E diff strip for 2-version comparisons
     if diff_strip:

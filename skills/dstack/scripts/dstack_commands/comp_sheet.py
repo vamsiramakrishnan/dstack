@@ -16,7 +16,14 @@ from typing import Any
 from PIL import Image
 
 from .audit import pixel_audit
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key, fresh_seed, write_answer_key
+from .blind import (
+    BLIND_SLOTS,
+    CANDIDATE_CODES,
+    _build_blind_answer_key,
+    fresh_seed,
+    version_names,
+    write_answer_key,
+)
 from .common import _to_rgb
 
 RUNTIME = Path(__file__).resolve().parents[2] / "runtime"
@@ -108,8 +115,7 @@ def comp_sheet(
         if not p.is_file():
             raise FileNotFoundError(f"Image {idx + 1} not found: {p}")
 
-    if titles is not None and len(titles) != n:
-        raise ValueError(f"Number of titles ({len(titles)}) must match number of images ({n})")
+    names_in_order = version_names(img_paths, titles, "--titles")
     if notes is not None and len(notes) != n:
         raise ValueError(f"Number of notes ({len(notes)}) must match number of images ({n})")
 
@@ -119,39 +125,37 @@ def comp_sheet(
     # Prepare items (shuffle and strip all source metadata when blind=True)
     raw_items: list[dict[str, Any]] = []
     for idx, p in enumerate(img_paths):
-        lbl = titles[idx].strip() if titles is not None else p.stem
         note = notes[idx].strip() if notes is not None else ""
         raw_items.append(
             {
                 "orig_idx": idx,
                 "code": CANDIDATE_CODES[idx] if idx < len(CANDIDATE_CODES) else f"C{idx + 1}",
                 "path": p,
-                "label": lbl,
+                "label": names_in_order[idx],
                 "note": note,
             }
         )
 
-    review_id = uuid.uuid4().hex
-    key_path_str: str | None = None
+    sheet: dict[str, Any] = {"mode": "blind" if blind else "audit", "review_id": uuid.uuid4().hex}
+    if project_snapshot:
+        sheet["project_snapshot"] = project_snapshot
+    key_path: Path | None = None
     unused: list[str] = []
     if blind:
         seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(raw_items)
-        key_data = _build_blind_answer_key(
-            [(it["orig_idx"], it["code"], it["label"]) for it in raw_items],
-            seed=seed,
-            label_a=titles[0].strip() if (n == 2 and titles is not None) else (img_paths[0].stem if n == 2 else None),
-            label_b=titles[1].strip() if (n == 2 and titles is not None) else (img_paths[1].stem if n == 2 else None),
-        )
-        key_data["review_id"] = review_id
+        key_data = _build_blind_answer_key([(it["orig_idx"], it["code"], it["label"]) for it in raw_items], seed)
+        key_data["review_id"] = sheet["review_id"]
         if project_snapshot:
             key_data["project_snapshot"] = project_snapshot
         key_data["blind_html"] = str(out_path)
         if notes is not None:
             key_data["notes"] = {BLIND_SLOTS[i]: it["note"] for i, it in enumerate(raw_items)}
             unused.append("The notes are not shown on a blind sheet. They are kept in the answer key.")
-        key_path_str = str(write_answer_key(key_data, out_path, key_out))
+        key_path = write_answer_key(key_data, out_path, key_out)
+        # A key that was sent elsewhere is meant to stay out of sight, so the page does not say where it is.
+        sheet["answer_key"] = key_path.name if key_out is None else "ANSWER_KEY"
     else:
         if seed is not None:
             unused.append("The seed was not used, because the sheet is not blind.")
@@ -176,9 +180,6 @@ def comp_sheet(
         tag = f'<span class="badge {badge[1]}">{badge[0]}</span>' if badge else ""
         cards.append(_card(slot, slot, data_uri, below, tag))
 
-    sheet: dict[str, Any] = {"mode": "blind" if blind else "audit", "review_id": review_id}
-    if project_snapshot:
-        sheet["project_snapshot"] = project_snapshot
     if blind and reveal:
         sheet["labels"] = names
     parts = {
@@ -200,7 +201,7 @@ def comp_sheet(
         "out_html": str(out_path),
         "blind": blind,
         "count": n,
-        "answer_key": key_path_str,
+        "answer_key": str(key_path) if key_path else None,
     }
     if unused:
         result["unused"] = unused

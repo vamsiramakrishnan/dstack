@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -91,6 +92,15 @@ def emit_action(args: argparse.Namespace, result: dict[str, Any], *, gate: bool 
     return emit(result, gate=gate)
 
 
+def text_or_file(value: str) -> str:
+    """The text itself, or what is in the file that it names, so that a path never stands in for a brief."""
+    if os.path.isfile(value):
+        return Path(value).read_text(encoding="utf-8")
+    if len(value.split()) == 1 and Path(value).suffix.lower() in (".txt", ".md", ".markdown"):
+        raise FileNotFoundError(f"Brief not found: {value}")
+    return value
+
+
 def _add_comp_sheet(sub: Any) -> None:
     p_comp = sub.add_parser(
         "comp-sheet",
@@ -149,9 +159,10 @@ def _add_blind_pack(sub: Any) -> None:
         help="2 to 6 candidate image paths followed by output directory.",
     )
     p_pack.add_argument("--seed", type=int, default=None, help=SEED_HELP)
-    p_pack.add_argument("--label-a", default=None, help="Hidden label for A in 2-image mode (default: specific).")
-    p_pack.add_argument("--label-b", default=None, help="Hidden label for B in 2-image mode (default: generalized).")
-    p_pack.add_argument("--labels", help="Comma-separated hidden labels matching image count for 2-6 candidates.")
+    p_pack.add_argument("--key-out", help=KEY_HELP)
+    p_pack.add_argument("--labels", help="Comma-separated names for the answer key (default: the file names).")
+    p_pack.add_argument("--label-a", default=None, help="With two images: the name of the first in the answer key.")
+    p_pack.add_argument("--label-b", default=None, help="With two images: the name of the second in the answer key.")
 
 
 def _run_blind_pack(args: argparse.Namespace) -> int | None:
@@ -162,32 +173,34 @@ def _run_blind_pack(args: argparse.Namespace) -> int | None:
     img_args = args.paths[:-1]
     out_dir = args.paths[-1]
     parsed_labels = _parse_csv_list(args.labels) if args.labels is not None else None
-    pair = len(img_args) == 2 and parsed_labels is None
-    if not pair and (args.label_a is not None or args.label_b is not None):
+    if (len(img_args) != 2 or parsed_labels is not None) and (args.label_a is not None or args.label_b is not None):
         raise ValueError("--label-a and --label-b are for two images without --labels. Put every name in --labels.")
-    if pair:
-        result = blind_pack(
-            img_args[0],
-            img_args[1],
-            out_dir,
-            seed=args.seed,
-            label_a=args.label_a or "specific",
-            label_b=args.label_b or "generalized",
-        )
-    else:
-        result = blind_pack(images=img_args, out_dir=out_dir, seed=args.seed, labels=parsed_labels)
+    result = blind_pack(
+        images=img_args,
+        out_dir=out_dir,
+        seed=args.seed,
+        labels=parsed_labels,
+        label_a=args.label_a,
+        label_b=args.label_b,
+        key_out=args.key_out,
+    )
     return emit(result, gate=False)
 
 
 def _add_grade_ab(sub: Any) -> None:
     p_grade = sub.add_parser(
         "grade-ab",
-        help="Open the key and turn a blind verdict into keep, revert or tune",
+        help="Open the answer key and name the version that was chosen",
     )
-    p_grade.add_argument("--verdict", required=True, help="Path to blind verdict JSON.")
-    p_grade.add_argument("--key", required=True, help="Path to answer_key.json.")
-    p_grade.add_argument("--metrics-a", help="Optional path to Candidate A metrics JSON.")
-    p_grade.add_argument("--metrics-b", help="Optional path to Candidate B metrics JSON.")
+    p_grade.add_argument(
+        "--verdict",
+        required=True,
+        help='JSON file with the choice: {"prefer": "X"}, or "tie". With "cases" it is an experiment that asks whether '
+        "change B beats A, and the answer is KEEP, REVERT or TUNE.",
+    )
+    p_grade.add_argument("--key", required=True, help="The answer key that was written with the sheet.")
+    p_grade.add_argument("--metrics-a", help="For an experiment: JSON file with measurements of A.")
+    p_grade.add_argument("--metrics-b", help="For an experiment: JSON file with measurements of B.")
 
 
 def _run_grade_ab(args: argparse.Namespace) -> int | None:
@@ -549,7 +562,7 @@ _LEDGER_ACTIONS: dict[str, Action] = {
         "Start a ledger from the brief",
         'review-ledger init findings.json --brief "Show why the invoice is blocked"',
         {
-            "--brief": {"required": True, "help": "The source brief."},
+            "--brief": {"required": True, "help": "The brief: its text, or a file that holds it."},
             "--constraint": {
                 "action": "append",
                 "default": [],
@@ -562,7 +575,10 @@ _LEDGER_ACTIONS: dict[str, Action] = {
                 "default": 1,
                 "help": "How often one refinement may be tried on its own (default: 1).",
             },
-            "--no-structural-redesign": {"action": "store_true", "help": "Do not require a structural redesign."},
+            "--no-structural-redesign": {
+                "action": "store_true",
+                "help": "Do not ask for a structural redesign. For a small change to a design that is already chosen.",
+            },
         },
     ),
     "add": Action(
@@ -653,7 +669,7 @@ def _run_review_ledger(args: argparse.Namespace) -> int | None:
     if act == "init":
         result = ledger_init(
             args.ledger,
-            brief=args.brief,
+            brief=text_or_file(args.brief),
             stage=args.stage,
             constraints=args.constraints,
             max_refinement_attempts=args.max_refinement_attempts,
