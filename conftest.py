@@ -63,6 +63,8 @@ def in_other_fonts(browser):
                     f"* {{ font-family: {font} !important }}"
                 )
                 dstack_tooling._wait_for_render(page)
+                loaded = "font => [...document.fonts].some(one => one.family === font && one.status === 'loaded')"
+                assert page.evaluate(loaded, font), "This test needs the font Liberation Serif or Times New Roman."
                 found = page.evaluate(script, size | {"fitHeight": False, "a11y": True, "craft": True})["found"]
                 problems += [(font, width, rule, hit["samples"][0]) for rule, hit in found.items()]
             page.close()
