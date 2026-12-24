@@ -827,6 +827,10 @@ def build_hybrid_sandwich(
       white-space: nowrap;
       text-align: center;
     }}
+    /* The capitals touch the top edge in every font. The line height above gets that right only for Didot's. */
+    @supports (text-box: trim-start cap alphabetic) {{
+      .layout-didone-bleed .z2-title {{ text-box: trim-start cap alphabetic; margin-top: 0; }}
+    }}
     .layout-stacked-column {{
       align-items: stretch;
       justify-content: flex-start;

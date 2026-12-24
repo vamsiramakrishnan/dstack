@@ -90,9 +90,9 @@
     body.plain-text-mode .physics-arena, body.plain-text-mode .arena-actions, body.plain-text-mode .silence-beat { display: none !important; }
     body.plain-text-mode section.beat { min-height: auto; padding-top: 5.5rem; padding-bottom: 1.5rem; }
     /* Large enough to hit: 24px with a mouse, 44px with a finger */
-    button, input[type="range"] { min-height: 24px; }
+    button, input[type="range"], .nav-group a { min-width: 24px; min-height: 24px; }
     @media (max-width: 480px), (pointer: coarse) {
-      button, input[type="range"], .nav-group a { min-height: 44px; }
+      button, input[type="range"], .nav-group a { min-width: 44px; min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }

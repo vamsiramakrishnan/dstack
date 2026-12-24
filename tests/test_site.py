@@ -50,10 +50,11 @@ def test_what_the_code_already_says_is_up_to_date():
 
 @pytest.mark.browser
 @pytest.mark.parametrize("page", [*PAGES, *SHOWN])
-def test_a_page_passes_the_audit(page):
+def test_a_page_passes_the_audit(page, in_other_fonts):
     check = run("skills/dstack/scripts/dstack_cli.py", "dom-audit", DOCS / page, "--responsive", "--a11y", "--craft")
     report = json.loads(check.stdout or check.stderr)
     assert report["ok"], json.dumps(report, indent=1)
+    assert in_other_fonts(DOCS / page) == []
 
 
 def test_every_published_page_is_listed():

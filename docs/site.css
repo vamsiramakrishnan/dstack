@@ -89,7 +89,7 @@ button, input { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; min-height: 44px; }
 .brand svg { flex: none; width: 26px; height: 26px; }
 .top ul { display: flex; gap: 4px; margin-right: -12px; }
-.top li a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 16px; font-weight: 500; }
+.top li a { display: flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 16px; font-weight: 500; }
 .top li a:hover, .top [aria-current] { text-decoration: underline; }
 
 /* --- Opening --- */
@@ -212,6 +212,8 @@ details[open] summary::before { transform: rotate(45deg) translate(-1px, -1px); 
 .five li:first-child h3 { font-size: clamp(26px, 2.6vw, 36px); }
 .five li:first-child p { font-size: clamp(18px, 1.5vw, 22px); margin: 0; }
 .five a { color: inherit; }
+/* As a block, a link is as tall as its line. Inline, it is only as tall as the letters of its font. */
+.five h3 a, .groups h3 a, .ref h3 a { display: inline-block; }
 .five p { margin-top: 8px; color: var(--soft); }
 .strip-title { margin: clamp(44px, 5vw, 76px) 0 18px; }
 .strip-title p { margin-top: 6px; color: var(--soft); }
@@ -244,7 +246,7 @@ details[open] summary::before { transform: rotate(45deg) translate(-1px, -1px); 
 /* --- Footer --- */
 .foot { position: relative; isolation: isolate; color: #fff; background: linear-gradient(var(--paper), var(--glow)); padding: 200px var(--gutter) 26px; --hills: 220px; }
 .foot .horizon { background: none; }
-.foot a { display: inline-block; padding: 10px 0; }
+.foot a { display: inline-block; min-width: 44px; padding: 10px 0; text-align: center; }
 
 /* --- Command reference --- */
 .slim { --hills: 84px; padding-bottom: calc(var(--hills) + 16px); }
@@ -335,9 +337,9 @@ details[open] summary::before { transform: rotate(45deg) translate(-1px, -1px); 
 @media (max-width: 560px) {
   .run, .five { grid-template-columns: minmax(0, 1fr); }
 }
-/* A finger needs 44px. The padding of an inline link does not move the text around it. */
+/* A finger needs 44px. The margin takes back what the padding adds, so the text around it stays where it is. */
 @media (pointer: coarse) {
-  .five h3 a, .groups h3 a, .ref h3 a { padding-block: 11px; }
+  .five h3 a, .groups h3 a, .ref h3 a { min-width: 44px; padding-block: 11px; margin-block: -11px; }
   .groups li a, .index a { display: flex; align-items: center; min-width: 44px; min-height: 44px; padding-block: 0; }
   .tags a { position: relative; }
   .tags a::after { content: ""; position: absolute; inset: -10px 0; }

@@ -177,7 +177,7 @@ def test_the_example_runs(command, example_runs):
 
 @uses_the_examples
 @pytest.mark.browser
-def test_every_page_that_a_command_makes_passes_the_audit(example_folder, example_runs):
+def test_every_page_that_a_command_makes_passes_the_audit(example_folder, example_runs, in_other_fonts):
     inputs = ("page.html", "index.html")
     pages = [page for page in sorted(example_folder.rglob("*.html")) if page.name not in inputs]
     assert len(pages) >= 9
@@ -189,6 +189,7 @@ def test_every_page_that_a_command_makes_passes_the_audit(example_folder, exampl
         reports = dict(zip((page.name for page in pages), pool.map(audit, pages), strict=True))
     failed = {name: report for name, report in reports.items() if not report["ok"] or "warnings" in report}
     assert not failed, json.dumps(failed, indent=1)
+    assert {page.name: found for page in pages if (found := in_other_fonts(page))} == {}
 
 
 # --- The registry ---------------------------------------------------------------------------------------------

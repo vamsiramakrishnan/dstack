@@ -101,7 +101,7 @@ _PROBLEMS = {
     "a11y-tap-target": "A control is too small to tap.",
     "a11y-body-font-floor": "Text is too small to read.",
     "craft-computed-contrast": "Text is too faint against its background.",
-    "craft-measure": "A line of prose is too long.",
+    "craft-measure": "A line of prose is too long. A max-width in ch, such as 70ch, holds in every font.",
     "craft-leading": "Line height is too tight or too loose.",
     "craft-tabular-nums": "Numbers in a column need font-variant-numeric: tabular-nums.",
     "craft-motion-duration": "A transition is slow enough to feel laggy.",

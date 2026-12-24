@@ -40,6 +40,37 @@ def browser():
         instance.close()
 
 
+# About as narrow and as wide as common fonts go. Both are made from Times, which every system has under some name.
+OTHER_FONTS = {"narrow": "size-adjust: 90%; ascent-override: 97%; descent-override: 14%", "wide": "size-adjust: 130%"}
+
+
+@pytest.fixture
+def in_other_fonts(browser):
+    """What dom-audit would find on a machine with other fonts. On its own it measures only those of this one."""
+    script = dstack_tooling._AUDIT_JS.read_text(encoding="utf-8")
+
+    def audit(path):
+        problems = []
+        for width, height in dstack_tooling.RESPONSIVE_VIEWPORTS:
+            size = {"width": width, "height": height}
+            page = browser.new_page(viewport=size, has_touch=width < 1024, reduced_motion="reduce", offline=True)
+            page.goto(path.as_uri() + "?freeze=1")  # a 3D page that knows this holds still, which is much faster
+            dstack_tooling._wait_for_render(page)
+            for font, metrics in OTHER_FONTS.items():
+                times = 'local("Liberation Serif"), local("Times New Roman")'
+                page.add_style_tag(
+                    content=f"@font-face {{ font-family: {font}; src: {times}; {metrics} }}"
+                    f"* {{ font-family: {font} !important }}"
+                )
+                dstack_tooling._wait_for_render(page)
+                found = page.evaluate(script, size | {"fitHeight": False, "a11y": True, "craft": True})["found"]
+                problems += [(font, width, rule, hit["samples"][0]) for rule, hit in found.items()]
+            page.close()
+        return problems
+
+    return audit
+
+
 def fail_if_skipped(report):
     """CI has every tool, so a skip there means that a check has silently stopped running."""
     if os.getenv("CI") and report.skipped and not hasattr(report, "wasxfail"):

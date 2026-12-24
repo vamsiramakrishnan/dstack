@@ -32,9 +32,9 @@
     .rail input[type="range"] { width: 140px; accent-color: #ffd45a; }
     .rail button { font: inherit; color: #ffd45a; background: none; border: none; text-decoration: underline 1px; text-underline-offset: 5px; cursor: pointer; padding: 2px 4px; }
     /* Large enough to hit: 24px with a mouse, 44px with a finger */
-    button, input[type="range"] { min-height: 24px; }
+    button, input[type="range"] { min-width: 24px; min-height: 24px; }
     @media (max-width: 480px), (pointer: coarse) {
-      button, input[type="range"] { min-height: 44px; }
+      button, input[type="range"] { min-width: 44px; min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>

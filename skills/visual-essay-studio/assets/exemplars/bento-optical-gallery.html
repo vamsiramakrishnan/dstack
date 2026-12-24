@@ -44,7 +44,7 @@
     .hero-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem; align-items: end; margin-bottom: 2.2rem; }
     .eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--spectral-ink); display: block; margin-bottom: 0.65rem; }
     h1 { font-family: var(--serif); font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1.02; margin: 0; font-weight: 500; }
-    .hero-sub { font-size: 1.04rem; line-height: 1.62; color: var(--muted); margin: 0; }
+    .hero-sub { max-width: 75ch; font-size: 1.04rem; line-height: 1.62; color: var(--muted); margin: 0; }
 
     /* Architectural 1px Hairline Bento Mosaic — 4 Orthogonal Planes on 1 Bus */
     .bento {
@@ -83,9 +83,9 @@
       .cell-stage, .cell-wave, .cell-metric, .cell-bus { grid-column: span 1; }
     }
     /* Large enough to hit: 24px with a mouse, 44px with a finger */
-    button, input[type="range"] { min-height: 24px; }
+    button, input[type="range"] { min-width: 24px; min-height: 24px; }
     @media (max-width: 480px), (pointer: coarse) {
-      button, input[type="range"] { min-height: 44px; }
+      button, input[type="range"] { min-width: 44px; min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
