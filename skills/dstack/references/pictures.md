@@ -77,9 +77,9 @@ These pictures were all generated, so do not judge whether they look real. For e
 Then: which one feels like something you have seen yourself? Which one is staged, or too grand for what happens?
 Which one would you like to look at for longer? Which one would you still
 remember tomorrow? Looking at all of them: who is missing?
-Last, for each letter list six to ten short notes on what is there: who, how much of them we see, any part of the
-viewer's own body, where people look, the angle, the place, the light, the objects. Use the same words for the same
-thing. Answer this part as JSON: {"A": ["...", "..."], "B": ["..."]}
+Last, for each letter list six to ten notes of one to four words on what is there: who, how much of them we see,
+where people look, the angle, the place, the light, the objects, and the viewer's own body if any of it shows. Use the
+same words for the same thing. Leave out what is not there. Answer this part as JSON: {"A": ["...", "..."], "B": ["..."]}
 ```
 
 Save that JSON without the controls, and run `shot-list repeats <project>/seen.json`. It names whatever came back in too many pictures. **Every rule turns into a habit**: told to avoid clichéd faces, dstack showed only backs, and told to look through somebody's eyes, it put their hands into every frame. So do not add a ban for the last habit. Count, and break the next one.

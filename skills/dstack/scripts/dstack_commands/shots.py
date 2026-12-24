@@ -138,8 +138,36 @@ def shot_prompt(spec: str) -> str:
     return str(row["prompt"]).strip()
 
 
+# Words that only hold a note together, and what a reader writes when something is not there.
+_JOINTS = frozenset(
+    "a an the of at in on to with from for by off as is are her his their its one two seen looking body".split()
+)
+_ABSENT = frozenset(("none", "nothing", "not visible", "not shown", "n a", "no"))
+
+
+def _tokens(note: str) -> list[str]:
+    return re.findall(r"\w+(?:['’-]\w+)*", note.lower())
+
+
+def _phrases(note: str) -> set[str]:
+    """Every run of up to four words in a note such as ``angle: seated eye-level, straight-on``, without its label."""
+    found = set()
+    for part in re.split(r"[,;:/()]|\band\b", note.split(":", 1)[-1]):
+        words = _tokens(part)
+        if " ".join(words) in _ABSENT:
+            continue
+        for start in range(len(words)):
+            for end in range(start + 1, min(start + 4, len(words)) + 1):
+                if words[start] not in _JOINTS and words[end - 1] not in _JOINTS:
+                    found.add(" ".join(words[start:end]))
+    return found
+
+
 def find_repeats(path: str | Path, allow: Sequence[str] = ()) -> dict[str, Any]:
-    """Count what a reader saw in each picture. What returns in more than a third of them has become a habit."""
+    """Count what a reader saw in each picture. What returns in more than half of them has become a habit.
+
+    A reader never writes the same note twice in the same words, so this counts phrases, not whole notes.
+    """
     seen = _load_json_file(path)
     if not isinstance(seen, dict) or not all(
         isinstance(tags, list) and all(isinstance(tag, str) for tag in tags) for tags in seen.values()
@@ -150,18 +178,27 @@ def find_repeats(path: str | Path, allow: Sequence[str] = ()) -> dict[str, Any]:
     if len(seen) < 3:
         raise ValueError(f"{path} has {len(seen)} pictures. A repeat needs at least 3 to be one.")
     where: dict[str, list[str]] = {}
-    for picture, tags in seen.items():
-        for tag in dict.fromkeys(_words(tag) for tag in tags):
-            if tag:
-                where.setdefault(tag, []).append(picture)
-    limit = max(3, len(seen) // 3 + 1)
-    often = sorted((item for item in where.items() if len(item[1]) >= limit), key=lambda item: -len(item[1]))
-    allowed = {_words(tag) for tag in allow}
+    for picture, notes in seen.items():
+        for phrase in sorted(set().union(*map(_phrases, notes))):
+            where.setdefault(phrase, []).append(picture)
+    limit = max(3, len(seen) // 2 + 1)
+    often = sorted(((p, found) for p, found in where.items() if len(found) >= limit), key=lambda item: -len(item[1]))
+    # "eye-level" says nothing more once "seated eye-level" was seen in the same pictures.
+    often = [
+        (phrase, found)
+        for phrase, found in often
+        if not any(phrase != longer and f" {phrase} " in f" {longer} " and found == same for longer, same in often)
+    ]
+    allowed = [" ".join(_tokens(tag)) for tag in allow]
+
+    def on_purpose(phrase: str) -> bool:
+        return any(tag and (f" {tag} " in f" {phrase} " or f" {phrase} " in f" {tag} ") for tag in allowed)
+
     return {
-        "ok": all(tag in allowed for tag, _ in often),
+        "ok": all(on_purpose(tag) for tag, _ in often),
         "pictures": len(seen),
         "habit_from": limit,
-        "repeats": [{"seen": tag, "in": found} for tag, found in often if tag not in allowed],
-        "on_purpose": [{"seen": tag, "in": found} for tag, found in often if tag in allowed],
+        "repeats": [{"seen": tag, "in": found} for tag, found in often if not on_purpose(tag)],
+        "on_purpose": [{"seen": tag, "in": found} for tag, found in often if on_purpose(tag)],
         "next": "For each repeat, change it in all but one or two pictures, or pass --allow if it is the idea.",
     }

@@ -97,15 +97,72 @@ def test_shot_says_how_it_is_written(spec, tmp_path):
         shots.shot_prompt(spec)
 
 
+PLACES = ("subway", "kitchen", "porch", "bakery", "office")
+
+
 def test_a_habit_that_nobody_named_is_found(tmp_path):
     """Hands in five of six drafts passed every rule there was, because no rule had thought of them."""
-    seen = {letter: ["Viewer's hands", f"place {letter}"] for letter in "ABCDE"} | {"F": ["window"]}
+    seen = {letter: ["Viewer's hands", place] for letter, place in zip("ABCDE", PLACES, strict=True)} | {
+        "F": ["window"]
+    }
     path = tmp_path / "seen.json"
     path.write_text(json.dumps(seen), encoding="utf-8")
     result = shots.find_repeats(path)
     assert not result["ok"]
-    assert result["repeats"] == [{"seen": "viewer s hands", "in": list("ABCDE")}]
+    assert result["repeats"] == [{"seen": "viewer's hands", "in": list("ABCDE")}]
     assert shots.find_repeats(path, ["viewer's hands"])["ok"]
+
+
+# What a real reader wrote about six drafts. No two notes are the same, and "none" is not something it saw.
+READER = {
+    "X": [
+        "viewer body: none",
+        "gaze: woman looking down at book, neighbor looking off-frame right",
+        "angle: seated eye-level, straight-on",
+        "light: even fluorescent interior light and diffuse window daylight",
+    ],
+    "Y": [
+        "viewer body: none",
+        "gaze: driver facing forward, pedestrians looking ahead",
+        "angle: seated eye-level, diagonal forward-right",
+        "light: shaded car interior and bright outdoor daylight",
+    ],
+    "Z": [
+        "viewer body: none",
+        "gaze: woman looking off-frame right",
+        "angle: seated slightly low-angle, three-quarter",
+        "light: even fluorescent interior light",
+    ],
+    "W": [
+        "viewer body: none",
+        "gaze: woman looking toward child with eyes shut laughing, child looking down at feet",
+        "angle: standing slightly high-angle, straight-on",
+        "light: bright direct afternoon sunlight and porch shade",
+    ],
+    "V": [
+        "viewer body: none",
+        "gaze: no people",
+        "angle: standing eye-level, straight-on through doorway",
+        "light: soft indirect daylight from side window",
+    ],
+    "U": [
+        "viewer body: none",
+        "gaze: center woman looking directly at camera, neighbors looking down",
+        "angle: seated eye-level, straight-on",
+        "light: dappled outdoor daylight under tree canopy",
+    ],
+}
+
+
+def test_the_notes_of_a_real_reader_are_understood(tmp_path):
+    """Whole notes were compared, so "straight-on" was missed and "viewer body: none" was called a habit."""
+    path = tmp_path / "seen.json"
+    path.write_text(json.dumps(READER), encoding="utf-8")
+    found = {repeat["seen"]: repeat["in"] for repeat in shots.find_repeats(path)["repeats"]}
+    assert found["straight-on"] == ["X", "W", "V", "U"]
+    assert found["eye-level"] == ["X", "Y", "V", "U"]
+    assert "daylight" in found
+    assert not any("viewer" in seen or "none" in seen for seen in found)
 
 
 def test_twice_is_no_habit_and_two_pictures_are_too_few(tmp_path):
