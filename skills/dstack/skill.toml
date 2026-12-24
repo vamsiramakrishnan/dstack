@@ -28,6 +28,13 @@ define = 'Command\(\s*\(([^)]*)\)'
 mention = 'dstack_cli\.py\s+([a-z][a-z0-9-]*)'
 
 [[provenance]]
+files = "examples/loop/page.png"
+source = "original"
+license = "MIT"
+status = "verified"
+note = "Screenshot of a small invoice page, written for the example of the loop command."
+
+[[provenance]]
 files = "exemplars/*.jpg"
 source = "original"
 license = "MIT"

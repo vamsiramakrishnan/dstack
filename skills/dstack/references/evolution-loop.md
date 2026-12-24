@@ -19,6 +19,7 @@ Run 1 to 3 generations per deliverable. Record findings in a ledger (`dstack_cli
 ### 2. Make candidates that differ
 
 - Make 2 or 3 candidates, each from its own hypothesis.
+- `ways suggest taste.jsonl --does <effect> --medium <medium> --brief "..."` gives a different way for each.
 - Each must test a **structural** difference: grid, viewpoint, enclosure, information density, color chord, a control the viewer handles, or how the material is built. A palette tint is not a difference.
 - **One wildcard is required.** At least one candidate must reject the obvious dark-void or rounded-card default and commit to a physical, high-craft system: `swiss-editorial` with a quiet ground (Sanzo Wada, Kenya Hara), `braun-instrument`, `tufte-analytical`, `tactile-atlas` or `cut-paper-cinema`.
 - **Look before you diagnose.** Render, then open the image. Do not write a diagnosis or code the next change before you have seen the pixels.
@@ -44,7 +45,38 @@ Run 1 to 3 generations per deliverable. Record findings in a ledger (`dstack_cli
 - Check its text with `dstack_cli.py lint-critique --unslop`, then open the key with `dstack_cli.py grade-ab`, which names the version behind the letter.
 - Record each remaining problem with `review-ledger add`. A **`required`** finding blocks acceptance until someone verifies it in the pixels. A **`refinement`** gets one attempt on its own, which stops endless polishing.
 
-### 4. Redesign, verify and accept
+### 4. Improve one part at a time, with critics who forget
+
+A maker sees what they meant. A critic who has never seen the work sees what is there. The same loop works for a picture, a page, a chart, a film, a scene, slides or a story:
+
+```text
+build from parts → ask fresh critics → find the part under the point → change it → ask new critics → keep or undo
+```
+
+1. `loop start piece.json --medium <medium>` writes a plan. Fill it in: what somebody should feel or understand, the effect, what should fade, the views, and the parts with their files and boxes. Files that several parts need, such as `page.html`, go into `shared`.
+2. `loop ask piece.json --out-dir <packet>` copies the views without their names. Give the packet, and nothing else, to three new agents, and collect their answers in one JSON list. `--backend gemini` asks the critics for you, sends them the views and costs money.
+3. `loop judge piece.json --answers <answers.json>` compares where they looked with where they should look. It names **one** part: the one that steals the first look, else the one that nobody finds, else the one that most of them fault.
+4. Change that part, render the views, and run `loop ask --changed "<part>" --why "<what it should do>"`. New critics see old and new without knowing which is which. If they do not prefer the new one, `loop judge` puts the old files back. A clean undo makes it cheap to try something bold.
+5. Read what the critics say it tells next to what you meant, and close with `--story fits` or `--story misses`. A piece can be better made and say less. Only you or the user can judge that.
+
+Never use a critic twice: after one round they remember. Never ask them for the repair: they see well and design badly.
+
+| Medium | Parts that you can change alone | Views |
+|---|---|---|
+| Picture | Hero, light, background, the thing nearby. Place them with `solve`, make each layer from the same camera, then join them | The picture |
+| Page, product screen | Sections, each with its own stylesheet or component | Laptop, phone, the state where it fails |
+| Chart | Marks, axis, notes, title | The chart at its final size |
+| Film | Shots, cuts, sound, titles. `dag` rebuilds only what changed | One frame of each shot, in order |
+| Scene, visual story | Camera, light, object, control | One picture of each step |
+| Slides | Slides, and the line that runs through them | Every slide |
+
+Sound and rhythm do not show in frames. Judge them with `listen-room`, `motion-pair` and `edit-audit`.
+
+**When a better model arrives**, nothing in this loop changes. Remake one part with it (`--changed "<part>"`), or ask with a newer critic (`--model`). It stays if fresh eyes prefer it. So keep `piece.json`: it is the test that a new model has to pass. Tricks that helped an old model can go the same way: leave one out, and see if anybody misses it.
+
+**What this user likes** is in `taste.jsonl`. After every choice of theirs, run `ways keep taste.jsonl --way <kept> --over <lost> --why "<their words>"`. `ways suggest` puts what they keep first, lowers what came up three times in a row, and always adds one that they have hardly seen. Choices of critics (`--by reader`) are notes, and never count as their taste.
+
+### 5. Redesign, verify and accept
 
 - **One structural redesign is required in a study.** For a fix, start the ledger with `--no-structural-redesign`. The first change after seeing images must change a governing axis: `viewpoint`, `layout_grid`, `hierarchy`, `enclosure_occlusion`, `figure_ground`, `typography_path`, `interaction_model` or `medium_construction`. Record it with `review-ledger revise --structural-redesign` and both images. The gate rejects a description that only says larger, brighter or softer, and images that barely differ. It cannot see structure, so the acceptance reviewer is asked. If the blind comparison was already between two structures, that was the redesign: record it with the one that lost as `--from-image` and the winner as `--to-image`.
 - Take the winning trait and close every open `required` finding together. Run the checks that fit: `contrast`, `font-audit`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`.

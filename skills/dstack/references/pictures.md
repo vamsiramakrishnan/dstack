@@ -61,6 +61,15 @@ python3 scripts/dstack_cli.py solve <project>/street.json --out-dir <project>/st
 
 The picture then follows the blocks closely. Use it when the place of things carries the meaning: who is near, who is small, what stands between them. In a video, `omni` can move the camera.
 
+**A real long exposure is a clip, added up.** A model asked for motion blur smears faces, and a blur added afterwards looks pasted on. Make the sharp picture first. Give it to `omni` as `--first-frame`, with a locked camera, one person who stands like a statue, and a crowd that comes and goes. Then:
+
+```bash
+python3 scripts/dstack_cli.py expose take-1.mp4 take-2.mp4 --skip 1 --out exposed.png \
+  --still sharp.png --hold 0.45,0.47,0.27,0.18
+```
+
+Two or three takes dissolve the crowd better than one. `--hold` brings back one place of the sharp picture, and it runs out like focus. Change something in the sharp picture, and make the takes again from it: do not cut the new part in.
+
 What the check cannot know:
 
 - **People:** the set looks like the world. Different continents, skin colors, ages, bodies, faiths, and rich as well as poor. Each is somebody at home in their own life, and not a stand-in for a group, in costume or in misery. The one whose eyes we borrow is cast with the same care.
@@ -122,6 +131,8 @@ One point of view goes on. **Each subject keeps the way that worked for it.** Do
 - Add a row to the shot list for every subject. Then draft two rivals each. Rivals differ in **what happens and in how it is made**, not only in light or color.
 - Hide and mix them again, and ask a reader who has not seen the first round.
 - For each subject, the survivor has two children. They keep what happens, and what the reader named in question 2. They change **how it is seen**: see the next step.
+
+From here, `loop` keeps the count: critics who know nothing name the part that weakens the picture, you change that one, and it stays only if new critics prefer it. [Evolution loop](evolution-loop.md) shows how.
 
 ## 6. Let the light and the frame tell it
 

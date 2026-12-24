@@ -1,0 +1,224 @@
+"""The loop for every medium: fresh critics, one part at a time, and a record of what the user chose."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from dstack_commands import expose as exposure
+from dstack_commands import goldfish, ways
+
+HERO, SECOND, CROWD = (0.2, 0.2), (0.7, 0.7), (0.5, 0.05)
+
+
+@pytest.fixture
+def piece(tmp_path) -> Path:
+    Image.new("RGB", (60, 40), "white").save(tmp_path / "view.png")
+    for name in ("hero", "second", "crowd", "frame"):
+        (tmp_path / f"{name}.css").write_text(name)
+    parts = [("hero", "first", [0.1, 0.1, 0.3, 0.3]), ("second", "then", [0.6, 0.6, 0.3, 0.3])]
+    plan = {
+        "medium": "page",
+        "say": "One of them is wrong",
+        "does": "one-left",
+        "fades": "The rest",
+        "views": ["view.png"],
+        "shared": ["frame.css"],
+        "parts": [
+            *({"name": n, "role": r, "files": [f"{n}.css"], "boxes": {"1": box}} for n, r, box in parts),
+            {"name": "crowd", "role": "quiet", "files": ["crowd.css"], "boxes": {"1": [0, 0, 1, 1]}},
+        ],
+        "rounds": [],
+    }
+    (tmp_path / "piece.json").write_text(json.dumps(plan))
+    return tmp_path / "piece.json"
+
+
+def change(piece: Path, part: str, color: str) -> None:
+    (piece.parent / f"{part}.css").write_text(color)
+    Image.new("RGB", (60, 40), color).save(piece.parent / "view.png")
+
+
+def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", faults=(), readers=3, story=None, **ask):
+    number = len(json.loads(piece.read_text())["rounds"]) + 1
+    goldfish.ask_goldfish(piece, piece.parent / f"packet-{number}", **ask)
+    sides = json.loads(piece.read_text())["rounds"][-1]["sides"]
+    letter = {"new" if at == number else "old": side for side, at in sides.items()}
+    look = {"new": new, "old": old}
+    answer = {
+        letter[which]: {
+            "looks": [[f"{letter[which]}_1", *point] for point in look[which]],
+            "tells": "A story",
+            "faults": list(faults),
+        }
+        for which in letter
+    }
+    answer["better"] = letter.get(better, "same")
+    answers = piece.parent / f"answers-{number}.json"
+    answers.write_text(json.dumps([answer] * readers))
+    return goldfish.judge(piece, answers, story=story)
+
+
+def test_the_loop_finds_the_part_that_steals_the_first_look(piece):
+    result = play(piece, new=(CROWD, SECOND))
+    assert result["kept"] and result["next"]["part"] == "crowd"
+    assert result["looked_first_at"] == {"crowd": 3}
+
+
+def test_the_smaller_part_is_meant_when_two_overlap(piece):
+    assert play(piece)["looked_first_at"] == {"hero": 3}
+
+
+def test_a_part_that_nobody_finds_comes_next(piece):
+    assert play(piece, new=(HERO, CROWD))["next"]["part"] == "second"
+
+
+def test_a_fault_counts_when_most_readers_name_it(piece):
+    fault = {"at": [1, *SECOND], "what": "The label is cut off"}
+    result = play(piece, faults=[fault])
+    assert result["next"]["part"] == "second" and "cut off" in result["next"]["do"]
+
+
+def test_a_look_outside_every_part_asks_for_a_new_part(piece):
+    plan = json.loads(piece.read_text())
+    plan["parts"].pop()
+    piece.write_text(json.dumps(plan))
+    step = play(piece, new=(CROWD,))["next"]
+    assert step["part"] == "all" and "add it to 'parts'" in step["do"]
+
+
+def test_a_change_that_nobody_prefers_is_undone(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    result = play(piece, better="old", changed="crowd", why="Quieter")
+    assert not result["kept"] and set(result["put_back"]) == {"crowd.css", "view.png"}
+    assert (piece.parent / "crowd.css").read_text() == "crowd"
+
+
+def test_a_prettier_version_that_loses_the_point_is_undone(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    assert not play(piece, new=(CROWD, SECOND), better="new", changed="crowd", why="Richer")["kept"]
+
+
+def test_two_failures_ask_for_another_way(piece):
+    play(piece, new=(CROWD, SECOND))
+    for color in ("red", "blue"):
+        change(piece, "crowd", color)
+        result = play(piece, new=(CROWD, SECOND), old=(CROWD, SECOND), better="old", changed="crowd", why="Quieter")
+    assert len(result["next"]["ways"]) == 3 and "another way" in result["next"]["do"]
+    assert "stop" not in result["next"]
+    change(piece, "crowd", "green")
+    result = play(piece, new=(CROWD, SECOND), old=(CROWD, SECOND), better="old", changed="crowd", why="Quieter")
+    assert "Show the user" in result["next"]["stop"]
+
+
+@pytest.mark.parametrize("other", ["second", "frame"])
+def test_only_one_part_may_change_at_a_time(piece, other):
+    play(piece)
+    change(piece, "crowd", "red")
+    (piece.parent / f"{other}.css").write_text("also changed")
+    with pytest.raises(ValueError, match="two parts change at once"):
+        play(piece, changed="crowd", why="Quieter")
+    assert play(piece, changed="all", why="A new structure")["kept"]
+
+
+def test_a_version_that_was_not_rendered_is_refused(piece):
+    play(piece)
+    (piece.parent / "crowd.css").write_text("red")
+    with pytest.raises(ValueError, match="Render them again"):
+        play(piece, changed="crowd", why="Quieter")
+
+
+def test_it_is_done_only_when_the_story_fits(piece):
+    assert play(piece)["done"] is False
+    answers = piece.parent / "answers-1.json"
+    with pytest.raises(ValueError, match="--story"):
+        goldfish.judge(piece, answers)
+    assert goldfish.judge(piece, answers, story="misses")["next"]["part"] == "all"
+    assert goldfish.judge(piece, answers, story="fits")["done"] is True
+
+
+def test_closing_a_round_does_not_undo_newer_work(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    play(piece, better="old", changed="crowd", why="Quieter")
+    (piece.parent / "crowd.css").write_text("newer work")
+    goldfish.judge(piece, piece.parent / "answers-2.json", story="fits")
+    assert (piece.parent / "crowd.css").read_text() == "newer work"
+
+
+def test_the_critic_is_told_nothing_about_the_piece(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    play(piece, changed="crowd", why="Quieter")
+    packet = piece.parent / "packet-2"
+    assert sorted(file.name for file in packet.iterdir()) == ["A_1.png", "B_1.png", "NOTE.txt"]
+    note = (packet / "NOTE.txt").read_text().lower()
+    assert not [word for word in ("hero", "crowd", "wrong", "quieter", "round", "new version") if word in note]
+
+
+def test_a_file_outside_the_folder_is_refused(piece):
+    plan = json.loads(piece.read_text())
+    plan["parts"][0]["files"] = ["../secret.css"]
+    piece.write_text(json.dumps(plan))
+    with pytest.raises(ValueError, match="outside the folder"):
+        goldfish.ask_goldfish(piece, piece.parent / "packet")
+
+
+def test_every_effect_has_three_ways_in_every_medium(tmp_path):
+    for medium in ways.MEDIA:
+        assert medium in goldfish.LAST_QUESTION
+        for effect in ways.EFFECTS:
+            offered = ways.suggest_ways(tmp_path / "none.jsonl", effect, medium, "A brief")["ways"]
+            assert len({way["way"] for way in offered}) == 3, (medium, effect)
+
+
+def test_the_order_learns_from_the_user_and_not_from_critics(tmp_path):
+    record = tmp_path / "taste.jsonl"
+
+    def likely() -> list[str]:
+        return [way["way"] for way in ways.suggest_ways(record, "one-left", "chart", "Stores")["ways"][:2]]
+
+    last = likely()
+    loser = last[0]
+    winner = next(n for n, w in ways.WAYS.items() if w.medium == "chart" and "one-left" in w.does and n not in last)
+    ways.keep_way(record, winner, [loser], "Critics liked it", by="reader")
+    ways.keep_way(record, "twins", ["then-to-now"], "Nothing to do with it", by="reader")
+    assert winner not in likely()
+    for _ in range(2):
+        ways.keep_way(record, winner, [loser], "I saw it at once")
+        ways.keep_way(record, "twins", ["then-to-now"], "Calm")
+        ways.keep_way(record, "strip-of-days", ["one-mark-each"], "Calm")
+    assert likely()[0] == winner and loser not in likely()
+
+
+def test_a_way_that_came_up_three_times_in_a_row_steps_back(tmp_path):
+    record = tmp_path / "taste.jsonl"
+    for _ in range(3):
+        ways.keep_way(record, "gray-but-one", ["off-the-scale"], "Clear")
+    offered = ways.suggest_ways(record, "one-left", "chart", "Stores")["ways"]
+    assert offered[0]["way"] != "gray-but-one"
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs FFmpeg")
+def test_a_long_exposure_adds_up_light(tmp_path):
+    """Half black and half white frames give half of the light, which is stored as 186 and not as 128."""
+    clip = tmp_path / "clip.mkv"
+    source = "color=black:s=64x48:r=10:d=1[a];color=white:s=64x48:r=10:d=1[b];[a][b]concat"
+    command = ["ffmpeg", "-v", "error", "-filter_complex", source, "-c:v", "ffv1", "-pix_fmt", "bgr0", str(clip)]
+    subprocess.run(command, check=True)
+    out = tmp_path / "out.png"
+    assert exposure.expose([clip, clip], out)["frames_added_up"] == 40
+    assert abs(Image.open(out).getpixel((30, 20))[0] - 186) <= 2
+    still = tmp_path / "still.png"
+    Image.new("RGB", (640, 480), "red").save(still)
+    exposure.expose([clip], out, still=still, hold=[(0.25, 0.25, 0.5, 0.5)])
+    held = Image.open(out)
+    assert held.size == (640, 480)
+    assert held.getpixel((320, 240)) == (255, 0, 0) and abs(held.getpixel((5, 5))[1] - 186) <= 2

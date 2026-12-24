@@ -34,6 +34,7 @@ KIT: dict[str, Way] = {
         "The camera stands still for half a second. The person stands still too, and is sharp. Everybody who walks "
         "past has turned into long soft streaks of color without faces or outlines. One of them passes right in "
         "front of us and covers a quarter of the frame.",
+        "expose",
     ),
     "swing-along": Way(
         "85mm, 1/15 second, turning with the subject",

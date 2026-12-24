@@ -10,7 +10,7 @@ compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright wit
 
 # dstack
 
-Show the hardest part first. Build two real versions of it, hide their names, and let someone who has not seen the work choose. Then measure the result, fix what fails and prove each fix.
+Show the hardest part first. Build two real versions, hide their names, and let someone who has not seen the work choose. Then improve one part at a time, and keep a change only if fresh eyes prefer it.
 
 ## Start here
 
@@ -41,10 +41,10 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
-2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
-3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
-4. **Fix what the reviewer saw.** Record each problem with `review-ledger add --impact`. `required` blocks delivery. `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one redesign, unless you start it with `--no-structural-redesign`.
+1. **Say what it does to people**, in one line. `ways suggest` offers three ways to do that in your medium: two that fit what this user kept before, and a wild card. [Craft grammar](references/craft-grammar.md) and the shelf give it a look.
+2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One must reject the default look of a dark page with rounded cards. Render each and open the picture before you judge it.
+3. **Compare blind.** Put them on one sheet with `blind-pack`, or `review-sheet --blind` for close crops, and the key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work, or give the user a `comp-sheet --blind` page. `grade-ab` opens the key. When the user chose, `ways keep` remembers it.
+4. **Improve one part at a time.** `loop ask` shows the winner to critics who know nothing. `loop judge` finds the part that they stumble over. Change only that one and ask again: the change stays if they prefer it, or the files go back. After two failures it asks for another way. `review-ledger` keeps proof.
 5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
 6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
 
@@ -80,10 +80,10 @@ Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, a
 <!-- gen:commands -->
 | Group | Commands |
 | --- | --- |
-| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
+| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `expose`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
 | **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
 | **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
-| **Review**: compare versions and record decisions | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
+| **Review**: compare versions and record decisions | `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
 | **Aesthetics**: find and reuse a visual style | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 <!-- /gen:commands -->
 

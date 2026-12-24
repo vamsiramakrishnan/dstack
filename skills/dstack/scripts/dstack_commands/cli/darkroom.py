@@ -9,6 +9,7 @@ import dstack_darkroom
 
 from ..audit import AUDIT_PRESETS
 from ..common import _parse_csv_list, emit
+from ..expose import expose
 from ..matte import extract_matte
 from ..sandwich import (
     _SANDWICH_BLENDS,
@@ -453,6 +454,35 @@ def _run_shot_list(args: argparse.Namespace) -> int | None:
     if args.action == "check":
         return emit_action(args, check_shots(args.file), gate=True)
     return emit_action(args, find_repeats(args.file, args.allow), gate=True)
+
+
+def _add_expose(sub: Any) -> None:
+    p = sub.add_parser("expose", help="Add up the frames of a clip into one long exposure")
+    p.add_argument("clips", nargs="+", metavar="CLIP", help="One or more clips from the same locked camera.")
+    p.add_argument("--out", required=True, help="Output image path.")
+    p.add_argument(
+        "--skip", type=float, default=0.0, help="Seconds to leave out at the start of each clip (default: 0)."
+    )
+    p.add_argument("--still", help="The sharp picture that the clips were made from, also at a higher resolution.")
+    p.add_argument(
+        "--hold",
+        action="append",
+        default=[],
+        metavar="X,Y,W,H",
+        help="A place of --still that stays sharp, from 0 to 1. It runs out softly, like focus (repeatable).",
+    )
+    p.add_argument("--softness", type=float, default=0.25, help="How softly the held places run out (default: 0.25).")
+
+
+def _run_expose(args: argparse.Namespace) -> int | None:
+    hold = []
+    for value in args.hold:
+        numbers = [float(number) for number in value.split(",")]
+        if len(numbers) != 4 or min(numbers) < 0 or max(numbers) > 1:
+            raise ValueError(f"--hold takes x,y,width,height from 0 to 1, not '{value}'.")
+        hold.append(tuple(numbers))
+    result = expose(args.clips, args.out, skip=args.skip, still=args.still, hold=hold, softness=args.softness)
+    return emit(result, gate=False)
 
 
 def _add_shoot(sub: Any) -> None:
@@ -944,6 +974,7 @@ COMMANDS: tuple[Command, ...] = (
     Command(("rebake",), _add_rebake, _run_rebake, "rebake composite.png --out final.jpg", ("gemini",)),
     Command(("dna",), _add_dna, _run_dna, "dna extract ref-1.png ref-2.png --out style.json"),
     Command(("shot-list",), _add_shot_list, _run_shot_list, "shot-list check examples/shots.json"),
+    Command(("expose",), _add_expose, _run_expose, "expose take-1.mp4 take-2.mp4 --out long-exposure.png", ("ffmpeg",)),
     Command(
         ("shoot",),
         _add_shoot,

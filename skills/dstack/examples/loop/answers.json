@@ -1,0 +1,71 @@
+[
+  {
+    "A": {
+      "looks": [
+        [
+          1,
+          0.31,
+          0.24
+        ],
+        [
+          1,
+          0.25,
+          0.44
+        ],
+        [
+          1,
+          0.58,
+          0.67
+        ]
+      ],
+      "tells": "This screen flags a pricing discrepancy on an invoice so the accounts payable clerk can quickly resolve it. Clicking 'Ask Harbor Coffee to correct it' should send a dispute or correction request directly to the supplier.",
+      "faults": []
+    }
+  },
+  {
+    "A": {
+      "looks": [
+        [
+          1,
+          0.31,
+          0.24
+        ],
+        [
+          1,
+          0.25,
+          0.44
+        ],
+        [
+          1,
+          0.58,
+          0.67
+        ]
+      ],
+      "tells": "This screen immediately flags an invoice price discrepancy for accounts payable review. Clicking the primary button would send a dispute notice to Harbor Coffee to adjust the charge.",
+      "faults": []
+    }
+  },
+  {
+    "A": {
+      "looks": [
+        [
+          1,
+          0.32,
+          0.23
+        ],
+        [
+          1,
+          0.25,
+          0.44
+        ],
+        [
+          1,
+          0.58,
+          0.67
+        ]
+      ],
+      "tells": "This screen flags a pricing error on an invoice so the reviewer can resolve it immediately. Clicking the red button will send a correction request to Harbor Coffee.",
+      "faults": []
+    }
+  }
+]

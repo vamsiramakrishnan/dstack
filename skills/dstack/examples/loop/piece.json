@@ -1,0 +1,64 @@
+{
+  "medium": "page",
+  "say": "This invoice is blocked because dark roast is billed too high, and I can ask the supplier to correct it.",
+  "does": "one-left",
+  "fades": "The greeting, and the lines that are in order",
+  "views": [
+    "page.png"
+  ],
+  "parts": [
+    {
+      "name": "the reason",
+      "role": "first",
+      "files": [],
+      "boxes": {
+        "1": [
+          0.093,
+          0.153,
+          0.815,
+          0.319
+        ]
+      }
+    },
+    {
+      "name": "the lines",
+      "role": "then",
+      "files": [],
+      "boxes": {
+        "1": [
+          0.093,
+          0.519,
+          0.815,
+          0.306
+        ]
+      }
+    },
+    {
+      "name": "the banner",
+      "role": "quiet",
+      "files": [],
+      "boxes": {
+        "1": [
+          0.093,
+          0.042,
+          0.815,
+          0.045
+        ]
+      }
+    },
+    {
+      "name": "the title",
+      "role": "quiet",
+      "files": [],
+      "boxes": {
+        "1": [
+          0.093,
+          0.113,
+          0.815,
+          0.03
+        ]
+      }
+    }
+  ],
+  "rounds": []
+}

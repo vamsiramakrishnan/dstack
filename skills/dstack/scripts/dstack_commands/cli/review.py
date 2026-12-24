@@ -13,6 +13,7 @@ from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
+from ..goldfish import DEFAULT_CRITIC, ask_goldfish, judge, start_loop
 from ..review_ledger import (
     STRUCTURAL_AXES,
     ledger_add_finding,
@@ -24,6 +25,7 @@ from ..review_ledger import (
 )
 from ..review_sheet import build_review_sheet
 from ..rooms import listen_room, motion_pair, script_rehearse
+from ..ways import EFFECTS, MEDIA, keep_way, suggest_ways
 from ._registry import Command, add_backend
 
 SUMMARY = "Compare versions and record decisions"
@@ -145,6 +147,105 @@ def _run_comp_sheet(args: argparse.Namespace) -> int | None:
     if args.blind and args.title:
         result.setdefault("unused", []).append("--title is not shown on a blind sheet.")
     return emit(result, gate=False)
+
+
+_LOOP_ACTIONS: dict[str, Action] = {
+    "start": Action(
+        "Write an empty plan and show its questions",
+        "loop start piece.json --medium page",
+        {"--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."}},
+    ),
+    "ask": Action(
+        "Keep this version and make a packet for critics who know nothing",
+        "loop ask examples/loop/piece.json --out-dir packet",
+        {
+            "--out-dir": {"required": True, "help": "Folder to hand to the critics. It must be new or empty."},
+            "--changed": {
+                "help": "From the second round: the one part that you changed, or 'all' for a new structure."
+            },
+            "--why": {"default": "", "help": "What the change should do."},
+            "--backend": {
+                "choices": ("local", "gemini"),
+                "default": "local",
+                "help": "Local only writes the packet. Gemini also asks the critics, and sends them the views.",
+            },
+            "--readers": {"type": int, "default": 3, "help": "With --backend gemini: how many critics (default: 3)."},
+            "--model": {"default": DEFAULT_CRITIC, "help": f"With --backend gemini (default: {DEFAULT_CRITIC})."},
+        },
+    ),
+    "judge": Action(
+        "Keep or undo the change, and name the one part to work on next",
+        "loop judge examples/loop/asked.json --answers examples/loop/answers.json",
+        {
+            "--answers": {"required": True, "help": "JSON list with what each critic answered."},
+            "--story": {
+                "choices": ("fits", "misses"),
+                "help": "Whether the readers tell what the piece should say. It is not done until this fits.",
+            },
+        },
+    ),
+}
+
+
+def _add_loop(sub: Any) -> None:
+    p = sub.add_parser("loop", help="Let critics without a memory improve a piece, one part at a time")
+    add_actions(p, "file", "Path to the plan of the piece.", _LOOP_ACTIONS)
+
+
+def _run_loop(args: argparse.Namespace) -> int | None:
+    if args.action == "start":
+        return emit_action(args, start_loop(args.file, args.medium))
+    if args.action == "judge":
+        return emit_action(args, judge(args.file, args.answers, story=args.story))
+    if not 1 <= args.readers <= 12:
+        raise ValueError("--readers takes a number from 1 to 12.")
+    options = {name: getattr(args, name) for name in ("changed", "why", "backend", "readers", "model")}
+    return emit_action(args, ask_goldfish(args.file, args.out_dir, **options))
+
+
+_WAYS_ACTIONS: dict[str, Action] = {
+    "suggest": Action(
+        "Offer two ways that suit this person, and a wild card",
+        'ways suggest taste.jsonl --does one-left --medium chart --brief "Only one store lost money"',
+        {
+            "--does": {
+                "required": True,
+                "choices": tuple(EFFECTS),
+                "help": "What the viewer goes through. "
+                + ". ".join(f"{name}: {text}" for name, text in EFFECTS.items()),
+            },
+            "--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."},
+            "--brief": {"required": True, "help": "One line on what the piece is about."},
+        },
+    ),
+    "keep": Action(
+        "Write down which way was chosen, against which, and why",
+        'ways keep taste.jsonl --way gray-but-one --over twins --why "I saw it at once"',
+        {
+            "--way": {"required": True, "help": "The way that was chosen."},
+            "--over": {"required": True, "help": "Comma-separated ways that lost."},
+            "--why": {"required": True, "help": "The reason, in the words of the person who chose."},
+            "--by": {
+                "choices": ("user", "reader"),
+                "default": "user",
+                "help": "Who chose. Only the choices of the user change what is offered (default: user).",
+            },
+            "--brief": {"default": "", "help": "What the piece was about."},
+        },
+    ),
+}
+
+
+def _add_ways(sub: Any) -> None:
+    p = sub.add_parser("ways", help="Suggest ways to say something, and learn which ones this person keeps")
+    add_actions(p, "file", "Path to the record of choices, such as taste.jsonl in the project.", _WAYS_ACTIONS)
+
+
+def _run_ways(args: argparse.Namespace) -> int | None:
+    if args.action == "suggest":
+        return emit_action(args, suggest_ways(args.file, args.does, args.medium, args.brief))
+    over = _parse_csv_list(args.over)
+    return emit_action(args, keep_way(args.file, args.way, over, args.why, by=args.by, brief=args.brief))
 
 
 def _add_blind_pack(sub: Any) -> None:
@@ -742,6 +843,13 @@ def _run_review_ledger(args: argparse.Namespace) -> int | None:
 
 
 COMMANDS: tuple[Command, ...] = (
+    Command(("loop",), _add_loop, _run_loop, "loop start piece.json --medium page"),
+    Command(
+        ("ways",),
+        _add_ways,
+        _run_ways,
+        'ways suggest taste.jsonl --does one-left --medium chart --brief "Only one store lost money"',
+    ),
     Command(
         ("comp-sheet",),
         _add_comp_sheet,
