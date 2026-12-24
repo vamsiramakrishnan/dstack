@@ -536,7 +536,10 @@ _MECH_CUES = (
 )
 
 
-def _local_embed_text(text: str, dim: int = 128) -> list[float]:
+LOCAL_EMBED_DIM = 128
+
+
+def _local_embed_text(text: str, dim: int = LOCAL_EMBED_DIM) -> list[float]:
     """Deterministic char-3gram + word-token signed hashing embedding for offline tests."""
     vec = [0.0] * dim
     norm = " ".join(text.lower().split())
@@ -554,7 +557,7 @@ def _local_embed_text(text: str, dim: int = 128) -> list[float]:
     return l2_normalize(vec)
 
 
-def _local_embed_image(img_bytes: bytes, dim: int = 128) -> list[float]:
+def _local_embed_image(img_bytes: bytes, dim: int = LOCAL_EMBED_DIM) -> list[float]:
     """Deterministic spatial-color-edge histogram embedding for offline image tests."""
     im = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((32, 32), Image.Resampling.BILINEAR)
     px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
@@ -643,7 +646,7 @@ def embed_style_text(
 ) -> list[float]:
     """Embed a style blueprint/SREF text into a dedicated text vector space."""
     if backend == "local":
-        return _local_embed_text(text, dim=min(dim, 128))
+        return _local_embed_text(text, dim=min(dim, LOCAL_EMBED_DIM))
     if backend == "siglip":
         import dstack_siglip2 as siglip2
 
@@ -678,7 +681,7 @@ def embed_style_image(
 ) -> list[float]:
     """Embed a visual specimen image into a strictly separate image vector space (avoids modality gap)."""
     if backend == "local":
-        return _local_embed_image(img_bytes, dim=min(dim, 128))
+        return _local_embed_image(img_bytes, dim=min(dim, LOCAL_EMBED_DIM))
     if backend == "siglip":
         import dstack_siglip2 as siglip2
 

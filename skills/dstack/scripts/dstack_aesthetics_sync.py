@@ -525,8 +525,17 @@ def pull_corpus(
     if mode not in ("parquet", "lite", "lance-tar"):
         raise ValueError(f"Invalid pull mode '{mode}'; expected parquet, lite, or lance-tar")
 
+    if merge and mode == "lance-tar":
+        raise ValueError("--merge is supported for parquet/lite pulls; use --mode parquet --merge.")
+
     target_db_path = ddb.resolve_db_path(db_path)
-    target_db_path.parent.mkdir(parents=True, exist_ok=True)
+    library = ddb.AestheticsDB(target_db_path)
+    own = library.open_table().count_rows("collection != 'public-cc0'") if library.has_table() else 0
+    if own and not merge:
+        raise ValueError(
+            f"{target_db_path} holds {own} of your own styles, and this download would replace them. "
+            "Add --merge to keep them, or name another library with --db."
+        )
 
     artifact_name = {
         "parquet": "aesthetics-corpus.parquet",
@@ -583,8 +592,6 @@ def pull_corpus(
             sha_verified = True
 
         if mode == "lance-tar":
-            if merge:
-                raise ValueError("--merge is supported for parquet/lite pulls; use --mode parquet --merge.")
             extract_root = tmp / "unpacked"
             extract_root.mkdir()
             _safe_extract_tar(local_art, extract_root)
@@ -620,6 +627,7 @@ def pull_corpus(
 
         db = ddb.AestheticsDB(target_db_path, dim=dim)
         if merge and db.has_table():
+            db.require_comparable("siglip" if ddb.are_full(arrow_tbl["text_vec"]).any() else "local")
             tbl = db.open_table()
             (
                 tbl.merge_insert("id")

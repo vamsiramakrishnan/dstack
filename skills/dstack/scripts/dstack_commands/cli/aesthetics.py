@@ -15,12 +15,15 @@ from ._registry import Command
 SUMMARY = "Find and reuse a visual style"
 
 
-def _library(db_path: str | None) -> Any:
-    """Open the style library. An empty one is first filled, offline, with the styles that ship with dstack."""
+def _library(db_path: str | None, *, fill: bool = True) -> Any:
+    """Open the style library. An empty one is first filled, offline, with the styles that ship with dstack.
+
+    These are embedded locally, so do not ``fill`` a library that gets styles from another backend.
+    """
     import dstack_aesthetics_db as ddb
 
     db = ddb.AestheticsDB(db_path)
-    if not db.has_table():
+    if fill and not db.has_table():
         import dstack_aesthetics_harvest as harvest
 
         with contextlib.redirect_stdout(io.StringIO()):
@@ -278,7 +281,7 @@ def _add_inbox(sub: Any) -> None:
 
 
 def _run_inbox(args: argparse.Namespace) -> int | None:
-    db = _library(args.db)
+    db = _library(args.db, fill=args.backend == "local")
     res = db.ingest_inbox(
         args.inbox_dir,
         collection=args.collection,
@@ -344,9 +347,10 @@ def _run_harvest(args: argparse.Namespace) -> int | None:
         import dstack_aesthetics_subagent as subagent
 
         if args.mode == "reembed-siglip":
-            return emit(subagent.reembed_db_siglip2(db_path=args.db), gate=False)
+            return emit(subagent.reembed_db_siglip2(db_path=_library(args.db).db_path), gate=False)
         if not args.wave_dir:
             raise ValueError(f"aesthetics-harvest --mode {args.mode} requires --wave-dir <dir>.")
+        _library(args.db, fill=False).require_comparable("siglip")
         if args.mode == "subagent-pack":
             res = subagent.pack_subagent_wave(
                 out_dir=args.wave_dir,
@@ -365,6 +369,7 @@ def _run_harvest(args: argparse.Namespace) -> int | None:
 
     import dstack_aesthetics_bulk as bulk
 
+    _library(args.db, fill=args.backend == "local").require_comparable(args.backend)
     tl = None if args.thinking_level == "NONE" else args.thinking_level
     if args.mode == "render-proofs":
         fams = [x.strip() for x in args.families.split(",") if x.strip()] if args.families else None

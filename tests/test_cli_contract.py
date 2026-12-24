@@ -6,6 +6,9 @@ The examples are the ones that ``--help``, the README and the site show, so a br
 from __future__ import annotations
 
 import argparse
+import ast
+import importlib.util
+import inspect
 import json
 import math
 import os
@@ -389,6 +392,53 @@ def test_a_start_folder_that_was_deleted_is_named_as_the_problem(tmp_path):
     shell = ["sh", "-c", 'rmdir "$PWD" && exec "$@"', "sh", sys.executable, str(CLI), "dom-audit", "page.html"]
     run = subprocess.run(shell, cwd=tmp_path / "gone", capture_output=True, text=True, timeout=60)
     assert run.returncode == 2 and "no longer exists" in json.loads(run.stderr)["error"]
+
+
+def test_a_new_style_library_is_never_searched_with_another_backend(tmp_path):
+    """The styles that ship with dstack are embedded locally, and vectors of two backends cannot be compared."""
+    pytest.importorskip("lancedb")
+    library = tmp_path / "styles.lance"
+    for backend, fix in (("siglip", "--mode reembed-siglip"), ("gemini", "Leave out --backend")):
+        run = dstack("aesthetics-search", "risograph poster", "--db", str(library), "--backend", backend, GEMINI_API_KEY="x")
+        assert run.returncode == 2 and fix in json.loads(run.stderr)["error"]
+    assert json.loads(dstack("aesthetics-search", "risograph poster", "--db", str(library)).stdout)["ok"] is True
+
+
+def test_harvest_starts_without_a_style_library(tmp_path):
+    pytest.importorskip("lancedb")
+    collect = ("aesthetics-harvest", "--gap-per-source", "0", "--proof-limit", "0", "--db", str(tmp_path / "new.lance"))
+    run = dstack(*collect)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["total_visual_after"] > 0
+    run = dstack(*collect[:-1], str(tmp_path / "other.lance"), "--backend", "gemini", GEMINI_API_KEY="x")
+    assert run.returncode == 2 and "--mode stream" in json.loads(run.stderr)["error"]
+
+
+def test_every_name_taken_from_another_module_exists():
+    """The linter sees one file at a time. Such a typo crashed aesthetics-harvest, on a line that no test had run."""
+    pytest.importorskip("lancedb")
+    files = {path.relative_to(SCRIPTS).with_suffix(""): path for path in SCRIPTS.rglob("*.py")}
+    files = {".".join(name.parts).removesuffix(".__init__"): path for name, path in files.items()}
+    modules = {name: importlib.import_module(name) for name in files}
+    missing = []
+    for name, path in files.items():
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        ours = {}  # what this file calls the other modules
+        taken = []
+        for node in nodes:
+            if isinstance(node, ast.Import):
+                ours |= {alias.asname or alias.name: modules[alias.name] for alias in node.names if alias.name in modules}
+            elif isinstance(node, ast.ImportFrom):
+                source = importlib.util.resolve_name("." * node.level + (node.module or ""), modules[name].__package__)
+                if source in modules:
+                    taken += [(node.lineno, modules[source], alias.name) for alias in node.names]
+                    ours |= {alias.asname or alias.name: vars(modules[source]).get(alias.name) for alias in node.names}
+        for node in nodes:
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+                if inspect.ismodule(module := ours.get(node.value.id)):
+                    taken.append((node.lineno, module, node.attr))
+        missing += [f"{path.name}:{line} {module.__name__}.{it}" for line, module, it in taken if not hasattr(module, it)]
+    assert missing == []
 
 
 def test_a_crash_is_never_reported_as_a_failed_check(monkeypatch, capsys):

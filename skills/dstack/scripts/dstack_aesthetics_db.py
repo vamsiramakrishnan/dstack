@@ -23,6 +23,7 @@ import json
 import math
 import os
 import re
+import shlex
 import statistics
 import sys
 from collections import Counter
@@ -31,9 +32,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-import lancedb
-import pyarrow as pa
-from PIL import Image, ImageDraw, ImageStat
+os.environ.setdefault("LANCEDB_LOG", "error")  # it is read on import, and else warns about every new library
+import lancedb  # noqa: E402
+import pyarrow as pa  # noqa: E402
+from PIL import Image, ImageDraw, ImageStat  # noqa: E402
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -239,6 +241,12 @@ def _pad_vec(vec: Sequence[float] | None, dim: int) -> list[float]:
     if len(v) < dim:
         v.extend([0.0] * (dim - len(v)))
     return v
+
+
+def are_full(vectors: pa.ChunkedArray) -> Any:
+    """Which vectors SigLIP or Gemini made, as far as one can see. A local one leaves the places after 128 empty."""
+    rows = vectors.combine_chunks().flatten().to_numpy().reshape(len(vectors), -1)
+    return rows[rows.any(axis=1), da.LOCAL_EMBED_DIM :].any(axis=1)
 
 
 def _infer_hexes_from_text(text: str) -> list[str]:
@@ -899,10 +907,36 @@ class AestheticsDB:
 
     def open_table(self) -> Any:
         if not self.has_table():
-            raise FileNotFoundError(f"Aesthetics DB table '{TABLE_NAME}' not initialized at {self.db_path}")
+            raise FileNotFoundError(
+                f"There is no style library at {self.db_path} yet. "
+                "Start one with aesthetics-harvest --mode stream, or download one with aesthetics-sync pull."
+            )
         tbl = self.db.open_table(TABLE_NAME)
         self._migrate_schema(tbl)
         return tbl
+
+    def comparable(self, backend: str) -> bool:
+        """Whether this backend embedded every stored style. The distance between vectors of two backends means nothing."""
+        if not self.has_table() or self.dim <= da.LOCAL_EMBED_DIM:
+            return True
+        tbl = self.open_table()
+        full = are_full(tbl.search().select(["text_vec"]).limit(tbl.count_rows() or 1).to_arrow()["text_vec"])
+        return not full.any() if backend == "local" else bool(full.all())
+
+    def require_comparable(self, backend: str) -> None:
+        if self.comparable(backend):
+            return
+        library = shlex.quote(str(self.db_path))
+        fix = {
+            "local": "Use the backend that did: --backend siglip, as for a library from aesthetics-sync, or --backend gemini.",
+            "siglip": f"Convert the library once with: aesthetics-harvest --mode reembed-siglip --db {library}",
+            "gemini": "Leave out --backend, or start another library with: "
+            "aesthetics-harvest --mode stream --backend gemini --db NEW_PATH",
+        }[backend]
+        raise ValueError(
+            f"Not all styles in {library} were embedded with --backend {backend}, "
+            f"and vectors of two backends cannot be compared. {fix}"
+        )
 
     def create_or_overwrite(self, records: Sequence[dict[str, Any]]) -> dict[str, Any]:
         rows = [normalize_record(r, dim=self.dim) for r in records]
@@ -1206,6 +1240,8 @@ class AestheticsDB:
     ) -> dict[str, Any]:
         """Hybrid RRF search (BM25 + vector ANN) with Lab harmony, competitive repulsion, Elo weighting, and anti-slop MMR."""
         tbl = self.open_table()
+        if image_path or away_from_image or (query and query.strip()):
+            self.require_comparable(backend)
         image_mode = image_path is not None
         need_img_vec = image_mode or (away_from_image is not None)
         where_sql = self._build_where(
@@ -1777,7 +1813,7 @@ class AestheticsDB:
         v0, v1 = results[0]["image_vec"], results[1]["image_vec"]
         cross_sim = da.cosine_sim(v0, v1)
         anchor_sim: float | None = None
-        if row.get("has_image_vec"):
+        if row.get("has_image_vec") and self.comparable(backend):
             anchor_sim = 0.5 * (da.cosine_sim(v0, row["image_vec"]) + da.cosine_sim(v1, row["image_vec"]))
 
         consistency_raw = (0.5 * cross_sim + 0.5 * anchor_sim) if anchor_sim is not None else cross_sim
@@ -1925,6 +1961,7 @@ class AestheticsDB:
         gray_zone_low: float = 0.81,
     ) -> dict[str, Any]:
         """Distill (via Gemini 4 Helium by default), anti-slop gate, deduplicate, and commit a raw prompt into LanceDB."""
+        self.require_comparable(backend)
         bp = distill_raw_prompt(raw_prompt, backend=backend, model=distill_model, thinking_level=thinking_level)
         bp["source"] = source
         bp["collection"] = collection
@@ -1961,6 +1998,7 @@ class AestheticsDB:
         root = Path(inbox_dir).expanduser()
         if not root.is_dir():
             raise FileNotFoundError(f"Inbox directory not found: {root}")
+        self.require_comparable(backend)
 
         items: list[dict[str, Any]] = []
         accepted = 0

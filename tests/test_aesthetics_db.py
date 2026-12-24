@@ -583,5 +583,58 @@ class TestAestheticsLanceDB(unittest.TestCase):
         self.assertEqual(ver["visual_rows"], 2)
 
 
+FULL = [768**-0.5] * 768  # SigLIP and Gemini fill all 768 places, and a local vector only the first 128
+
+
+@pytest.fixture
+def siglip_library(tmp_path):
+    db = ddb.AestheticsDB(tmp_path / "styles.lance")
+    plate = _make_jpeg((200, 90, 40))
+    style = {"id": "print/linen", "kind": "blueprint", "title": "Linen plate", "prompt_text": "A plate on linen"}
+    db.create_or_overwrite([style | {"text_vec": FULL, "image_vec": FULL, "thumb_webp": plate}])
+    return db
+
+
+def test_styles_are_only_compared_with_the_backend_that_embedded_them(siglip_library, tmp_path):
+    with pytest.raises(ValueError, match="--backend siglip"):
+        siglip_library.search("linen", backend="local")
+    (tmp_path / "inbox").mkdir()
+    with pytest.raises(ValueError, match="--backend siglip"):
+        siglip_library.ingest_inbox(tmp_path / "inbox", backend="local")
+    with mock.patch.object(da, "embed_style_text", return_value=FULL):
+        assert siglip_library.search("linen", backend="siglip", anti_slop=False)["hits"][0]["id"] == "print/linen"
+    assert siglip_library.search(None, near_hex="#c85a28", backend="local", anti_slop=False)["ok"] is True  # no vector is used
+
+
+def test_a_library_with_vectors_of_two_backends_has_to_be_converted(siglip_library):
+    siglip_library.upsert([{"id": "own/ink", "title": "Ink", "text_vec": da.embed_style_text("ink", backend="local")}])
+    for backend in ("local", "siglip"):
+        assert not siglip_library.comparable(backend)
+    with pytest.raises(ValueError, match="--mode reembed-siglip"):
+        siglip_library.search("ink", backend="siglip")
+
+
+def test_a_transfer_test_leaves_out_a_comparison_that_means_nothing(siglip_library):
+    assert siglip_library.verify_transfer("print/linen", backend="local")["anchor_sim"] is None
+
+
+def test_a_download_never_replaces_your_own_styles_or_mixes_two_backends(siglip_library, tmp_path):
+    import dstack_aesthetics_sync as sync
+
+    corpus = str(tmp_path / "bundle")
+    sync.export_corpus_bundle(db_path=siglip_library.db_path, out_dir=corpus, include_atlas=False)
+    mine = ddb.AestheticsDB(tmp_path / "mine.lance")
+    vector = da.embed_style_text("ink", backend="local")
+    mine.upsert([{"id": "own/ink", "title": "Ink", "collection": "personal", "text_vec": vector}])
+    for mode in ("parquet", "lance-tar"):
+        with pytest.raises(ValueError, match="1 of your own styles.*--merge"):
+            sync.pull_corpus(db_path=mine.db_path, url=corpus, mode=mode)
+    with pytest.raises(ValueError, match="--mode reembed-siglip"):
+        sync.pull_corpus(db_path=mine.db_path, url=corpus, merge=True)
+    assert mine.get("own/ink")["title"] == "Ink"
+    mine.upsert([{"id": "own/ink", "title": "Ink", "collection": "personal", "text_vec": FULL}])
+    assert sync.pull_corpus(db_path=mine.db_path, url=corpus, merge=True)["total_styles"] == 2
+
+
 if __name__ == "__main__":
     unittest.main()
