@@ -56,17 +56,17 @@ Run 1 to 3 generations per deliverable. Record findings in a ledger (`dstack_cli
 
 When the user asks for several pictures that each say something different, such as ten feelings, **the pictures compete, not the page around them**. One attempt at each is not a choice. A page comes last, and only if it was asked for.
 
-1. **Draft.** For each subject, shoot three or four rivals that tell it in different ways: a face, a body seen from behind or far off, two people, and a place with nobody in it. Change the person, the light and the distance too. Draft at `--image-size 1K`, which costs about a third of 4K. Decide first how many drafts and finals the budget allows, and keep a part of it for your own turns.
+1. **Draft.** For each subject, shoot three or four rivals that tell it in different ways: a face, a body seen from behind or far off, two people, and a place with nobody in it. Change the person, the light and the distance too. Leave out the textbook sign, such as fists for anger or a hand on the heart for joy. Catch someone in the middle of doing something, with a second feeling under the first. Draft at `--image-size 1K`, which costs about a third of 4K. Decide first how many drafts and finals the budget allows, and keep a part of it for your own turns.
 2. **Hide the subject.** Mix the drafts of different subjects on each `blind-pack` sheet, up to six on one. Do not tell the reader which subjects exist. Ask a separate agent:
 
    ```text
    For each letter: what does this picture make you feel or understand? Answer in one word, then name what in
    the picture tells you. Score from 0 to 10 how strongly it does. Say if it looks posed, or like a stock photo.
    ```
-3. **Select.** Open the key. A picture that the reader named wrongly is out, however handsome it is. Of the rest, keep the two strongest of each subject.
+3. **Select.** Open the key. A picture that the reader misread is out, however handsome it is. A near word, such as sorrow for grief, counts. Being named is only the entry ticket: a flashcard is named at once and moves nobody. Of the rest, keep the two of each subject that the reader felt most, and prefer one that did not look posed.
 4. **Breed.** Write one or two new prompts for each subject. Take the staging of the strongest and one thing from the runner-up, such as its light, distance or gesture, and change one thing that neither had. If no draft of a subject was understood, start that subject again from a different idea.
-5. **Let the children challenge the parents.** Mix and hide them again, and ask a reader who has not seen the first round. A child wins only if it is named correctly and scores higher.
-6. **Finish.** Run `diversity-check` on the winners. If two share a pose, a kind of light or a room, take the runner-up of one. Shoot the finals large with `--ref` set to the winning draft, and compare each with its draft, because a new shoot can lose the expression.
+5. **Let the children challenge the parents.** Mix and hide them again, and ask a reader who has not seen the first round. A child wins only if it is understood and scores higher.
+6. **Finish.** Run `diversity-check` on the winners. Then look at them side by side. If two share a pose, a kind of light, clothes, an age or a room, take the runner-up of one. Shoot the finals large with `--ref` set to the winning draft, and compare each with its draft, because a new shoot can lose the expression.
 
 Show the user the winners, and the family tree: what each was bred from, what the reader called it, and what died.
 
