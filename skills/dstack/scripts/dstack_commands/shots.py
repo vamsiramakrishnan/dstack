@@ -18,6 +18,9 @@ QUESTIONS: dict[str, str] = {
     "happens": "What is happening, small enough for a normal day?",
     "who_feels": f"Who has the feeling: '{VIEWER}', whose eyes we borrow, or '{IN_FRAME}', somebody we watch?",
     "looker": "Who is looking, and from where? Cast them too: age, skin, clothes.",
+    "feeling_does": "What does the feeling do to what they see: what is left, what fades, what do they notice about "
+    "themselves?",
+    "story": "What happened a moment ago, and which small thing do they do now because of it?",
     "sees_first": "Where do their eyes stop?",
     "finds_late": "What do they, or we, find second?",
     "difference": "How small is the difference that matters? Put it in plain words or numbers.",

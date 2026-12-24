@@ -8,6 +8,10 @@ It has to be worth looking at **and** have something to say. Beauty that tells n
 
 Test it with one question: **who has the feeling?** If the answer is somebody in the picture, you are still looking at it. A sad person across the table is the usual picture again, seen from a chair. Show the thing itself, where this person would come across it.
 
+**Show what the feeling does to the world, not what was there.** That is the interpretation, and it is the part nobody else can do for you. A feeling edits what we see. Envy: a hundred people with a hundred bags, and only one bag is left. Then you see your own. Write down what is left, what fades, and what this person suddenly notices about themselves. Then build the frame out of that: what fades has no face, no color and no sharp edge, and what is left has the only gap in the crowd.
+
+**Then let them do one small thing because of it.** They pull their coat over the frayed corner of their own bag. A mood stands still. An act has a before and an after, and that is a story.
+
 **Keep it the size of a normal day.** Feelings are mostly about small differences: slightly better, a little late, almost the same. Make the difference so small that you could deny it. A palace, a storm or a shaft of light makes it theater, and theater is the AI look too.
 
 A picture model answers with the average of everything that fits your words. Name a subject and you get the picture that everyone has already seen: one good-looking person, one clear expression, soft light, a tidy room with exactly the right props. Better light and finer grain do not help. They make the average more expensive. What is missing is **someone who noticed something, and chose it over the obvious**. That has to come from you, because the model will not supply it.
@@ -61,6 +65,7 @@ What the check cannot know:
 
 - **People:** the set looks like the world. Different continents, skin colors, ages, bodies, faiths, and rich as well as poor. Each is somebody at home in their own life, and not a stand-in for a group, in costume or in misery. The one whose eyes we borrow is cast with the same care.
 - **What the eyes stop at** is the largest or the clearest thing. What belongs to the one who looks is smaller, cut off or out of focus.
+- **What steals the look:** a face, a book, a light coat or a bright color wins against any object. In a test, four photographs of an envied handbag had an owner with a face, a camel coat and a novel, and the reader looked at the owner first in all four. With the owner in gray and the face hidden, the bag came first in all four.
 - **Faces:** direct an actor. "She tries not to laugh while the priest is speaking" plays. "She looks joyful" does not. People are busy, and look into the camera only if being seen is the point.
 - **Nice to look at:** ordinary places are full of good color, faces, cloth and pattern. Would you stop at this picture in somebody's phone? If not, look harder at the place. Do not move to a grander one.
 
@@ -86,7 +91,8 @@ Put the drafts and the controls on `blind-pack` sheets, up to six on one, with t
 
 ```text
 These pictures were all generated, so do not judge whether they look real. For each letter:
-1. What is going on, and what does it leave you with? Two sentences at most.
+1. What do you look at first, then next, then last? Whose story is it, what happened a moment ago, and what does it
+   leave you with? Three sentences at most.
 2. What did the maker notice or decide that you would not have thought of? Write "nothing" if there is nothing.
 3. Could anyone have got this by typing one word? Answer yes or no, and say what gives it away.
 Then: which one feels like something you have seen yourself? Which one is staged, or too grand for what happens?
@@ -100,7 +106,7 @@ same words for the same thing. Leave out what is not there. Answer this part as 
 
 Save that JSON without the controls, and run `shot-list repeats <project>/seen.json`. It names whatever came back in too many pictures. **Every rule turns into a habit**: told to avoid clichéd faces, dstack showed only backs, and told to look through somebody's eyes, it put their hands into every frame. So do not add a ban for the last habit. Count, and break the next one.
 
-Open the key and hold each picture against its row. **Out:** a picture that is not what the row planned. If the viewer has the feeling, we must be looking out of their eyes, and see first what `sees_first` says. The reader cannot know this, so it is your job. Then select in this order:
+Open the key and hold each picture against its row. **Out:** a picture that is not what the row planned. If the viewer has the feeling, we must be looking out of their eyes, and see first what `sees_first` says. The reader cannot know this, so it is your job. **If the reader looked first at something else than `sees_first`, the picture tells another story.** Repair it before you judge it: take away what stole the look, and do not make the light stronger. Then select in this order:
 
 1. **Out:** a "yes" to question 3, or "nothing" to question 2. This holds however handsome the picture is.
 2. **Out:** a picture that left the reader somewhere far from your subject. A neighboring or mixed feeling is fine. Being named in one word is not a merit: that is what a pictogram does.
