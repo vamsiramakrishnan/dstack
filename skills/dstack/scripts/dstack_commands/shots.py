@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import _load_json_file
+from .kit import KIT, kit
 
 VIEWER, IN_FRAME = "viewer", "in_frame"
 
@@ -22,12 +23,19 @@ QUESTIONS: dict[str, str] = {
     "difference": "How small is the difference that matters? Put it in plain words or numbers.",
     "people": "Who else is there, and what are they busy with? Say 'nobody' if that is so.",
     "place": "Where is it? Name the city and the room, a place this person is in every week.",
-    "camera": "How far away, how high, from which side?",
+    "camera": "Where do we stand: how far, how high, and what is right in front of us?",
+    "way": "How is it made? A name from the kit, or 'own: ' and what that does to the picture.",
+    "why_this_way": "What does that say that a plain view at eye level would not? For 'plain': why is that enough?",
     "light": "Which light does this place really have at that hour, and which colors?",
-    "prompt": "The words for the model. Never name the subject in them.",
+    "prompt": "What is there and what happens. Never name the subject. 'way' adds its own words.",
 }
 # Two different subjects that share one of these come back as one picture.
 MUST_DIFFER = ("looker", "place", "camera", "light")
+OWN_WAY = "own:"
+# A model has no lens and no shutter. These words cost room in the prompt and change next to nothing.
+_SETTINGS = re.compile(
+    r"\bf/\d[\d.]*|\b1/\d+ ?s(?:ec\w*)?\b|\bISO ?\d+|\b\d+ ?mm\b(?= (?:\w+ )?lens)|\b\d+ ?mm f\b", re.I
+)
 
 
 def taste_lines(folder: str | Path = ".") -> tuple[Path | None, list[str]]:
@@ -57,7 +65,7 @@ def start_shots(path: str | Path, subjects: Sequence[str]) -> dict[str, Any]:
     target.parent.mkdir(parents=True, exist_ok=True)
     rows = [{"name": subject, "subject": subject, **dict.fromkeys(QUESTIONS, "")} for subject in subjects]
     target.write_text(json.dumps({"shots": rows}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"ok": True, "plan": str(target), "questions": QUESTIONS, **_taste()}
+    return {"ok": True, "plan": str(target), "questions": QUESTIONS, "kit": kit(), **_taste()}
 
 
 def _taste() -> dict[str, Any]:
@@ -110,6 +118,26 @@ def check_shots(path: str | Path) -> dict[str, Any]:
             )
         if subject and re.search(rf"\b{re.escape(subject)}\b", _words(row.get("prompt"))):
             add(row, "prompt", f"It names the subject, '{row['subject']}', which brings back the average picture.")
+        way = str(row.get("way") or "").strip()
+        if way and way not in KIT and not _words(way.removeprefix(OWN_WAY) if way.startswith(OWN_WAY) else ""):
+            add(row, "way", f"Not in the kit. Write '{OWN_WAY} ' and what it does, or one of: {', '.join(KIT)}.")
+        if settings := _SETTINGS.findall(f"{row.get('prompt') or ''} {way}"):
+            add(row, "prompt", f"The model has no camera to set to {settings[0]}. Say what that does to the picture.")
+    for index, row in enumerate(rows):
+        for other in rows[:index]:
+            rivals = _words(other.get("subject")) == _words(row.get("subject"))
+            if (
+                rivals
+                and not row.get("parent")
+                and not other.get("parent")
+                and row.get("way") == other.get("way") != ""
+            ):
+                add(
+                    row,
+                    "way",
+                    f"'{other['name']}' is made the same way. Rivals differ in it. A child names its parent.",
+                )
+                break
     for field in MUST_DIFFER:
         first: dict[str, dict[str, Any]] = {}
         for row in rows:
@@ -120,8 +148,8 @@ def check_shots(path: str | Path) -> dict[str, Any]:
     return {"ok": not problems, "shots": [str(row["name"]) for row in rows], "problems": problems, **_taste()}
 
 
-def shot_prompt(spec: str) -> str:
-    """The prompt of one row, given as ``shots.json#name``, once the whole list has passed."""
+def shot_prompt(spec: str) -> tuple[str, list[str]]:
+    """Words and references of one row, given as ``shots.json#name``, once the whole list has passed."""
     path, _, name = spec.rpartition("#")
     if not path or not name:
         raise ValueError(f"--shot takes the file and the name of a picture, such as shots.json#kitchen, not '{spec}'.")
@@ -135,7 +163,18 @@ def shot_prompt(spec: str) -> str:
             f"{first['fix']} 'shot-list check {path}' shows all of them."
         )
     row = next(row for row in _load_shots(path) if str(row["name"]).strip() == name)
-    return str(row["prompt"]).strip()
+    way = str(row["way"]).strip()
+    words = KIT[way].say if way in KIT else way.removeprefix(OWN_WAY).strip()
+    prompt = f"{str(row['prompt']).strip()} {words}".strip()
+    if not (guide := str(row.get("guide") or "").strip()):
+        return prompt, []
+    drawn = Path(path).parent / guide
+    if not drawn.is_file():
+        raise ValueError(f"{name}: the guide {drawn} does not exist. 'solve <scene.json> --out-dir <folder>' draws it.")
+    note = (
+        "One image is a rough model of this scene in gray blocks. Take only the place of the camera and of each thing."
+    )
+    return f"{prompt} {note} Real people and real things stand where the blocks are.", [f"composition:{drawn}"]
 
 
 # Words that only hold a note together, and what a reader writes when something is not there.

@@ -12,7 +12,7 @@ Test it with one question: **who has the feeling?** If the answer is somebody in
 
 A picture model answers with the average of everything that fits your words. Name a subject and you get the picture that everyone has already seen: one good-looking person, one clear expression, soft light, a tidy room with exactly the right props. Better light and finer grain do not help. They make the average more expensive. What is missing is **someone who noticed something, and chose it over the obvious**. That has to come from you, because the model will not supply it.
 
-**Do not fake the evidence of a photographer.** Camera names, film stocks, grain, scratches and light leaks do not make a picture true. They only pretend that somebody was there. Label the picture as generated. Then it does not have to pass for a photograph, and you are free to choose a drawing, a print, a collage, a cut-out, a plain snapshot or a photograph, for what it lets you say.
+**Use what a camera does, and do not fake its evidence.** Camera names, film stocks, grain, scratches and light leaks do not make a picture true. They only pretend that somebody was there. Where the camera stands, what is in front of it and how long it looks are another matter: they decide what a picture can say. Label the picture as generated. Then it does not have to pass for a photograph, and you are free to choose a drawing, a print, a collage, a cut-out, a plain snapshot or a photograph, for what it lets you say.
 
 ## Whose taste?
 
@@ -29,7 +29,7 @@ Write these down before any prompt. It costs nothing, and it decides more than t
 
 1. **The expected picture.** For each subject, name the first three pictures that come to mind. Those are out: the pose, the props, the light and the setting.
 2. **What you know about it.** For each subject, write one thing that is true, small and rarely shown. Look at what people do: what they show off, enjoy, dress up for, hide, keep or get wrong. If it would suit another subject just as well, dig again.
-3. **Three points of view.** Each is one sentence that somebody could disagree with, and the medium that suits it. It says what you believe about people. It is not a trick with the camera: it must not hide every face or fix the light. At least one of the three looks out through the eyes of the person who has the feeling.
+3. **Three points of view.** Each is one sentence that somebody could disagree with. It says what you believe about people. It is not a trick with the camera: it must not hide every face or fix the light. At least one of the three looks out through the eyes of the person who has the feeling.
 
 ## 2. Cast it, find the place, plan the shots
 
@@ -41,6 +41,20 @@ python3 scripts/dstack_cli.py shot-list check <project>/shots.json
 ```
 
 `start` writes one row for each picture, asks a question for every column, and shows what the user has kept and rejected so far. Add rows for rivals. `check` finds what you left to habit. `shoot --shot` refuses to spend money on a list that does not pass.
+
+**How it is made is part of the idea, not the finish.** Open [09_kit.jpg](../exemplars/09_kit.jpg): one scene, made in 18 ways. Each says something else about the same laugh. `start` lists what each is good for. For every row, choose the `way` that says what a plain view cannot, or write your own after `own:`. `shoot --shot` adds the words for it.
+
+- **Rivals of one subject are made in different ways.** The check refuses two that are not. A child names its `parent`, and may keep its way.
+- **Say what a setting does.** The model has no lens and no shutter. "200mm, f/2" changes next to nothing. "We look through leaves that almost touch the lens" changes the picture.
+- **A plain view wins when it says it best.** Nine pictures in nine ways are a sample book. The way must have a reason that you could tell the user.
+
+**To put the camera exactly where you want it, build the scene in blocks.** A person is a cylinder and a ball, a bus is a box. `eye` is where the tripod stands, `target` is what it points at, and `fov_deg` is the lens: about 90 is very wide, 40 is normal, and 12 is a long lens from far away. Copy `examples/street.json` from the skill, then draw it and name the drawing in the row as `"guide": "study/guides/light_guide.png"`:
+
+```bash
+python3 scripts/dstack_cli.py solve <project>/street.json --out-dir <project>/study
+```
+
+The picture then follows the blocks closely. Use it when the place of things carries the meaning: who is near, who is small, what stands between them. In a video, `omni` can move the camera.
 
 What the check cannot know:
 
@@ -77,6 +91,7 @@ These pictures were all generated, so do not judge whether they look real. For e
 Then: which one feels like something you have seen yourself? Which one is staged, or too grand for what happens?
 Which one would you like to look at for longer? Which one would you still
 remember tomorrow? Looking at all of them: who is missing?
+What does the way each one is made tell you that a plain photograph of it would not? Write "nothing" if so.
 Last, for each letter list six to ten notes of one to four words on what is there: who, how much of them we see,
 where people look, the angle, the place, the light, the objects, and the viewer's own body if any of it shows. Use the
 same words for the same thing. Leave out what is not there. Answer this part as JSON: {"A": ["...", "..."], "B": ["..."]}
@@ -84,7 +99,7 @@ same words for the same thing. Leave out what is not there. Answer this part as 
 
 Save that JSON without the controls, and run `shot-list repeats <project>/seen.json`. It names whatever came back in too many pictures. **Every rule turns into a habit**: told to avoid clichéd faces, dstack showed only backs, and told to look through somebody's eyes, it put their hands into every frame. So do not add a ban for the last habit. Count, and break the next one.
 
-Open the key and select in this order:
+Open the key and hold each picture against its row. **Out:** a picture that is not what the row planned. If the viewer has the feeling, we must be looking out of their eyes, and see first what `sees_first` says. The reader cannot know this, so it is your job. Then select in this order:
 
 1. **Out:** a "yes" to question 3, or "nothing" to question 2. This holds however handsome the picture is.
 2. **Out:** a picture that left the reader somewhere far from your subject. A neighboring or mixed feeling is fine. Being named in one word is not a merit: that is what a pictogram does.
@@ -95,9 +110,9 @@ If a control wins or no draft survives, your points of view were finishes. Go ba
 
 ## 5. Breed inside the winner
 
-One point of view goes on, with its medium. Take one thing from a loser if the reader named it.
+One point of view goes on. **Each subject keeps the way that worked for it.** Do not give one way to the whole set because it won once, and do not drop a way because it failed for another subject. Take one thing from a loser if the reader named it.
 
-- Add a row to the shot list for every subject. Then draft two rivals each. Rivals differ in **who, where and what happens**, not only in light or color.
+- Add a row to the shot list for every subject. Then draft two rivals each. Rivals differ in **what happens and in how it is made**, not only in light or color.
 - Hide and mix them again, and ask a reader who has not seen the first round.
 - For each subject, the survivor has two children. They keep what happens, and what the reader named in question 2. They change **how it is seen**: see the next step.
 

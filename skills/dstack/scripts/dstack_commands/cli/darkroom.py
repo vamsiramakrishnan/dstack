@@ -600,10 +600,11 @@ def _add_shoot(sub: Any) -> None:
 def _run_shoot(args: argparse.Namespace) -> int | None:
     import dstack_studio
 
+    prompt, guides = shot_prompt(args.shot) if args.shot else (args.prompt, [])
     result = dstack_studio.shoot_plate(
-        shot_prompt(args.shot) if args.shot else args.prompt,
+        prompt,
         args.out,
-        refs=args.ref,
+        refs=[*args.ref, *guides],
         dna_path=args.dna,
         srefs=args.sref,
         sref_mode=args.sref_mode,

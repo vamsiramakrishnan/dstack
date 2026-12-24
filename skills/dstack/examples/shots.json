@@ -13,7 +13,9 @@
       "place": "The gate of a primary school in Enugu, red earth and a yellow wall",
       "camera": "Standing, looking steeply down, two steps away",
       "light": "Three in the afternoon under a mango tree, patchy shade, red and yellow",
-      "prompt": "Looking down from standing height at six children in blue school uniforms coming through a gate in a yellow wall in Enugu. The nearest child, a boy of six, holds out his left foot. That shoe has a large, lopsided double bow. The laces of the other shoe trail in the red earth. He watches a friend who is shouting something. Patchy shade from a mango tree at three in the afternoon. The shoe with the bow is the sharpest thing. No text."
+      "way": "own: The shoe with the bow is sharp and large in the lower half. Everything above the knees is soft.",
+      "why_this_way": "A parent sees the bow before the child. A plain view would show a child who smiles.",
+      "prompt": "Looking down from standing height at six children in blue school uniforms coming through a gate in a yellow wall in Enugu. The nearest child, a boy of six, holds out his left foot. That shoe has a large, lopsided double bow. The laces of the other shoe trail in the red earth. He watches a friend who is shouting something. Patchy shade from a mango tree at three in the afternoon. No text."
     },
     {
       "name": "keys",
@@ -28,6 +30,8 @@
       "place": "A small tiled kitchen in Gdansk, magnets from other people's holidays",
       "camera": "At eye level, at arm's length",
       "light": "The bulb of the fridge at seven in the morning, white and a little green, the room behind it blue",
+      "way": "plain",
+      "why_this_way": "The joke is that they lie there as if they belonged. Anything clever would point at them.",
       "prompt": "The open door of a full, ordinary fridge at arm's length, seen at eye level. On the middle shelf, between a carton of milk and half a lemon on a saucer, lies a bunch of keys with a red plastic tag. At the right edge, past the door with its holiday magnets, a kitchen counter is covered with emptied drawers, tea towels and a tipped-over bowl. The only light is the bulb of the fridge, and the room behind is blue with early morning. No people. No text."
     }
   ]

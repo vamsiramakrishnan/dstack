@@ -8,6 +8,7 @@ import dstack_studio
 import pytest
 
 from dstack_commands import cli, shots
+from dstack_commands.kit import KIT
 
 EXAMPLES = Path(cli.__file__).resolve().parents[3] / "examples"
 
@@ -88,6 +89,57 @@ def test_shoot_sends_the_prompt_of_the_row_as_it_stands(tmp_path, monkeypatch):
     path = plan(tmp_path)
     assert cli.main(["shoot", "--shot", f"{path}#keys", "--out", "a.png"]) == 0
     assert sent == [json.loads(path.read_text(encoding="utf-8"))["shots"][1]["prompt"]]
+
+
+def rivals_made_like(way, **child):
+    def change(rows):
+        for row in rows:
+            row.update(subject="pride", way=way)
+        rows[1].update(child)
+
+    return change
+
+
+def test_rivals_are_made_in_different_ways_and_children_may_keep_theirs(tmp_path):
+    """Twelve of twelve rows once said "eye level", and every rival was the same photograph of another thing."""
+    result = shots.check_shots(plan(tmp_path, rivals_made_like("straight-down")))
+    assert fields(result) == {("keys", "way")}
+    assert shots.check_shots(plan(tmp_path, rivals_made_like("straight-down", parent="gate")))["ok"]
+
+
+@pytest.mark.parametrize("way", ["cinematic", "own:", "own: "])
+def test_a_way_is_in_the_kit_or_says_what_it_does(way, tmp_path):
+    result = shots.check_shots(plan(tmp_path, lambda rows: rows[0].update(way=way)))
+    assert fields(result) == {("gate", "way")}
+
+
+@pytest.mark.parametrize("words", ["f/2.8", "1/15s", "ISO 200", "85mm lens", "A 35 mm wide lens"])
+def test_a_setting_is_not_an_instruction(words, tmp_path):
+    result = shots.check_shots(plan(tmp_path, lambda rows: rows[0].update(prompt=f"A child. {words}.")))
+    assert fields(result) == {("gate", "prompt")}
+
+
+def test_the_words_of_the_way_are_sent_with_the_prompt(tmp_path):
+    path = plan(tmp_path, lambda rows: rows[0].update(way="straight-down"))
+    prompt, refs = shots.shot_prompt(f"{path}#gate")
+    assert prompt.endswith(KIT["straight-down"].say) and refs == []
+    prompt, _ = shots.shot_prompt(f"{plan(tmp_path)}#gate")
+    assert prompt.endswith("Everything above the knees is soft.") and "own:" not in prompt
+
+
+def test_the_words_of_the_kit_pass_its_own_rule():
+    for name, way in KIT.items():
+        assert not shots._SETTINGS.search(way.say), name
+
+
+def test_a_guide_goes_along_as_the_composition(tmp_path):
+    path = plan(tmp_path, lambda rows: rows[0].update(guide="study/light_guide.png"))
+    with pytest.raises(ValueError, match="does not exist"):
+        shots.shot_prompt(f"{path}#gate")
+    (tmp_path / "study").mkdir()
+    (tmp_path / "study" / "light_guide.png").touch()
+    prompt, refs = shots.shot_prompt(f"{path}#gate")
+    assert refs == [f"composition:{tmp_path / 'study' / 'light_guide.png'}"] and "gray blocks" in prompt
 
 
 @pytest.mark.parametrize("spec", ["shots.json", "#gate", "shots.json#"])

@@ -44,7 +44,7 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
 2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
 3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
-4. **Fix what the reviewer saw.** Record each problem with `review-ledger add --impact`. `required` blocks delivery. `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
+4. **Fix what the reviewer saw.** Record each problem with `review-ledger add --impact`. `required` blocks delivery. `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one redesign, unless you start it with `--no-structural-redesign`.
 5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
 6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
 
@@ -56,11 +56,12 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 |---|---|---|
 | Ribbed glass over an image | [01](exemplars/01_reeded_monolith.jpg) | [reeded-glass-pom.glsl.js](exemplars/blocks/reeded-glass-pom.glsl.js) |
 | A looping clip with relief, relit in 3D | [02](exemplars/02_nocturne_rain.jpg) | [omni-video-relief.js](exemplars/blocks/omni-video-relief.js) |
-| Light under water, bright edges | [03](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
-| Studio lights, metal and fine lines | [04](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
+| Light under water | [03](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
+| Studio lights and metal | [04](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
 | A drawing made solid | [05](exemplars/05_svg_extrude_studio.jpg) | [svg-extrude-3d.js](exemplars/blocks/svg-extrude-3d.js) |
-| A photograph from a real lens and film | [06](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
+| A photograph with a film look | [06](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
 | A map table with evidence on it | [07](exemplars/07_tactile_atlas.jpg) | [tactile-atlas-stage.js](exemplars/blocks/tactile-atlas-stage.js) |
+| One scene, made in 18 ways | [09](exemplars/09_kit.jpg) | `shot-list start` |
 | Film and paper timing | [08](exemplars/08_archival_cinema.jpg) | [motion-craft-timing.js](exemplars/blocks/motion-craft-timing.js) |
 | Type, grid and tested color chords | | [swiss-typographic-tokens.css](exemplars/blocks/swiss-typographic-tokens.css) |
 | Menus and drags that feel direct | | [fluid-ui-motion.js](exemplars/blocks/fluid-ui-motion.js) |
@@ -70,7 +71,7 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 | Settings that a person can change later | | [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
 | Transitions, type and sound that move together | | [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js), [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js) |
 
-Keep type, grids, controls, charts and geometry in code, so that they stay sharp and editable. Use a model for photographs, textures, sound and movement.
+Keep type, controls, charts and geometry in code, so that they stay sharp. Use a model for photographs, sound and movement.
 
 ## Commands
 
