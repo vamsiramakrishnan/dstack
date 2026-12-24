@@ -119,6 +119,12 @@ def test_a_setting_is_not_an_instruction(words, tmp_path):
     assert fields(result) == {("gate", "prompt")}
 
 
+def test_a_way_of_your_own_is_no_way_around_that(tmp_path):
+    """ "own: 85mm selective focus" passed, because only "85mm lens" was looked for."""
+    result = shots.check_shots(plan(tmp_path, lambda rows: rows[0].update(way="own: 85mm selective focus")))
+    assert fields(result) == {("gate", "way")}
+
+
 def test_the_words_of_the_way_are_sent_with_the_prompt(tmp_path):
     path = plan(tmp_path, lambda rows: rows[0].update(way="straight-down"))
     prompt, refs = shots.shot_prompt(f"{path}#gate")

@@ -47,6 +47,7 @@ python3 scripts/dstack_cli.py shot-list check <project>/shots.json
 - **Rivals of one subject are made in different ways.** The check refuses two that are not. A child names its `parent`, and may keep its way.
 - **Say what a setting does.** The model has no lens and no shutter. "200mm, f/2" changes next to nothing. "We look through leaves that almost touch the lens" changes the picture.
 - **A plain view wins when it says it best.** Nine pictures in nine ways are a sample book. The way must have a reason that you could tell the user.
+- **Let one rival leave the camera behind** in the first round: cut out, painted, printed or told in a strip. It may lose. If nobody tries it, you never know.
 
 **To put the camera exactly where you want it, build the scene in blocks.** A person is a cylinder and a ball, a bus is a box. `eye` is where the tripod stands, `target` is what it points at, and `fov_deg` is the lens: about 90 is very wide, 40 is normal, and 12 is a long lens from far away. Copy `examples/street.json` from the skill, then draw it and name the drawing in the row as `"guide": "study/guides/light_guide.png"`:
 

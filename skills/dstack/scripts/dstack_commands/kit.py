@@ -50,8 +50,8 @@ KIT: dict[str, Way] = {
     "straight-down": Way(
         "35mm on an overhead arm or a balcony",
         "A pattern, a gap in it, or a life laid out",
-        "We look straight down from high above. We see heads, shoulders, shadows and the pattern of the ground, and no "
-        "horizon. The person is well off the center.",
+        "We look straight down from above. Whatever lies or stands there becomes a flat pattern with its shadows, and there "
+        "is no horizon. The thing that matters is well off the center.",
     ),
     "two-places-in-one": Way(
         "50mm at a window, without a polarizer",
@@ -69,8 +69,8 @@ KIT: dict[str, Way] = {
     "near-and-far": Way(
         "Split diopter, or two frames focused apart",
         "Two things that weigh the same: an object here, a person there",
-        "A small object fills the left half of the frame, so near that it is larger than the person, and it is "
-        "perfectly sharp. The person stands far away in the right half, just as sharp. A soft seam runs between them.",
+        "One thing right in front of our eyes fills the left half of the frame, so near that it looks huge, and it is "
+        "perfectly sharp. What we look at is far away in the right half, just as sharp. A soft seam runs between them.",
     ),
     "one-detail": Way(
         "100mm macro, a few centimeters away",

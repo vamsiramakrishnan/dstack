@@ -33,9 +33,7 @@ QUESTIONS: dict[str, str] = {
 MUST_DIFFER = ("looker", "place", "camera", "light")
 OWN_WAY = "own:"
 # A model has no lens and no shutter. These words cost room in the prompt and change next to nothing.
-_SETTINGS = re.compile(
-    r"\bf/\d[\d.]*|\b1/\d+ ?s(?:ec\w*)?\b|\bISO ?\d+|\b\d+ ?mm\b(?= (?:\w+ )?lens)|\b\d+ ?mm f\b", re.I
-)
+_SETTINGS = re.compile(r"\bf/\d[\d.]*|\b1/\d+ ?s(?:ec\w*)?\b|\bISO ?\d+|\b\d{2,3} ?mm\b", re.I)
 
 
 def taste_lines(folder: str | Path = ".") -> tuple[Path | None, list[str]]:
@@ -122,7 +120,8 @@ def check_shots(path: str | Path) -> dict[str, Any]:
         if way and way not in KIT and not _words(way.removeprefix(OWN_WAY) if way.startswith(OWN_WAY) else ""):
             add(row, "way", f"Not in the kit. Write '{OWN_WAY} ' and what it does, or one of: {', '.join(KIT)}.")
         if settings := _SETTINGS.findall(f"{row.get('prompt') or ''} {way}"):
-            add(row, "prompt", f"The model has no camera to set to {settings[0]}. Say what that does to the picture.")
+            field = "way" if _SETTINGS.search(way) else "prompt"
+            add(row, field, f"The model has no camera to set to {settings[0]}. Say what that does to the picture.")
     for index, row in enumerate(rows):
         for other in rows[:index]:
             rivals = _words(other.get("subject")) == _words(row.get("subject"))
