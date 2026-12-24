@@ -159,6 +159,7 @@ class SkillAudit:
         self.skills_dir = skills_dir
         self.manifests = manifests
         self.run_examples = run_examples
+        self.examples_run = 0
         self.findings: list[Finding] = []
         self.stats: dict[str, dict] = {}
         self._slug_cache: dict[Path, set[str]] = {}
@@ -538,7 +539,10 @@ class SkillAudit:
                 with tempfile.TemporaryDirectory() as tmp:
                     copy = Path(tmp) / skill
                     shutil.copytree(root, copy, ignore=shutil.ignore_patterns(*SKIP_PARTS, "*.pyc"))
-                    env = {**os.environ, "SKILLS": str(root.parent)}
+                    # The example's python3 is the Python that runs the audit, with the same packages.
+                    path = f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"
+                    env = {**os.environ, "SKILLS": str(root.parent), "PATH": path, "TMPDIR": tmp}
+                    self.examples_run += 1
                     try:
                         proc = subprocess.run(
                             ["bash", "-euo", "pipefail", "-c", body],
@@ -571,7 +575,8 @@ def render_text(audit: SkillAudit) -> str:
         out.append(f"{f.severity:7s} {f.rule:11s} {loc}: {f.message}")
     errors = sum(f.severity == "error" for f in audit.findings)
     warnings = len(audit.findings) - errors
-    out.append(f"\n{len(audit.manifests)} skills audited: {errors} error(s), {warnings} warning(s)")
+    ran = f", {audit.examples_run} example(s) run" if audit.run_examples else ""
+    out.append(f"\n{len(audit.manifests)} skills audited: {errors} error(s), {warnings} warning(s){ran}")
     return "\n".join(out)
 
 
@@ -636,6 +641,9 @@ def main(argv: list[str] | None = None) -> int:
         with summary.open("a", encoding="utf-8") as fh:
             fh.write(render_markdown(audit))
 
+    if args.run_examples and not audit.examples_run:
+        print(f"error   examples    no code block is tagged {RUN_TAG}, so no example ran", file=sys.stderr)
+        return 1
     failing = {"error", "warning"} if args.strict else {"error"}
     return 1 if any(f.severity in failing for f in audit.findings) else 0
 

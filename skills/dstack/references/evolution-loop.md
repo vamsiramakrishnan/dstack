@@ -56,7 +56,7 @@ Run 1 to 3 generations per deliverable. Record findings in a ledger (`dstack_cli
 
 These commands work when pasted in order. Start in the skill folder. The stand-in images take the place of your captures, and the text in `critique.txt` and `verdict.json` takes the place of what the reviewer writes.
 
-```bash
+```bash skill-audit:run
 DSTACK="$PWD/scripts/dstack_cli.py"
 cd "$(mktemp -d)"
 

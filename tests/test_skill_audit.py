@@ -308,7 +308,16 @@ def test_installer_follows_manifest_dependencies_and_excludes(tmp_path):
     assert shipped == ["SKILL.md", "scripts/run.py", "skill.toml"]
 
 
+def test_an_audit_that_ran_no_example_does_not_pass(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)  # this report is not the one for the job
+    make_skill(tmp_path, "alpha", "```bash\nexit 0\n```\n")
+    assert skill_audit.main(["--skills", str(tmp_path)]) == 0
+    assert skill_audit.main(["--skills", str(tmp_path), "--run-examples"]) == 1
+    assert "no example ran" in capsys.readouterr().err
+
+
 def test_the_repository_skills_pass_the_audit():
+    """Runs the tagged examples too, such as the complete run in dstack's evolution-loop.md."""
     skills = ROOT / "skills"
-    errors = [f for f in audit(skills) if f.severity == "error"]
+    errors = [f for f in audit(skills, run_examples=True) if f.severity == "error"]
     assert errors == [], "\n".join(f"{f.skill}/{f.file}:{f.line}: {f.message}" for f in errors)

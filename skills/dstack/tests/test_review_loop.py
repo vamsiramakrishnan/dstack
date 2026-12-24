@@ -843,19 +843,3 @@ def test_the_loop_names_only_real_commands_and_no_host_tools():
     named |= {span.split()[0] for span in re.findall(r"`([a-z]+-[a-z-]+(?: [^`]*)?)`", text)}
     styles = {"swiss-editorial", "braun-instrument", "tufte-analytical", "tactile-atlas", "cut-paper-cinema"}
     assert named - styles <= commands
-
-
-@pytest.mark.skipif(not shutil.which("bash"), reason="bash not installed")
-def test_the_complete_run_in_the_loop_works_as_pasted(tmp_path: Path):
-    block = re.search(r"^```bash\n(.*?)^```$", LOOP_DOC.read_text(encoding="utf-8"), re.M | re.S).group(1)
-    script = "set -E\ntrap 'echo \"FAILED $BASH_COMMAND\" >&2' ERR\n" + block
-    # The block calls "python3"; make that the interpreter that runs this test.
-    (tmp_path / "python3").symlink_to(sys.executable)
-    env = {"PATH": f"{tmp_path}:/usr/bin:/bin", "TMPDIR": str(tmp_path), "HOME": str(tmp_path)}
-
-    run = subprocess.run(["bash", "-c", script], cwd=SKILL, env=env, capture_output=True, text=True, timeout=60)
-
-    failed = [line for line in run.stderr.splitlines() if line.startswith("FAILED")]
-    assert all("grade-ab" in line for line in failed), run.stderr
-    packets = list(tmp_path.glob("*/acceptance/acceptance_packet.md"))
-    assert len(packets) == 1, run.stderr

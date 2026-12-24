@@ -12,7 +12,7 @@ python -m playwright install chromium
 ```sh
 ruff check .
 python -m pytest -n auto --dist loadgroup       # installer, commands, website and demos
-node skills/visual-essay/test/run.mjs           # the visual essay compiler
+node skills/visual-essay/test/run.mjs           # the visual essay compiler, with Node 22 or newer
 python scripts/skill_audit.py --run-examples    # links, paths, budgets and examples of every skill
 ```
 
