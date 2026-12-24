@@ -923,9 +923,10 @@ class AestheticsDB:
         full = are_full(tbl.search().select(["text_vec"]).limit(tbl.count_rows() or 1).to_arrow()["text_vec"])
         return not full.any() if backend == "local" else bool(full.all())
 
-    def require_comparable(self, backend: str) -> None:
+    def mismatch(self, backend: str) -> str:
+        """Why the vectors of this backend mean nothing in this library, and what to do. An empty text if they fit."""
         if self.comparable(backend):
-            return
+            return ""
         library = shlex.quote(str(self.db_path))
         fix = {
             "local": "Use the backend that did: --backend siglip, as for a library from aesthetics-sync, or --backend gemini.",
@@ -933,10 +934,14 @@ class AestheticsDB:
             "gemini": "Leave out --backend, or start another library with: "
             "aesthetics-harvest --mode stream --backend gemini --db NEW_PATH",
         }[backend]
-        raise ValueError(
+        return (
             f"Not all styles in {library} were embedded with --backend {backend}, "
             f"and vectors of two backends cannot be compared. {fix}"
         )
+
+    def require_comparable(self, backend: str) -> None:
+        if reason := self.mismatch(backend):
+            raise ValueError(reason)
 
     def create_or_overwrite(self, records: Sequence[dict[str, Any]]) -> dict[str, Any]:
         rows = [normalize_record(r, dim=self.dim) for r in records]
@@ -1238,12 +1243,17 @@ class AestheticsDB:
         backend: str = "gemini",
         sheet_out: str | Path | None = None,
     ) -> dict[str, Any]:
-        """Hybrid RRF search (BM25 + vector ANN) with Lab harmony, competitive repulsion, Elo weighting, and anti-slop MMR."""
+        """Hybrid RRF search (BM25 + vector ANN) with Lab harmony, competitive repulsion, Elo weighting, and anti-slop MMR.
+
+        If the library was embedded with another backend, a query is only compared by its words, and a note says so.
+        """
         tbl = self.open_table()
-        if image_path or away_from_image or (query and query.strip()):
-            self.require_comparable(backend)
         image_mode = image_path is not None
         need_img_vec = image_mode or (away_from_image is not None)
+        if need_img_vec:
+            self.require_comparable(backend)
+        words_only = "" if image_mode or not (query and query.strip()) else self.mismatch(backend)
+        note = {"note": f"Ranked by words only. {words_only}"} if words_only else {}
         where_sql = self._build_where(
             kind=kind,
             family=family,
@@ -1272,14 +1282,15 @@ class AestheticsDB:
                 rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (1.0 / (40.0 + rank)) + 0.02 * sim
         elif query and query.strip():
             # 1. Dense text_vec ANN search
-            q_vec = _pad_vec(da.embed_style_text(query.strip(), backend=backend, dim=self.dim, task_type="RETRIEVAL_QUERY"), self.dim)
-            v_builder = tbl.search(q_vec, vector_column_name="text_vec").metric("cosine").select(cols + ["_distance"]).limit(pool_limit)
-            if where_sql:
-                v_builder = v_builder.where(where_sql, prefilter=True)
-            vec_hits = v_builder.to_list()
-            for rank, r in enumerate(vec_hits, 1):
-                rows_by_id[r["id"]] = r
-                rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (1.0 / (40.0 + rank))
+            if not words_only:
+                q_vec = _pad_vec(da.embed_style_text(query.strip(), backend=backend, dim=self.dim, task_type="RETRIEVAL_QUERY"), self.dim)
+                v_builder = tbl.search(q_vec, vector_column_name="text_vec").metric("cosine").select(cols + ["_distance"]).limit(pool_limit)
+                if where_sql:
+                    v_builder = v_builder.where(where_sql, prefilter=True)
+                vec_hits = v_builder.to_list()
+                for rank, r in enumerate(vec_hits, 1):
+                    rows_by_id[r["id"]] = r
+                    rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (1.0 / (40.0 + rank))
 
             # 2. Native LanceDB BM25 Full-Text Search
             try:
@@ -1290,8 +1301,9 @@ class AestheticsDB:
                 for rank, r in enumerate(fts_hits, 1):
                     rows_by_id[r["id"]] = r
                     rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (0.85 / (40.0 + rank))
-            except Exception:
-                pass
+            except Exception:  # such as a library without an index of its words
+                if words_only:
+                    raise ValueError(words_only) from None
         else:
             # Facet/color browse without text/image query
             b_builder = tbl.search().select(cols).limit(max(240, pool_limit))
@@ -1369,6 +1381,7 @@ class AestheticsDB:
                 "count": 0,
                 "vendi_score": 0.0,
                 "unique_families": 0,
+                **note,
                 "hits": [],
             }
 
@@ -1448,12 +1461,13 @@ class AestheticsDB:
             "collection": collection,
             "harmony": harmony if near_hex else None,
             "avoid_hex": avoid_list or None,
-            "modality": "image_vec" if image_mode else "text_vec+bm25_rrf",
+            "modality": "image_vec" if image_mode else "bm25" if words_only else "text_vec+bm25_rrf",
             "candidate_pool": len(candidates),
             "count": len(selected),
             "vendi_score": vendi,
             "unique_families": len({r.get("predicted_family") or r.get("family") for r in selected}),
             "sheet": sheet_saved,
+            **note,
             "hits": [_row_to_public_handle(r, score=rrf_scores.get(r["id"], 0.0) / max_rrf) for r in selected],
         }
 

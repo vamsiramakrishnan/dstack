@@ -394,14 +394,16 @@ def test_a_start_folder_that_was_deleted_is_named_as_the_problem(tmp_path):
     assert run.returncode == 2 and "no longer exists" in json.loads(run.stderr)["error"]
 
 
-def test_a_new_style_library_is_never_searched_with_another_backend(tmp_path):
+def test_a_new_style_library_is_never_compared_with_another_backend(tmp_path):
     """The styles that ship with dstack are embedded locally, and vectors of two backends cannot be compared."""
     pytest.importorskip("lancedb")
     library = tmp_path / "styles.lance"
+    search = ("aesthetics-search", "risograph poster", "--db", str(library))
     for backend, fix in (("siglip", "--mode reembed-siglip"), ("gemini", "Leave out --backend")):
-        run = dstack("aesthetics-search", "risograph poster", "--db", str(library), "--backend", backend, GEMINI_API_KEY="x")
-        assert run.returncode == 2 and fix in json.loads(run.stderr)["error"]
-    assert json.loads(dstack("aesthetics-search", "risograph poster", "--db", str(library)).stdout)["ok"] is True
+        found = json.loads(dstack(*search, "--backend", backend, GEMINI_API_KEY="x").stdout)
+        assert found["hits"] and found["modality"] == "bm25" and fix in found["note"]
+    found = json.loads(dstack(*search).stdout)
+    assert found["hits"] and found["modality"] != "bm25" and "note" not in found
 
 
 def test_harvest_starts_without_a_style_library(tmp_path):

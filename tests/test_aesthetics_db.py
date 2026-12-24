@@ -596,13 +596,21 @@ def siglip_library(tmp_path):
 
 
 def test_styles_are_only_compared_with_the_backend_that_embedded_them(siglip_library, tmp_path):
-    with pytest.raises(ValueError, match="--backend siglip"):
-        siglip_library.search("linen", backend="local")
+    found = siglip_library.search("linen", backend="local", anti_slop=False)
+    assert [hit["id"] for hit in found["hits"]] == ["print/linen"] and found["modality"] == "bm25"
+    assert found["note"].startswith("Ranked by words only.") and "--backend siglip" in found["note"]
+    missed = siglip_library.search("concrete", backend="local", anti_slop=False)
+    assert missed["hits"] == [] and "--backend siglip" in missed["note"]
+    (tmp_path / "plate.jpg").write_bytes(_make_jpeg((200, 90, 40)))
+    for image in ("image_path", "away_from_image"):
+        with pytest.raises(ValueError, match="--backend siglip"):
+            siglip_library.search("linen", backend="local", **{image: tmp_path / "plate.jpg"})
     (tmp_path / "inbox").mkdir()
     with pytest.raises(ValueError, match="--backend siglip"):
         siglip_library.ingest_inbox(tmp_path / "inbox", backend="local")
     with mock.patch.object(da, "embed_style_text", return_value=FULL):
-        assert siglip_library.search("linen", backend="siglip", anti_slop=False)["hits"][0]["id"] == "print/linen"
+        found = siglip_library.search("linen", backend="siglip", anti_slop=False)
+    assert found["hits"][0]["id"] == "print/linen" and "note" not in found
     assert siglip_library.search(None, near_hex="#c85a28", backend="local", anti_slop=False)["ok"] is True  # no vector is used
 
 
@@ -610,8 +618,8 @@ def test_a_library_with_vectors_of_two_backends_has_to_be_converted(siglip_libra
     siglip_library.upsert([{"id": "own/ink", "title": "Ink", "text_vec": da.embed_style_text("ink", backend="local")}])
     for backend in ("local", "siglip"):
         assert not siglip_library.comparable(backend)
-    with pytest.raises(ValueError, match="--mode reembed-siglip"):
-        siglip_library.search("ink", backend="siglip")
+    found = siglip_library.search("ink", backend="siglip", anti_slop=False)
+    assert found["hits"][0]["id"] == "own/ink" and "--mode reembed-siglip" in found["note"]
 
 
 def test_a_transfer_test_leaves_out_a_comparison_that_means_nothing(siglip_library):
