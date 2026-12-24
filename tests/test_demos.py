@@ -59,6 +59,9 @@ def open_page(browser):
 
 def press_space_on_buttons(page, limit):
     """Space on a focused button must click that button and nothing else."""
+    usable = "b => b.isConnected && !b.disabled && b.checkVisibility() && !b.closest('[inert]')"
+    focused = "b => document.activeElement === b"
+    page.clock.install()
     page.evaluate("""() => { window.__clicks = [];
         document.addEventListener('click', e => window.__clicks.push(e.target.closest('button')), true); }""")
     tried = 0
@@ -66,12 +69,17 @@ def press_space_on_buttons(page, limit):
         if tried == limit:
             break
         # An earlier press may have replaced, hidden or disabled this button.
-        if not button.evaluate("b => b.isConnected && !b.disabled && b.checkVisibility() && !b.closest('[inert]')"):
+        if not button.evaluate(usable):
             continue
         name = button.evaluate("b => b.outerHTML.slice(0, 80)")
         button.focus()
-        if not button.evaluate("b => document.activeElement === b"):
+        if not button.evaluate(focused):
             continue
+        # The answer to an earlier press can come late. It must not take the focus from someone who has moved on.
+        page.clock.fast_forward(2000)
+        if not button.evaluate(usable):
+            continue
+        assert button.evaluate(focused), f"{name} lost the focus to {page.evaluate('document.activeElement.outerHTML')}"
         page.evaluate("window.__clicks = []")
         page.keyboard.press("Space")
         assert button.evaluate("b => window.__clicks.length === 1 && window.__clicks[0] === b"), name
@@ -349,6 +357,24 @@ def test_failed_invoice_submission_survives_a_reload(open_page):
     blocked.get_by_role("button", name="Retry ERP Sync").click()
     blocked.wait_for_selector("#status-badge[data-state=recovered]")
     assert errors == []
+
+
+@pytest.mark.browser
+def test_the_keyboard_lands_on_the_next_step_after_each_answer(open_page):
+    """The pressed button is disabled or removed, and the focus must not fall back to the top of the page."""
+    page = open_page("demos/invoice-discrepancy-operate.html")
+    page.clock.install()
+    fail, banner = page.locator("#test-fail-btn"), page.locator("#state-banner")
+    for button, next_step in (
+        (fail, "Retry ERP Sync"),
+        (banner.get_by_role("button", name="Retry ERP Sync"), "Re-open for new scenario"),
+        (banner.get_by_role("button", name="Re-open for new scenario"), "approve"),
+        (fail, "Retry ERP Sync"),
+        (banner.get_by_role("button", name="Start over"), "approve"),
+    ):
+        button.press("Space")
+        page.clock.fast_forward(2000)
+        assert page.evaluate("document.activeElement.dataset.choice || document.activeElement.textContent") == next_step
 
 
 # 11. The title and a loading line arrive before the large scripts, and WebGL trouble is explained.

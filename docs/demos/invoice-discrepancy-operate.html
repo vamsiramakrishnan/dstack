@@ -1034,6 +1034,12 @@
     return "Variance approval and release ($31,040.00)";
   }
 
+  // A pressed button can be disabled or removed. The next step then gets its focus, unless someone has moved on.
+  function catchFocus(next) {
+    var at = document.activeElement;
+    if (next && (!at || at === document.body || at.disabled)) next.focus();
+  }
+
   function setStatus(nextState, title, copy, buttons, keepFocus) {
     state = nextState;
     var locked = state !== "review";
@@ -1046,6 +1052,7 @@
     if (nextState === "review") {
       statusBadge.textContent = "Pending Buyer Decision";
       banner.classList.remove("visible");
+      catchFocus(choiceBtns.find(function (b) { return b.dataset.choice === selectedChoice; }));
       return;
     }
     banner.setAttribute("data-kind", nextState);
@@ -1066,13 +1073,12 @@
       btn.addEventListener("click", cfg.onClick);
       bannerActions.appendChild(btn);
     });
-    if (!keepFocus && bannerActions.firstElementChild) bannerActions.firstElementChild.focus();
+    if (!keepFocus) catchFocus(bannerActions.firstElementChild);
   }
 
   function editDecision() {
     save(false);
     setStatus("review");
-    choiceBtns.find(function (b) { return b.dataset.choice === selectedChoice; }).focus();
   }
 
   function executeSync(retry) {
