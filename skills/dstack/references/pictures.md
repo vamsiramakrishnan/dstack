@@ -6,6 +6,8 @@ It has to be worth looking at **and** have something to say. Beauty that tells n
 
 **Look out of the feeling, not at it.** The usual picture shows a person having a feeling, so the model makes them act. Ask instead: what does this person see right now, and what can they not stop looking at? Then the picture is their glance. Nobody in it has to perform, and the viewer has the feeling.
 
+Test it with one question: **who has the feeling?** If the answer is somebody in the picture, you are still looking at it. A sad person across the table is the usual picture again, seen from a chair. Show the thing itself, where this person would come across it.
+
 **Keep it the size of a normal day.** Feelings are mostly about small differences: slightly better, a little late, almost the same. Make the difference so small that you could deny it. A palace, a storm or a shaft of light makes it theater, and theater is the AI look too.
 
 A picture model answers with the average of everything that fits your words. Name a subject and you get the picture that everyone has already seen: one good-looking person, one clear expression, soft light, a tidy room with exactly the right props. Better light and finer grain do not help. They make the average more expensive. What is missing is **someone who noticed something, and chose it over the obvious**. That has to come from you, because the model will not supply it.
@@ -38,7 +40,7 @@ Write a shot list with one row for each picture, and fill in every column:
 | Column | What goes in it |
 |---|---|
 | **Who** | One particular person: a first name, an age, where in the world they live and come from, what they do, what they put on this morning and why |
-| **Whose eyes** | Who is looking, from where, and at what. If it is the person who has the feeling: where their eyes stop, what they only half see at the edge, and what of their own is in view, such as their lap, sleeve or bag. The other people do not know that they are being looked at |
+| **Whose eyes** | Who is looking, from where, and at what. This person is cast too: age, skin color, sleeve. Say where their eyes stop first and what they find second. What the eyes stop at is the largest or the clearest thing, and their own things are smaller, cut off or out of focus. The other people are busy and do not look into the camera, unless being seen is what the picture is about |
 | **How much** | The size of the difference, in plain numbers or words: two years older, one seat further, a slightly better version of the same thing |
 | **Where** | A place that this person is in every week. Name the city, the walls, the seats, what is on the table |
 | **Face** | What the person is trying to do, and what crosses their face while they do it. Direct an actor: "she tries not to laugh while the priest is speaking" plays. "She looks joyful" does not |
@@ -48,6 +50,7 @@ Write a shot list with one row for each picture, and fill in every column:
 Then read the list down each column, not along the rows:
 
 - **People:** the set looks like the world. Different continents, skin colors, ages, bodies, faiths, and rich as well as poor. Each is somebody at home in their own life, and not a stand-in for a group, in costume or in misery.
+- **The one who looks:** not the same skin, sleeve or seat each time. Their hands are in at most one picture of three. A glance needs no hands to be a glance.
 - **Faces:** most pictures show somebody's face, busy with their own thing. At most one shows a back.
 - **Camera:** no distance and angle twice. Have at least one close face, one wide view and one seen from above or below.
 - **Places, hours and colors:** no two alike. Have both day and night, indoors and outdoors, warm and cool.
@@ -133,7 +136,7 @@ A child wins only if the reader looks at it longest **and** the light tells some
 
 ## 7. Look at the set, then finish
 
-Lay the survivors side by side and go through the columns of the shot list again, on the pictures and not on the plan. Count the faces, the backs, the doorways, the kitchens, the gray rooms, and who is there. If two share a viewpoint, a kind of light or a room, take the runner-up of one. If the set does not look like the world, or fewer than two of three show a face, shoot again before you finish. `diversity-check` finds pictures that are too alike in color and layout. It cannot see that two say the same thing. `pixel-audit` measures order and calm, which a picture may not want, so do not choose by it.
+Lay the survivors side by side and go through the columns of the shot list again, on the pictures and not on the plan. Count the faces, the backs, the hands at the bottom edge, the smiles into the camera, the doorways, the kitchens, the gray rooms, and who is there. Whatever comes back three times has become a trick. If two share a viewpoint, a kind of light or a room, take the runner-up of one. If the set does not look like the world, or fewer than two of three show a face, shoot again before you finish. `diversity-check` finds pictures that are too alike in color and layout. It cannot see that two say the same thing. `pixel-audit` measures order and calm, which a picture may not want, so do not choose by it.
 
 Shoot the finals larger with `--ref base:<draft>`, and compare each with its draft. Keep the draft if the large one became prettier and weaker. Do not add grain or a film look at the end.
 
