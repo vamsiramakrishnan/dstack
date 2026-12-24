@@ -83,50 +83,44 @@ def press_space_on_buttons(page, limit):
 @pytest.mark.browser
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
 def test_every_page_loads_offline_with_a_way_back(browser, size):
-    contexts, pages = [], []
-    for path in PAGES:
-        context = browser.new_context(
-            viewport={"width": size[0], "height": size[1]},
-            offline=True,
-            has_touch=size == PHONE,
-            reduced_motion="reduce",
-        )
-        page = context.new_page()
-        problems = []
-        page.on("console", lambda m, out=problems: out.append(m.text[:200]) if m.type == "error" else None)
-        page.on("pageerror", lambda e, out=problems: out.append(str(e)[:200]))
-        page.on("request", lambda r, out=problems: out.append(r.url[:100]) if r.url.startswith("http") else None)
-        page.goto(path.as_uri() + FROZEN.get(path.name, ""), wait_until="commit")
-        contexts.append(context)
-        pages.append((path, page, problems))
-
     looks = {}
-    for path, page, problems in pages:
+    options = {
+        "viewport": {"width": size[0], "height": size[1]},
+        "offline": True,
+        "has_touch": size == PHONE,
+        "reduced_motion": "reduce",
+    }
+    for path in PAGES:
         name = path.name
-        page.wait_for_load_state("load")
-        if name == "agents-cinema.html":
-            page.wait_for_function("window.__DSTACK_READY__ === true", timeout=30000)
-        assert page.locator("h1").count() == 1, name
-        link = page.get_by_role("link", name="← All demos")
-        assert link.count() == 1 and link.is_visible(), name
-        target, anchor = link.get_attribute("href").split("#")
-        assert anchor == "demos" and (path.parent / target).resolve() == DOCS / "index.html", name
-        assert (path.parent / target).is_file(), name
-        assert link.evaluate(COVERS) == [], name
-        if size == PHONE:
-            assert link.bounding_box()["height"] >= 44, name
-        looks[name] = link.evaluate(LOOK)
-        head = path.read_text(encoding="utf-8")
-        generated = head.partition("<!-- gen:head -->")[2].partition("<!-- /gen:head -->")[0]
-        for once in ("<title>", '<meta name="description"', 'rel="icon"'):
-            assert head.partition("<body")[0].count(once) == generated.count(once) == 1, (name, once)
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
-        if size == DESKTOP:
-            press_space_on_buttons(page, 2 if name == "agents-cinema.html" else 40)
-        assert problems == [], name
+        # One page at a time. The 3D pages never stop drawing, so together they starve each other on a busy machine.
+        with browser.new_context(**options) as context:
+            page = context.new_page()
+            problems = []
+            page.on("console", lambda m, out=problems: out.append(m.text[:200]) if m.type == "error" else None)
+            page.on("pageerror", lambda e, out=problems: out.append(str(e)[:200]))
+            page.on("request", lambda r, out=problems: out.append(r.url[:100]) if r.url.startswith("http") else None)
+            page.goto(path.as_uri() + FROZEN.get(name, ""))
+            if name == "agents-cinema.html":
+                page.wait_for_function("window.__DSTACK_READY__ === true", timeout=30000)
+            assert page.locator("h1").count() == 1, name
+            link = page.get_by_role("link", name="← All demos")
+            assert link.count() == 1 and link.is_visible(), name
+            target, anchor = link.get_attribute("href").split("#")
+            assert anchor == "demos" and (path.parent / target).resolve() == DOCS / "index.html", name
+            assert (path.parent / target).is_file(), name
+            assert link.evaluate(COVERS) == [], name
+            if size == PHONE:
+                assert link.bounding_box()["height"] >= 44, name
+            looks[name] = link.evaluate(LOOK)
+            head = path.read_text(encoding="utf-8")
+            generated = head.partition("<!-- gen:head -->")[2].partition("<!-- /gen:head -->")[0]
+            for once in ("<title>", '<meta name="description"', 'rel="icon"'):
+                assert head.partition("<body")[0].count(once) == generated.count(once) == 1, (name, once)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+            if size == DESKTOP:
+                press_space_on_buttons(page, 2 if name == "agents-cinema.html" else 40)
+            assert problems == [], name
     assert len({tuple(look) for look in looks.values()}) == 1, looks
-    for context in contexts:
-        context.close()
 
 
 @pytest.mark.browser
