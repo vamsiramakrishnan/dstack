@@ -356,17 +356,21 @@ def compile_personal_taste_block(
     manifold_path: str | Path | None = None,
     taste_md: str | Path | None = None,
 ) -> str:
-    """Compile a concise, inspectable [--p :: PERSONAL TASTE PROFILE] from taste.md and/or T+/T- manifold."""
+    """Turn what one person wrote about their taste into prompt lines. Never make up a taste for them."""
     cues: list[str] = []
     if taste_md is not None:
-        tp = Path(taste_md)
-        if tp.is_file():
-            for line in tp.read_text(encoding="utf-8").splitlines():
-                s = line.strip().lstrip("-* ").strip()
-                if s and not s.startswith("#") and len(s) >= 12:
-                    cues.append(s.rstrip(".") + ".")
-                if len(cues) >= 4:
-                    break
+        tp: Path | None = Path(taste_md)
+        if not tp.is_file():
+            raise FileNotFoundError(f"Taste file not found: {tp}")
+    else:
+        tp = next((p for p in (Path("TASTE.md"), Path.home() / ".dstack" / "TASTE.md") if p.is_file()), None)
+    if tp is not None:
+        for line in tp.read_text(encoding="utf-8").splitlines():
+            s = line.strip().lstrip("-* ").strip()
+            if s and not s.startswith("#") and len(s) >= 12:
+                cues.append(s.rstrip(".") + ".")
+            if len(cues) >= 4:
+                break
     if manifold_path is not None:
         mp = Path(manifold_path)
         if mp.is_file():
@@ -376,10 +380,10 @@ def compile_personal_taste_block(
             if pos_n or neg_n:
                 cues.append(f"Align with personal Taste Manifold ({pos_n} T+ canon anchors, {neg_n} T- anti-slop bans).")
     if not cues:
-        cues = [
-            "Favor calm breathable negative space (>=50% ground), deliberate scale tension, tactile film/paper grain, "
-            "lifted matte blacks, restrained chromatic budgets, and zero generic AI stock polish."
-        ]
+        raise ValueError(
+            "There is no personal taste to use yet. Write what this person keeps, what they reject and why, "
+            "one line each, in TASTE.md in the project or in ~/.dstack/TASTE.md."
+        )
     return "[PERSONAL TASTE PROFILE :: --p]\n" + " ".join(cues)
 
 

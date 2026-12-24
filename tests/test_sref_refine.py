@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "skills" / "dstack" / "scripts"
@@ -265,6 +266,20 @@ def test_film_finish_and_finish_audit_cli(tmp_path: Path) -> None:
     assert res_fa["route"] in ("PASS", "REFINE_PATCH", "RESHOOT_REQUIRED")
 
 
+
+
+def test_a_personal_taste_is_read_and_never_made_up(tmp_path, monkeypatch):
+    """Without a file, --p used to send calm space, film grain and matte blacks as this person's own taste."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="no personal taste"):
+        dstack_studio.compile_personal_taste_block()
+    (tmp_path / "home" / ".dstack").mkdir(parents=True)
+    (tmp_path / "home" / ".dstack" / "TASTE.md").write_text("- Rejected the sunset, because it tells me what to feel.\n")
+    assert "Rejected the sunset" in dstack_studio.compile_personal_taste_block()
+    (tmp_path / "TASTE.md").write_text("- Kept the crooked one, because nobody posed for it.\n")
+    block = dstack_studio.compile_personal_taste_block()
+    assert "crooked one" in block and "sunset" not in block
 
 
 def test_shoot_adds_no_art_direction_of_its_own():

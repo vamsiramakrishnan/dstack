@@ -8,6 +8,15 @@ A picture model answers with the average of everything that fits your words. Nam
 
 **Do not fake the evidence of a photographer.** Camera names, film stocks, grain, scratches and light leaks do not make a picture true. They only pretend that somebody was there. Label the picture as generated. Then it does not have to pass for a photograph, and you are free to choose a drawing, a print, a collage, a cut-out, a plain snapshot or a photograph, for what it lets you say.
 
+## Whose taste?
+
+Every reader you start is the same kind of model as you. Ask it which picture is best and it moves you back to the average, one sensible vote at a time. Readers can tell you what is dead. They cannot tell you what is loved. That takes **one person**, and it is the user.
+
+- **Read `TASTE.md`** in the project, then `~/.dstack/TASTE.md`. It holds what this person kept, what they threw out, and why, in their own words. Use it to choose between pictures. A line in it beats any reader. If there is none, go on without one and say so. Never make up a taste for them.
+- **Keep the strongest reaction, not the highest agreement.** If one reader loves a picture and another rejects it, it stays in the game. If all of them find it nice, it is in danger.
+- **Keep one wild card alive to the end**: the one you would be a little embarrassed to show.
+- **When the user reacts, write it down** as one line in `TASTE.md`: what they kept or rejected, and their reason. "Kept the unmade bed, because it is funny before it is sad" is useful. "Likes moody light" is not.
+
 ## 1. Find what you want to say
 
 Write these down before any prompt. It costs nothing, and it decides more than the prompts do.
@@ -75,7 +84,7 @@ This is where a cinematographer works. The scene is settled, so every choice of 
 
 - **Every light has a source** that belongs there: a window, a fridge, a phone, a street lamp. Say what it falls on and what it leaves dark. Real darkness is allowed.
 - **Two or three colors**, with one of them kept for the thing that matters.
-- **Choose the shape of the frame for the scene.** Wide, such as 16:9 or 21:9, gives room for distance. Tall or square closes in.
+- **Choose the shape of the frame for the scene.** Wide, such as 16:9, gives room for distance. Tall or square closes in.
 - **Stop the action half way**, before anyone knows how it ends. A still has no next shot to explain it.
 - Do not put the name of a cinematographer, a film or an artist in a prompt. Take the reason, not the look.
 
@@ -97,6 +106,6 @@ Lay the survivors side by side. If two do the same thing, share a viewpoint or a
 
 Shoot the finals larger with `--ref base=<draft>`, and compare each with its draft. Keep the draft if the large one became prettier and weaker. Do not add grain or a film look at the end.
 
-Deliver the pictures first: plain files, and one quiet page or sheet that shows them large, says that they are generated and gives the point of view in a sentence. No scores, coordinates or panels, unless the user asked for them. Add the family tree: what each came from, what the reader said, and what died.
+Deliver the pictures first: plain files, and one quiet page or sheet that shows them large, says that they are generated and gives the point of view in a sentence. No scores, coordinates or panels, unless the user asked for them. Add the family tree: what each came from, what the reader said, and what died. Show the wild card beside the winners, and ask the user two things: which one would they keep, and which one feels false, and why. The answers go into `TASTE.md`.
 
 **Money.** Drafts at 1K cost about a third of finals at 4K. Decide first how many of each you can afford, and keep more than half of the budget for your own turns and the readers.
