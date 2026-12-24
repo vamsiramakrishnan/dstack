@@ -72,41 +72,49 @@ cd dstack
 
 <section id="how" class="how">
   <div class="lead">
-    <h2>Your agent’s favorite can lose</h2>
-    <p>dstack has your agent start with the hardest part, build two real versions of it, hide the labels and ask someone new. That is how the top of this page was made. The hardest part was telling a stranger what dstack is within a few seconds, and the agent that built both versions preferred X.</p>
+    <h2>One request, from start to finish</h2>
+    <p>This is a real run. A new agent got dstack and one request: “Make a status page for a small ferry line: three routes, one is delayed by 40 minutes, one is cancelled today because of wind. People check it on their phone at the dock.”</p>
   </div>
-  <figure class="sheet">
-    <a href="assets/site/blind-sheet.webp"><img src="assets/site/blind-sheet.webp" width="1800" height="659" loading="lazy" alt="Two versions of the top of this page, labeled X and Y, each at laptop and phone size. X is a poster with the clouds across the full width. Y puts the words on the left and the clouds on the right."></a>
-    <figcaption>The sheet that <a href="commands.html#blind-pack"><code>blind-pack</code></a> made. Two new agents got the brief and the pictures, and were not told who made them or which one was preferred.</figcaption>
-  </figure>
-  <div class="verdicts">
-    <div>
-      <h3>On a laptop, both chose Y</h3>
-      <blockquote>On the laptop Y keeps the question, clouds, slider and buttons in one block …, while X separates the question from its buttons by about 340 px.</blockquote>
+  <div class="run">
+    <div class="versions">
+      <h3>It builds two versions</h3>
+      <figure>
+        <figcaption><b>X</b> By route</figcaption>
+        <a href="assets/site/ferry-x.webp"><img src="assets/site/ferry-x.webp" width="780" height="1858" loading="lazy" alt="Version X on a phone. Three blocks, one for each route: on time, delayed 40 minutes, and cancelled today because of wind. The next departures are the largest type."></a>
+      </figure>
+      <figure>
+        <figcaption><b>Y</b> By time</figcaption>
+        <a href="assets/site/ferry-y.webp"><img src="assets/site/ferry-y.webp" width="780" height="1904" loading="lazy" alt="Version Y on a phone. Three columns, one for each route, share a time axis from 14:00 to 19:00. Every departure is a box at its time, and a red line marks 14:20."></a>
+      </figure>
+      <p>Both show the same facts, and both pass every measurement. So a check cannot say which one is better.</p>
     </div>
     <div>
-      <h3>On a phone, both chose X</h3>
-      <blockquote>On the phone, Y should put the cloud demo above the install box as X does, so the buttons are within the first 844 px.</blockquote>
+      <h3>Two new agents choose</h3>
+      <p>They get the request and <a href="commands.html#blind-pack">one picture with both</a>, and are not told who made them. Both chose X.</p>
+      <blockquote>Each route has its own status line, so the state of each route can be read without a legend.</blockquote>
+      <p>Both also found the same gap in it.</p>
+      <blockquote>A person at 14:20 cannot tell how stale the data is without doing the sum.</blockquote>
+      <p>And one had a better idea for the top.</p>
+      <blockquote>For someone at the dock, the cancellation is the most urgent news.</blockquote>
     </div>
     <div>
-      <h3>A third reader found a gap in both</h3>
-      <blockquote>Neither version says what the clouds mean or what the buttons do.</blockquote>
+      <h3>It fixes what they found</h3>
+      <figure>
+        <figcaption>Opened an hour after its last update</figcaption>
+        <a href="ferry.html"><img src="assets/site/ferry-final.webp" width="780" height="1982" loading="lazy" alt="The finished page. A black bar at the top says: These times are over 1 hour old. Reload, or call the office. The headline names the cancelled route first."></a>
+      </figure>
+      <p>The headline now starts with the cancelled route. The page says how old its times are, and warns when they are too old to trust. <a href="ferry.html">Open the page</a></p>
     </div>
   </div>
-  <p class="after-verdict">So this page is laid out like Y on a laptop and like X on a phone, with larger clouds, and the sentence above them now says why they are there.</p>
-  <div class="measured">
+  <div class="checks">
     <div>
-      <h3>Then it measures the page</h3>
-      <p><a href="commands.html#dom-audit"><code>dom-audit</code></a> opens the page in a browser at several widths and lists what would trip somebody up, with the element and the number to fix. The old version of this site did not pass. This one does, and its tests fail if that ever changes.</p>
+      <h3>It measures the page</h3>
+      <p>The command <a href="commands.html#dom-audit"><code>dom-audit</code></a> opens the page in a browser at laptop, tablet and phone width. It lists what would trip somebody up, with the element and the number to fix. This website has to pass the same check. In its <a href="https://github.com/vamsiramakrishnan/dstack/blob/59b3aa70fa4d2e9a5589badbdf012fb806006d66/docs/index.html">old version</a>, 62 links and buttons were too small to hit on a phone, and 153 pieces of text were too small to read.</p>
     </div>
-    <table>
-      <thead><tr><th scope="col">What it found</th><th scope="col" class="number">Old site</th><th scope="col" class="number">This site</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Links and buttons too small to hit</th><td class="number">62</td><td class="number">0</td></tr>
-        <tr><th scope="row">Text under 12px</th><td class="number">13</td><td class="number">0</td></tr>
-        <tr><th scope="row">Text squeezed into a column too narrow to read</th><td class="number">1</td><td class="number">0</td></tr>
-      </tbody>
-    </table>
+    <div>
+      <h3>A last reader decides</h3>
+      <p>One more new agent gets the request and the finished page, and nothing about what came before. It accepts the page or sends it back. It accepted this one.</p>
+    </div>
   </div>
 </section>
 

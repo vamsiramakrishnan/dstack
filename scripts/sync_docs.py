@@ -64,6 +64,10 @@ PAGES = {
         "Commands · dstack",
         "Every dstack command, with its options, an example that runs and the tools it needs.",
     ),
+    "ferry.html": (
+        "Example: a ferry status page · dstack",
+        "An example of a page that an agent made with dstack. This ferry line does not exist.",
+    ),
 }
 
 GROUPS = describe()
@@ -131,6 +135,8 @@ def html_head(page: str) -> str:
         f'<meta property="og:image" content="{SITE}{image}">',
         '<meta name="twitter:card" content="summary_large_image">',
     ]
+    if page == "ferry.html":
+        tags.append('<meta name="robots" content="noindex">')  # Nobody should find these times and rely on them.
     return "\n".join(tags)
 
 

@@ -18,7 +18,7 @@ from install_skills import HOSTS
 REPO = "https://github.com/vamsiramakrishnan/dstack"
 SITE = "https://vamsiramakrishnan.github.io/dstack/"
 INSTALL = f"git clone {REPO}\ncd dstack\n./install.sh --target "
-PAGES = ["index.html", "commands.html"]
+PAGES = ["index.html", "commands.html", "ferry.html"]
 DEMOS = tomllib.loads((DOCS / "demos.toml").read_text(encoding="utf-8"))["demo"]
 SHOWN = [demo["page"] for demo in DEMOS if "earlier" not in demo]
 

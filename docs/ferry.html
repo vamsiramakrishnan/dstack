@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- gen:head -->
+<title>Example: a ferry status page · dstack</title>
+<meta name="description" content="An example of a page that an agent made with dstack. This ferry line does not exist.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/ferry.html">
+<link rel="icon" href="assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Example: a ferry status page · dstack">
+<meta property="og:description" content="An example of a page that an agent made with dstack. This ferry line does not exist.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/site/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<!-- /gen:head -->
+<style>
+:root{--ink:#0d1b24;--muted:#45545e;--ground:#fff;--rule:#0d1b24;--late:#ffc62e;--off:#b3141d;--ok:#0b6b3a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ground);color:var(--ink);-webkit-text-size-adjust:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;line-height:1.35}
+.wrap{max-width:34rem;margin:0 auto}
+header{padding:14px 18px 12px;border-bottom:2px solid var(--rule)}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700}
+h1{font-size:30px;letter-spacing:-.02em;line-height:1.15;margin-top:6px}
+.stamp{font-size:15px;color:var(--muted);margin-top:2px}
+.offline{background:var(--ink);color:#fff;padding:12px 18px;font-size:17px;font-weight:700}
+.route{border-bottom:2px solid var(--rule)}
+.head{padding:12px 18px 10px}
+h2{font-size:21px;letter-spacing:-.01em;line-height:1.2}
+.state{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.state svg{width:18px;height:18px;flex:none}
+.ok .state{color:var(--ok)}
+.late .head{background:var(--late)}
+.off .head{background:var(--off);color:#fff}
+.times{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:8px 18px 0}
+.times dt{font-size:15px;color:var(--muted)}
+.times dd{font-size:46px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.times s{text-decoration-thickness:2px}
+.times .was{display:block;font-size:15px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.later{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:6px 18px 12px;font-size:15px;color:var(--muted)}
+.later b{display:block;color:var(--ink);font-size:17px;font-weight:700}
+.offbody{padding:12px 18px 14px;font-size:17px}
+.next{font-size:30px;font-weight:800;letter-spacing:-.025em;line-height:1.15;margin:2px 0 6px}
+footer{padding:16px 18px 28px;font-size:15px;color:var(--muted)}
+a.call{display:flex;align-items:center;justify-content:center;min-height:52px;margin-bottom:12px;border:2px solid var(--ink);color:var(--ink);font-size:17px;font-weight:800;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:4px solid #1257d6;outline-offset:3px}
+button{display:block;width:100%;font:inherit;font-size:17px;font-weight:800;color:var(--ink);background:#fff;border:0;min-height:48px;text-decoration:underline;text-underline-offset:4px}
+.about{margin-top:18px;padding-top:16px;border-top:1px solid #c5ccd2}
+.about a{color:inherit}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="offline" id="offline" role="alert" hidden></div>
+<header>
+  <div class="line"><span>Ellery Ferries</span><span>Thu 24 Dec</span></div>
+  <h1>Tern Rock cancelled.<br>North Haven 40 min late.</h1>
+  <p class="stamp" id="stamp">Updated 14:12</p>
+</header>
+<main>
+<section class="route ok" aria-labelledby="r1">
+  <div class="head">
+    <p class="state"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9.5l4.5 4.5L16 4.5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>On time</p>
+    <h2 id="r1">Port Ellery &ndash; Gull Island</h2>
+  </div>
+  <dl class="times">
+    <div><dt>Leaves Port Ellery</dt><dd>14:50</dd></div>
+    <div><dt>Leaves Gull Island</dt><dd>15:20</dd></div>
+  </dl>
+  <p class="later"><span>then <b>15:50&ensp;16:50&ensp;17:50</b></span><span>then <b>16:20&ensp;17:20&ensp;18:20</b></span></p>
+</section>
+<section class="route late" aria-labelledby="r2">
+  <div class="head">
+    <p class="state"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.3" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M9 4.8V9.4l3 2" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>Delayed 40 minutes</p>
+    <h2 id="r2">Port Ellery &ndash; North Haven</h2>
+  </div>
+  <dl class="times">
+    <div><dt>Leaves Port Ellery</dt><dd>15:25<span class="was">was <s>14:45</s></span></dd></div>
+    <div><dt>Leaves North Haven</dt><dd>16:10<span class="was">was <s>15:30</s></span></dd></div>
+  </dl>
+  <p class="later"><span>then, as timetabled <b>16:45&ensp;18:45</b></span><span>then, as timetabled <b>17:30</b></span></p>
+</section>
+<section class="route off" aria-labelledby="r3">
+  <div class="head">
+    <p class="state"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>Cancelled today: wind</p>
+    <h2 id="r3">Port Ellery &ndash; Tern Rock</h2>
+  </div>
+  <div class="offbody">
+    <p>No boats either way for the rest of today.</p>
+    <p class="next">Next: tomorrow 07:30</p>
+    <p>From Port Ellery, if the wind allows.</p>
+  </div>
+</section>
+</main>
+<footer>
+  <a class="call" href="tel:+15550142">Call the ferry office: 555-0142</a>
+  <button type="button" onclick="location.reload()">Reload for newer times</button>
+  <p class="about">This ferry line does not exist. The page is an example. <a href="index.html#how">See how an agent made it</a></p>
+</footer>
+</div>
+<script>
+(function(){
+/* Set this to the time of the data each time the page is published (local time). */
+var UPDATED=new Date(2026,11,24,14,12);
+var box=document.getElementById('offline'),stamp=document.getElementById('stamp');
+function show(){
+  var now=new Date(),min=Math.floor((now-UPDATED)/60000),warn='';
+  stamp.textContent='Updated 14:12'+(min>=0&&min<30?', '+(min<1?'just now':min+' min ago'):'');
+  if(now.toDateString()!==UPDATED.toDateString()&&min>0)warn='Old times, from Thu 24 Dec. Do not rely on them.';
+  else if(min>=30)warn='These times are over '+(min<60?'30 minutes':Math.floor(min/60)+(min<120?' hour':' hours'))+' old. Reload, or call the office.';
+  var off=navigator.onLine===false,day=now.toDateString()!==UPDATED.toDateString()&&min>0;
+  if(off)warn='No signal. These times are from '+(day?'Thu 24 Dec':'14:12')+' and may have changed. Check the board at the pier.';
+  document.querySelector('footer button').hidden=off; /* a reload without signal would lose the page */
+  box.textContent=warn;box.hidden=!warn;
+}
+addEventListener('online',show);addEventListener('offline',show);document.addEventListener('visibilitychange',show);
+setInterval(show,30000);show();
+})();
+</script>
+
+</body>
+</html>
