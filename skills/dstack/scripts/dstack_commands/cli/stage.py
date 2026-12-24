@@ -593,10 +593,21 @@ def _run_workbench(args: argparse.Namespace) -> int | None:
 
 COMMANDS: tuple[Command, ...] = (
     Command(
-        ("omni",), _add_omni, _run_omni, 'omni "Slow push in on the camera" --duration 4 --out push.mp4', ("ffmpeg",)
+        ("omni",),
+        _add_omni,
+        _run_omni,
+        'omni "Slow push in on the camera" --duration 4 --out push.mp4',
+        ("ffmpeg",),
+        stand_in=True,
     ),
     Command(("bundle",), _add_bundle, _run_bundle, "bundle --addons svg,lines,env --out three-kit.js", ("runtime",)),
-    Command(("world-media",), _add_world_media, _run_world_media, "world-media world --spec examples/world.json"),
+    Command(
+        ("world-media",),
+        _add_world_media,
+        _run_world_media,
+        "world-media world --spec examples/world.json",
+        stand_in=True,
+    ),
     Command(
         ("portal-bundle",),
         _add_portal_bundle,

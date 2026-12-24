@@ -2,7 +2,7 @@
 
 **Teach your coding agent to judge its own designs.**
 
-dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with the labels hidden, measures the page in a browser and fixes what fails before you see it.
+dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with their names hidden, measures the page in a browser and fixes what fails before you see it.
 
 [Website and demos](https://vamsiramakrishnan.github.io/dstack/) · [All commands](https://vamsiramakrishnan.github.io/dstack/commands.html) · [More pictures](showcases/README.md) · [![CI](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml/badge.svg)](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml)
 
@@ -105,15 +105,15 @@ Most need only Python and Pillow: `python3 -m pip install Pillow`.
 | Tool | For | Install |
 | --- | --- | --- |
 | Playwright and Chromium | `cinema-qa`, `dom-audit`, `font-audit` | `python3 -m pip install playwright && python3 -m playwright install chromium` |
-| Node 22 and the dstack JavaScript runtime | `bundle`, `portal-bundle`, `cinema-bundle` | `./install.sh --only dstack --with-runtime`. Run it in the dstack checkout. |
+| Node 18 or newer and the dstack JavaScript runtime | `bundle`, `portal-bundle`, `cinema-bundle` | `./install.sh --only dstack --with-runtime`. Run it in the dstack checkout. |
 | FFmpeg | `omni`, `audio-flex`, `video-qa`, `motion-pair`, `listen-room` | `brew install ffmpeg`. On Debian or Ubuntu, use apt-get. |
 | LanceDB, PyArrow, DuckDB and NumPy | `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync` | `python3 -m pip install lancedb pyarrow duckdb numpy` |
-| A Gemini API key | `svg-layer`, `rebake` | `export GEMINI_API_KEY=your-key` |
+| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
 <!-- /gen:needs -->
 
 ### Privacy and cost
 
-The commands work on your machine. They send images or text to Google only when you pass `--backend gemini` or `--backend auto`, or run a command that needs a Gemini key in the table above. Google bills those calls to your own account. The first live `world-media` run on a project from before dstack kept receipts makes every file again. The style library fetches from public archives when you ask it to. Everything else runs without a key.
+The commands work on your machine. They send images or text to Google only when you pass `--backend gemini` or `--backend auto`, or run a command that always needs a Gemini key. Google bills those calls to your own account. Files that an older version of `world-media` made have no record of what they were made from, so the first live run makes all of them again. The style library fetches from public archives when you ask it to, and `--backend siglip` downloads a model from Google once. Everything else stays on your machine.
 
 ## Contributing
 

@@ -80,6 +80,8 @@ class _Subcommands:
         notes = [f"example:\n  {_example(self.command)}"] if self.command else []
         for key in self.command.needs if self.command else ():
             notes.append(f"needs {NEEDS[key].what}:\n  {NEEDS[key].install}")
+        if self.command and self.command.stand_in:
+            notes.append("draws a stand-in. For a real one, set GEMINI_API_KEY and add --backend gemini.")
         kwargs.setdefault("description", f"{help}.")
         kwargs.setdefault("epilog", "\n\n".join(notes))
         kwargs.setdefault("formatter_class", argparse.RawDescriptionHelpFormatter)
@@ -112,15 +114,39 @@ def build_parser() -> argparse.ArgumentParser:
     return _build()[0]
 
 
+def _offers_gemini(parser: argparse.ArgumentParser) -> bool:
+    nested = [a.choices.values() for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
+    return any("gemini" in (a.choices or ()) for a in parser._actions) or any(
+        _offers_gemini(child) for children in nested for child in children
+    )
+
+
 def describe() -> list[dict[str, Any]]:
-    """Every group with its commands: name, summary, example and the optional tools the example needs."""
-    _, summaries = _build()
+    """Every group with its commands: name, summary, example and the optional tools the example needs.
+
+    ``gemini`` says how a command uses Gemini: ``needed``, ``stand-in`` when it only draws a stand-in without it,
+    ``optional`` when it has its own way to do the work, or None.
+    """
+    parser, summaries = _build()
+    parsers = next(a.choices for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+
+    def gemini(name: str, command: Command) -> str | None:
+        if "gemini" in command.needs:
+            return "needed"
+        return "stand-in" if command.stand_in else "optional" if _offers_gemini(parsers[name]) else None
+
     return [
         {
             "name": group.__name__.rsplit(".", 1)[-1],
             "summary": group.SUMMARY,
             "commands": [
-                {"name": name, "summary": summaries[name], "example": command.example, "needs": list(command.needs)}
+                {
+                    "name": name,
+                    "summary": summaries[name],
+                    "example": command.example,
+                    "needs": list(command.needs),
+                    "gemini": gemini(name, command),
+                }
                 for command in group.COMMANDS
                 for name in command.names
             ],

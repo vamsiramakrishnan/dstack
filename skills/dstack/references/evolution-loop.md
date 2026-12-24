@@ -26,26 +26,26 @@ Run 1 to 3 generations per deliverable. Record findings in a ledger (`dstack_cli
 ### 3. Compare blind, then record
 
 - Capture every candidate at delivery size: `1440×900`, `390×844`, and a `+32°/+16°` orbit when the piece is 3D and interactive. Playwright with Chromium does this.
-- Make one unlabelled sheet per reviewer. `review-sheet --blind` puts full-size crops side by side, or stacked when they are wide. `blind-pack` puts whole candidates on one sheet. Each shuffles on its own, so X on one sheet need not be X on another.
-- Leave `--seed` off. Keep the answer key out of the folder you hand over (`--key-out`).
-- Start a separate agent that has not seen the work. Give it the sheet and the brief, and nothing else: no file names, branch names, prompts or history. Ask it to:
+- Make one sheet without names per reviewer. `review-sheet --blind` puts full-size crops side by side, or stacked when they are wide. `blind-pack` puts whole candidates on one sheet. Each shuffles on its own, so X on one sheet need not be X on another.
+- Leave `--seed` off. Send the answer key elsewhere with `--key-out`, so that it is not in the folder you hand over.
+- Start a separate agent that has not seen the work. If your host cannot, give the user a `comp-sheet --blind` page. Hand over the sheet and the brief, and nothing else: no file names, branch names, prompts or history. Ask for three things:
   1. Run the **Tier-1 anti-slop veto** ([Craft Grammar §3](craft-grammar.md)).
   2. Name the winning slot and support it with things anyone can see. Quote the `CODE:` on the sheet.
   3. Name **one concrete trait** to take from another candidate.
-- Check its text with `dstack_cli.py lint-critique --unslop`, then open the key with `dstack_cli.py grade-ab`.
+- Check its text with `dstack_cli.py lint-critique --unslop`, then open the key with `dstack_cli.py grade-ab`, which names the version behind the letter.
 - Record each remaining problem with `review-ledger add`. A **`required`** finding blocks acceptance until someone verifies it in the pixels. A **`refinement`** gets one attempt on its own, which stops endless polishing.
 
 ### 4. Redesign, verify and accept
 
-- **One structural redesign is required in a study.** The first change after seeing images must change a governing axis: `viewpoint`, `layout_grid`, `hierarchy`, `enclosure_occlusion`, `figure_ground`, `typography_path`, `interaction_model` or `medium_construction`. Record it with `review-ledger revise --structural-redesign` and both images. The gate rejects a description that only says larger, brighter or softer, and images that barely differ. It cannot see structure, so the acceptance reviewer is asked.
+- **One structural redesign is required in a study.** For a fix, start the ledger with `--no-structural-redesign`. The first change after seeing images must change a governing axis: `viewpoint`, `layout_grid`, `hierarchy`, `enclosure_occlusion`, `figure_ground`, `typography_path`, `interaction_model` or `medium_construction`. Record it with `review-ledger revise --structural-redesign` and both images. The gate rejects a description that only says larger, brighter or softer, and images that barely differ. It cannot see structure, so the acceptance reviewer is asked.
 - Take the winning trait and close every open `required` finding together. Run the checks that fit: `contrast`, `font-audit`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`.
 - Verify each finding with `review-ledger verify` and `--reviewer`. Name the maker with `--author` on `revise`. A check by the same name is recorded as not independent.
 - Keep a change in `git` only when you can see the gain or feel it in use.
-- **A fresh acceptance reviewer decides.** Before you deliver (or open `dstack_cli.py workbench`), run `review-ledger accept-pack`. It leaves out history and verdicts, and checks its own packet for leaks. Give the packet folder, not its parent, to an agent that has seen none of this. It passes or returns the work.
+- **A fresh acceptance reviewer decides.** Before you deliver (or open `dstack_cli.py workbench`), run `review-ledger accept-pack`. It leaves out history and verdicts, and checks its own packet for leaks. Give the packet folder, not its parent, to an agent that has seen none of this, or to the user. They pass the work or return it. If nobody else has checked it, say so when you deliver it.
 
 ## One complete run
 
-These commands work when pasted in order. Start in the skill folder. The stand-in images take the place of your captures, and the text in `critique.txt` and `verdict.json` takes the place of what the reviewer writes. `grade-ab` exits 1 when the verdict says to keep the first candidate. That is an answer, not a failure.
+These commands work when pasted in order. Start in the skill folder. The stand-in images take the place of your captures, and the text in `critique.txt` and `verdict.json` takes the place of what the reviewer writes.
 
 ```bash
 DSTACK="$PWD/scripts/dstack_cli.py"

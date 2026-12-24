@@ -5,12 +5,12 @@ metadata:
     author: visual-essay-studio
     version: 9.0.0
 license: MIT
-compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright with Chromium, Node 22, FFmpeg or a Gemini API key. The doctor command says what is missing."
+compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright with Chromium, Node 18 or newer, FFmpeg or a Gemini API key. The doctor command says what is missing."
 ---
 
 # dstack
 
-Show the hardest part first. Build two real versions of it, hide the labels, and let someone who has not seen the work choose. Then measure the result, fix what fails and prove each fix.
+Show the hardest part first. Build two real versions of it, hide their names, and let someone who has not seen the work choose. Then measure the result, fix what fails and prove each fix.
 
 ## Start here
 
@@ -27,7 +27,7 @@ Show the hardest part first. Build two real versions of it, hide the labels, and
 
 | Deliverable | Show this first | Open | Then check with |
 |---|---|---|---|
-| Product screen, form or dashboard | The decision, and what happens when saving fails | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft` |
+| Product screen, form, dashboard or status page | The answer people come for, and what they see when something fails | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft` |
 | Article, documentation or landing page | The main claim beside its evidence, at phone width | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft`, `font-audit` |
 | Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast`, `pixel-audit` |
 | Poster, cover or illustration | The image or headline that carries it, at final size | [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
@@ -42,10 +42,10 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
 2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
-3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops. Keep the answer key in another folder. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, let the user choose on a `comp-sheet --blind` page.
-4. **Fix what the reviewer saw.** Record each problem with `review-ledger`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish.
+3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
+4. **Fix what the reviewer saw.** Record each problem with `review-ledger`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
 5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
-6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this.
+6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
 
 [Evolution loop](references/evolution-loop.md) has the details and one complete run to paste.
 

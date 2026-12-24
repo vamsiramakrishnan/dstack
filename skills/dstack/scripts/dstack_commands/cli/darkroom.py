@@ -908,8 +908,20 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command(("rebake",), _add_rebake, _run_rebake, "rebake composite.png --out final.jpg", ("gemini",)),
     Command(("dna",), _add_dna, _run_dna, "dna extract ref-1.png ref-2.png --out style.json"),
-    Command(("shoot",), _add_shoot, _run_shoot, 'shoot --prompt "A brass camera on pale stone" --out camera.png'),
-    Command(("refine",), _add_refine, _run_refine, 'refine --stage1 camera.png --edit "warmer lamp" --out-dir rounds'),
+    Command(
+        ("shoot",),
+        _add_shoot,
+        _run_shoot,
+        'shoot --prompt "A brass camera on pale stone" --out camera.png',
+        stand_in=True,
+    ),
+    Command(
+        ("refine",),
+        _add_refine,
+        _run_refine,
+        'refine --stage1 camera.png --edit "warmer lamp" --out-dir rounds',
+        stand_in=True,
+    ),
     Command(("perceive",), _add_perceive, _run_perceive, "perceive camera.png --mode normals --out-dir maps"),
     Command(
         ("film-finish",),

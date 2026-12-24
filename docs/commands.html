@@ -26,8 +26,8 @@
     <li><a href="index.html#demos">Demos</a></li>
     <li class="wide"><a href="index.html#skills">Skills</a></li>
     <li><a href="commands.html" aria-current="page">Commands</a></li>
-    <li><a href="index.html#install">Install</a></li>
-    <li class="wide"><a href="https://github.com/vamsiramakrishnan/dstack">GitHub</a></li>
+    <li class="wide"><a href="index.html#install">Install</a></li>
+    <li><a href="https://github.com/vamsiramakrishnan/dstack">GitHub</a></li>
   </ul></nav>
 </header>
 <div class="intro">
@@ -78,7 +78,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="relief">
-<h3><a href="#relief"><code>relief</code></a></h3>
+<h3><a href="#relief"><code>relief</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Make normal, depth and roughness maps from a flat image.</p>
 <div class="command"><pre tabindex="0"><code>dstack relief cup.png <span class="flag">--out-dir</span> maps</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -116,7 +116,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="decompose">
-<h3><a href="#decompose"><code>decompose</code></a></h3>
+<h3><a href="#decompose"><code>decompose</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Split a flat image into a background and foreground layers.</p>
 <div class="command"><pre tabindex="0"><code>dstack decompose poster.png <span class="flag">--out-dir</span> layers</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -164,7 +164,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="dna">
-<h3><a href="#dna"><code>dna</code></a></h3>
+<h3><a href="#dna"><code>dna</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Measure reference images and save their look as a reusable style.</p>
 <div class="command"><pre tabindex="0"><code>dstack dna extract ref-1.png ref-2.png <span class="flag">--out</span> style.json</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -182,7 +182,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="shoot">
-<h3><a href="#shoot"><code>shoot</code></a></h3>
+<h3><a href="#shoot"><code>shoot</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Generate a photograph from a prompt, references and camera settings.</p>
 <div class="command"><pre tabindex="0"><code>dstack shoot <span class="flag">--prompt</span> "A brass camera on pale stone" <span class="flag">--out</span> camera.png</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -218,7 +218,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="refine">
-<h3><a href="#refine"><code>refine</code></a></h3>
+<h3><a href="#refine"><code>refine</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Edit an image in steps, and keep or roll back each one.</p>
 <div class="command"><pre tabindex="0"><code>dstack refine <span class="flag">--stage1</span> camera.png <span class="flag">--edit</span> "warmer lamp" <span class="flag">--out-dir</span> rounds</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -252,7 +252,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="perceive">
-<h3><a href="#perceive"><code>perceive</code></a></h3>
+<h3><a href="#perceive"><code>perceive</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Estimate the surface normals, depth or mask of an image.</p>
 <div class="command"><pre tabindex="0"><code>dstack perceive camera.png <span class="flag">--mode</span> normals <span class="flag">--out-dir</span> maps</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -287,7 +287,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="finish-audit">
-<h3><a href="#finish-audit"><code>finish-audit</code></a></h3>
+<h3><a href="#finish-audit"><code>finish-audit</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Score the light and finish of an image and suggest the next edit.</p>
 <div class="command"><pre tabindex="0"><code>dstack finish-audit print.png <span class="flag">--min-score</span> 3</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -303,7 +303,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <h2>Stage</h2>
 <p>Build motion, 3D and multi-step artwork.</p>
 <article class="ref" id="omni">
-<h3><a href="#omni"><code>omni</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
+<h3><a href="#omni"><code>omni</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Generate, loop, extend or edit a video clip.</p>
 <div class="command"><pre tabindex="0"><code>dstack omni "Slow push in on the camera" <span class="flag">--duration</span> 4 <span class="flag">--out</span> push.mp4</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -343,7 +343,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="world-media">
-<h3><a href="#world-media"><code>world-media</code></a></h3>
+<h3><a href="#world-media"><code>world-media</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Make the textures, backdrops, video and sound of a 3D world.</p>
 <div class="command"><pre tabindex="0"><code>dstack world-media world <span class="flag">--spec</span> ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>world.json</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -837,20 +837,21 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
 <dt><code>IMG ... OUT_DIR [IMG ... OUT_DIR ...]</code></dt><dd>2 to 6 candidate image paths followed by output directory.</dd>
 <dt><code>--seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
-<dt><code>--label-a LABEL_A</code></dt><dd>Hidden label for A in 2-image mode (default: specific).</dd>
-<dt><code>--label-b LABEL_B</code></dt><dd>Hidden label for B in 2-image mode (default: generalized).</dd>
-<dt><code>--labels LABELS</code></dt><dd>Comma-separated hidden labels matching image count for 2-6 candidates.</dd>
+<dt><code>--key-out KEY_OUT</code></dt><dd>Where to write the private answer key (default: answer_key.json beside the output).</dd>
+<dt><code>--labels LABELS</code></dt><dd>Comma-separated names for the answer key (default: the file names).</dd>
+<dt><code>--label-a LABEL_A</code></dt><dd>With two images: the name of the first in the answer key.</dd>
+<dt><code>--label-b LABEL_B</code></dt><dd>With two images: the name of the second in the answer key.</dd>
 </dl></details>
 </article>
 <article class="ref" id="grade-ab">
 <h3><a href="#grade-ab"><code>grade-ab</code></a></h3>
-<p>Open the key and turn a blind verdict into keep, revert or tune.</p>
+<p>Open the answer key and name the version that was chosen.</p>
 <div class="command"><pre tabindex="0"><code>dstack grade-ab <span class="flag">--verdict</span> ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>verdict.json <span class="flag">--key</span> ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>answer_key.json</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
-<dt><code>--verdict VERDICT</code></dt><dd>Required. Path to blind verdict JSON.</dd>
-<dt><code>--key KEY</code></dt><dd>Required. Path to answer_key.json.</dd>
-<dt><code>--metrics-a METRICS_A</code></dt><dd>Optional path to Candidate A metrics JSON.</dd>
-<dt><code>--metrics-b METRICS_B</code></dt><dd>Optional path to Candidate B metrics JSON.</dd>
+<dt><code>--verdict VERDICT</code></dt><dd>Required. JSON file with the choice: {"prefer": "X"}, or "tie". With "cases" it is an experiment that asks whether change B beats A, and the answer is KEEP, REVERT or TUNE.</dd>
+<dt><code>--key KEY</code></dt><dd>Required. The answer key that was written with the sheet.</dd>
+<dt><code>--metrics-a METRICS_A</code></dt><dd>For an experiment: JSON file with measurements of A.</dd>
+<dt><code>--metrics-b METRICS_B</code></dt><dd>For an experiment: JSON file with measurements of B.</dd>
 </dl></details>
 </article>
 <article class="ref" id="lint-critique">
@@ -927,7 +928,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="edit-study">
-<h3><a href="#edit-study"><code>edit-study</code></a></h3>
+<h3><a href="#edit-study"><code>edit-study</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Study how reference videos cut, and save it as a playbook.</p>
 <div class="command"><pre tabindex="0"><code>dstack edit-study <span class="flag">--seed</span> pacing-and-story <span class="flag">--out</span> playbook.json</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -980,11 +981,11 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
 <dt><code>init</code></dt><dd>Start a ledger from the brief</dd>
 <dt><code>init LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
-<dt><code>init --brief BRIEF</code></dt><dd>Required. The source brief.</dd>
+<dt><code>init --brief BRIEF</code></dt><dd>Required. The brief: its text, or a file that holds it.</dd>
 <dt><code>init --constraint CONSTRAINTS</code></dt><dd>A requirement the user stated (repeatable).</dd>
 <dt><code>init --stage {study,formal}</code></dt><dd>Current stage (default: study).</dd>
 <dt><code>init --max-refinement-attempts MAX_REFINEMENT_ATTEMPTS</code></dt><dd>How often one refinement may be tried on its own (default: 1).</dd>
-<dt><code>init --no-structural-redesign</code></dt><dd>Do not require a structural redesign.</dd>
+<dt><code>init --no-structural-redesign</code></dt><dd>Do not ask for a structural redesign. For a small change to a design that is already chosen.</dd>
 <dt><code>init --observation UNUSED:--OBSERVATION</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>init --criterion UNUSED:--CRITERION</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>init --impact UNUSED:--IMPACT</code></dt><dd>==SUPPRESS==</dd>
@@ -1171,7 +1172,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <h2>Aesthetics</h2>
 <p>Find and reuse a visual style.</p>
 <article class="ref" id="aesthetics-search">
-<h3><a href="#aesthetics-search"><code>aesthetics-search</code></a></h3>
+<h3><a href="#aesthetics-search"><code>aesthetics-search</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Search visual styles and code recipes by words, color or image.</p>
 <div class="command"><pre tabindex="0"><code>dstack aesthetics-search "risograph poster"</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -1228,7 +1229,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="aesthetics-verify">
-<h3><a href="#aesthetics-verify"><code>aesthetics-verify</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<h3><a href="#aesthetics-verify"><code>aesthetics-verify</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Test a style on two unrelated subjects.</p>
 <div class="command"><pre tabindex="0"><code>dstack aesthetics-verify print/<wbr>two-ink-risograph-overprint <span class="flag">--proof-sheet</span> proof.jpg</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -1241,7 +1242,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="aesthetics-inbox">
-<h3><a href="#aesthetics-inbox"><code>aesthetics-inbox</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<h3><a href="#aesthetics-inbox"><code>aesthetics-inbox</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Add your own references and prompts to the library.</p>
 <div class="command"><pre tabindex="0"><code>dstack aesthetics-inbox my-references</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
@@ -1254,7 +1255,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </dl></details>
 </article>
 <article class="ref" id="aesthetics-harvest">
-<h3><a href="#aesthetics-harvest"><code>aesthetics-harvest</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<h3><a href="#aesthetics-harvest"><code>aesthetics-harvest</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Add public-domain references to the library.</p>
 <div class="command"><pre tabindex="0"><code>dstack aesthetics-harvest <span class="flag">--mode</span> stream <span class="flag">--wellcome</span> 20</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>

@@ -82,7 +82,7 @@ def locked_directory(path):
 
 def install_runtime():
     if not shutil.which("npm"):
-        raise ValueError("--with-runtime needs npm. Install Node 22 (nodejs.org) or drop the flag.")
+        raise ValueError("--with-runtime needs npm. Install Node 18 or newer (nodejs.org) or drop the flag.")
     cache = Path.home() / ".cache" / "dstack-runtime"
     with locked_directory(cache), tempfile.TemporaryDirectory(dir=cache) as staging:
         stage = Path(staging)

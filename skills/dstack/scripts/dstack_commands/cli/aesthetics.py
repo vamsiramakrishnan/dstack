@@ -692,6 +692,7 @@ COMMANDS: tuple[Command, ...] = (
         _run_verify,
         "aesthetics-verify print/two-ink-risograph-overprint --proof-sheet proof.jpg",
         ("library",),
+        stand_in=True,
     ),
     Command(("aesthetics-inbox",), _add_inbox, _run_inbox, "aesthetics-inbox my-references", ("library",)),
     Command(

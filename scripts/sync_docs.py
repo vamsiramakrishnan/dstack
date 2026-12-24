@@ -51,12 +51,14 @@ NEED_LABELS = {
     "ffmpeg": "FFmpeg",
     "library": "Style library",
     "gemini": "Gemini key",
+    "stand-in": "Stand-in without Gemini",
+    "optional": "Can use Gemini",
 }
 PAGES = {
     "index.html": (
         "dstack: teach your coding agent to judge its own designs",
         "Design skills for Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, "
-        "compares them without labels, measures the page and fixes what fails.",
+        "compares them with their names hidden, measures the page and fixes what fails.",
     ),
     "commands.html": (
         "Commands · dstack",
@@ -78,6 +80,22 @@ def sentence(text: str) -> str:
 
 def how_to_start(host) -> str:
     return sentence(host.ask.format(skill="dstack")) + "."
+
+
+def users_of(key: str, link, code) -> str:
+    """Which commands need a tool, as links. For Gemini, also what the others do with and without it."""
+    if key != "gemini":
+        return ", ".join(link(name) for name, command in COMMANDS.items() if key in command["needs"])
+
+    def those(use: str) -> str:
+        *names, last = [link(name) for name, command in COMMANDS.items() if command["gemini"] == use]
+        return f"{', '.join(names)} and {last}"
+
+    option = code("--backend gemini")
+    return (
+        f"{those('needed')} always need it. {those('stand-in')} only draw a stand-in until you add {option}. "
+        f"{those('optional')} work without it, and can use it with that option."
+    )
 
 
 # --- Website ---
@@ -143,11 +161,10 @@ def html_hosts(_: str) -> str:
 def html_needs(_: str) -> str:
     items = []
     for key, need in NEEDS.items():
-        users = [code_link(name) for name, command in COMMANDS.items() if key in command["needs"]]
-        items.append(
-            f"<dt>{sentence(need.what)}</dt>\n<dd>{code_block(need.install)}"
-            f"<span>{need.note + ' ' if need.note else ''}For {', '.join(users)}.</span></dd>"
-        )
+        users = users_of(key, code_link, "<code>{}</code>".format)
+        note = f"{need.note} " if need.note else ""
+        users = users if key == "gemini" else f"For {users}."
+        items.append(f"<dt>{sentence(need.what)}</dt>\n<dd>{code_block(need.install)}<span>{note}{users}</span></dd>")
     return (
         '<div id="needs">\n<h3>What some commands need</h3>\n<p>Most need only Python and Pillow: '
         '<code>python3 -m pip install Pillow</code>.</p>\n<dl class="needs">\n' + "\n".join(items) + "\n</dl>\n</div>"
@@ -241,7 +258,8 @@ def html_commands(_: str) -> str:
                 f"<dt><code>{escape(flag, quote=False)}</code></dt><dd>{escape(text, quote=False)}</dd>"
                 for flag, text in rows
             )
-            needs = "".join(f'<li><a href="index.html#needs">{NEED_LABELS[key]}</a></li>' for key in command["needs"])
+            tags = [*command["needs"], *({command["gemini"]} & {"stand-in", "optional"})]
+            needs = "".join(f'<li><a href="index.html#needs">{NEED_LABELS[tag]}</a></li>' for tag in tags)
             example = "dstack " + re.sub(r"(?<= )examples/", f"{INSTALLED}/examples/", command["example"])
             out.append(
                 f'<article class="ref" id="{command["name"]}">\n<h3><a href="#{command["name"]}"><code>{command["name"]}</code></a></h3>'
@@ -306,7 +324,7 @@ def md_hosts(_: str) -> str:
 def md_needs(_: str) -> str:
     rows = []
     for key, need in NEEDS.items():
-        users = ", ".join(f"`{name}`" for name, command in COMMANDS.items() if key in command["needs"])
+        users = users_of(key, "`{}`".format, "`{}`".format)
         rows.append([sentence(need.what), users, f"`{need.install}`" + (f". {need.note}" if need.note else "")])
     return md_table(["Tool", "For", "Install"], rows)
 

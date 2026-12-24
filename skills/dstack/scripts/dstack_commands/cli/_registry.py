@@ -12,7 +12,8 @@ class Command(NamedTuple):
 
     The ``help`` string that ``add`` gives ``add_parser`` is the one-line summary: a plain phrase of at most 80
     characters. ``example`` holds arguments that run as written; the tests run each one that needs no live model.
-    ``needs`` lists what the example cannot run without, as keys of ``requirements.NEEDS``.
+    ``needs`` lists what the example cannot run without, as keys of ``requirements.NEEDS``. ``stand_in`` marks a
+    command that only draws a stand-in until it is told to use Gemini; the tests compare it with what the example says.
     """
 
     names: tuple[str, ...]
@@ -20,6 +21,7 @@ class Command(NamedTuple):
     run: Callable[[argparse.Namespace], int | None]
     example: str
     needs: tuple[str, ...] = ()
+    stand_in: bool = False
 
 
 def add_backend(parser: argparse.ArgumentParser, option: str = "--backend") -> None:

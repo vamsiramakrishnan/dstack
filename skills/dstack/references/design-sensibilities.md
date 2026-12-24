@@ -4,16 +4,16 @@ Taste is encodable when reduced to causal rules. This reference translates 24 fo
 
 ## Surface Routing Matrix
 
-Pick the primary surface first, then load its sensibility stack and borrowable blocks from `exemplars/blocks/`:
+Pick the primary surface first, then load its sensibility stack and borrowable blocks from `exemplars/blocks/`. The checks that a page must pass are in its row of the table in `SKILL.md`. The `pixel-audit` preset here is a guide to how calm the style is. A page that needs a large red warning can miss it and still be right.
 
-| Surface | Primary Sensibility Stack | Target Density & Rhythm | Audit Preset & Gate |
+| Surface | Primary Sensibility Stack | Target Density & Rhythm | Preset |
 |---|---|---|---|
-| **Editorial / Docs / Essay** | Müller-Brockmann · Bringhurst · Kenya Hara · Tufte · Stripe Docs | `45–75ch` measure, `1.45–1.6` leading, `>= 50%` quiet ground, direct-labeled figures | `pixel-audit --preset swiss-grid` + `dom-audit --responsive --a11y --craft` |
-| **Product Workspace / App** | Linear · Apple HIG · Don Norman · Steve Krug · Refactoring UI · Emil Kowalski | Box-less tonal separation, `⌘K` + single-key shortcuts, `< 300ms` ease-out, zero-motion keyboard nav | `pixel-audit --preset product-ui` + `dom-audit --responsive --a11y --craft` |
-| **Instrument / Hardware / Control** | Dieter Rams · Teenage Engineering · SBB CFF FFS · Susan Kare · Bret Victor | Matte neutral chassis, 1:1 semantic color-coded triggers/encoders, live scrub feedback | `pixel-audit --preset dense-instrument` + `dom-audit --responsive --a11y --craft` |
-| **High-Density Ops / Terminal** | Bloomberg Terminal · SBB Timetable · Edward Tufte · Donis Dondis | Tabular monospace columns, `1px` hairlines, semantic-only peripheral color, multi-pane visibility | `pixel-audit --preset dense-instrument` + `dom-audit --responsive --a11y --craft` |
-| **Checkout / Guided Flow** | Stripe Checkout · Steve Krug · Don Norman · Refactoring UI | Progressive disclosure, forgiving auto-formatted inputs, non-scolding inline errors, work preserved on retry | `pixel-audit --preset product-ui` + `dom-audit --responsive --a11y --craft` |
-| **Diagram / Map / Wayfinding** | Massimo Vignelli · SBB CFF FFS · Edward Tufte · Susan Kare · Paul Rand | `45°/90°` octilinear schematic topology, direct labels, unmistakable `16–24px` silhouettes | `pixel-audit --preset swiss-grid` + `dom-audit --responsive --a11y --craft` |
+| **Editorial / Docs / Essay** | Müller-Brockmann · Bringhurst · Kenya Hara · Tufte · Stripe Docs | `45–75ch` measure, `1.45–1.6` leading, `>= 50%` quiet ground, direct-labeled figures | `swiss-grid` |
+| **Product Workspace / App** | Linear · Apple HIG · Don Norman · Steve Krug · Refactoring UI · Emil Kowalski | Box-less tonal separation, `⌘K` + single-key shortcuts, `< 300ms` ease-out, zero-motion keyboard nav | `product-ui` |
+| **Instrument / Hardware / Control** | Dieter Rams · Teenage Engineering · SBB CFF FFS · Susan Kare · Bret Victor | Matte neutral chassis, 1:1 semantic color-coded triggers/encoders, live scrub feedback | `dense-instrument` |
+| **High-Density Ops / Terminal** | Bloomberg Terminal · SBB Timetable · Edward Tufte · Donis Dondis | Tabular monospace columns, `1px` hairlines, semantic-only peripheral color, multi-pane visibility | `dense-instrument` |
+| **Checkout / Guided Flow** | Stripe Checkout · Steve Krug · Don Norman · Refactoring UI | Progressive disclosure, forgiving auto-formatted inputs, non-scolding inline errors, work preserved on retry | `product-ui` |
+| **Diagram / Map / Wayfinding** | Massimo Vignelli · SBB CFF FFS · Edward Tufte · Susan Kare · Paul Rand | `45°/90°` octilinear schematic topology, direct labels, unmistakable `16–24px` silhouettes | `swiss-grid` |
 
 ---
 

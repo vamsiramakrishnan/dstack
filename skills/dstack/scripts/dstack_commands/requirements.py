@@ -15,6 +15,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import sysconfig
 from collections.abc import Callable
@@ -86,7 +87,9 @@ def _runtime() -> bool:
         dstack_bundle._runtime_dir()
     except FileNotFoundError:
         return False
-    return shutil.which("node") is not None
+    node = shutil.which("node")
+    version = subprocess.run([node, "--version"], capture_output=True, text=True).stdout if node else "v0"
+    return int(re.sub(r"\D.*", "", version.strip()[1:]) or 0) >= 18  # the oldest that esbuild and PortalGL allow
 
 
 NEEDS: dict[str, Need] = {
@@ -97,7 +100,7 @@ NEEDS: dict[str, Need] = {
         ("playwright",),
     ),
     "runtime": Need(
-        "Node 22 and the dstack JavaScript runtime",
+        "Node 18 or newer and the dstack JavaScript runtime",
         "./install.sh --only dstack --with-runtime",
         _runtime,
         note="Run it in the dstack checkout.",
@@ -152,6 +155,11 @@ def report(commands: list[dict[str, Any]]) -> dict[str, Any]:
             "what": need.what,
             **need.hint(),
             "commands": [command["name"] for command in commands if key in command["needs"]],
+            **(
+                {"only_stand_ins": [c["name"] for c in commands if c["gemini"] == "stand-in"]}
+                if key == "gemini"
+                else {}
+            ),
         }
         for key, need in NEEDS.items()
         if not found[key]

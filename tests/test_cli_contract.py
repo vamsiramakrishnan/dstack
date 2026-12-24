@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shlex
 import shutil
 import struct
@@ -159,7 +160,9 @@ def test_the_example_runs(command, example_runs):
     if run is None:
         pytest.skip(f"needs {', '.join(requirements.NEEDS[key].what for key in command['needs'])}")
     assert run.returncode == 0, run.stderr[-2_000:] or run.stdout[-2_000:]
-    assert json.loads(run.stdout)["ok"] is True
+    report = json.loads(run.stdout)
+    assert report["ok"] is True
+    assert report.get("placeholder", False) is (command["gemini"] == "stand-in"), "Command.stand_in does not fit"
     assert len(run.stdout) <= EXAMPLE_OUTPUT_LIMIT, f"printed {len(run.stdout)} bytes"
 
 
@@ -174,6 +177,12 @@ def test_the_summary_and_the_help_are_usable(command):
     help_text = dstack(command["name"], "--help").stdout
     assert command["summary"] in " ".join(help_text.split())
     assert "example:" in help_text
+
+
+def test_the_skill_warns_about_every_command_that_always_calls_google():
+    rule = re.search(r"\*\*Ask before you spend\.\*\*.*", (SKILL / "SKILL.md").read_text(encoding="utf-8"))[0]
+    always = {command["name"] for _, command in COMMANDS if command["gemini"] == "needed"}
+    assert always and always <= set(re.findall(r"`([a-z-]+)`", rule))
 
 
 def _parsers(parser: argparse.ArgumentParser):
