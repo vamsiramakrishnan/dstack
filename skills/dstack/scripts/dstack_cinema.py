@@ -29,6 +29,7 @@ from urllib.parse import quote
 
 import dstack_darkroom
 from dstack_bundle import bundle_js
+from dstack_tooling import launch_chromium, listen_for_errors
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -660,8 +661,6 @@ def cinema_qa(
     out_p.mkdir(parents=True, exist_ok=True)
     vw, vh = int(viewport[0]), int(viewport[1])
 
-    console_errors: list[str] = []
-    page_errors: list[str] = []
     frames: list[dict[str, Any]] = []
     cross_skill_bus: dict[str, Any] = {}
     world_capabilities: dict[str, Any] = {}
@@ -677,18 +676,9 @@ def cinema_qa(
 
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(
-                args=[
-                    "--use-gl=angle",
-                    "--use-angle=swiftshader",
-                    "--enable-unsafe-swiftshader",
-                    "--ignore-gpu-blocklist",
-                    "--no-sandbox",
-                ]
-            )
+            browser = launch_chromium(p)
             page = browser.new_page(viewport={"width": vw, "height": vh}, device_scale_factor=1)
-            page.on("pageerror", lambda err: page_errors.append(str(err)))
-            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page_errors, console_errors = listen_for_errors(page).values()
 
             # Use ?freeze=1&hud=0 for clean Taste Manifold scoring on pure WebGL frames first
             page.goto(f"{base_url}?freeze=1&hud=0", wait_until="load", timeout=45000)

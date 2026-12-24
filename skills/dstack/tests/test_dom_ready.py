@@ -15,7 +15,7 @@ def test_static_page_needs_no_signal_and_async_page_waits_for_it():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as driver:
-        browser = driver.chromium.launch()
+        browser = dstack_tooling.launch_chromium(driver)
         page = browser.new_page()
         page.set_content("<h1>Static proof</h1>")
         dstack_tooling._wait_for_render(page)

@@ -1,10 +1,14 @@
 """What every test shares: one browser for each file, no paid requests, and no skipped test in CI."""
 
 import os
+import sys
 from functools import cache
 from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).parent / "skills/dstack/scripts"))
+import dstack_tooling
 
 # A key in the developer's shell must not turn a test into a paid request.
 for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_ACCESS_TOKEN"):
@@ -31,10 +35,7 @@ def browser():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as driver:
-        instance = driver.chromium.launch(
-            executable_path=os.getenv("DSTACK_TEST_CHROMIUM"),
-            args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-        )
+        instance = dstack_tooling.launch_chromium(driver, executable_path=os.getenv("DSTACK_TEST_CHROMIUM"))
         yield instance
         instance.close()
 

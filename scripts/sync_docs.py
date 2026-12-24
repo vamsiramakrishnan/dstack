@@ -427,7 +427,7 @@ async def capture(only: list[str]) -> list[str]:
     limit = asyncio.Semaphore(4)
     async with async_playwright() as driver:
         browser = await driver.chromium.launch(
-            args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"]
+            channel="chromium", args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"]
         )
 
         async def shoot(page_file: Path, anchor: str, picture: Path, size: tuple[int, int]) -> str:

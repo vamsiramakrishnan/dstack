@@ -119,7 +119,7 @@ with sync_playwright() as pw:
     if mode == "variants":
         for vp in viewports:
             # Isolated Chromium per viewport pass prevents SwiftShader OOM
-            browser = pw.chromium.launch(headless=not headed, args=launch_args)
+            browser = pw.chromium.launch(channel="chromium", headless=not headed, args=launch_args)
             ctx = browser.new_context(viewport={"width": vp["w"], "height": vp["h"]}, device_scale_factor=1)
             for sc in scenes:
                 mid_p = sc["lo"] + 0.5 * (sc["hi"] - sc["lo"])
@@ -142,7 +142,7 @@ with sync_playwright() as pw:
 
     for vi, vp in enumerate(viewports):
         # Isolated Chromium per viewport pass prevents SwiftShader OOM
-        browser = pw.chromium.launch(headless=not headed, args=launch_args)
+        browser = pw.chromium.launch(channel="chromium", headless=not headed, args=launch_args)
         ctx = browser.new_context(viewport={"width": vp["w"], "height": vp["h"]}, device_scale_factor=1)
         d = os.path.join(out_dir, vp["name"])
         os.makedirs(d, exist_ok=True)
@@ -286,7 +286,7 @@ async function open(root, opts) {
   const pw = (await projectImport('playwright', root)) || (await projectImport('playwright-core', root));
   if (!pw) return { skipped: 'playwright is not installed in this project. Run: npm i -D playwright && npx playwright install chromium' };
   const chromium = pw.chromium || (pw.default && pw.default.chromium);
-  const launch = (extra) => chromium.launch({ headless: !opts.headed, args: ARGS, ...extra });
+  const launch = (extra) => chromium.launch({ channel: 'chromium', headless: !opts.headed, args: ARGS, ...extra });
   let browser;
   try { browser = await launch(process.env.ESSAY_CHROME ? { executablePath: process.env.ESSAY_CHROME } : {}); } catch { browser = await launch({ channel: 'chrome' }); }
   return { browser };

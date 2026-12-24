@@ -9,6 +9,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import dstack_cinema
+from dstack_tooling import launch_chromium
 
 pytestmark = pytest.mark.browser
 
@@ -59,7 +60,7 @@ def frozen_scene(project, tmp_path):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as driver:
-        browser = driver.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        browser = launch_chromium(driver)
         page = browser.new_page(viewport={"width": 360, "height": 240})
         page.goto(out.as_uri() + "?freeze=1")
         page.wait_for_function("window.__DSTACK_READY__")

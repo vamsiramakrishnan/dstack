@@ -43,6 +43,7 @@ def _project_snapshot(manifest: Path, directions: dict[str, Any]) -> str:
 def capture_sheet(manifest_path, out_html, **options):
     """Photograph each direction of a project and put the pictures on a comp sheet. ``options`` go to comp_sheet."""
     from dstack_cli import comp_sheet
+    from dstack_tooling import launch_chromium
     from playwright.sync_api import Error, sync_playwright
 
     manifest = Path(manifest_path).resolve()
@@ -59,15 +60,7 @@ def capture_sheet(manifest_path, out_html, **options):
         images = []
         try:
             with sync_playwright() as pw:
-                launch_kwargs: dict[str, Any] = {}
-                if webgl_proof:
-                    launch_kwargs["args"] = [
-                        "--use-gl=angle",
-                        "--use-angle=swiftshader",
-                        "--enable-unsafe-swiftshader",
-                        "--ignore-gpu-blocklist",
-                    ]
-                browser = pw.chromium.launch(**launch_kwargs)
+                browser = launch_chromium(pw)
                 for index, spec in enumerate(directions.values()):
                     source = _project_file(manifest, spec)
                     context = browser.new_context(

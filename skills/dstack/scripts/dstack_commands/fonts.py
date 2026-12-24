@@ -390,10 +390,11 @@ def inspect_html_fonts(html_path: str | Path, *, viewport: tuple[int, int] = (14
     path = Path(html_path).resolve()
     if not path.is_file():
         raise FileNotFoundError(f"HTML/SVG file not found: {path}")
+    from dstack_tooling import launch_chromium
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = launch_chromium(pw)
         context = browser.new_context(viewport={"width": viewport[0], "height": viewport[1]}, offline=True)
         page = context.new_page()
         page.goto(path.as_uri(), wait_until="load")

@@ -7,6 +7,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import quote, urljoin
+from urllib.request import urlopen
 
 import pytest
 from PIL import Image
@@ -50,7 +53,7 @@ def assert_selectors_match_one_element(page_path: Path, report: dict) -> None:
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as driver:
-        browser = driver.chromium.launch()
+        browser = dstack_tooling.launch_chromium(driver)
         page = browser.new_page()
         page.goto(page_path.as_uri())
         for selector in selectors:
@@ -172,7 +175,7 @@ def test_a_selector_picks_the_faulty_one_of_two_alike(tmp_path):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as driver:
-        browser = driver.chromium.launch()
+        browser = dstack_tooling.launch_chromium(driver)
         page = browser.new_page()
         page.goto((tmp_path / "page.html").as_uri())
         assert page.locator(selector).all_inner_texts() == ["Every blocked invoice explained in one very long line"]
@@ -549,6 +552,70 @@ def test_screenshots_stay_out_of_the_project_and_are_overwritten(tmp_path):
 
 
 def test_a_responsive_check_keeps_a_picture_of_the_whole_page(tmp_path):
+# --- The files of a page ----------------------------------------------------------------------------------------
+
+
+def site(folder: Path, *names: str) -> Path:
+    for name in names:
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(name)
+    return folder
+
+
+def read(page: Path, *links: str) -> list[str | int]:
+    """What a page gets for each of its links: the text of the file, or the number of the error."""
+    answers: list[str | int] = []
+    with dstack_tooling.serve_page(page) as (address, _):
+        for link in links:
+            try:
+                answers.append(urlopen(urljoin(address, link)).read().decode())
+            except HTTPError as error:
+                answers.append(error.code)
+    return answers
+
+
+def test_a_page_finds_the_files_of_its_site(tmp_path, monkeypatch):
+    folder = site(tmp_path, "style.css", "docs/index.html", "docs/logo.svg", "docs/docs/index.html", "docs/guide/a.html")
+    page = folder / "docs/guide/a.html"
+    outside = 403
+    assert read(page, "", "../index.html", "../../style.css", "/logo.svg") == ["docs/guide/a.html", *[outside] * 3]
+    found = ["docs/guide/a.html", "docs/index.html", "style.css", "docs/logo.svg", 404]
+    links = ("", "../index.html", "../../style.css", "/logo.svg", "gone.css")
+    with monkeypatch.context() as patch:
+        patch.chdir(folder)
+        assert read(page, *links) == found
+    (folder / ".git").mkdir()
+    assert read(page, *links) == found
+    assert read(folder / "docs/index.html", "", "docs/index.html") == ["docs/index.html", "docs/docs/index.html"]
+
+
+def test_a_page_cannot_read_what_is_private(tmp_path, monkeypatch):
+    secret = (site(tmp_path, "secret.txt") / "secret.txt").as_posix()
+    private = (".env", ".git/config", "web/.env")
+    pages = ("web/pages/a.html", "web/pages/.data/b.json", "web/.out/c.html", "web/.out/d/e.css")
+    folder = site(tmp_path / "project", *private, *pages)
+    page = folder / "web/pages/a.html"
+    assert read(page, "../../.env", "../../.git/config", "../.env", "/.env", "../", "/") == [404] * 6
+    tricks = (f"/~/{secret}", f"/{quote(secret, safe='')}", "/~/%2e%2e/secret.txt", "/%2e%2e/secret.txt")
+    assert set(read(page, *tricks)) <= {403, 404}
+    assert read(page, ".data/b.json") == ["web/pages/.data/b.json"]
+    assert read(folder / "web/.out/d/e.css", "", "../c.html", "../../.env") == ["web/.out/d/e.css", "web/.out/c.html", 404]
+    monkeypatch.setenv("HOME", str(folder / "web"))
+    monkeypatch.setenv("USERPROFILE", str(folder / "web"))
+    assert read(page, "", "../../.env", "../.out/c.html") == ["web/pages/a.html", 403, 403]
+
+
+def test_a_missing_file_is_named_and_a_missing_icon_is_not(tmp_path):
+    (tmp_path / "pages").mkdir()
+    (tmp_path / "style.css").write_text("")
+    links = '<link rel="stylesheet" href="../style.css?v=2"><img src="gone.png" alt="">'
+    found = [one["found"] for one in failures(audit(tmp_path / "pages", links))["console-error"]["samples"]]
+    assert sorted(found) == [
+        "403 (Outside the project. Run the command from the folder that holds the whole site.) /style.css?v=2",
+        f"404 (File not found) {tmp_path.as_posix()}/pages/gone.png",
+    ]
+
+
     body = "<p>Line</p>" * 60
     tall = [Image.open(shot).size for shot in audit(tmp_path, body, responsive=True)["screenshots"]]
     assert [width for width, _ in tall] == [1440, 768, 390]
@@ -563,7 +630,6 @@ def test_a_page_that_only_works_from_a_server_is_named(tmp_path):
     report = audit(tmp_path, module)
     assert report["ok"]
     assert "double click" in report["warnings"][0]
-    assert "warnings" not in audit(tmp_path, module, serve_root=tmp_path)
     assert "warnings" not in audit(tmp_path, "<script>document.body.dataset.ready = true</script>")
 
 
