@@ -495,6 +495,7 @@
     // --- Craft --------------------------------------------------------------------------------------------
 
     let contrastChecked = 0;
+    const contrastSkipped = [];
     let telemetry = null;
     if (craft) {
         // The namespace matters in a .svg document, where a plain createElement does not make a canvas.
@@ -559,15 +560,23 @@
                 rects.some((r) => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top) &&
                 !other.contains(el) && !el.contains(other));
         const ratios = new Map();
+        const skip = (el, why) => {
+            if (contrastSkipped.length < 3) contrastSkipped.push({ selector: selectorFor(el), text: excerpt(el), why });
+        };
         for (const [el, text] of readable) {
-            if (!(el instanceof HTMLElement) || el.closest(":disabled, [aria-disabled='true']")) continue;
+            if (!(el instanceof HTMLElement)) { skip(el, "text in a drawing"); continue; }
+            if (el.closest(":disabled, [aria-disabled='true']")) { skip(el, "disabled"); continue; }
             const s = css(el);
             const ink = rgba(s.webkitTextFillColor || s.color);
             const under = ground(el);
-            if (!ink.a || !under) continue;
+            if (!ink.a) { skip(el, "filled with something other than a color"); continue; }
+            if (!under) { skip(el, "on a background picture"); continue; }
             const chain = between(el, under.owner);
             const floating = chain.some((node) => ["absolute", "fixed"].includes(css(node).position));
-            if (covers(floating ? paintedBoxes : pictureBoxes, el, text.rects)) continue;
+            if (covers(floating ? paintedBoxes : pictureBoxes, el, text.rects)) {
+                skip(el, floating ? "placed over another element" : "over a picture");
+                continue;
+            }
             const faded = chain.reduce((product, node) => product * parseFloat(css(node).opacity), 1);
             const key = `${s.webkitTextFillColor}|${faded}|${under.colors.map(hex)}`;
             if (!ratios.has(key)) {
@@ -692,15 +701,15 @@
 
         const families = new Set();
         const sizes = new Set();
-        for (const el of document.querySelectorAll("h1, h2, h3, p, button, td, li")) {
-            if (!hasBox(el)) continue;
+        for (const [el] of readable) {
+            if (!(el instanceof HTMLElement)) continue;
             const s = css(el);
             families.add(s.fontFamily.split(",")[0].trim().replace(/['"]/g, ""));
-            sizes.add(px(parseFloat(s.fontSize)));
+            sizes.add(Number(parseFloat(s.fontSize).toFixed(1)));
         }
         telemetry = {
-            font_family_count: families.size,
-            distinct_font_sizes: sizes.size,
+            font_families: [...families].sort(),
+            font_sizes: [...sizes].sort((a, b) => a - b),
             has_focus_visible_css: focusVisible,
             has_reduced_motion_css: reducedMotion,
             has_kbd_hints: Boolean(document.querySelector("kbd")),
@@ -709,5 +718,5 @@
         };
     }
 
-    return { found, checked: { text: readable.length, contrast: contrastChecked }, telemetry };
+    return { found, checked: { text: readable.length, contrast: contrastChecked }, contrastSkipped, telemetry };
 }

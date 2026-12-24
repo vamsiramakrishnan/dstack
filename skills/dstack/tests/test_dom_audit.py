@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 SKILL = Path(__file__).resolve().parents[1]
 BLOCKS = SKILL / "exemplars" / "blocks"
@@ -228,6 +229,8 @@ def test_text_over_a_picture_is_not_guessed_at(tmp_path):
     report = audit(tmp_path, body, ".hero{position:relative}p{position:absolute;top:8px;color:#fff;margin:0}", check_craft=True)
     assert "craft-computed-contrast" not in failures(report)
     assert report["checked"]["contrast"] == 1
+    skipped = [(one["text"], one["why"]) for one in report["checked"]["contrast_skipped"]]
+    assert skipped == [("White caption", "placed over another element")]
 
 
 # --- Collapsed columns -----------------------------------------------------------------------------------------
@@ -543,6 +546,42 @@ def test_screenshots_stay_out_of_the_project_and_are_overwritten(tmp_path):
     assert len(shots) == 3 and all(s.is_file() and s.is_relative_to(tempfile.gettempdir()) for s in shots)
     other = dstack_tooling.run_dom_audit(write(tmp_path, "<p>Other</p>", name="other.html"))
     assert Path(other["screenshots"][0]).parent != shots[0].parent
+
+
+def test_a_responsive_check_keeps_a_picture_of_the_whole_page(tmp_path):
+    body = "<p>Line</p>" * 60
+    tall = [Image.open(shot).size for shot in audit(tmp_path, body, responsive=True)["screenshots"]]
+    assert [width for width, _ in tall] == [1440, 768, 390]
+    assert all(height > 1_100 for _, height in tall)
+    fixed = audit(tmp_path, body, responsive=False, viewport=(900, 700))["screenshots"]
+    assert Image.open(fixed[0]).size == (900, 700)
+
+
+def test_a_page_that_only_works_from_a_server_is_named(tmp_path):
+    (tmp_path / "app.js").write_text("export const ready = true")
+    module = '<script type="module">import { ready } from "./app.js"; document.body.dataset.ready = ready</script>'
+    report = audit(tmp_path, module)
+    assert report["ok"]
+    assert "double click" in report["warnings"][0]
+    assert "warnings" not in audit(tmp_path, module, serve_root=tmp_path)
+    assert "warnings" not in audit(tmp_path, "<script>document.body.dataset.ready = true</script>")
+
+
+def test_the_picture_is_taken_last_and_shows_the_page_as_it_was(tmp_path):
+    """Chromium can shrink the window to 1x1 while it takes a picture of a whole page, so nothing may be measured then."""
+    skip = '<a class="skip" href="#x">Skip to content</a><p id="x">Text</p>'
+    css = ".skip{position:absolute;top:-60px;left:0;padding:20px;background:#f00;color:#000}.skip:focus{top:0}"
+    report = audit(tmp_path, skip + "<script>addEventListener('resize', () => { throw Error('resized') })</script>", css)
+    assert report["ok"], report["layout"]
+    for shot in report["screenshots"]:
+        assert Image.open(shot).convert("RGB").getpixel((8, 8)) == (255, 255, 255)
+
+
+def test_the_report_lists_every_type_size_on_the_page(tmp_path):
+    body = '<div style="font-size:15px">Label <span style="font-size:21px">21:40</span></div><p style="font:13px serif">Note</p>'
+    telemetry = audit(tmp_path, body, check_craft=True)["craft"]["telemetry"]
+    assert {13, 15, 21} <= set(telemetry["font_sizes"])
+    assert "serif" in telemetry["font_families"]
 
 
 def test_out_png_names_the_screenshots(tmp_path):

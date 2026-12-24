@@ -184,6 +184,24 @@ def _report(
     return out
 
 
+def _listen(page: Any) -> dict[str, list[str]]:
+    """The errors that the page reports from now on."""
+    errors: dict[str, list[str]] = {"page-error": [], "console-error": []}
+    page.on("pageerror", lambda error: errors["page-error"].append(str(error)))
+    page.on("console", lambda message: errors["console-error"].append(message.text) if message.type == "error" else None)
+    return errors
+
+
+def _errors_from_disk(browser: Any, page_path: Path) -> list[str]:
+    """What breaks when someone double-clicks the file. The checks run on a server, which hides that."""
+    page = browser.new_page()
+    errors = _listen(page)
+    page.goto(page_path.as_uri(), wait_until="load", timeout=45000)
+    page.wait_for_timeout(300)
+    page.close()
+    return [message for messages in errors.values() for message in messages]
+
+
 def run_dom_audit(
     html_path: str | Path,
     *,
@@ -219,7 +237,8 @@ def run_dom_audit(
     srv.start()
 
     runs: list[tuple[int, dict[str, Any]]] = []
-    checked = {"text": 0, "contrast": 0}
+    checked: dict[str, Any] = {"text": 0, "contrast": 0}
+    skipped: list[dict[str, str]] = []
     telemetry = None
     try:
         with sync_playwright() as p:
@@ -233,22 +252,16 @@ def run_dom_audit(
                 ]
             )
             for (width, height), shot in zip(viewports, shots, strict=True):
-                errors: dict[str, list[str]] = {"page-error": [], "console-error": []}
                 # A tablet or a phone is touched, and a page may answer that with larger controls.
                 page = browser.new_page(
                     viewport={"width": width, "height": height}, device_scale_factor=1, has_touch=width < 1024
                 )
-                page.on("pageerror", lambda err, buf=errors["page-error"]: buf.append(str(err)))
-                page.on(
-                    "console",
-                    lambda msg, buf=errors["console-error"]: buf.append(msg.text) if msg.type == "error" else None,
-                )
+                errors = _listen(page)
                 page.goto(f"http://127.0.0.1:{port}/{rel_url}", wait_until="load", timeout=45000)
                 try:
                     _wait_for_render(page)
                 except PlaywrightTimeout:
                     errors["page-error"].append("Render timed out waiting for window.__DSTACK_READY__ or fonts.")
-                page.screenshot(path=str(shot), full_page=False, animations="disabled")
                 options = {
                     "width": width,
                     "height": height,
@@ -257,15 +270,22 @@ def run_dom_audit(
                     "craft": check_craft,
                 }
                 stats = page.evaluate(script, options)
+                seen = {rule: list(messages) for rule, messages in errors.items()}
+                # Last, because taking a picture of a whole page can shrink its window to 1x1 for a moment.
+                page.screenshot(path=str(shot), full_page=responsive, animations="disabled")
                 page.close()
 
-                for rule, messages in errors.items():
+                for rule, messages in seen.items():
                     if messages:
                         unique = list(dict.fromkeys(message[:160] for message in messages))
                         stats["found"][rule] = {"count": len(unique), "samples": [{"found": m} for m in unique[:3]]}
                 runs.append((width, stats["found"]))
                 checked = {key: max(checked[key], stats["checked"][key]) for key in checked}
+                skipped = skipped or stats["contrastSkipped"]
                 telemetry = telemetry or stats["telemetry"]
+            # A page with its own root is made for a server, and one that already fails has nothing to add.
+            failed = any(rule.endswith("-error") for _, found in runs for rule in found)
+            from_disk = [] if serve_root or failed else _errors_from_disk(browser, hp)
             browser.close()
     finally:
         httpd.shutdown()
@@ -275,10 +295,17 @@ def run_dom_audit(
     families = ["layout"] + ["a11y"] * check_a11y + ["craft"] * check_craft
     if not check_craft:
         del checked["contrast"]
+    if skipped:
+        checked["contrast_skipped"] = skipped
     rest = {
         "viewports": [f"{width}x{height}" for width, height in viewports],
         "checked": checked,
         "screenshots": [str(shot) for shot in shots],
         "command": "dom-audit",
     }
+    if from_disk:
+        rest["warnings"] = [
+            f"Works from a server, but fails when someone opens the file with a double click: {from_disk[0][:160]} "
+            "Put what it loads inside the file, or tell people how to serve the folder."
+        ]
     return _report(runs, families, telemetry, rest)
