@@ -121,6 +121,32 @@
     const slideTrack = (el, stop) =>
         between(el, stop).slice(1).some((node) =>
             node.children.length > 1 && node.scrollWidth > (stop || root).clientWidth + 2 && shifted(node, node.parentElement));
+    // Text for screen readers and closed menus are often clipped until nothing is left to see.
+    const nothingLeft = (el) => {
+        const s = css(el);
+        if (s.clip?.startsWith("rect") && (s.position === "absolute" || s.position === "fixed")) {
+            const [top, right, bottom, left] = s.clip.match(/-?[\d.]+|auto/g).map(Number);
+            if (bottom - top < 2 || right - left < 2) return true;
+        }
+        const [, shape, values] = /^(\w+)\(([^()]*)\)/.exec(s.clipPath) || []; // not with calc() and the like
+        if (shape === "inset") {
+            const share = (value, size) => (value.endsWith("%") ? parseFloat(value) / 100 : parseFloat(value) / size);
+            const [top, right = top, bottom = top, left = right] = values.split(" round ")[0].split(" ");
+            return share(top, el.offsetHeight) + share(bottom, el.offsetHeight) >= 1 ||
+                share(left, el.offsetWidth) + share(right, el.offsetWidth) >= 1;
+        }
+        if (shape === "polygon") {
+            const points = values.replace(/^\w+, /, "").split(", ").map((point) => point.split(" "));
+            return [0, 1].some((axis) => points.every((point) => point[axis] === points[0][axis]));
+        }
+        return /^(circle|ellipse)$/.test(shape) && parseFloat(values) === 0;
+    };
+    const clipped = new Map();
+    const clippedAway = (el) => {
+        if (!el || el === root) return false;
+        if (!clipped.has(el)) clipped.set(el, nothingLeft(el) || clippedAway(el.parentElement));
+        return clipped.get(el);
+    };
     const hiddenFromReaders = (el) => Boolean(el.closest('[aria-hidden="true"], [inert]'));
     const foldedAway = (el, stop) =>
         [...between(el, stop), stop].some(
@@ -181,6 +207,7 @@
     // Follow one line of text outward. `cut` is what the reader can never see, `parked` marks text that is
     // hidden on purpose, and `shown` is the part that is on the page now.
     const place = (el, rect, source) => {
+        if (clippedAway(el)) return { parked: true };
         const box = { l: rect.left, t: rect.top, r: rect.right, b: rect.bottom };
         const line = { ...box }; // moves with `box`, but keeps what other boxes have cut
         const shown = { ...box };

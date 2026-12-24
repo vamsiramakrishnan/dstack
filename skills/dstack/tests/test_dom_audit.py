@@ -104,6 +104,26 @@ PARKED = {
         '<span class="sr">Opens in a new window</span>',
         ".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}",
     ),
+    "skip link with padding, clipped by clip-path": (
+        '<a class="a" href="#x">Skip to content</a>',
+        ".a{position:absolute;width:1px;height:1px;padding:8px 16px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}",
+    ),
+    "skip link with padding, clipped by clip": (
+        '<a class="a" href="#x">Skip to content</a>',
+        ".a{position:absolute;width:1px;height:1px;padding:8px 16px;overflow:hidden;white-space:nowrap;clip:rect(0 0 0 0)}",
+    ),
+    "closed menu that opens as a circle": (
+        '<nav class="m"><p>Menu entry one</p><p>Menu entry two</p></nav>',
+        ".m{position:absolute;inset:0;clip-path:circle(0 at 100% 0)}",
+    ),
+    "closed menu that opens as a curtain": (
+        '<nav class="m"><p>Menu entry one</p><p>Menu entry two</p></nav>',
+        ".m{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 0,0 0)}",
+    ),
+    "closed menu that opens downward": (
+        '<nav class="m"><p>Menu entry one</p><p>Menu entry two</p></nav>',
+        ".m{position:absolute;inset:0;clip-path:inset(0 0 100% 0)}",
+    ),
     "ellipsis": (
         '<div class="e">A very long supplier name that is shortened on purpose with an ellipsis at the end</div>',
         ".e{width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}",
@@ -146,6 +166,23 @@ LOST = {
     "headline wider than its section": (
         '<div class="box">Every blocked invoice explained</div>',
         ".box{overflow:hidden;white-space:nowrap;font-size:44px}",
+    ),
+    "headline wider than its section with round corners": (
+        '<div class="box">Every blocked invoice explained</div>',
+        ".box{overflow:hidden;white-space:nowrap;font-size:44px;clip-path:inset(0 round 12px)}",
+    ),
+    "headline wider than its slanted section": (
+        '<div class="box">Every blocked invoice explained</div>',
+        ".box{overflow:hidden;white-space:nowrap;font-size:44px;clip-path:polygon(0 0,100% 0,100% 90%,0 100%)}",
+    ),
+    "headline wider than its section with cut corners": (
+        '<div class="box">Every blocked invoice explained</div>',
+        ".box{overflow:hidden;white-space:nowrap;font-size:44px;"
+        "clip-path:polygon(calc(5% - 1px) 0,calc(100% - 9px) 0,calc(100% - 9px) 100%,calc(5% - 1px) 100%)}",
+    ),
+    "headline with a clip that has no effect": (
+        '<div class="box">Every blocked invoice explained</div>',
+        ".box{overflow:hidden;white-space:nowrap;font-size:44px;clip:rect(0 0 0 0)}",
     ),
     "second column pushed off a phone": (
         '<div class="g"><div>Left column</div><div>Right column is gone</div></div>',
@@ -523,12 +560,14 @@ def test_text_that_need_not_be_read_or_shows_large_enough_is_not_small(tmp_path)
 
 def test_a_tap_target_is_what_a_finger_can_hit(tmp_path):
     body = """
+      <a class="skip" href="#main">Skip to main content</a>
       <p>Read <a href="#a">the guide</a> first.</p>
       <figure><figcaption>Made by <a href="#b">blind-pack</a>.</figcaption></figure>
       <dl><dt>FFmpeg</dt><dd>For <a href="#c">omni</a>, <a href="#d">video-qa</a>.</dd></dl>
       <button class="touch">Save</button> <a class="stretched" href="#e">Permalink</a>"""
     css = """.touch{min-height:24px}.stretched{display:inline-block;position:relative}
       .stretched::after{content:"";position:absolute;inset:-12px 0}
+      .skip{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
       @media (pointer:coarse){.touch{min-height:44px}}"""
     report = audit(tmp_path, body, css, check_a11y=True)
     assert report["ok"], json.dumps(report["a11y"], indent=1)
