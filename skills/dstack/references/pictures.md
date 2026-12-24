@@ -2,7 +2,11 @@
 
 For a picture, or a set of them, that has to say something: a mood, a person, a month, a cover, an illustration. Read this page and nothing else before your first draft.
 
-It has to be worth looking at **and** have something to say. Settle what happens first, then let the light and the frame tell it. Beauty that tells nothing is a stock photo. An idea without beauty is a note to yourself.
+It has to be worth looking at **and** have something to say. Beauty that tells nothing is a stock photo. An idea without beauty is a note to yourself.
+
+**Look out of the feeling, not at it.** The usual picture shows a person having a feeling, so the model makes them act. Ask instead: what does this person see right now, and what can they not stop looking at? Then the picture is their glance. Nobody in it has to perform, and the viewer has the feeling.
+
+**Keep it the size of a normal day.** Feelings are mostly about small differences: slightly better, a little late, almost the same. Make the difference so small that you could deny it. A palace, a storm or a shaft of light makes it theater, and theater is the AI look too.
 
 A picture model answers with the average of everything that fits your words. Name a subject and you get the picture that everyone has already seen: one good-looking person, one clear expression, soft light, a tidy room with exactly the right props. Better light and finer grain do not help. They make the average more expensive. What is missing is **someone who noticed something, and chose it over the obvious**. That has to come from you, because the model will not supply it.
 
@@ -23,7 +27,7 @@ Write these down before any prompt. It costs nothing, and it decides more than t
 
 1. **The expected picture.** For each subject, name the first three pictures that come to mind. Those are out: the pose, the props, the light and the setting.
 2. **What you know about it.** For each subject, write one thing that is true, small and rarely shown. Look at what people do: what they show off, enjoy, dress up for, hide, keep or get wrong. If it would suit another subject just as well, dig again.
-3. **Three points of view.** Each is one sentence that somebody could disagree with, and the medium that suits it. It says what you believe about people. It is not a trick with the camera, so it must never hide every face, fix where the camera stands or fix the light.
+3. **Three points of view.** Each is one sentence that somebody could disagree with, and the medium that suits it. It says what you believe about people. It is not a trick with the camera: it must not hide every face or fix the light. At least one of the three looks out through the eyes of the person who has the feeling.
 
 ## 2. Cast it, find the place, plan the shots
 
@@ -34,18 +38,20 @@ Write a shot list with one row for each picture, and fill in every column:
 | Column | What goes in it |
 |---|---|
 | **Who** | One particular person: a first name, an age, where in the world they live and come from, what they do, what they put on this morning and why |
-| **Where** | A place you would travel to see, or a plain one at its best hour. Name the city or region, the walls, the plants, what is on the table |
+| **Whose eyes** | Who is looking, from where, and at what. If it is the person who has the feeling: where their eyes stop, what they only half see at the edge, and what of their own is in view, such as their lap, sleeve or bag. The other people do not know that they are being looked at |
+| **How much** | The size of the difference, in plain numbers or words: two years older, one seat further, a slightly better version of the same thing |
+| **Where** | A place that this person is in every week. Name the city, the walls, the seats, what is on the table |
 | **Face** | What the person is trying to do, and what crosses their face while they do it. Direct an actor: "she tries not to laugh while the priest is speaking" plays. "She looks joyful" does not |
 | **Camera** | How far away, how high, and from which side |
-| **Light and color** | The hour and the source of the light, what it falls on, and two or three colors that belong to this place |
+| **Light and color** | The light that this place really has at that hour, and the colors that people really brought into it. Not a glow, not a sunbeam |
 
 Then read the list down each column, not along the rows:
 
 - **People:** the set looks like the world. Different continents, skin colors, ages, bodies, faiths, and rich as well as poor. Each is somebody at home in their own life, and not a stand-in for a group, in costume or in misery.
-- **Faces:** at least two of three pictures show a face that you can read. At most one shows a back.
+- **Faces:** most pictures show somebody's face, busy with their own thing. At most one shows a back.
 - **Camera:** no distance and angle twice. Have at least one close face, one wide view and one seen from above or below.
 - **Places, hours and colors:** no two alike. Have both day and night, indoors and outdoors, warm and cool.
-- **Nice to look at:** would you hang it on a wall if it had no subject? If a row fails, change the place or the light, and keep what happens.
+- **Nice to look at:** ordinary places are full of good color, faces, cloth and pattern. Would you stop at this picture in somebody's phone? If a row fails, look harder at the place. Do not move to a grander one.
 
 ## 3. Let the points of view compete
 
@@ -72,7 +78,8 @@ These pictures were all generated, so do not judge whether they look real. For e
 1. What is going on, and what does it leave you with? Two sentences at most.
 2. What did the maker notice or decide that you would not have thought of? Write "nothing" if there is nothing.
 3. Could anyone have got this by typing one word? Answer yes or no, and say what gives it away.
-Then: which one would you hang on your wall, and which one would you never hang? Which one would you still
+Then: which one feels like something you have seen yourself? Which one is staged, or too grand for what happens?
+Which one would you like to look at for longer? Which one would you still
 remember tomorrow? Looking at all of them: who is missing, and what is the same in too many of them?
 ```
 
@@ -80,7 +87,7 @@ Open the key and select in this order:
 
 1. **Out:** a "yes" to question 3, or "nothing" to question 2. This holds however handsome the picture is.
 2. **Out:** a picture that left the reader somewhere far from your subject. A neighboring or mixed feeling is fine. Being named in one word is not a merit: that is what a pictogram does.
-3. **Out:** a picture that nobody would hang. It has to be good to look at as well.
+3. **Out:** a picture that is staged or too grand, and a picture that nobody wants to look at for longer.
 4. **Stays:** the one that is remembered, and that could belong to no other set.
 
 If a control wins or no draft survives, your points of view were finishes. Go back to step 1. If the reader says that something is the same in too many of them, correct the shot list before you go on.
@@ -95,7 +102,7 @@ One point of view goes on, with its medium. Take one thing from a loser if the r
 
 ## 6. Let the light and the frame tell it
 
-This is where a cinematographer works. The scene is settled, so every choice of light, frame, focus and color has to say something about it. For each survivor, finish this sentence before you write the prompt: *"The light comes from ___, so that you see ___ first and find ___ late."* Then make one strong choice from this list, or two. All of them at once is decoration.
+This is where a cinematographer works. The scene is settled, so every choice of light, frame, focus and color has to say something about it. The best choice is often one that nobody notices. If the light is the first thing you see, it is too much. For each survivor, finish this sentence before you write the prompt: *"You look at ___ first, because ___, and find ___ late."* Then make one choice from this list. All of them at once is decoration.
 
 | Choice | What to decide | Seen in |
 |---|---|---|
