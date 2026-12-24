@@ -8,11 +8,16 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   ```bash
   python3 scripts/dstack_cli.py contrast "#1A1917" "#F4F0E8"
   ```
-- **Playwright Responsive DOM, Text Overlap (`rbush`), A11y & Craft Sensibility Sweep (`1440×900`, `768×1024`, `390×844`):**
+- **Page layout, accessibility and craft (`dom-audit`).** Needs Playwright and Chromium, not Node.
   ```bash
-  python3 scripts/dstack_cli.py dom-audit <project>/index.html --responsive --a11y --craft --out-png <out>/audit.png
+  python3 scripts/dstack_cli.py dom-audit <project>/index.html --responsive --a11y --craft
   ```
-  `--craft` deterministically enforces [Design Sensibilities](design-sensibilities.md) in real Chromium computed styles: Bringhurst prose measure (`<= 88ch`), leading (`1.25–2.0`), and `tabular-nums` on numeric cells; Emil Kowalski / WWDC 2018 motion hygiene (`<= 400ms` UI ceiling, no `ease-in`, no `scale(0)`, compositor-only properties); Refactoring UI / Rams border-soup depth (`< 3` nested boxes); Linear / Norman `:focus-visible` integrity and semantic clickable elements; and Josef Albers relational foreground-on-effective-ground WCAG contrast.
+  `--responsive` checks 1440x900, 768x1024 and 390x844, and lets the page scroll down. Without it, the page is a fixed canvas that must fit `--viewport`. The page is measured after fonts have loaded and entry animations have ended. It may load the files of its git repository, or of the folder that you run this from, but no hidden ones such as `.env`. A link that starts with `/` begins at the top of the site, which is the folder that has most of these files. For a project page on GitHub, it may begin with the name of the repository. A folder called `dist`, `build`, `out`, `public` or `_site` counts as a whole site, so the report names a file that the build forgot. For a folder called `docs` or `site`, that is a warning, because these are not always published alone. The result holds for the fonts of this machine. To hold on every machine, give prose a `max-width` in `ch`, and give a control a `min-width` as well as a `min-height`.
+  - **Always:** page and console errors, a blank page, sideways scroll, overlapping text, text that is cut off and cannot be scrolled to, and columns squeezed to one word per line. Text in a carousel, a scroller, a closed accordion or menu, or a hidden skip link is not "cut off". Mark type that bleeds off an edge on purpose with `data-decorative="true"`.
+  - **`--a11y`:** image `alt`, control names, tap targets (44px up to 480px wide, else 24px) and text of at least 12px on screen, in drawings and scaled boxes too (`sup`, `sub` and decorative text are left out).
+  - **`--craft`** ([Design Sensibilities](design-sensibilities.md)): contrast of all text, prose measure (`<= 88ch`), leading (`1.25-2.15`), `tabular-nums` on numbers, transitions (`<= 400ms`, no `ease-in`, no layout properties, no `scale(0)`), a kept focus ring, fewer than three nested borders, and clickable elements a keyboard can reach. Text over a photo, canvas or video is not measured.
+
+  The result lists what failed, by rule, with the widths and up to three samples: a CSS `selector`, its `text`, and what was `found` against what is needed. A sample taken at a later width says which. Text whose contrast could not be measured is named under `contrast_skipped`, with the reason. Screenshots go to the system's temporary folder, so that they do not litter your project, and each run overwrites them; `--out-png <out>/audit.png` keeps them. With `--responsive` they show the whole page. `warnings` say where the page would not work: when someone opens the file with a double click, when the site is published at another address than its links start with, or when `docs` is published without the files around it.
 - **Perceptual Pixel Telemetry (luma, grain, calm ground ratio, accent share, hue clusters):**
   ```bash
   python3 scripts/dstack_cli.py pixel-audit <out>/render.png --preset swiss-grid
@@ -20,7 +25,7 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   Presets: `minimal`, `editorial`, `swiss-grid` (Müller-Brockmann/SBB/Hara), `product-ui` (Linear/Stripe/Rams), `dense-instrument` (Bloomberg/Teenage Engineering), `chromatic-poster`, `expressive-narrative`, `atelier-world`.
 - **Before/After Pixel Diff & Protected Region Guard:**
   ```bash
-  python3 scripts/dstack_cli.py pixel-diff <out>/before.png <out>/after.png --heatmap <out>/diff.png
+  python3 scripts/dstack_cli.py pixel-diff <out>/before.png <out>/after.png --out-heatmap <out>/diff.png
   ```
 - **Portfolio Diversity & Zero-Adjective Critique Lint:**
   ```bash

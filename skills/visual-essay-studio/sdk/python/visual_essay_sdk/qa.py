@@ -161,6 +161,11 @@ _CHROMIUM_ARGS = [
 ]
 
 
+def _is_error(message: Any) -> bool:
+    """An error of the page. A missing icon that only the browser asked for is not one."""
+    return message.type == "error" and not message.location["url"].endswith("/favicon.ico")
+
+
 class _QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
@@ -433,7 +438,7 @@ def capture_and_audit(
         with _serve_target(target) as served_url:
             report["target"] = served_url
             with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True, args=_CHROMIUM_ARGS)
+                browser = p.chromium.launch(channel="chromium", args=_CHROMIUM_ARGS)
                 try:
                     viewports: list[tuple[str, int, int, list[float]]] = [
                         ("desktop", 1280, 720, stops),
@@ -446,7 +451,7 @@ def capture_and_audit(
                         page.on(
                             "console",
                             lambda m, vn=vp_name: report["console_errors"].append(f"[{vn}] {m.text}")
-                            if m.type == "error"
+                            if _is_error(m)
                             else None,
                         )
                         page.on(
@@ -653,13 +658,13 @@ def seek_gate(
     try:
         with _serve_target(target) as served_url:
             with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True, args=_CHROMIUM_ARGS)
+                browser = p.chromium.launch(channel="chromium", args=_CHROMIUM_ARGS)
                 try:
                     page = browser.new_page(viewport={"width": 1280, "height": 720})
                     cdp = page.context.new_cdp_session(page)
                     console_errors: list[str] = []
                     page_errors: list[str] = []
-                    page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+                    page.on("console", lambda m: console_errors.append(m.text) if _is_error(m) else None)
                     page.on("pageerror", lambda e: page_errors.append(str(e)))
 
                     page.goto(served_url, wait_until="domcontentloaded", timeout=60000)

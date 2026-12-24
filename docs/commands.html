@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- gen:head -->
+<title>Commands · dstack</title>
+<meta name="description" content="Every dstack command, with its options, an example that runs and the tools it needs.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/commands.html">
+<link rel="icon" href="assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Commands · dstack">
+<meta property="og:description" content="Every dstack command, with its options, an example that runs and the tools it needs.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/site/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the commands</a>
+<div class="hero slim" id="top">
+<header class="top">
+  <a class="brand" href="index.html"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="7.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 5V4a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-1" fill="none" stroke="currentColor" stroke-width="3"/></svg>dstack</a>
+  <nav aria-label="Main"><ul>
+    <li class="wide"><a href="index.html#how">How it works</a></li>
+    <li><a href="index.html#demos">Demos</a></li>
+    <li class="wide"><a href="index.html#skills">Skills</a></li>
+    <li><a href="commands.html" aria-current="page">Commands</a></li>
+    <li class="wide"><a href="index.html#install">Install</a></li>
+    <li><a href="https://github.com/vamsiramakrishnan/dstack">GitHub</a></li>
+  </ul></nav>
+</header>
+<div class="intro">
+  <div>
+    <h1>Commands</h1>
+    <p>Your agent runs these for you. To run them yourself, give the tool a short name first. <a href="#doctor"><code>doctor</code></a> then says what is ready and what is missing.</p>
+  </div>
+  <div>
+    <div class="command"><pre tabindex="0"><code>alias dstack="python3 ~/<wbr>.claude/<wbr>skills/<wbr>dstack/<wbr>scripts/<wbr>dstack_cli.py"
+dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Claude Code keeps the skill there, and <a href="index.html#install">other agents</a> have their own folder. Every command prints JSON. It ends with 0 when it is done or passed, 1 when a check failed, and 2 for bad input or a missing tool.</p>
+  </div>
+</div>
+<div class="horizon"><img src="assets/site/hills.svg" width="1600" height="190" alt=""></div>
+</div>
+<div class="reference">
+<nav class="index" aria-label="Commands">
+<label class="find">Find a command<input type="search" id="find" autocomplete="off" spellcheck="false"></label>
+<p class="quiet" role="status" id="found"></p>
+<!-- gen:command-nav -->
+<div><a href="#darkroom">Darkroom</a><ul><li><a href="#matte">matte</a></li><li><a href="#relief">relief</a></li><li><a href="#sandwich">sandwich</a></li><li><a href="#decompose">decompose</a></li><li><a href="#svg-layer">svg-layer</a></li><li><a href="#rebake">rebake</a></li><li><a href="#dna">dna</a></li><li><a href="#shoot">shoot</a></li><li><a href="#refine">refine</a></li><li><a href="#perceive">perceive</a></li><li><a href="#film-finish">film-finish</a></li><li><a href="#finish-audit">finish-audit</a></li></ul></div>
+<div><a href="#stage">Stage</a><ul><li><a href="#omni">omni</a></li><li><a href="#bundle">bundle</a></li><li><a href="#world-media">world-media</a></li><li><a href="#portal-bundle">portal-bundle</a></li><li><a href="#cinema-scaffold">cinema-scaffold</a></li><li><a href="#cinema-bundle">cinema-bundle</a></li><li><a href="#cinema-qa">cinema-qa</a></li><li><a href="#audio-flex">audio-flex</a></li><li><a href="#solve">solve</a></li><li><a href="#dag">dag</a></li><li><a href="#workbench">workbench</a></li></ul></div>
+<div><a href="#checks">Checks</a><ul><li><a href="#contrast">contrast</a></li><li><a href="#pixel-audit">pixel-audit</a></li><li><a href="#pixel-diff">pixel-diff</a></li><li><a href="#safe-zone">safe-zone</a></li><li><a href="#crop-cell">crop-cell</a></li><li><a href="#dom-audit">dom-audit</a></li><li><a href="#video-qa">video-qa</a></li><li><a href="#edit-audit">edit-audit</a></li><li><a href="#font-audit">font-audit</a></li><li><a href="#doctor">doctor</a></li></ul></div>
+<div><a href="#review">Review</a><ul><li><a href="#comp-sheet">comp-sheet</a></li><li><a href="#blind-pack">blind-pack</a></li><li><a href="#grade-ab">grade-ab</a></li><li><a href="#lint-critique">lint-critique</a></li><li><a href="#diversity-check">diversity-check</a></li><li><a href="#script-rehearse">script-rehearse</a></li><li><a href="#motion-pair">motion-pair</a></li><li><a href="#listen-room">listen-room</a></li><li><a href="#edit-study">edit-study</a></li><li><a href="#review-sheet">review-sheet</a></li><li><a href="#review-ledger">review-ledger</a></li></ul></div>
+<div><a href="#aesthetics">Aesthetics</a><ul><li><a href="#aesthetics-search">aesthetics-search</a></li><li><a href="#aesthetics-compile">aesthetics-compile</a></li><li><a href="#aesthetics-vote">aesthetics-vote</a></li><li><a href="#aesthetics-verify">aesthetics-verify</a></li><li><a href="#aesthetics-inbox">aesthetics-inbox</a></li><li><a href="#aesthetics-harvest">aesthetics-harvest</a></li><li><a href="#aesthetics-atlas">aesthetics-atlas</a></li><li><a href="#aesthetics-sources">aesthetics-sources</a></li><li><a href="#aesthetics-sync">aesthetics-sync</a></li></ul></div>
+<!-- /gen:command-nav -->
+</nav>
+<main id="content">
+<p id="none" hidden>No command matches. Try a word such as “color”, “video” or “compare”.</p>
+<!-- gen:commands -->
+<section class="group" id="darkroom">
+<h2>Darkroom</h2>
+<p>Prepare, generate and finish still images.</p>
+<article class="ref" id="matte">
+<h3><a href="#matte"><code>matte</code></a></h3>
+<p>Cut a subject out of a plain black or white background.</p>
+<div class="command"><pre tabindex="0"><code>dstack matte cup-on-black.png <span class="flag">--out</span> cup.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Path to source image on pure black or white background.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output RGBA plate path (.png or .webp).</dd>
+<dt><code>--mode {optical,solid}</code></dt><dd>Keying mode: 'solid' (default, 2-pass exterior BFS + close) or 'optical' (smooth translucent alpha).</dd>
+<dt><code>--bg {black,white}</code></dt><dd>Source plate background polarity: 'black' (default) or 'white'.</dd>
+<dt><code>--threshold THRESHOLD</code></dt><dd>Background matte floor threshold in [0, 254] (default: 10).</dd>
+<dt><code>--feather FEATHER</code></dt><dd>Gaussian edge feather radius in px for solid mode (default: 0.8).</dd>
+<dt><code>--max-dim MAX_DIM</code></dt><dd>Optional max output dimension in px preserving aspect ratio via LANCZOS (default: 0 = original).</dd>
+<dt><code>--quality QUALITY</code></dt><dd>WebP compression quality in [1, 100] when --out ends with .webp (default: 86).</dd>
+<dt><code>--b64-out B64_OUT</code></dt><dd>Optional path to write inline data:image/...;base64,... URI text.</dd>
+</dl></details>
+</article>
+<article class="ref" id="relief">
+<h3><a href="#relief"><code>relief</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Make normal, depth and roughness maps from a flat image.</p>
+<div class="command"><pre tabindex="0"><code>dstack relief cup.png <span class="flag">--out-dir</span> maps</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Path to source 2D image or RGBA cutout.</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Required. Output directory for *_normal.png, *_depth.png, *_roughness.png.</dd>
+<dt><code>--prefix PREFIX</code></dt><dd>Optional filename prefix (defaults to input stem).</dd>
+<dt><code>--strength STRENGTH</code></dt><dd>Sobel normal bump strength (default: 2.6).</dd>
+<dt><code>--max-dim MAX_DIM</code></dt><dd>Optional max output dimension in px (default: 0 = original).</dd>
+<dt><code>--b64-json B64_JSON</code></dt><dd>Optional path to write compact base64 PNG URIs JSON.</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Normal/depth map backend: local (Sobel, default) or gemini (NB3 3D perception).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID when --backend gemini (default: gemini-nano-banana-3).</dd>
+</dl></details>
+</article>
+<article class="ref" id="sandwich">
+<h3><a href="#sandwich"><code>sandwich</code></a></h3>
+<p>Stack a cut-out, type and graphics into one layered HTML page.</p>
+<div class="command"><pre tabindex="0"><code>dstack sandwich <span class="flag">--plate</span> cup.png <span class="flag">--title</span> DRIFT <span class="flag">--out</span> drift.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--plate PLATE</code></dt><dd>Path to foreground plate image (PNG/WebP/JPG).</dd>
+<dt><code>--scenes-json SCENES_JSON</code></dt><dd>Optional multi-scene 2.5D parallax JSON (z_scene/z_mid/z_near).</dd>
+<dt><code>--brand BRAND</code></dt><dd>Optional brand wordmark for --scenes-json corner chrome.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output self-contained HTML artifact path.</dd>
+<dt><code>--title TITLE</code></dt><dd>Monumental Z2 display title (default: "DRIFT", or from --recipe-json).</dd>
+<dt><code>--caption CAPTION</code></dt><dd>Z4 front-interleave micro-colophon caption (default: "FIG. 01 // Z-SANDWICH").</dd>
+<dt><code>--substrate {obsidian,cotton,concrete,klein}</code></dt><dd>Z0 procedural substrate: obsidian (default), cotton, concrete, or klein.</dd>
+<dt><code>--geometry {vermilion-disc,obsidian-void,suprematist-square,crimson-laser,acid-slice,cyanotype-grid}</code></dt><dd>Z1 inline SVG graphic field (default: vermilion-disc).</dd>
+<dt><code>--type-layout {didone-bleed,stacked-column,swiss-vertical,wedge-italic}</code></dt><dd>Z2 monumental display typography layout (default: didone-bleed).</dd>
+<dt><code>--ink-hex INK_HEX</code></dt><dd>Primary ink hex color for Z2/Z4 (default: "#F7F5EF" on dark substrates, "#161513" on cotton).</dd>
+<dt><code>--blend {normal,screen,multiply,difference}</code></dt><dd>Initial Z3 CSS mix-blend-mode: normal (default), screen, multiply, or difference.</dd>
+<dt><code>--front-rule {specimen-index,editorial-issue,industrial-spec,minimal-stamp}</code></dt><dd>Z4 front-interleave vector rule &amp; colophon style (default: specimen-index).</dd>
+<dt><code>--recipe-json RECIPE_JSON</code></dt><dd>Optional collide --out-json or recipe JSON file supplying default parameters.</dd>
+<dt><code>--bg-plate BG_PLATE</code></dt><dd>Optional full-bleed de-occluded Z0 background plate image (e.g. L0 from decompose).</dd>
+<dt><code>--optical-pass</code></dt><dd>Enable Obsessive Optical-Pass (multiply ink absorption, normal-map feDisplacementMap refraction behind Z3, unifying Z5 film grain).</dd>
+<dt><code>--normal-map NORMAL_MAP</code></dt><dd>Optional tangent-space normal map PNG driving Z2 optical refraction (auto-extracted from --plate if --optical-pass is set).</dd>
+</dl></details>
+</article>
+<article class="ref" id="decompose">
+<h3><a href="#decompose"><code>decompose</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Split a flat image into a background and foreground layers.</p>
+<div class="command"><pre tabindex="0"><code>dstack decompose poster.png <span class="flag">--out-dir</span> layers</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Path to source image to decompose.</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Required. Output directory for L00..LNN PNGs and layers_manifest.json.</dd>
+<dt><code>--prefix PREFIX</code></dt><dd>Optional filename prefix (defaults to input stem).</dd>
+<dt><code>--prompt PROMPT</code></dt><dd>Layer decomposition prompt (default: "Decompose the layers in this image.").</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID (default: gemini-nano-banana-3).</dd>
+<dt><code>--backend {local,gemini,auto}</code></dt><dd>Local by default. Gemini uses a live model. Auto can call Gemini when credentials are present.</dd>
+</dl></details>
+</article>
+<article class="ref" id="svg-layer">
+<h3><a href="#svg-layer"><code>svg-layer</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Gemini key</a></li></ul>
+<p>Generate an editable, layered SVG with a live model.</p>
+<div class="command"><pre tabindex="0"><code>dstack svg-layer <span class="flag">--prompt</span> "Three river bends in flat ink" <span class="flag">--out-dir</span> river</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--prompt PROMPT</code></dt><dd>Required. Design prompt describing the editable layered SVG composition.</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Required. Output directory for .svg, _preview.png, and manifest.</dd>
+<dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Target aspect ratio (default: 3:4).</dd>
+<dt><code>--image-size IMAGE_SIZE</code></dt><dd>Target image size: 1K, 2K, 4K (default: 1K).</dd>
+<dt><code>--prefix PREFIX</code></dt><dd>Output filename prefix (default: svg_plate).</dd>
+<dt><code>--image IMAGE</code></dt><dd>Optional reference image path to condition SVG layering.</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID (default: gemini-nano-banana-3).</dd>
+<dt><code>--keep-cdn</code></dt><dd>Preserve external @import url(https://...) rules (stripped by default for offline zero-CDN compliance).</dd>
+<dt><code>--extrude-ready</code></dt><dd>Optimize SVG layer groups and closed filled contours for Three.js SVGLoader + ExtrudeGeometry 3D extrusion.</dd>
+</dl></details>
+</article>
+<article class="ref" id="rebake">
+<h3><a href="#rebake"><code>rebake</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Gemini key</a></li></ul>
+<p>Redo the light and shadow of a composite with a live model.</p>
+<div class="command"><pre tabindex="0"><code>dstack rebake composite.png <span class="flag">--out</span> final.jpg</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>COMPOSITE</code></dt><dd>Path to assembled composite image needing final optical light/shadow marriage.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output path for the physics-rebaked image (.jpg or .png).</dd>
+<dt><code>--regions REGIONS</code></dt><dd>JSON file defining protected, editable and shadow pixel rectangles.</dd>
+<dt><code>--instruction INSTRUCTION</code></dt><dd>Optional specific light/shadow/reflection notes appended to strict geometry-lock prompt.</dd>
+<dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Optional aspect ratio override (auto-inferred from composite if omitted).</dd>
+<dt><code>--image-size IMAGE_SIZE</code></dt><dd>Output image size (default: 1K).</dd>
+<dt><code>--thinking-level {high,medium,minimal}</code></dt><dd>Nano Banana 3 thinking level (default: high; use only as final polish pass).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID (default: gemini-nano-banana-3).</dd>
+<dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for before/after jury scoring.</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Jury audit preset (default: editorial).</dd>
+<dt><code>--heatmap HEATMAP</code></dt><dd>Optional output path for CIE76 pixel-diff heatmap PNG.</dd>
+<dt><code>--jury-backend {local,gemini,auto}</code></dt><dd>Local by default. Gemini uses a live model. Auto can call Gemini when credentials are present.</dd>
+</dl></details>
+</article>
+<article class="ref" id="dna">
+<h3><a href="#dna"><code>dna</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Measure reference images and save their look as a reusable style.</p>
+<div class="command"><pre tabindex="0"><code>dstack dna extract ref-1.png ref-2.png <span class="flag">--out</span> style.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>extract</code></dt><dd>Extract structured World DNA JSON + 6-slot Text-SREF from 1+ reference images and optionally seed a T+ taste manifold.</dd>
+<dt><code>extract IMAGES [IMAGES ...]</code></dt><dd>Reference image path(s).</dd>
+<dt><code>extract --out OUT</code></dt><dd>Required. Output World DNA JSON path.</dd>
+<dt><code>extract --name NAME</code></dt><dd>Optional world/series title.</dd>
+<dt><code>extract --seed-manifold SEED_MANIFOLD</code></dt><dd>Optional Taste Manifold JSON path to seed with T+ anchors.</dd>
+<dt><code>extract --save-sref SAVE_SREF</code></dt><dd>Optional SREF handle slug (e.g. 'kodak-35mm') to save into the local SREF library for `--sref handle::weight`.</dd>
+<dt><code>extract --sref-dir SREF_DIR</code></dt><dd>Optional SREF library directory override (default: $DSTACK_SREF_DIR or ~/.dstack/srefs).</dd>
+<dt><code>extract --backend {local,gemini}</code></dt><dd>Analysis backend (default: local).</dd>
+<dt><code>extract --model MODEL</code></dt><dd>Gemini model ID when --backend gemini (default: gemini-4-hydrogen).</dd>
+<dt><code>srefs</code></dt><dd>List saved portable Text-SREF handles in the local SREF library.</dd>
+<dt><code>srefs --sref-dir SREF_DIR</code></dt><dd>Optional SREF library directory override (default: $DSTACK_SREF_DIR or ~/.dstack/srefs).</dd>
+</dl></details>
+</article>
+<article class="ref" id="shoot">
+<h3><a href="#shoot"><code>shoot</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
+<p>Generate a photograph from a prompt, references and camera settings.</p>
+<div class="command"><pre tabindex="0"><code>dstack shoot <span class="flag">--prompt</span> "A brass camera on pale stone" <span class="flag">--out</span> camera.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--prompt PROMPT</code></dt><dd>Required. Subject and staging prompt.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output image path (.png, .jpg, or .webp).</dd>
+<dt><code>--dna DNA</code></dt><dd>Optional World DNA JSON path from `dna extract`.</dd>
+<dt><code>--ref REF</code></dt><dd>Reference image as 'role:path' (e.g. material:ref1.png, lighting:ref2.png) or bare path (repeatable, &lt;= 14 refs).</dd>
+<dt><code>--sref SREF</code></dt><dd>Weighted style reference as 'handle_or_dna_json::weight' (repeatable, e.g. --sref noir::8.7 --sref linen::3.1).</dd>
+<dt><code>--sref-mode {text,hybrid}</code></dt><dd>SREF compilation mode: 'text' (portable 6-slot text chord) or 'hybrid' (text chord + anchor images).</dd>
+<dt><code>--sref-dir SREF_DIR</code></dt><dd>Optional SREF library directory override (default: $DSTACK_SREF_DIR or ~/.dstack/srefs).</dd>
+<dt><code>--raw</code></dt><dd>Enable raw optical honesty lock (anti-beautification, un-retouched texture, no stock gloss).</dd>
+<dt><code>--p, --personalize</code></dt><dd>Inject personal taste profile from TASTE.md / ~/.dstack/TASTE.md (or --taste-md).</dd>
+<dt><code>--taste-md TASTE_MD</code></dt><dd>Optional explicit path to a TASTE.md personalization file.</dd>
+<dt><code>--from-turn FROM_TURN</code></dt><dd>Branch/continue from a specific turn number in --session instead of the latest turn.</dd>
+<dt><code>--lock LOCK</code></dt><dd>Explicit invariant to preserve across edits (repeatable).</dd>
+<dt><code>--optical-preset {leica-500t-noir,hasselblad-portra-daylight,arri-cooke-anamorphic,pentax67-velvia-dusk,deadpan-surreal-35mm}</code></dt><dd>Optional calibrated camera + lens + film stock + darkroom post-processing rig preset.</dd>
+<dt><code>--camera CAMERA</code></dt><dd>Explicit camera body (e.g. 'Leica M6 TTL 35mm', 'Hasselblad 500C/M').</dd>
+<dt><code>--lens LENS</code></dt><dd>Explicit lens &amp; aperture (e.g. 'Summilux-M 50mm f/1.4 ASPH at f/1.4').</dd>
+<dt><code>--stock, --film-stock FILM_STOCK</code></dt><dd>Explicit film stock or sensor profile (e.g. 'Kodak Vision3 500T pushed +1').</dd>
+<dt><code>--post POST</code></dt><dd>Explicit darkroom / DI post-processing technique (repeatable, e.g. 'Kodak 2383 print curve, lifted shadow toe, 35mm halation').</dd>
+<dt><code>--palette PALETTE</code></dt><dd>Optional comma-separated HEX pigment lock (e.g. '#1A1F33,#C94A29,#9EA4AB').</dd>
+<dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Target aspect ratio (default: 3:4).</dd>
+<dt><code>--image-size {1K,2K,4K,8K}</code></dt><dd>Output resolution tier (default: 2K).</dd>
+<dt><code>--thinking-level {minimal,medium,high}</code></dt><dd>NB3 thinking level (default: high).</dd>
+<dt><code>--background {auto,transparent,opaque}</code></dt><dd>Background mode (transparent emits RGBA PNG).</dd>
+<dt><code>--mask MASK</code></dt><dd>Optional hard-mask PNG (white edits, black preserves) paired with first --ref.</dd>
+<dt><code>--session SESSION</code></dt><dd>Optional session JSON path enabling multi-turn previous_interaction_id continuity.</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-shoot audit preset (default: atelier-world).</dd>
+<dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for post-shoot scoring.</dd>
+<dt><code>--no-dna-refs</code></dt><dd>Apply DNA prompt directives/palette without attaching DNA anchor images.</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Generation backend (default: local).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID (default: gemini-nano-banana-3).</dd>
+</dl></details>
+</article>
+<article class="ref" id="refine">
+<h3><a href="#refine"><code>refine</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
+<p>Edit an image in steps, and keep or roll back each one.</p>
+<div class="command"><pre tabindex="0"><code>dstack refine <span class="flag">--stage1</span> camera.png <span class="flag">--edit</span> "warmer lamp" <span class="flag">--out-dir</span> rounds</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--stage1 STAGE1</code></dt><dd>Initial Stage 1 image path (required when starting a new session).</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Required. Output directory for stage plates, session JSON, and loop_sheet.jpg.</dd>
+<dt><code>--edit EDIT</code></dt><dd>Required. Iterative edit delta applied in sequence (repeatable, e.g. --edit 'add fog' --edit 'warm lamp glow').</dd>
+<dt><code>--lock LOCK</code></dt><dd>Explicit invariant to preserve across all loop stages (repeatable).</dd>
+<dt><code>--session SESSION</code></dt><dd>Optional session JSON path (defaults to &lt;out-dir&gt;/refine_session.json; pass existing session to resume/branch).</dd>
+<dt><code>--from-turn FROM_TURN</code></dt><dd>Branch the refine loop from a specific prior turn number in --session.</dd>
+<dt><code>--mask MASK</code></dt><dd>Optional hard-mask PNG (white edits, black preserves) applied across stages.</dd>
+<dt><code>--sref SREF</code></dt><dd>Weighted style reference as 'handle_or_dna_json::weight' (repeatable).</dd>
+<dt><code>--sref-mode {text,hybrid}</code></dt><dd>SREF compilation mode (default: text).</dd>
+<dt><code>--sref-dir SREF_DIR</code></dt><dd>Optional SREF library directory override.</dd>
+<dt><code>--raw</code></dt><dd>Enable raw optical honesty lock across all stages.</dd>
+<dt><code>--p, --personalize</code></dt><dd>Inject personal taste profile from TASTE.md / ~/.dstack/TASTE.md.</dd>
+<dt><code>--taste-md TASTE_MD</code></dt><dd>Optional explicit path to a TASTE.md personalization file.</dd>
+<dt><code>--optical-preset {leica-500t-noir,hasselblad-portra-daylight,arri-cooke-anamorphic,pentax67-velvia-dusk,deadpan-surreal-35mm}</code></dt><dd>Optional calibrated camera + lens + film stock + darkroom post-processing rig preset.</dd>
+<dt><code>--camera CAMERA</code></dt><dd>Explicit camera body preserved across refine stages.</dd>
+<dt><code>--lens LENS</code></dt><dd>Explicit lens &amp; aperture preserved across refine stages.</dd>
+<dt><code>--stock, --film-stock FILM_STOCK</code></dt><dd>Explicit film stock or sensor profile.</dd>
+<dt><code>--post POST</code></dt><dd>Explicit darkroom / DI post-processing technique applied across stages (repeatable).</dd>
+<dt><code>--palette PALETTE</code></dt><dd>Optional comma-separated HEX pigment lock.</dd>
+<dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Optional aspect ratio override (inferred from Stage 1 if omitted).</dd>
+<dt><code>--image-size {1K,2K,4K,8K}</code></dt><dd>Output resolution tier (default: 2K).</dd>
+<dt><code>--thinking-level {minimal,medium,high}</code></dt><dd>NB3 thinking level (default: high).</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-stage audit preset (default: atelier-world).</dd>
+<dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for post-stage scoring.</dd>
+<dt><code>--rollback-on-fail</code></dt><dd>Keep the prior active head if a stage fails Tier-0 audit or is routed REJECT_REGENERATE.</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Generation backend (default: local).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID (default: gemini-nano-banana-3).</dd>
+</dl></details>
+</article>
+<article class="ref" id="perceive">
+<h3><a href="#perceive"><code>perceive</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Estimate the surface normals, depth or mask of an image.</p>
+<div class="command"><pre tabindex="0"><code>dstack perceive camera.png <span class="flag">--mode</span> normals <span class="flag">--out-dir</span> maps</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Source image path.</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Required. Output directory for perceived PNG map.</dd>
+<dt><code>--mode {normals,depth,segment}</code></dt><dd>Perception task (default: normals).</dd>
+<dt><code>--target TARGET</code></dt><dd>Natural-language target description (required for --mode segment).</dd>
+<dt><code>--role {protected,editable,shadow}</code></dt><dd>Region role when writing --regions-out (default: protected).</dd>
+<dt><code>--regions-out REGIONS_OUT</code></dt><dd>Optional regions.json path (creates or merges target pixel bbox for `rebake`).</dd>
+<dt><code>--transparent-surface {first-surface,through-glass}</code></dt><dd>Glass handling for --mode depth (default: first-surface).</dd>
+<dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Optional aspect ratio override (inferred from source if omitted).</dd>
+<dt><code>--image-size {1K,2K,4K,8K}</code></dt><dd>NB3 output size (default: 2K).</dd>
+<dt><code>--thinking-level {minimal,medium,high}</code></dt><dd>NB3 thinking level (default: high).</dd>
+<dt><code>--prefix PREFIX</code></dt><dd>Optional output filename prefix.</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Perception backend (default: local).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID (default: gemini-nano-banana-3).</dd>
+</dl></details>
+</article>
+<article class="ref" id="film-finish">
+<h3><a href="#film-finish"><code>film-finish</code></a></h3>
+<p>Add film grain, halation and print tone to an image.</p>
+<div class="command"><pre tabindex="0"><code>dstack film-finish camera.png <span class="flag">--profile</span> portra-cprint <span class="flag">--out</span> print.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Source image path.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output finished image path.</dd>
+<dt><code>--profile {2383-noir,portra-cprint,kodachrome-dye,trix-selenium}</code></dt><dd>Photochemical print profile (default: 2383-noir).</dd>
+<dt><code>--halation HALATION</code></dt><dd>Optional halation strength override (0.0-1.0).</dd>
+<dt><code>--grain GRAIN</code></dt><dd>Optional silver-halide grain strength override.</dd>
+<dt><code>--vignette VIGNETTE</code></dt><dd>Optional optical corner falloff override (0.0-0.8).</dd>
+<dt><code>--softness SOFTNESS</code></dt><dd>Optional optical acutance softening blend (0.0-0.6).</dd>
+<dt><code>--seed SEED</code></dt><dd>Deterministic grain seed (default: 42).</dd>
+</dl></details>
+</article>
+<article class="ref" id="finish-audit">
+<h3><a href="#finish-audit"><code>finish-audit</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Score the light and finish of an image and suggest the next edit.</p>
+<div class="command"><pre tabindex="0"><code>dstack finish-audit print.png <span class="flag">--min-score</span> 3</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Rendered image path to audit.</dd>
+<dt><code>--brief BRIEF</code></dt><dd>Optional original brief/intent to check prop-source and surreal coherence.</dd>
+<dt><code>--min-score MIN_SCORE</code></dt><dd>Minimum score (1-5) required across all 4 axes to PASS (default: 4).</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Audit backend (default: local).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini vision model when --backend gemini (default: gemini-4-hydrogen).</dd>
+</dl></details>
+</article>
+</section>
+<section class="group" id="stage">
+<h2>Stage</h2>
+<p>Build motion, 3D and multi-step artwork.</p>
+<article class="ref" id="omni">
+<h3><a href="#omni"><code>omni</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
+<p>Generate, loop, extend or edit a video clip.</p>
+<div class="command"><pre tabindex="0"><code>dstack omni "Slow push in on the camera" <span class="flag">--duration</span> 4 <span class="flag">--out</span> push.mp4</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>PROMPT</code></dt><dd>Motion, camera, lighting, and sound direction prompt.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output video path (.mp4 keeps native audio by default; .webm for Three.js VideoTexture).</dd>
+<dt><code>--resolution {360p,720p,1080p,4k}</code></dt><dd>Output resolution (default: 720p).</dd>
+<dt><code>--aspect-ratio {16:9,9:16}</code></dt><dd>Aspect ratio (default: 16:9).</dd>
+<dt><code>--duration DURATION</code></dt><dd>Clip length in seconds: 3..15 (3..10 for first+last frame or extend; default: 6).</dd>
+<dt><code>--first-frame FIRST_FRAME</code></dt><dd>Starting keyframe image path or Gemini File URI.</dd>
+<dt><code>--last-frame LAST_FRAME</code></dt><dd>Ending keyframe image path or File URI (pass same image as --first-frame for a true zero-ghosting loop).</dd>
+<dt><code>--seamless-loop</code></dt><dd>Shorthand that locks --last-frame to --first-frame for a native seamless loop.</dd>
+<dt><code>--image REF_IMAGES</code></dt><dd>Reference image path or File URI (R2V/edit/extend, up to 6; repeatable).</dd>
+<dt><code>--video-reference REF_VIDEOS</code></dt><dd>Reference video path or File URI for motion/camera style (new gen only, up to 3; repeatable).</dd>
+<dt><code>--video VIDEO_PATH</code></dt><dd>Source video path or File URI for video editing.</dd>
+<dt><code>--extend EXTEND_VIDEO</code></dt><dd>Source video path or File URI to extend (3..10s per turn, up to 30s total).</dd>
+<dt><code>--previous-interaction-id PREVIOUS_INTERACTION_ID</code></dt><dd>Prior Omni interaction_id for turn-by-turn editing or extension.</dd>
+<dt><code>--task {text_to_video,image_to_video,reference_to_video,edit,extend}</code></dt><dd>Optional fallback task mode (normally leave unset).</dd>
+<dt><code>--strip-audio</code></dt><dd>Strip audio from uploaded input video before editing so Omni regenerates audio from scratch.</dd>
+<dt><code>--no-audio</code></dt><dd>Mute the output clip (useful for silent Three.js VideoTexture loops).</dd>
+<dt><code>--also-webm ALSO_WEBM</code></dt><dd>Optional companion .webm transcode path alongside .mp4.</dd>
+<dt><code>--width WIDTH</code></dt><dd>Optional scale width when encoding .webm (default: native Omni resolution).</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Generation backend: local (offline preview) or gemini (live Omni 1.2 Flash).</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini Omni model ID (default: gemini-omni-1.2-flash).</dd>
+<dt><code>--timeout TIMEOUT</code></dt><dd>HTTP timeout in seconds (default: 600; use 900+ for 4k).</dd>
+</dl></details>
+</article>
+<article class="ref" id="bundle">
+<h3><a href="#bundle"><code>bundle</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Node runtime</a></li></ul>
+<p>Bundle a script, or a Three.js kit, into one offline file.</p>
+<div class="command"><pre tabindex="0"><code>dstack bundle <span class="flag">--addons</span> svg,lines,env <span class="flag">--out</span> three-kit.js</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>[ENTRY]</code></dt><dd>Optional ES module .js entry file to bundle against locked Three.js/portalgl.</dd>
+<dt><code>--addons ADDONS</code></dt><dd>Comma-separated Three.js 0.187.0 add-on groups to expose on window.&lt;global&gt;: svg,lines,rect-light,controls,env,reflector,water,post,lut,geometries,all.</dd>
+<dt><code>--global-name GLOBAL_NAME</code></dt><dd>Window global name for --addons IIFE bundle (default: DSTACK_THREE).</dd>
+<dt><code>--format {iife,esm}</code></dt><dd>Bundle format (default: iife).</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output offline bundled .js path.</dd>
+</dl></details>
+</article>
+<article class="ref" id="world-media">
+<h3><a href="#world-media"><code>world-media</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
+<p>Make the textures, backdrops, video and sound of a 3D world.</p>
+<div class="command"><pre tabindex="0"><code>dstack world-media world <span class="flag">--spec</span> ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>world.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>PROJECT_DIR</code></dt><dd>Target 3D world project directory.</dd>
+<dt><code>--spec SPEC</code></dt><dd>Required. JSON spec file listing swatches, domes, videos, and audio prompts.</dd>
+<dt><code>--backend {local,gemini}</code></dt><dd>Media synthesis backend: 'local' (offline default) or 'gemini' (explicit 1P Developer API).</dd>
+<dt><code>--force</code></dt><dd>Regenerate assets instead of reusing cached receipts.</dd>
+</dl></details>
+</article>
+<article class="ref" id="portal-bundle">
+<h3><a href="#portal-bundle"><code>portal-bundle</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Node runtime</a></li></ul>
+<p>Bundle an article and its scrolling 3D figures into one page.</p>
+<div class="command"><pre tabindex="0"><code>dstack portal-bundle ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>gears <span class="flag">--out</span> working-parts.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>PROJECT_DIR</code></dt><dd>Directory with index.html and figures.js.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Separate HTML output file.</dd>
+</dl></details>
+</article>
+<article class="ref" id="cinema-scaffold">
+<h3><a href="#cinema-scaffold"><code>cinema-scaffold</code></a></h3>
+<p>Start an editable 3D presentation with three working shots.</p>
+<div class="command"><pre tabindex="0"><code>dstack cinema-scaffold cradle <span class="flag">--title</span> "Newton's cradle"</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>OUT_DIR</code></dt><dd>Target directory for the modular 3D cinema project.</dd>
+<dt><code>--title TITLE</code></dt><dd>Presentation title.</dd>
+<dt><code>--scenes-json SCENES_JSON</code></dt><dd>Optional JSON file listing [{id, title, enterWith}] scenes.</dd>
+</dl></details>
+</article>
+<article class="ref" id="cinema-bundle">
+<h3><a href="#cinema-bundle"><code>cinema-bundle</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Node runtime</a></li></ul>
+<p>Bundle a 3D presentation into one offline page.</p>
+<div class="command"><pre tabindex="0"><code>dstack cinema-bundle cradle <span class="flag">--out</span> cradle.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>PROJECT_DIR</code></dt><dd>Path to modular 3D cinema project containing scenes/*.js.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output path for the single-file offline HTML presentation.</dd>
+<dt><code>--title TITLE</code></dt><dd>Optional HTML title override.</dd>
+</dl></details>
+</article>
+<article class="ref" id="cinema-qa">
+<h3><a href="#cinema-qa"><code>cinema-qa</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Browser</a></li></ul>
+<p>Capture every beat of a 3D presentation and check it.</p>
+<div class="command"><pre tabindex="0"><code>dstack cinema-qa cradle.html <span class="flag">--out-dir</span> frames</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>HTML</code></dt><dd>Path to bundled 3D cinema HTML presentation.</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Required. Output directory for per-beat PNGs and cinema_qa_sheet.jpg.</dd>
+<dt><code>--viewport VIEWPORT</code></dt><dd>Viewport WxH (default: 1280x720).</dd>
+<dt><code>--no-transitions</code></dt><dd>Skip mid-transition FBO shader captures.</dd>
+<dt><code>--no-strict-taste</code></dt><dd>Report taste scores without failing exit code.</dd>
+<dt><code>--manifold MANIFOLD</code></dt><dd>Optional custom Taste Manifold JSON.</dd>
+</dl></details>
+</article>
+<article class="ref" id="audio-flex">
+<h3><a href="#audio-flex"><code>audio-flex</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
+<p>Turn a soundtrack into curves that drive motion.</p>
+<div class="command"><pre tabindex="0"><code>dstack audio-flex mix.wav <span class="flag">--out</span> curves.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>MEDIA</code></dt><dd>Path to WAV, MP3, or MP4 file with an audio stream.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output JSON curve path (dstack.audio-flex/v1).</dd>
+<dt><code>--band BANDS</code></dt><dd>Custom band spec name:low-high in Hz (repeatable; default: sub, low, voice, perc, air).</dd>
+<dt><code>--control-hz CONTROL_HZ</code></dt><dd>Envelope/spring control rate in Hz (default: 400).</dd>
+<dt><code>--window-ms WINDOW_MS</code></dt><dd>Causal FFT Hann window in ms (default: 30).</dd>
+<dt><code>--attack-ms ATTACK_MS</code></dt><dd>Envelope attack time in ms (default: 4).</dd>
+<dt><code>--release-ms RELEASE_MS</code></dt><dd>Envelope release time in ms (default: 55).</dd>
+<dt><code>--spring-hz SPRING_HZ</code></dt><dd>Damped spring natural frequency in Hz (default: 14).</dd>
+<dt><code>--damping DAMPING</code></dt><dd>Spring damping ratio zeta (default: 0.36).</dd>
+<dt><code>--floor-db FLOOR_DB</code></dt><dd>Noise floor in dB (default: -50).</dd>
+<dt><code>--top-db TOP_DB</code></dt><dd>Full-scale saturation ceiling in dB (default: -16).</dd>
+</dl></details>
+</article>
+<article class="ref" id="solve">
+<h3><a href="#solve"><code>solve</code></a></h3>
+<p>Work out poses, clearances, balance and light guides for a scene.</p>
+<div class="command"><pre tabindex="0"><code>dstack solve ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>figure.json <span class="flag">--out-dir</span> guides</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>SPEC</code></dt><dd>JSON file; its fields choose the mode. scene: objects, light, canvas (see the example). ik: root, target, pole, lengths. fabrik: the same with more than two lengths. box: center, size, obstacles. clearances: boxes. stability: masses, support_points or support_boxes.</dd>
+<dt><code>--mode {auto,ik,fabrik,box,clearances,stability,scene,bundle}</code></dt><dd>Solver mode (default: auto-detected from JSON keys).</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Output directory for viewpoints_sheet.png and 2D light/shadow/depth/normal/SVG guides.</dd>
+<dt><code>--camera CAMERA</code></dt><dd>Specific camera ID to emit full-resolution 2D guides for (default: top-ranked).</dd>
+</dl></details>
+</article>
+<article class="ref" id="dag">
+<h3><a href="#dag"><code>dag</code></a></h3>
+<p>Build artwork in cached steps and export a bundle that reruns.</p>
+<div class="command"><pre tabindex="0"><code>dstack dag run ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>poster-dag</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>{validate,run,export}</code></dt><dd>DAG action: validate, run, or export portable bundle.</dd>
+<dt><code>ROOT</code></dt><dd>Project directory containing project.json.</dd>
+<dt><code>--export EXPORTS</code></dt><dd>Specific declared export target(s) to build.</dd>
+<dt><code>--to TO</code></dt><dd>Destination bundle directory for 'dag export'.</dd>
+<dt><code>--cache-dir CACHE_DIR</code></dt><dd>Custom content-addressed cache directory (default: &lt;root&gt;/.dstack-cache).</dd>
+<dt><code>--no-cache</code></dt><dd>Force clean execution ignoring cached artifacts.</dd>
+<dt><code>--verify-determinism</code></dt><dd>Re-run cleanly during export and assert identical output SHA-256.</dd>
+<dt><code>--timeout TIMEOUT</code></dt><dd>Per-node execution timeout in seconds (default: 60).</dd>
+</dl></details>
+</article>
+<article class="ref" id="workbench">
+<h3><a href="#workbench"><code>workbench</code></a></h3>
+<p>Tune a finished piece by hand, pin notes and keep versions.</p>
+<div class="command"><pre tabindex="0"><code>dstack workbench init piece <span class="flag">--image</span> poster.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>init</code></dt><dd>Open a workbench on a finished piece (give --image, --html or --dag-export)</dd>
+<dt><code>init ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>init --image IMAGE</code></dt><dd>The finished image. It is copied into the workbench folder.</dd>
+<dt><code>init --html HTML</code></dt><dd>A page inside the workbench folder.</dd>
+<dt><code>init --dag-export DAG_EXPORT</code></dt><dd>An export name declared in project.json.</dd>
+<dt><code>init --title TITLE</code></dt><dd>Display title.</dd>
+<dt><code>init --params PARAMS</code></dt><dd>A JSON file of adjustable values. It is copied in.</dd>
+<dt><code>init --layer LAYERS</code></dt><dd>A movable image layer, written ID:path (repeatable). It is copied in.</dd>
+<dt><code>init --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect</code></dt><dd>Print the whole state</dd>
+<dt><code>inspect ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>inspect --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>inspect --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render</code></dt><dd>Publish a new version from the current settings</dd>
+<dt><code>render ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>render --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>render --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch</code></dt><dd>Change values or layers, then publish a new version</dd>
+<dt><code>patch ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>patch --file FILE</code></dt><dd>Required. JSON with expectedRevision, and params or edits.</dd>
+<dt><code>patch --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>patch --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note</code></dt><dd>Pin a note to a point or a rectangle</dd>
+<dt><code>note ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>note --x X</code></dt><dd>Required. Left, from 0 to 1.</dd>
+<dt><code>note --y Y</code></dt><dd>Required. Top, from 0 to 1.</dd>
+<dt><code>note --text TEXT</code></dt><dd>Required. The note.</dd>
+<dt><code>note --kind {point,rect}</code></dt><dd>Default: point.</dd>
+<dt><code>note --w W</code></dt><dd>Width from 0 to 1, for --kind rect.</dd>
+<dt><code>note --h H</code></dt><dd>Height from 0 to 1, for --kind rect.</dd>
+<dt><code>note --version VERSION</code></dt><dd>Version the note is about (default: the latest).</dd>
+<dt><code>note --viewport VIEWPORT</code></dt><dd>Viewport such as 390x844.</dd>
+<dt><code>note --t-sec T_SEC</code></dt><dd>Time in an animation, in seconds.</dd>
+<dt><code>note --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>note --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback</code></dt><dd>List the notes</dd>
+<dt><code>feedback ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>feedback --pending</code></dt><dd>Only notes not yet handled.</dd>
+<dt><code>feedback --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>feedback --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled</code></dt><dd>Mark notes as handled by a version</dd>
+<dt><code>handled ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>handled --ids IDS</code></dt><dd>Required. Comma-separated note IDs.</dd>
+<dt><code>handled --version VERSION</code></dt><dd>Required. The version that handles them, such as v002.</dd>
+<dt><code>handled --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>handled --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve</code></dt><dd>Serve the workbench on this computer until you stop it</dd>
+<dt><code>serve ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>serve --port PORT</code></dt><dd>Port (default: any free port).</dd>
+<dt><code>serve --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --to UNUSED:--TO</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>serve --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html</code></dt><dd>Write a single page that works without a server</dd>
+<dt><code>export-html ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>export-html --to TO</code></dt><dd>Required. Output .html path.</dd>
+<dt><code>export-html --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --version UNUSED:--VERSION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export-html --format UNUSED:--FORMAT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export</code></dt><dd>Copy one version out, as an image or as sources</dd>
+<dt><code>export ROOT</code></dt><dd>The workbench folder.</dd>
+<dt><code>export --version VERSION</code></dt><dd>Required. Version such as v002.</dd>
+<dt><code>export --to TO</code></dt><dd>Required. Output file for png, output folder for source.</dd>
+<dt><code>export --format {png,source}</code></dt><dd>Default: png.</dd>
+<dt><code>export --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --html UNUSED:--HTML</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --dag-export UNUSED:--DAG-EXPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --title UNUSED:--TITLE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --params UNUSED:--PARAMS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --layer UNUSED:--LAYER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --file UNUSED:--FILE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --x UNUSED:--X</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --y UNUSED:--Y</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --text UNUSED:--TEXT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --kind UNUSED:--KIND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --w UNUSED:--W</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --h UNUSED:--H</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --viewport UNUSED:--VIEWPORT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --t-sec UNUSED:--T-SEC</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --pending</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --ids UNUSED:--IDS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>export --port UNUSED:--PORT</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
+</section>
+<section class="group" id="checks">
+<h2>Checks</h2>
+<p>Measure the result.</p>
+<article class="ref" id="contrast">
+<h3><a href="#contrast"><code>contrast</code></a></h3>
+<p>Check the contrast of two colors and suggest one that passes.</p>
+<div class="command"><pre tabindex="0"><code>dstack contrast "#0E44B8" "#F4F0E8"</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>FG_HEX</code></dt><dd>Foreground color hex (e.g. #1B1A17).</dd>
+<dt><code>BG_HEX</code></dt><dd>Background color hex (e.g. #F4F1EA).</dd>
+<dt><code>--json</code></dt><dd>Emit structured JSON output (default output format).</dd>
+</dl></details>
+</article>
+<article class="ref" id="pixel-audit">
+<h3><a href="#pixel-audit"><code>pixel-audit</code></a></h3>
+<p>Measure the brightness, palette, empty space and accent of an image.</p>
+<div class="command"><pre tabindex="0"><code>dstack pixel-audit poster.png <span class="flag">--preset</span> editorial</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Path to PNG/JPG/WebP image to audit.</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Domain Tier 1 preset: minimal (default), editorial, swiss-grid, product-ui, dense-instrument, chromatic-poster, expressive-narrative, or atelier-world.</dd>
+<dt><code>--min-calm MIN_CALM</code></dt><dd>Tier 1 minimum calm_ground_ratio (defaults from --preset; 0.55 for minimal).</dd>
+<dt><code>--max-accent MAX_ACCENT</code></dt><dd>Tier 1 maximum high-chroma accent_share (defaults from --preset; 0.02 for minimal).</dd>
+<dt><code>--min-grain MIN_GRAIN</code></dt><dd>Tier 1 minimum background micro-grain std (defaults from --preset; 0.0 for minimal).</dd>
+<dt><code>--max-hue-clusters MAX_HUE_CLUSTERS</code></dt><dd>Tier 1 maximum distinct high-chroma Lab hue peaks (e.g. 2 for disciplined chromatic dyads).</dd>
+<dt><code>--override OVERRIDE</code></dt><dd>Declared Tier 1 override contract key=val[:reason] (repeatable).</dd>
+</dl></details>
+</article>
+<article class="ref" id="pixel-diff">
+<h3><a href="#pixel-diff"><code>pixel-diff</code></a></h3>
+<p>Show what changed between two images, and by how much.</p>
+<div class="command"><pre tabindex="0"><code>dstack pixel-diff before.png after.png <span class="flag">--out-heatmap</span> changes.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>BEFORE</code></dt><dd>Path to baseline/before image.</dd>
+<dt><code>AFTER</code></dt><dd>Path to candidate/after image.</dd>
+<dt><code>--de-threshold DE_THRESHOLD</code></dt><dd>CIE76 ΔE JND threshold counting a pixel as changed (default: 2.3).</dd>
+<dt><code>--max-mean-de MAX_MEAN_DE</code></dt><dd>Optional maximum allowed mean ΔE (e.g. 0.0 for strict visual parity).</dd>
+<dt><code>--max-changed-pct MAX_CHANGED_PCT</code></dt><dd>Optional maximum allowed percentage of pixels above ΔE threshold (0..100).</dd>
+<dt><code>--expect-change</code></dt><dd>Fail if zero pixels changed (catches no-op look-dev edits).</dd>
+<dt><code>--out-heatmap OUT_HEATMAP</code></dt><dd>Optional output path for a perceptual ΔE diff heatmap PNG.</dd>
+</dl></details>
+</article>
+<article class="ref" id="safe-zone">
+<h3><a href="#safe-zone"><code>safe-zone</code></a></h3>
+<p>Check the shape of an image and draw its safe margins.</p>
+<div class="command"><pre tabindex="0"><code>dstack safe-zone poster.png <span class="flag">--ratio</span> 3:4 <span class="flag">--out-overlay</span> margins.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMAGE</code></dt><dd>Path to rendered image.</dd>
+<dt><code>--ratio RATIO</code></dt><dd>Target aspect ratio W:H or float (default: 3:4).</dd>
+<dt><code>--tolerance TOLERANCE</code></dt><dd>Allowed fractional aspect ratio tolerance (default: 0.03 = 3%).</dd>
+<dt><code>--margin-pct MARGIN_PCT</code></dt><dd>Safe inner margin percentage on all edges (default: 6.0).</dd>
+<dt><code>--top-band-pct TOP_BAND_PCT</code></dt><dd>Reserved top UI/masthead band height percentage (default: 0.0).</dd>
+<dt><code>--bottom-band-pct BOTTOM_BAND_PCT</code></dt><dd>Reserved bottom UI/billing-block band height percentage (default: 0.0).</dd>
+<dt><code>--out-overlay OUT_OVERLAY</code></dt><dd>Optional path to save deterministic safe-zone overlay PNG.</dd>
+</dl></details>
+</article>
+<article class="ref" id="crop-cell">
+<h3><a href="#crop-cell"><code>crop-cell</code></a></h3>
+<p>Cut one cell, or all of them, out of a contact sheet.</p>
+<div class="command"><pre tabindex="0"><code>dstack crop-cell contact-sheet.png <span class="flag">--cell</span> 5 <span class="flag">--out</span> pick.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>SHEET</code></dt><dd>Path to MxN contact sheet image.</dd>
+<dt><code>--rows ROWS</code></dt><dd>Grid rows (default: 3).</dd>
+<dt><code>--cols COLS</code></dt><dd>Grid columns (default: 3).</dd>
+<dt><code>--cell CELL</code></dt><dd>1-based cell index to extract (reading order).</dd>
+<dt><code>--split-all</code></dt><dd>Split all cells into cell_01.png .. cell_NN.png inside --out-dir.</dd>
+<dt><code>--out OUT</code></dt><dd>Output PNG path when using --cell.</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Output directory when using --split-all.</dd>
+<dt><code>--trim-margin TRIM_MARGIN</code></dt><dd>Fractional gutter trim on left/right/top of each cell (default: 0.04).</dd>
+<dt><code>--trim-bottom TRIM_BOTTOM</code></dt><dd>Fractional bottom trim to strip cell index numbers (default: 0.12).</dd>
+<dt><code>--no-auto-trim</code></dt><dd>Disable automatic trimming of pure-white outer borders.</dd>
+<dt><code>--grayscale</code></dt><dd>Convert cropped cell(s) to grayscale luminance skeletons.</dd>
+</dl></details>
+</article>
+<article class="ref" id="dom-audit">
+<h3><a href="#dom-audit"><code>dom-audit</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Browser</a></li></ul>
+<p>Open a page at three widths and report what breaks.</p>
+<div class="command"><pre tabindex="0"><code>dstack dom-audit page.html <span class="flag">--responsive</span> <span class="flag">--a11y</span> <span class="flag">--craft</span></code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>HTML</code></dt><dd>Path to HTML file.</dd>
+<dt><code>--viewport VIEWPORT</code></dt><dd>Canvas WxH that the page must fit (default: 1200x1600).</dd>
+<dt><code>--out-png OUT_PNG</code></dt><dd>Keep the screenshot here (default: the system's temporary folder, so your project stays clean).</dd>
+<dt><code>--responsive</code></dt><dd>Check 1440x900, 768x1024 and 390x844 instead of --viewport, and let the page scroll down.</dd>
+<dt><code>--a11y</code></dt><dd>Also check image alt text, control names, tap target size and small text.</dd>
+<dt><code>--craft</code></dt><dd>Also check contrast, line length, leading, tabular numbers, motion, focus, borders and click targets.</dd>
+</dl></details>
+</article>
+<article class="ref" id="video-qa">
+<h3><a href="#video-qa"><code>video-qa</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
+<p>Check the color tags, pacing, flashes and sound sync of a video.</p>
+<div class="command"><pre tabindex="0"><code>dstack video-qa cut.mp4</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>VIDEO</code></dt><dd>Path to exported MP4/video file.</dd>
+<dt><code>--tail TAIL</code></dt><dd>Final logo/hold seconds excluded from tempo weak-window scan (default: 1.2).</dd>
+<dt><code>--window WINDOW</code></dt><dd>Review window length in seconds for quietest/strongest comparisons (default: 1.4).</dd>
+<dt><code>--threshold THRESHOLD</code></dt><dd>Per-channel 8-bit RGB delta threshold to ignore film grain (default: 16).</dd>
+<dt><code>--cues CUES</code></dt><dd>Optional contact.json, edit.json, or .srt path to verify decoded audio transient alignment.</dd>
+<dt><code>--plan PLAN</code></dt><dd>Optional edit.json or .srt path to include reading-rate and carry-coverage summary.</dd>
+<dt><code>--fps FPS</code></dt><dd>Optional frame rate override for frame-indexed cues.</dd>
+<dt><code>--require-bt709</code></dt><dd>Fail exit code if container or coded H.264 VUI is not tagged Rec.709.</dd>
+<dt><code>--color-only</code></dt><dd>Fast pre-render check verifying only container vs first coded H.264 VUI color tags.</dd>
+</dl></details>
+</article>
+<article class="ref" id="edit-audit">
+<h3><a href="#edit-audit"><code>edit-audit</code></a></h3>
+<p>Check a script or a cut for rushed pauses and weak cuts.</p>
+<div class="command"><pre tabindex="0"><code>dstack edit-audit script.srt</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>TARGET</code></dt><dd>Path to .srt subtitle script, edit.json beat map, or video clip (.mp4/.webm/.mov).</dd>
+<dt><code>--playbook PLAYBOOK</code></dt><dd>Optional dstack.edit-study/v1 playbook JSON (defaults to built-in pacing-and-story canon).</dd>
+<dt><code>--fps FPS</code></dt><dd>Frame rate for frame-indexed edit.json plans (default: 60).</dd>
+<dt><code>--strict</code></dt><dd>Exit 1 on editorial warnings (zero-pause turns, flat cadence, missing cut pulls) in addition to errors.</dd>
+</dl></details>
+</article>
+<article class="ref" id="font-audit">
+<h3><a href="#font-audit"><code>font-audit</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Browser</a></li></ul>
+<p>Check that a page loads its fonts, or that a font covers a text.</p>
+<div class="command"><pre tabindex="0"><code>dstack font-audit page.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>[TARGET]</code></dt><dd>Path to font file (.ttf/.otf/.ttc) or live .html/.svg file.</dd>
+<dt><code>--text TEXT</code></dt><dd>Exact text string whose codepoints must be covered by the font.</dd>
+<dt><code>--text-file TEXT_FILE</code></dt><dd>Optional UTF-8 file containing text to check coverage against.</dd>
+<dt><code>--lang LANG</code></dt><dd>Optional language tag (e.g. en, zh, ja, ko, ar, ru, fr, es).</dd>
+<dt><code>--face-index FACE_INDEX</code></dt><dd>Face index for .ttc font collections (default: 0).</dd>
+<dt><code>--license LICENSE_PATH</code></dt><dd>Optional accompanying font LICENSE file to SHA-256 hash.</dd>
+<dt><code>--suggest-lang SUGGEST_LANG</code></dt><dd>Return curated OFL/open typeface pairings for a language without auditing a file.</dd>
+</dl></details>
+</article>
+<article class="ref" id="doctor">
+<h3><a href="#doctor"><code>doctor</code></a></h3>
+<p>Say which optional tools are installed and what each one unlocks.</p>
+<div class="command"><pre tabindex="0"><code>dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
+</article>
+</section>
+<section class="group" id="review">
+<h2>Review</h2>
+<p>Compare versions and record decisions.</p>
+<article class="ref" id="comp-sheet">
+<h3><a href="#comp-sheet"><code>comp-sheet</code></a></h3>
+<p>Put candidates side by side on one interactive page.</p>
+<div class="command"><pre tabindex="0"><code>dstack comp-sheet a.png b.png <span class="flag">--titles</span> "Ledger,Triage" <span class="flag">--out</span> compare.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>[IMAGES ...]</code></dt><dd>Two or more candidate image paths.</dd>
+<dt><code>--manifest MANIFEST</code></dt><dd>Capture editable HTML directions from a project manifest instead of supplying images.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output HTML file path.</dd>
+<dt><code>--titles TITLES</code></dt><dd>Comma-separated titles (e.g. "Proven,Cross-Hybrid,Wildcard").</dd>
+<dt><code>--notes NOTES</code></dt><dd>Pipe-separated per-candidate notes (e.g. "n1|n2|n3").</dd>
+<dt><code>--blind</code></dt><dd>Shuffle the images and call them X, Y, Z, W, V and U. No title, note or file name is on the page.</dd>
+<dt><code>--reveal</code></dt><dd>With --blind: show the names once a choice is saved. Anyone who reads the page source can find them.</dd>
+<dt><code>--seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
+<dt><code>--key-out KEY_OUT</code></dt><dd>Where to write the private answer key (default: answer_key.json beside the output).</dd>
+<dt><code>--title TITLE</code></dt><dd>Page title (default: "Compare versions").</dd>
+</dl></details>
+</article>
+<article class="ref" id="blind-pack">
+<h3><a href="#blind-pack"><code>blind-pack</code></a></h3>
+<p>Shuffle candidates onto an unlabelled sheet and keep the key apart.</p>
+<div class="command"><pre tabindex="0"><code>dstack blind-pack a.png b.png blind</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>IMG ... OUT_DIR [IMG ... OUT_DIR ...]</code></dt><dd>2 to 6 candidate image paths followed by output directory.</dd>
+<dt><code>--seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
+<dt><code>--key-out KEY_OUT</code></dt><dd>Where to write the private answer key (default: answer_key.json beside the output).</dd>
+<dt><code>--labels LABELS</code></dt><dd>Comma-separated names for the answer key (default: the file names).</dd>
+<dt><code>--label-a LABEL_A</code></dt><dd>With two images: the name of the first in the answer key.</dd>
+<dt><code>--label-b LABEL_B</code></dt><dd>With two images: the name of the second in the answer key.</dd>
+</dl></details>
+</article>
+<article class="ref" id="grade-ab">
+<h3><a href="#grade-ab"><code>grade-ab</code></a></h3>
+<p>Open the answer key and name the version that was chosen.</p>
+<div class="command"><pre tabindex="0"><code>dstack grade-ab <span class="flag">--verdict</span> ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>verdict.json <span class="flag">--key</span> ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>answer_key.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--verdict VERDICT</code></dt><dd>Required. JSON file with the choice: {"prefer": "X"}, or "tie". With "cases" it is an experiment that asks whether change B beats A, and the answer is KEEP, REVERT or TUNE.</dd>
+<dt><code>--key KEY</code></dt><dd>Required. The answer key that was written with the sheet.</dd>
+<dt><code>--metrics-a METRICS_A</code></dt><dd>For an experiment: JSON file with measurements of A.</dd>
+<dt><code>--metrics-b METRICS_B</code></dt><dd>For an experiment: JSON file with measurements of B.</dd>
+</dl></details>
+</article>
+<article class="ref" id="lint-critique">
+<h3><a href="#lint-critique"><code>lint-critique</code></a></h3>
+<p>Reject a critique that praises without evidence.</p>
+<div class="command"><pre tabindex="0"><code>dstack lint-critique <span class="flag">--unslop</span> <span class="flag">--text</span> "At 390px the total sits 40px below the fold."</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>[FILE]</code></dt><dd>Path to critique text file.</dd>
+<dt><code>--text TEXT</code></dt><dd>Inline critique text to lint.</dd>
+<dt><code>--unslop</code></dt><dd>Also reject AI design-review slop vocabulary, abstract metaphor nouns, and filler phrases.</dd>
+</dl></details>
+</article>
+<article class="ref" id="diversity-check">
+<h3><a href="#diversity-check"><code>diversity-check</code></a></h3>
+<p>Check that the images of a set do not all look alike.</p>
+<div class="command"><pre tabindex="0"><code>dstack diversity-check a.png b.png c.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>PATHS [PATHS ...]</code></dt><dd>Two or more image paths, or directories containing images.</dd>
+<dt><code>--min-palette-de MIN_PALETTE_DE</code></dt><dd>Minimum mean pairwise palette ΔE (default: 14.0).</dd>
+<dt><code>--min-polarity-spread MIN_POLARITY_SPREAD</code></dt><dd>Minimum light/dark polarity spread (default: 0.0).</dd>
+<dt><code>--operators-json OPERATORS_JSON</code></dt><dd>Optional JSON file listing primary operators per prompt.</dd>
+</dl></details>
+</article>
+<article class="ref" id="script-rehearse">
+<h3><a href="#script-rehearse"><code>script-rehearse</code></a></h3>
+<p>Read a script aloud against the clock before rendering anything.</p>
+<div class="command"><pre tabindex="0"><code>dstack script-rehearse script.srt <span class="flag">--out</span> rehearse.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>PLAN</code></dt><dd>Path to .srt subtitle file or edit.json beat map.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output HTML file path.</dd>
+<dt><code>--audio AUDIO</code></dt><dd>Optional soundtrack or narration audio path.</dd>
+<dt><code>--fps FPS</code></dt><dd>Frame rate for frame-indexed plans (default: 60).</dd>
+<dt><code>--title TITLE</code></dt><dd>Optional HTML title override.</dd>
+<dt><code>--no-embed</code></dt><dd>Reference audio via relative path instead of data URI.</dd>
+</dl></details>
+</article>
+<article class="ref" id="motion-pair">
+<h3><a href="#motion-pair"><code>motion-pair</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
+<p>Play two clips side by side, matched frame by frame.</p>
+<div class="command"><pre tabindex="0"><code>dstack motion-pair take-1.mp4 take-2.mp4 <span class="flag">--out</span> pair.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>CLIP_A</code></dt><dd>Path to first video clip (MP4/WebM).</dd>
+<dt><code>CLIP_B</code></dt><dd>Path to second video clip (MP4/WebM).</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output HTML file path.</dd>
+<dt><code>--frame-a FRAME_A</code></dt><dd>Aligned event frame index in clip A (default: 0).</dd>
+<dt><code>--frame-b FRAME_B</code></dt><dd>Aligned event frame index in clip B (default: 0).</dd>
+<dt><code>--label-a LABEL_A</code></dt><dd>Optional label for clip A.</dd>
+<dt><code>--label-b LABEL_B</code></dt><dd>Optional label for clip B.</dd>
+<dt><code>--blind</code></dt><dd>Seal into CANDIDATE X/Y and write answer_key.json.</dd>
+<dt><code>--seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
+<dt><code>--key-out KEY_OUT</code></dt><dd>Where to write the private answer key (default: answer_key.json beside the output).</dd>
+<dt><code>--title TITLE</code></dt><dd>Header title.</dd>
+<dt><code>--no-embed</code></dt><dd>Reference clips via relative paths instead of data URIs.</dd>
+</dl></details>
+</article>
+<article class="ref" id="listen-room">
+<h3><a href="#listen-room"><code>listen-room</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
+<p>Compare sound mixes at matched loudness.</p>
+<div class="command"><pre tabindex="0"><code>dstack listen-room mix-a.wav mix-b.wav <span class="flag">--out</span> listen.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>TRACKS [TRACKS ...]</code></dt><dd>Two or more audio track paths (WAV/MP3/M4A).</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output HTML file path.</dd>
+<dt><code>--labels LABELS</code></dt><dd>Comma-separated labels matching track count.</dd>
+<dt><code>--picture PICTURE</code></dt><dd>Optional locked MP4 picture to audition mixes against.</dd>
+<dt><code>--cues CUES</code></dt><dd>Optional .srt, edit.json, or contact.json for cue-loop chips.</dd>
+<dt><code>--sfx SFX</code></dt><dd>Optional isolated post-fader SFX stem WAV for solo/mute check.</dd>
+<dt><code>--target-lufs TARGET_LUFS</code></dt><dd>Constant-gain loudness match target (default: -14).</dd>
+<dt><code>--fps FPS</code></dt><dd>Frame rate for frame-indexed cues (default: 60).</dd>
+<dt><code>--blind</code></dt><dd>Seal into TRACK X..U and write answer_key.json.</dd>
+<dt><code>--seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
+<dt><code>--key-out KEY_OUT</code></dt><dd>Where to write the private answer key (default: answer_key.json beside the output).</dd>
+<dt><code>--title TITLE</code></dt><dd>Header title.</dd>
+<dt><code>--no-embed</code></dt><dd>Reference media via relative paths instead of data URIs.</dd>
+</dl></details>
+</article>
+<article class="ref" id="edit-study">
+<h3><a href="#edit-study"><code>edit-study</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Study how reference videos cut, and save it as a playbook.</p>
+<div class="command"><pre tabindex="0"><code>dstack edit-study <span class="flag">--seed</span> pacing-and-story <span class="flag">--out</span> playbook.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>[SOURCES ...]</code></dt><dd>YouTube URLs, local video paths (.mp4/.webm/.mov), Gemini files/&lt;id&gt; URIs, or a curated .md/.txt/.json study list.</dd>
+<dt><code>--text TEXT</code></dt><dd>Inline curated study list text (supports numbered blocks, URLs, titles/creators, and notes).</dd>
+<dt><code>--seed {pacing-and-story}</code></dt><dd>Seed playbook with a built-in editing canon (e.g. pacing-and-story).</dd>
+<dt><code>--merge MERGE</code></dt><dd>Prior dstack.edit-study/v1 playbook JSON to merge into this study (repeatable).</dd>
+<dt><code>--backend {local,gemini,auto}</code></dt><dd>Local by default. Gemini uses a live model. Auto can call Gemini when credentials are present.</dd>
+<dt><code>--model MODEL</code></dt><dd>Gemini model ID when --backend gemini (default: gemini-4-hydrogen).</dd>
+<dt><code>--processing {default,static,agentic}</code></dt><dd>Gemini video processing mode: default (frames+audio), static (custom fps/offsets), or agentic (long-form background).</dd>
+<dt><code>--fps FPS</code></dt><dd>Optional static frame sampling rate in (0, 24] (forces sound-on static mode).</dd>
+<dt><code>--start-offset START_OFFSET</code></dt><dd>Optional clip start offset (e.g. '45s' or '01:15').</dd>
+<dt><code>--end-offset END_OFFSET</code></dt><dd>Optional clip end offset (e.g. '120s' or '02:00').</dd>
+<dt><code>--resolution {low,medium,high}</code></dt><dd>Optional Gemini video frame media resolution.</dd>
+<dt><code>--keep-flagged-notes</code></dt><dd>Keep author notes from flagged/offline entries as explicitly tagged note_seeded_unwatched choices.</dd>
+<dt><code>--title TITLE</code></dt><dd>Optional study/playbook title override.</dd>
+<dt><code>--question QUESTION</code></dt><dd>Optional guiding editorial question.</dd>
+<dt><code>--out OUT</code></dt><dd>Optional output path for dstack.edit-study/v1 JSON playbook.</dd>
+<dt><code>--emit-skill EMIT_SKILL</code></dt><dd>Optional target directory to compile a reusable, skill_audit-clean editing skill (SKILL.md + skill.toml + references/).</dd>
+<dt><code>--skill-name SKILL_NAME</code></dt><dd>Optional slug name for --emit-skill (defaults to directory basename).</dd>
+<dt><code>--out-room OUT_ROOM</code></dt><dd>Optional output HTML path for a zero-CDN interactive Cut-Seam Study Room.</dd>
+<dt><code>--workers WORKERS</code></dt><dd>Parallel Gemini study workers in [1, 4] (default: 1).</dd>
+<dt><code>--timeout TIMEOUT</code></dt><dd>HTTP timeout per live video study in seconds (default: 240).</dd>
+</dl></details>
+</article>
+<article class="ref" id="review-sheet">
+<h3><a href="#review-sheet"><code>review-sheet</code></a></h3>
+<p>Crop the same regions out of each version at full size.</p>
+<div class="command"><pre tabindex="0"><code>dstack review-sheet <span class="flag">--images</span> a.png b.png <span class="flag">--region</span> headline:0.1,0.08,0.5,0.1 <span class="flag">--out</span> crops.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--out OUT</code></dt><dd>Required. Output PNG path (or prefix when paginated).</dd>
+<dt><code>--labels LABELS [LABELS ...]</code></dt><dd>Column version labels.</dd>
+<dt><code>--row ROW [ROW ...]</code></dt><dd>Region label followed by matching 1:1 crop files.</dd>
+<dt><code>--images IMAGES [IMAGES ...]</code></dt><dd>Full-size images to slice at 1:1 scale via --region or --from-feedback.</dd>
+<dt><code>--region REGIONS</code></dt><dd>Normalized bbox ID:x,y,w,h (repeatable).</dd>
+<dt><code>--from-feedback FROM_FEEDBACK</code></dt><dd>Workbench pending feedback JSON path to auto-slice regions.</dd>
+<dt><code>--pad-px PAD_PX</code></dt><dd>Margin in pixels around sliced regions (default: 16).</dd>
+<dt><code>--max-side MAX_SIDE</code></dt><dd>Largest page width and height (default: 1800). Wide rows are stacked, long sheets get more pages.</dd>
+<dt><code>--blind</code></dt><dd>Shuffle version columns into neutral CANDIDATE X..U labels.</dd>
+<dt><code>--seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
+<dt><code>--key-out KEY_OUT</code></dt><dd>Where to write the private answer key (default: answer_key.json beside the output).</dd>
+<dt><code>--diff-strip</code></dt><dd>Append perceptual CIE76 Delta-E diff column (2 versions only).</dd>
+<dt><code>--view-code</code></dt><dd>Stamp a 4-character CODE that shows the sheet was opened.</dd>
+</dl></details>
+</article>
+<article class="ref" id="review-ledger">
+<h3><a href="#review-ledger"><code>review-ledger</code></a></h3>
+<p>Track each finding until it is fixed and checked.</p>
+<div class="command"><pre tabindex="0"><code>dstack review-ledger init findings.json <span class="flag">--brief</span> "Show why the invoice is blocked"</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>init</code></dt><dd>Start a ledger from the brief</dd>
+<dt><code>init LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
+<dt><code>init --brief BRIEF</code></dt><dd>Required. The request: its text, or a file that holds it. The acceptance packet quotes it, so leave out notes to reviewers.</dd>
+<dt><code>init --constraint CONSTRAINTS</code></dt><dd>A requirement the user stated (repeatable).</dd>
+<dt><code>init --stage {study,formal}</code></dt><dd>Current stage (default: study).</dd>
+<dt><code>init --max-refinement-attempts MAX_REFINEMENT_ATTEMPTS</code></dt><dd>How often one refinement may be tried on its own (default: 1).</dd>
+<dt><code>init --no-structural-redesign</code></dt><dd>Do not ask for a structural redesign. For a small change to a design that is already chosen.</dd>
+<dt><code>init --observation UNUSED:--OBSERVATION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --criterion UNUSED:--CRITERION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --impact UNUSED:--IMPACT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --id UNUSED:--ID</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --region UNUSED:--REGION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --bbox UNUSED:--BBOX</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --source-image UNUSED:--SOURCE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --summary UNUSED:--SUMMARY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --fixes UNUSED:--FIXES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --author UNUSED:--AUTHOR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --from-image UNUSED:--FROM-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --to-image UNUSED:--TO-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --axis UNUSED:--AXIS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --before-structure UNUSED:--BEFORE-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --after-structure UNUSED:--AFTER-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --verdict UNUSED:--VERDICT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --evidence UNUSED:--EVIDENCE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --reviewer UNUSED:--REVIEWER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --baseline-image UNUSED:--BASELINE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --seed UNUSED:--SEED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>init --allow-carried</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add</code></dt><dd>Record a finding</dd>
+<dt><code>add LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
+<dt><code>add --observation OBSERVATION</code></dt><dd>Required. What can be seen now.</dd>
+<dt><code>add --criterion CRITERION</code></dt><dd>Required. What must be true to close it.</dd>
+<dt><code>add --impact {required,refinement}</code></dt><dd>required blocks acceptance; refinement is capped (default: required).</dd>
+<dt><code>add --id FINDING_ID</code></dt><dd>Finding ID (default: the next of F01, F02, ...).</dd>
+<dt><code>add --region REGION</code></dt><dd>Name of the region (default: whole).</dd>
+<dt><code>add --bbox BBOX</code></dt><dd>The region as x,y,w,h, each from 0 to 1.</dd>
+<dt><code>add --source-image SOURCE_IMAGE</code></dt><dd>Image that shows the finding.</dd>
+<dt><code>add --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --constraint UNUSED:--CONSTRAINT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --stage UNUSED:--STAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --max-refinement-attempts UNUSED:--MAX-REFINEMENT-ATTEMPTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --no-structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --summary UNUSED:--SUMMARY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --fixes UNUSED:--FIXES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --author UNUSED:--AUTHOR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --from-image UNUSED:--FROM-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --to-image UNUSED:--TO-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --axis UNUSED:--AXIS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --before-structure UNUSED:--BEFORE-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --after-structure UNUSED:--AFTER-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --verdict UNUSED:--VERDICT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --evidence UNUSED:--EVIDENCE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --reviewer UNUSED:--REVIEWER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --baseline-image UNUSED:--BASELINE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --seed UNUSED:--SEED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>add --allow-carried</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise</code></dt><dd>Record a change that answers findings</dd>
+<dt><code>revise LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
+<dt><code>revise --summary SUMMARY</code></dt><dd>Required. What changed.</dd>
+<dt><code>revise --fixes FIXES</code></dt><dd>Comma-separated finding IDs that this change answers.</dd>
+<dt><code>revise --author AUTHOR</code></dt><dd>Who made the change.</dd>
+<dt><code>revise --from-image FROM_IMAGE</code></dt><dd>The image before the change.</dd>
+<dt><code>revise --to-image TO_IMAGE</code></dt><dd>The image after the change.</dd>
+<dt><code>revise --structural-redesign</code></dt><dd>This change redesigns the structure. Needs the next three options.</dd>
+<dt><code>revise --axis AXIS</code></dt><dd>What changed in the structure: viewpoint, layout_grid, hierarchy, enclosure_occlusion, figure_ground, typography_path, interaction_model, medium_construction.</dd>
+<dt><code>revise --before-structure BEFORE_STRUCTURE</code></dt><dd>The whole-image structure before.</dd>
+<dt><code>revise --after-structure AFTER_STRUCTURE</code></dt><dd>The whole-image structure after.</dd>
+<dt><code>revise --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --constraint UNUSED:--CONSTRAINT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --stage UNUSED:--STAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --max-refinement-attempts UNUSED:--MAX-REFINEMENT-ATTEMPTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --no-structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --observation UNUSED:--OBSERVATION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --criterion UNUSED:--CRITERION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --impact UNUSED:--IMPACT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --id UNUSED:--ID</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --region UNUSED:--REGION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --bbox UNUSED:--BBOX</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --source-image UNUSED:--SOURCE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --verdict UNUSED:--VERDICT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --evidence UNUSED:--EVIDENCE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --reviewer UNUSED:--REVIEWER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --baseline-image UNUSED:--BASELINE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --seed UNUSED:--SEED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>revise --allow-carried</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify</code></dt><dd>Close or reopen a finding after looking at the image</dd>
+<dt><code>verify LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
+<dt><code>verify --id FINDING_ID</code></dt><dd>Required. Finding ID.</dd>
+<dt><code>verify --verdict {verified_closed,still_open,regressed,withdrawn}</code></dt><dd>Required. The result of the check.</dd>
+<dt><code>verify --evidence EVIDENCE</code></dt><dd>Required. What you saw in the image.</dd>
+<dt><code>verify --reviewer REVIEWER</code></dt><dd>Who checked. Use a different name from --author.</dd>
+<dt><code>verify --image IMAGE</code></dt><dd>The image you checked.</dd>
+<dt><code>verify --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --constraint UNUSED:--CONSTRAINT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --stage UNUSED:--STAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --max-refinement-attempts UNUSED:--MAX-REFINEMENT-ATTEMPTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --no-structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --observation UNUSED:--OBSERVATION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --criterion UNUSED:--CRITERION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --impact UNUSED:--IMPACT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --region UNUSED:--REGION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --bbox UNUSED:--BBOX</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --source-image UNUSED:--SOURCE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --summary UNUSED:--SUMMARY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --fixes UNUSED:--FIXES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --author UNUSED:--AUTHOR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --from-image UNUSED:--FROM-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --to-image UNUSED:--TO-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --axis UNUSED:--AXIS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --before-structure UNUSED:--BEFORE-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --after-structure UNUSED:--AFTER-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --baseline-image UNUSED:--BASELINE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --seed UNUSED:--SEED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>verify --allow-carried</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status</code></dt><dd>Show what still blocks acceptance</dd>
+<dt><code>status LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
+<dt><code>status --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --constraint UNUSED:--CONSTRAINT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --stage UNUSED:--STAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --max-refinement-attempts UNUSED:--MAX-REFINEMENT-ATTEMPTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --no-structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --observation UNUSED:--OBSERVATION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --criterion UNUSED:--CRITERION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --impact UNUSED:--IMPACT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --id UNUSED:--ID</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --region UNUSED:--REGION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --bbox UNUSED:--BBOX</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --source-image UNUSED:--SOURCE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --summary UNUSED:--SUMMARY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --fixes UNUSED:--FIXES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --author UNUSED:--AUTHOR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --from-image UNUSED:--FROM-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --to-image UNUSED:--TO-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --axis UNUSED:--AXIS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --before-structure UNUSED:--BEFORE-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --after-structure UNUSED:--AFTER-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --verdict UNUSED:--VERDICT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --evidence UNUSED:--EVIDENCE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --reviewer UNUSED:--REVIEWER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --image UNUSED:--IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --baseline-image UNUSED:--BASELINE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --seed UNUSED:--SEED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>status --allow-carried</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack</code></dt><dd>Build the packet for a reviewer who has not seen the work</dd>
+<dt><code>accept-pack LEDGER</code></dt><dd>Path to the findings ledger JSON.</dd>
+<dt><code>accept-pack --image IMAGE [IMAGE ...]</code></dt><dd>Required. The finished work. Add pictures of its other sizes and states, such as a phone or an error.</dd>
+<dt><code>accept-pack --out-dir OUT_DIR</code></dt><dd>Required. Folder for the packet.</dd>
+<dt><code>accept-pack --baseline-image BASELINE_IMAGE</code></dt><dd>The image before the work. Default: the one recorded with the structural redesign.</dd>
+<dt><code>accept-pack --seed SEED</code></dt><dd>Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key.</dd>
+<dt><code>accept-pack --allow-carried</code></dt><dd>Build it even with open required findings.</dd>
+<dt><code>accept-pack --no-structural-redesign</code></dt><dd>Waive the structural redesign gate and record that in the ledger.</dd>
+<dt><code>accept-pack --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --constraint UNUSED:--CONSTRAINT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --stage UNUSED:--STAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --max-refinement-attempts UNUSED:--MAX-REFINEMENT-ATTEMPTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --observation UNUSED:--OBSERVATION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --criterion UNUSED:--CRITERION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --impact UNUSED:--IMPACT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --id UNUSED:--ID</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --region UNUSED:--REGION</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --bbox UNUSED:--BBOX</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --source-image UNUSED:--SOURCE-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --summary UNUSED:--SUMMARY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --fixes UNUSED:--FIXES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --author UNUSED:--AUTHOR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --from-image UNUSED:--FROM-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --to-image UNUSED:--TO-IMAGE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --structural-redesign</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --axis UNUSED:--AXIS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --before-structure UNUSED:--BEFORE-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --after-structure UNUSED:--AFTER-STRUCTURE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --verdict UNUSED:--VERDICT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --evidence UNUSED:--EVIDENCE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>accept-pack --reviewer UNUSED:--REVIEWER</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
+</section>
+<section class="group" id="aesthetics">
+<h2>Aesthetics</h2>
+<p>Find and reuse a visual style.</p>
+<article class="ref" id="aesthetics-search">
+<h3><a href="#aesthetics-search"><code>aesthetics-search</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Search visual styles and code recipes by words, color or image.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-search "risograph poster"</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>[QUERY]</code></dt><dd>Natural language style or compositional mechanism query.</dd>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--image IMAGE</code></dt><dd>Reference image path for pure image_vec similarity search.</dd>
+<dt><code>--kind KIND</code></dt><dd>Atom kind filter (blueprint, sref, optical_rig, palette, world).</dd>
+<dt><code>--family FAMILY</code></dt><dd>Canonical aesthetic family filter.</dd>
+<dt><code>--collection COLLECTION</code></dt><dd>Collection namespace filter (e.g. public-cc0, personal).</dd>
+<dt><code>--key {low-key,mid,high-key}</code></dt><dd>Keep only dark, medium or bright styles.</dd>
+<dt><code>--near-hex NEAR_HEX</code></dt><dd>Brand hex anchor for CIE Lab matching (e.g. #C84B31).</dd>
+<dt><code>--harmony {none,complementary,split-complementary,analogous}</code></dt><dd>With --near-hex, look for this harmony of the color instead of the color itself.</dd>
+<dt><code>--max-de MAX_DE</code></dt><dd>Largest color difference (Delta E) that --near-hex accepts.</dd>
+<dt><code>--avoid-hex AVOID_HEX</code></dt><dd>Comma-separated competitor hex colors to repel.</dd>
+<dt><code>--min-avoid-de MIN_AVOID_DE</code></dt><dd>Smallest color difference (Delta E) to every --avoid-hex color.</dd>
+<dt><code>--away-from-image AWAY_FROM_IMAGE</code></dt><dd>Competitor image path to visually repel via image_vec.</dd>
+<dt><code>--repel-ceiling REPEL_CEILING</code></dt><dd>Drop styles at least this similar (0 to 1) to --away-from-image.</dd>
+<dt><code>--visual-only</code></dt><dd>Restrict results to visual styles with thumbnails.</dd>
+<dt><code>--k K</code></dt><dd>Number of styles to return.</dd>
+<dt><code>--no-anti-slop</code></dt><dd>Also return styles that failed the quality filter.</dd>
+<dt><code>--no-wildcard</code></dt><dd>Do not keep the last place for an unexpected style.</dd>
+<dt><code>--sheet SHEET</code></dt><dd>Optional JPEG path for contact sheet.</dd>
+<dt><code>--craft-mode {all,code,hybrid,optical}</code></dt><dd>Include executable pure-code failure-mode recipes ('code' works offline without LanceDB; default: all).</dd>
+<dt><code>--backend {local,siglip,gemini}</code></dt><dd>How styles are compared: local by default, siglip downloads a model once, gemini calls Google.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-compile">
+<h3><a href="#aesthetics-compile"><code>aesthetics-compile</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<p>Turn a style from the library into an image prompt.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-compile print/<wbr>two-ink-risograph-overprint</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>STYLE_ID</code></dt><dd>Style ID, as aesthetics-search prints it.</dd>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--set SETS</code></dt><dd>Slot assignment KEY=VALUE (repeatable).</dd>
+<dt><code>--sref SREFS</code></dt><dd>Orthogonal SREF ID or ID::weight (repeatable).</dd>
+<dt><code>--optical OPTICAL</code></dt><dd>Optional optical_rig style ID.</dd>
+<dt><code>--attach-refs</code></dt><dd>Attach base64 JPEG reference plates from LanceDB.</dd>
+<dt><code>--emit-nb3-payload EMIT_NB3_PAYLOAD</code></dt><dd>Write ready-to-POST Nano Banana 3 JSON payload to path.</dd>
+<dt><code>--aspect ASPECT</code></dt><dd>Aspect ratio in the prompt payload.</dd>
+<dt><code>--size SIZE</code></dt><dd>Image size in the prompt payload.</dd>
+<dt><code>--thinking {MINIMAL,LOW,MEDIUM,HIGH}</code></dt><dd>Thinking level in the prompt payload.</dd>
+<dt><code>--out OUT</code></dt><dd>Optional path to save compiled metadata JSON.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-vote">
+<h3><a href="#aesthetics-vote"><code>aesthetics-vote</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<p>Record which style won a comparison.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-vote <span class="flag">--winner</span> print/<wbr>two-ink-risograph-overprint <span class="flag">--losers</span> print/<wbr>wpa-flat-silkscreen-poster</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--winner WINNER</code></dt><dd>Required. Winning style ID.</dd>
+<dt><code>--losers LOSERS</code></dt><dd>Required. Comma-separated losing style IDs.</dd>
+<dt><code>--k-factor K_FACTOR</code></dt><dd>How far one vote moves the ratings (Elo K factor).</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-verify">
+<h3><a href="#aesthetics-verify"><code>aesthetics-verify</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
+<p>Test a style on two unrelated subjects.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-verify print/<wbr>two-ink-risograph-overprint <span class="flag">--proof-sheet</span> proof.jpg</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>STYLE_ID</code></dt><dd>Style ID to transfer-verify.</dd>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--probe PROBE</code></dt><dd>Custom probe subject (pass twice to override defaults).</dd>
+<dt><code>--model MODEL</code></dt><dd>Model that draws the two subjects, with --backend gemini.</dd>
+<dt><code>--proof-sheet PROOF_SHEET</code></dt><dd>Optional JPEG proof sheet path.</dd>
+<dt><code>--backend {local,siglip,gemini}</code></dt><dd>How styles are compared: local by default, siglip downloads a model once, gemini calls Google.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-inbox">
+<h3><a href="#aesthetics-inbox"><code>aesthetics-inbox</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Add your own references and prompts to the library.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-inbox my-references</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>INBOX_DIR</code></dt><dd>Folder containing personal prompts, bookmark JSON exports, or reference images.</dd>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--collection COLLECTION</code></dt><dd>Collection to add the references to.</dd>
+<dt><code>--distill-model DISTILL_MODEL</code></dt><dd>Gemini model that describes a picture, with --backend gemini.</dd>
+<dt><code>--thinking-level {MINIMAL,LOW,MEDIUM,HIGH,NONE}</code></dt><dd>How much that model thinks before it answers.</dd>
+<dt><code>--backend {local,siglip,gemini}</code></dt><dd>How styles are compared: local by default, siglip downloads a model once, gemini calls Google.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-harvest">
+<h3><a href="#aesthetics-harvest"><code>aesthetics-harvest</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Add public-domain references to the library.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-harvest <span class="flag">--mode</span> stream <span class="flag">--wellcome</span> 20</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--mode {stream,render-proofs,redistill-helium,auto-balance,reembed-siglip,subagent-pack,subagent-commit}</code></dt><dd>Fill the thinnest style families (default), stream every source, or run one maintenance step.</dd>
+<dt><code>--backend {local,siglip,gemini}</code></dt><dd>How styles are compared: local by default, siglip downloads a model once, gemini calls Google.</dd>
+<dt><code>--distill-model DISTILL_MODEL</code></dt><dd>Gemini model that describes a picture, with --backend gemini.</dd>
+<dt><code>--thinking-level {MINIMAL,LOW,MEDIUM,HIGH,NONE}</code></dt><dd>How much that model thinks before it answers.</dd>
+<dt><code>--proof-model PROOF_MODEL</code></dt><dd>Model that draws missing samples, with --backend gemini.</dd>
+<dt><code>--chndm-design CHNDM_DESIGN</code></dt><dd>Most pictures to take from the Cooper Hewitt design museum.</dd>
+<dt><code>--wellcome WELLCOME</code></dt><dd>Most pictures to take from the Wellcome Collection.</dd>
+<dt><code>--loc-habs LOC_HABS</code></dt><dd>Most pictures to take from the Library of Congress building surveys.</dd>
+<dt><code>--openverse OPENVERSE</code></dt><dd>Most pictures to take from Openverse.</dd>
+<dt><code>--crello CRELLO</code></dt><dd>Most pictures to take from the Crello design layouts.</dd>
+<dt><code>--cma CMA</code></dt><dd>Most pictures to take from the Cleveland Museum of Art.</dd>
+<dt><code>--nga NGA</code></dt><dd>Most pictures to take from the National Gallery of Art.</dd>
+<dt><code>--wave-dir WAVE_DIR</code></dt><dd>Directory for subagent-pack output or subagent-commit input.</dd>
+<dt><code>--target-plates TARGET_PLATES</code></dt><dd>Pictures that subagent-pack collects.</dd>
+<dt><code>--proof-limit PROOF_LIMIT</code></dt><dd>Most missing samples to draw.</dd>
+<dt><code>--redistill-limit REDISTILL_LIMIT</code></dt><dd>Most styles that redistill-helium describes again.</dd>
+<dt><code>--families FAMILIES</code></dt><dd>Comma-separated style families for render-proofs.</dd>
+<dt><code>--target-per-family TARGET_PER_FAMILY</code></dt><dd>Pictures that auto-balance wants in each family.</dd>
+<dt><code>--gap-per-source GAP_PER_SOURCE</code></dt><dd>Most pictures auto-balance takes from one source.</dd>
+<dt><code>--wave WAVE</code></dt><dd>Raise by one for each run to get different pictures.</dd>
+<dt><code>--workers WORKERS</code></dt><dd>Downloads that run at the same time.</dd>
+<dt><code>--report-out REPORT_OUT</code></dt><dd>Write the full report to this JSON file.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-atlas">
+<h3><a href="#aesthetics-atlas"><code>aesthetics-atlas</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<p>Export the library as an interactive map.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-atlas <span class="flag">--out</span> atlas.html</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output self-contained HTML file path.</dd>
+<dt><code>--title TITLE</code></dt><dd>Title of the page.</dd>
+<dt><code>--max-items MAX_ITEMS</code></dt><dd>Most styles to show.</dd>
+<dt><code>--thumb-dim THUMB_DIM</code></dt><dd>Thumbnail size in pixels.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-sources">
+<h3><a href="#aesthetics-sources"><code>aesthetics-sources</code></a></h3>
+<p>List the public sources that the library can draw from.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-sources</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--stats</code></dt><dd>Include live AestheticsDB stats when DB exists.</dd>
+</dl></details>
+</article>
+<article class="ref" id="aesthetics-sync">
+<h3><a href="#aesthetics-sync"><code>aesthetics-sync</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Style library</a></li></ul>
+<p>Download, export or publish the style library.</p>
+<div class="command"><pre tabindex="0"><code>dstack aesthetics-sync export <span class="flag">--out-dir</span> styles</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>{export,pull,publish,verify-remote}</code></dt><dd>Open storage sync action.</dd>
+<dt><code>--db DB</code></dt><dd>LanceDB path (default: $DSTACK_AESTHETICS_DB or ~/.dstack/aesthetics.lance).</dd>
+<dt><code>--out-dir OUT_DIR</code></dt><dd>Output bundle directory for `export`.</dd>
+<dt><code>--bundle-dir BUNDLE_DIR</code></dt><dd>Input bundle directory for `publish`.</dd>
+<dt><code>--url URL</code></dt><dd>Public HTTPS Parquet/tarball URL, base URL, or local path for `pull`/`verify-remote`.</dd>
+<dt><code>--target {git-repo,github-release,hf}</code></dt><dd>Open hosting target for `publish`.</dd>
+<dt><code>--host-kind {git-repo,release}</code></dt><dd>URL layout for `export` manifest.</dd>
+<dt><code>--repo REPO</code></dt><dd>Open-data GitHub repo or Hugging Face dataset repo.</dd>
+<dt><code>--branch BRANCH</code></dt><dd>Git branch for git-repo hosting.</dd>
+<dt><code>--tag TAG</code></dt><dd>Release tag (optional for pull; defaults to aesthetics-corpus-v1 for export/release).</dd>
+<dt><code>--mode {parquet,lite,lance-tar}</code></dt><dd>Download mode for `pull`.</dd>
+<dt><code>--merge</code></dt><dd>Merge pulled styles into existing DB (preserves personal styles).</dd>
+<dt><code>--include-personal</code></dt><dd>Include personal/private collection rows on `export`.</dd>
+<dt><code>--no-verify-sha256</code></dt><dd>Skip the checksum of a `pull`.</dd>
+<dt><code>--no-atlas</code></dt><dd>Leave the interactive map out of an `export`.</dd>
+<dt><code>--no-lance-tar</code></dt><dd>Leave the LanceDB archive out of an `export`.</dd>
+<dt><code>--no-pages</code></dt><dd>Do not turn on GitHub Pages with `publish`.</dd>
+<dt><code>--title TITLE</code></dt><dd>Commit message or release title for `publish`.</dd>
+<dt><code>--private</code></dt><dd>Make a Hugging Face dataset private.</dd>
+</dl></details>
+</article>
+</section>
+<!-- /gen:commands -->
+</main>
+</div>
+<footer class="foot">
+  <div class="horizon"><img src="assets/site/hills.svg" width="1600" height="190" loading="lazy" alt=""></div>
+  <!-- gen:foot -->
+<p>dstack 9.0.0 · <a href="https://github.com/vamsiramakrishnan/dstack/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/vamsiramakrishnan/dstack">Source</a> · <a href="https://github.com/vamsiramakrishnan/dstack/issues">Report a problem</a></p>
+<!-- /gen:foot -->
+</footer>
+</body>
+</html>

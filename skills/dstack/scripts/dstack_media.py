@@ -94,6 +94,14 @@ def _get_genai_client(timeout_sec: int = 420, api_version: str | None = None):
     return genai.Client(http_options=types.HttpOptions(**opts))
 
 
+# The local backend draws stand-ins so that a layout can be built and tested without an API key.
+# Each result says so: a stand-in that passes for finished work is worse than an error.
+PLACEHOLDER = {
+    "placeholder": True,
+    "note": "Drawn offline as a stand-in; it does not show the prompt. Use --backend gemini for a real one.",
+}
+
+
 def _seed_int(tag: str) -> int:
     return int.from_bytes(hashlib.sha256(tag.encode("utf-8")).digest()[:8], "big")
 
@@ -1373,6 +1381,7 @@ def generate_omni_video(
             "ok": True,
             "command": "omni",
             "backend": "local",
+            **PLACEHOLDER,
             "provider": "ffmpeg-local-preview",
             "model": "local-preview",
             "resolution": res,
@@ -1864,6 +1873,7 @@ def build_world_media_kit(
     report: dict[str, Any] = {
         "ok": True,
         "backend": backend,
+        **(PLACEHOLDER if backend == "local" else {}),
         "bundle_mode": bundle_mode,
         "provider": "gemini-developer-api" if backend == "gemini" else "local-deterministic",
         "vstudio_sdk_resolved": vstudio_sdk is not None,

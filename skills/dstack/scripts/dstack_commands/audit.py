@@ -537,8 +537,8 @@ def pixel_audit(
     adjusted, overrides_applied, t0_violations = _parse_audit_overrides(overrides)
 
     with Image.open(path) as im:
-        width, height = im.size
         rgb = _to_rgb(im)
+    width, height = rgb.size
 
     aspect_ratio = round(width / height, 4) if height > 0 else 0.0
     gray = rgb.convert("L")

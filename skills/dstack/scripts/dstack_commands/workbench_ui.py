@@ -46,7 +46,7 @@ def render_workbench_html(bootstrap: dict[str, Any], *, live: bool = True) -> st
   }}
   .brand {{ display: flex; align-items: baseline; gap: 10px; }}
   .brand h1 {{ margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; }}
-  .tag {{ font-family: var(--mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }}
+  .tag {{ font-family: var(--mono); font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }}
   .toolbar {{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }}
   .btn {{
     border: 1px solid var(--rule); background: transparent; padding: 6px 10px; min-height: 30px; min-width: 30px;
@@ -57,7 +57,7 @@ def render_workbench_html(bootstrap: dict[str, Any], *, live: bool = True) -> st
   .btn.active {{ background: var(--ink); color: var(--paper); border-color: var(--ink); }}
   .btn.primary {{ background: var(--signal); color: #fff; border-color: var(--signal); }}
   .btn.primary:hover {{ filter: brightness(0.94); }}
-  kbd {{ font-family: var(--mono); font-size: 10px; padding: 1px 4px; border: 1px solid currentColor; opacity: 0.8; }}
+  kbd {{ font-family: var(--mono); font-size: 12px; padding: 1px 4px; border: 1px solid currentColor; opacity: 0.8; }}
   .workspace {{ display: grid; grid-template-columns: 1fr 340px; min-height: 0; }}
   @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{ transition: none !important; animation: none !important; }}
@@ -84,7 +84,7 @@ def render_workbench_html(bootstrap: dict[str, Any], *, live: bool = True) -> st
   .managed-layer.selected {{ border-color: var(--signal); background: rgba(200,75,49,0.06); }}
   .pin-marker {{
     position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%;
-    background: var(--signal); color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    background: var(--signal); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700;
     display: flex; align-items: center; justify-content: center; border: 2px solid #fff; padding: 0;
     box-shadow: 0 2px 6px rgba(0,0,0,0.28); pointer-events: auto; cursor: pointer;
   }}
@@ -96,7 +96,7 @@ def render_workbench_html(bootstrap: dict[str, Any], *, live: bool = True) -> st
   .rect-marker.handled {{ border-color: var(--ok); background: rgba(31,111,74,0.08); }}
   .rect-tag {{
     position: absolute; top: -18px; left: -2px; background: var(--signal); color: #fff;
-    font-family: var(--mono); font-size: 10px; padding: 1px 5px;
+    font-family: var(--mono); font-size: 12px; padding: 1px 5px;
   }}
   .rect-marker.handled .rect-tag {{ background: var(--ok); }}
   .draft-rect {{
@@ -117,26 +117,26 @@ def render_workbench_html(bootstrap: dict[str, Any], *, live: bool = True) -> st
   .pane.active {{ display: block; }}
   .field {{ margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--paper-alt); }}
   .field label {{ display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }}
-  .field .ptr {{ font-family: var(--mono); font-size: 10px; color: var(--ink-muted); font-weight: 400; }}
+  .field .ptr {{ font-family: var(--mono); font-size: 12px; color: var(--ink-muted); font-weight: 400; }}
   .field input[type="text"], .field input[type="number"], .field select, .field textarea {{
     width: 100%; min-height: 32px; border: 1px solid var(--rule); background: #fff; padding: 6px 8px;
   }}
   .field input[type="color"] {{ min-width: 36px; min-height: 32px; padding: 2px; border: 1px solid var(--rule); background: #fff; }}
   .field input[type="checkbox"] {{ width: 24px; height: 24px; accent-color: var(--signal); }}
   .color-row {{ display: flex; align-items: center; gap: 8px; }}
-  .wcag-badge {{ font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px solid var(--rule); font-variant-numeric: tabular-nums; }}
+  .wcag-badge {{ font-family: var(--mono); font-size: 12px; padding: 2px 5px; border: 1px solid var(--rule); font-variant-numeric: tabular-nums; }}
   .wcag-pass {{ color: var(--ok); border-color: var(--ok); }}
   .wcag-fail {{ color: var(--signal); border-color: var(--signal); }}
   .note-item {{ padding: 8px 0; border-bottom: 1px solid var(--rule); }}
-  .note-head {{ display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; }}
+  .note-head {{ display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; }}
   .note-body {{ margin: 4px 0 0; line-height: 1.45; }}
   .status-bar {{
-    padding: 8px 14px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 11px;
+    padding: 8px 14px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 12px;
     color: var(--ink-muted); display: flex; justify-content: space-between; gap: 8px;
   }}
   .wipe-bar {{
     position: fixed; bottom: 16px; left: 20px; background: var(--paper); border: 1px solid var(--rule);
-    padding: 6px 10px; display: none; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px;
+    padding: 6px 10px; display: none; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px;
   }}
   @media (max-width: 900px) {{
     .shell {{ grid-template-rows: auto 1fr; }}

@@ -40,18 +40,16 @@ def _project_snapshot(manifest: Path, directions: dict[str, Any]) -> str:
     return h.hexdigest()
 
 
-def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, key_out=None, title="Direction review"):
+def capture_sheet(manifest_path, out_html, **options):
+    """Photograph each direction of a project and put the pictures on a comp sheet. ``options`` go to comp_sheet."""
     from dstack_cli import comp_sheet
-
-    try:
-        from playwright.sync_api import Error, sync_playwright
-    except ImportError as exc:
-        raise ValueError("Capturing HTML references requires Playwright and its Chromium browser.") from exc
+    from dstack_tooling import launch_chromium
+    from playwright.sync_api import Error, sync_playwright
 
     manifest = Path(manifest_path).resolve()
     project = _load_manifest(manifest)
     directions = project.get("directions")
-    if not isinstance(directions, dict) or not 2 <= len(directions) or (blind and len(directions) > 6):
+    if not isinstance(directions, dict) or not 2 <= len(directions) or (options.get("blind") and len(directions) > 6):
         raise ValueError("A project pin-up needs at least two directions (at most six for a blind review).")
     viewport = project.get("proof_viewport", [1200, 900])
     if not isinstance(viewport, list) or len(viewport) != 2 or not all(type(n) is int and 1 <= n <= 8192 for n in viewport):
@@ -62,15 +60,7 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
         images = []
         try:
             with sync_playwright() as pw:
-                launch_kwargs: dict[str, Any] = {}
-                if webgl_proof:
-                    launch_kwargs["args"] = [
-                        "--use-gl=angle",
-                        "--use-angle=swiftshader",
-                        "--enable-unsafe-swiftshader",
-                        "--ignore-gpu-blocklist",
-                    ]
-                browser = pw.chromium.launch(**launch_kwargs)
+                browser = launch_chromium(pw)
                 for index, spec in enumerate(directions.values()):
                     source = _project_file(manifest, spec)
                     context = browser.new_context(
@@ -117,14 +107,4 @@ def capture_sheet(manifest_path, out_html, *, notes=None, blind=False, seed=42, 
             raise ValueError(f"Chromium could not capture the project proof: {exc}") from exc
         if digest != _project_snapshot(manifest, directions):
             raise ValueError("A source changed during capture. Generate a fresh pin-up.")
-        return comp_sheet(
-            images,
-            out_html,
-            titles=list(directions),
-            notes=notes,
-            blind=blind,
-            seed=seed,
-            key_out=key_out,
-            title=title,
-            project_snapshot=digest,
-        )
+        return comp_sheet(images, out_html, titles=list(directions), project_snapshot=digest, **options)

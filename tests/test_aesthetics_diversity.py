@@ -219,8 +219,7 @@ class TestWireContractsAndCLI(unittest.TestCase):
         self.assertEqual(res["usage"]["total_output_tokens"], 0)
 
     def test_cli_offline_roundtrip_on_100_style_corpus(self) -> None:
-        corpus = ROOT / "benchmarks" / "aesthetics-diversity" / "style_corpus_100.json"
-        self.assertTrue(corpus.is_file(), "style_corpus_100.json must exist")
+        corpus = SCRIPTS_DIR / "style_corpus_100.json"
         tmp_store = Path("/tmp/test_dstack_aesthetics_100.jsonl")
         try:
             r1 = subprocess.run(

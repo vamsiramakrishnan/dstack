@@ -1,10 +1,11 @@
-"""Review: minimal blind comparison and measurement utilities for harness-native subagent judging."""
+"""The ``review`` commands."""
 
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from ..blind import blind_pack, grade_ab
 from ..common import _load_json_file, _parse_csv_list, emit
@@ -13,6 +14,7 @@ from ..compare import diversity_check
 from ..critique import lint_critique
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..review_ledger import (
+    STRUCTURAL_AXES,
     ledger_add_finding,
     ledger_build_acceptance_pack,
     ledger_init,
@@ -24,11 +26,85 @@ from ..review_sheet import build_review_sheet
 from ..rooms import listen_room, motion_pair, script_rehearse
 from ._registry import Command, add_backend
 
+SUMMARY = "Compare versions and record decisions"
+
+SEED_HELP = "Repeat a shuffle. By default each blind run draws a new one and records it only in the answer key."
+KEY_HELP = "Where to write the private answer key (default: answer_key.json beside the output)."
+
+
+class Action(NamedTuple):
+    """One action of a command such as ``review-ledger``: its own options and an example that runs."""
+
+    summary: str
+    example: str
+    options: dict[str, dict[str, Any]]
+
+
+def add_actions(parser: argparse.ArgumentParser, target: str, target_help: str, actions: dict[str, Action]) -> None:
+    """Give each action its own parser, with its own options and the required ones marked.
+
+    Two habits of the older flat parser still work. Options can come before the action name. An option that belongs
+    to another action is accepted, left out of the help, and reported by ``unused_options``.
+    """
+    every = {flag: spec for action in actions.values() for flag, spec in action.options.items()}
+    takes_value = {flag: spec.get("action") != "store_true" for flag, spec in every.items()}
+    sub = parser.add_subparsers(dest="action", required=True, metavar="<action>")
+    for name, action in actions.items():
+        child = sub.add_parser(
+            name,
+            help=action.summary,
+            description=f"{action.summary}.",
+            epilog=f"example:\n  dstack_cli.py {action.example}",
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
+        child.add_argument(target, help=target_help)
+        for flag, spec in action.options.items():
+            child.add_argument(flag, **spec)
+        for flag, spec in every.items():
+            if flag not in action.options:
+                kind = {"action": spec["action"]} if "action" in spec else {}
+                child.add_argument(
+                    flag, dest=f"unused:{flag}", default=argparse.SUPPRESS, help=argparse.SUPPRESS, **kind
+                )
+
+    parse = parser.parse_known_args
+
+    def action_first(args: list[str] | None = None, namespace: Any = None) -> Any:
+        args, at = list(args or []), 0
+        while at < len(args) and args[at].startswith("--"):
+            matches = [args[at]] if args[at] in takes_value else [f for f in takes_value if f.startswith(args[at])]
+            at += 2 if matches and all(takes_value[flag] for flag in matches) else 1
+        if 0 < at < len(args):
+            args.insert(0, args.pop(at))
+        return parse(args, namespace)
+
+    parser.parse_known_args = action_first  # type: ignore[method-assign]
+
+
+def unused_options(args: argparse.Namespace) -> list[str]:
+    return [f"{key[7:]} was not used by '{args.action}'." for key in vars(args) if key.startswith("unused:")]
+
+
+def emit_action(args: argparse.Namespace, result: dict[str, Any], *, gate: bool = False) -> int:
+    unused = unused_options(args)
+    if unused:
+        result = {**result, "unused": [*result.get("unused", []), *unused]}
+    return emit(result, gate=gate)
+
+
+def text_or_file(value: str) -> str:
+    """The text itself, or what is in the file that it names, so that a path never stands in for a brief."""
+    if os.path.isfile(value):
+        return Path(value).read_text(encoding="utf-8")
+    if len(value.split()) == 1 and Path(value).suffix.lower() in (".txt", ".md", ".markdown"):
+        raise FileNotFoundError(f"Brief not found: {value}")
+    return value
+
 
 def _add_comp_sheet(sub: Any) -> None:
     p_comp = sub.add_parser(
         "comp-sheet",
-        help="Generate a self-contained, zero-CDN <agent-embed> interactive Comp-Sheet Arena HTML.",
+        help="Put candidates side by side on one interactive page",
     )
     p_comp.add_argument("images", nargs="*", help="Two or more candidate image paths.")
     p_comp.add_argument(
@@ -41,17 +117,23 @@ def _add_comp_sheet(sub: Any) -> None:
     p_comp.add_argument(
         "--blind",
         action="store_true",
-        help="Seal into deterministic CANDIDATE X..U with all titles/notes/filenames stripped.",
+        help="Shuffle the images and call them X, Y, Z, W, V and U. No title, note or file name is on the page.",
     )
-    p_comp.add_argument("--seed", type=int, default=42, help="Deterministic seed for --blind mode.")
-    p_comp.add_argument("--key-out", help="Path to write answer_key.json in --blind mode.")
-    p_comp.add_argument("--title", default="Comp-Sheet Arena", help='Arena header title (default: "Comp-Sheet Arena").')
+    p_comp.add_argument(
+        "--reveal",
+        action="store_true",
+        help="With --blind: show the names once a choice is saved. Anyone who reads the page source can find them.",
+    )
+    p_comp.add_argument("--seed", type=int, default=None, help=SEED_HELP)
+    p_comp.add_argument("--key-out", help=KEY_HELP)
+    p_comp.add_argument("--title", help='Page title (default: "Compare versions").')
 
 
 def _run_comp_sheet(args: argparse.Namespace) -> int | None:
     parsed_titles = _parse_csv_list(args.titles) if args.titles is not None else None
     parsed_notes = [n.strip() for n in args.notes.split("|")] if args.notes is not None else None
-    options = dict(notes=parsed_notes, blind=args.blind, seed=args.seed, key_out=args.key_out, title=args.title)
+    options = {name: getattr(args, name) for name in ("blind", "seed", "key_out", "title", "reveal")}
+    options["notes"] = parsed_notes
     if args.manifest:
         from dstack_pinup import capture_sheet
 
@@ -60,13 +142,15 @@ def _run_comp_sheet(args: argparse.Namespace) -> int | None:
         result = capture_sheet(args.manifest, args.out, **options)
     else:
         result = comp_sheet(args.images, args.out, titles=parsed_titles, **options)
+    if args.blind and args.title:
+        result.setdefault("unused", []).append("--title is not shown on a blind sheet.")
     return emit(result, gate=False)
 
 
 def _add_blind_pack(sub: Any) -> None:
     p_pack = sub.add_parser(
         "blind-pack",
-        help="Deterministically pack 2 to 6 candidate images into a leak-free CANDIDATE X..U sheet.",
+        help="Shuffle candidates onto an unlabelled sheet and keep the key apart",
     )
     p_pack.add_argument(
         "paths",
@@ -74,14 +158,11 @@ def _add_blind_pack(sub: Any) -> None:
         metavar="IMG ... OUT_DIR",
         help="2 to 6 candidate image paths followed by output directory.",
     )
-    p_pack.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed (default: 42).")
-    p_pack.add_argument("--label-a", default="specific", help="Hidden label for A in 2-image mode (default: specific).")
-    p_pack.add_argument(
-        "--label-b",
-        default="generalized",
-        help="Hidden label for B in 2-image mode (default: generalized).",
-    )
-    p_pack.add_argument("--labels", help="Comma-separated hidden labels matching image count for 2-6 candidates.")
+    p_pack.add_argument("--seed", type=int, default=None, help=SEED_HELP)
+    p_pack.add_argument("--key-out", help=KEY_HELP)
+    p_pack.add_argument("--labels", help="Comma-separated names for the answer key (default: the file names).")
+    p_pack.add_argument("--label-a", default=None, help="With two images: the name of the first in the answer key.")
+    p_pack.add_argument("--label-b", default=None, help="With two images: the name of the second in the answer key.")
 
 
 def _run_blind_pack(args: argparse.Namespace) -> int | None:
@@ -92,29 +173,34 @@ def _run_blind_pack(args: argparse.Namespace) -> int | None:
     img_args = args.paths[:-1]
     out_dir = args.paths[-1]
     parsed_labels = _parse_csv_list(args.labels) if args.labels is not None else None
-    if len(img_args) == 2 and parsed_labels is None:
-        result = blind_pack(
-            img_args[0],
-            img_args[1],
-            out_dir,
-            seed=args.seed,
-            label_a=args.label_a,
-            label_b=args.label_b,
-        )
-    else:
-        result = blind_pack(images=img_args, out_dir=out_dir, seed=args.seed, labels=parsed_labels)
+    if (len(img_args) != 2 or parsed_labels is not None) and (args.label_a is not None or args.label_b is not None):
+        raise ValueError("--label-a and --label-b are for two images without --labels. Put every name in --labels.")
+    result = blind_pack(
+        images=img_args,
+        out_dir=out_dir,
+        seed=args.seed,
+        labels=parsed_labels,
+        label_a=args.label_a,
+        label_b=args.label_b,
+        key_out=args.key_out,
+    )
     return emit(result, gate=False)
 
 
 def _add_grade_ab(sub: Any) -> None:
     p_grade = sub.add_parser(
         "grade-ab",
-        help="Unseal blind verdicts against answer_key.json and emit KEEP/REVERT/TUNE.",
+        help="Open the answer key and name the version that was chosen",
     )
-    p_grade.add_argument("--verdict", required=True, help="Path to blind verdict JSON.")
-    p_grade.add_argument("--key", required=True, help="Path to answer_key.json.")
-    p_grade.add_argument("--metrics-a", help="Optional path to Candidate A metrics JSON.")
-    p_grade.add_argument("--metrics-b", help="Optional path to Candidate B metrics JSON.")
+    p_grade.add_argument(
+        "--verdict",
+        required=True,
+        help='JSON file with the choice: {"prefer": "X"}, or "tie". With "cases" it is an experiment that asks whether '
+        "change B beats A, and the answer is KEEP, REVERT or TUNE.",
+    )
+    p_grade.add_argument("--key", required=True, help="The answer key that was written with the sheet.")
+    p_grade.add_argument("--metrics-a", help="For an experiment: JSON file with measurements of A.")
+    p_grade.add_argument("--metrics-b", help="For an experiment: JSON file with measurements of B.")
 
 
 def _run_grade_ab(args: argparse.Namespace) -> int | None:
@@ -129,7 +215,7 @@ def _run_grade_ab(args: argparse.Namespace) -> int | None:
 def _add_lint_critique(sub: Any) -> None:
     p_lint = sub.add_parser(
         "lint-critique",
-        help="Reject unanchored empty adjectives (and optional --unslop AI prose tells) in critique text.",
+        help="Reject a critique that praises without evidence",
     )
     p_lint.add_argument("file", nargs="?", help="Path to critique text file.")
     p_lint.add_argument("--text", help="Inline critique text to lint.")
@@ -159,7 +245,7 @@ def _run_lint_critique(args: argparse.Namespace) -> int | None:
 def _add_diversity_check(sub: Any) -> None:
     p_div = sub.add_parser(
         "diversity-check",
-        help="Audit portfolio perceptual diversity (palette ΔE, polarity spread, operator entropy).",
+        help="Check that the images of a set do not all look alike",
     )
     p_div.add_argument("paths", nargs="+", help="Two or more image paths, or directories containing images.")
     p_div.add_argument(
@@ -185,12 +271,12 @@ def _run_diversity_check(args: argparse.Namespace) -> int | None:
 def _add_script_rehearse(sub: Any) -> None:
     p = sub.add_parser(
         "script-rehearse",
-        help="Generate a zero-CDN offline words-only rehearsal room from an .srt or edit.json plan before rendering.",
+        help="Read a script aloud against the clock before rendering anything",
     )
     p.add_argument("plan", help="Path to .srt subtitle file or edit.json beat map.")
     p.add_argument("--out", required=True, help="Output HTML file path.")
     p.add_argument("--audio", default=None, help="Optional soundtrack or narration audio path.")
-    p.add_argument("--fps", type=float, default=60.0, help="Timeline frame rate for frame-indexed plans (default: 60).")
+    p.add_argument("--fps", type=float, default=None, help="Frame rate for frame-indexed plans (default: 60).")
     p.add_argument("--title", default=None, help="Optional HTML title override.")
     p.add_argument("--no-embed", action="store_true", help="Reference audio via relative path instead of data URI.")
 
@@ -200,17 +286,19 @@ def _run_script_rehearse(args: argparse.Namespace) -> int | None:
         args.plan,
         args.out,
         audio_path=args.audio,
-        fps=args.fps,
+        fps=60.0 if args.fps is None else args.fps,
         title=args.title,
         embed_media=not args.no_embed,
     )
+    if args.fps is not None and Path(args.plan).suffix.lower() == ".srt":
+        result["unused"] = ["--fps was not used: .srt times are in seconds."]
     return emit(result, gate=False)
 
 
 def _add_motion_pair(sub: Any) -> None:
     p = sub.add_parser(
         "motion-pair",
-        help="Generate a zero-CDN frame-aligned side-by-side motion comparator with ROI diff and optional blind sealing.",
+        help="Play two clips side by side, matched frame by frame",
     )
     p.add_argument("clip_a", help="Path to first video clip (MP4/WebM).")
     p.add_argument("clip_b", help="Path to second video clip (MP4/WebM).")
@@ -220,8 +308,8 @@ def _add_motion_pair(sub: Any) -> None:
     p.add_argument("--label-a", default=None, help="Optional label for clip A.")
     p.add_argument("--label-b", default=None, help="Optional label for clip B.")
     p.add_argument("--blind", action="store_true", help="Seal into CANDIDATE X/Y and write answer_key.json.")
-    p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind mode.")
-    p.add_argument("--key-out", default=None, help="Optional path for answer_key.json in --blind mode.")
+    p.add_argument("--seed", type=int, default=None, help=SEED_HELP)
+    p.add_argument("--key-out", default=None, help=KEY_HELP)
     p.add_argument("--title", default="Motion Pair Studio", help="Header title.")
     p.add_argument("--no-embed", action="store_true", help="Reference clips via relative paths instead of data URIs.")
 
@@ -247,7 +335,7 @@ def _run_motion_pair(args: argparse.Namespace) -> int | None:
 def _add_listen_room(sub: Any) -> None:
     p = sub.add_parser(
         "listen-room",
-        help="Generate a zero-CDN LUFS-matched blind A/B audio room with small-speaker mono sim and isolated SFX solo.",
+        help="Compare sound mixes at matched loudness",
     )
     p.add_argument("tracks", nargs="+", help="Two or more audio track paths (WAV/MP3/M4A).")
     p.add_argument("--out", required=True, help="Output HTML file path.")
@@ -258,10 +346,10 @@ def _add_listen_room(sub: Any) -> None:
     p.add_argument(
         "--target-lufs", type=float, default=-14.0, help="Constant-gain loudness match target (default: -14)."
     )
-    p.add_argument("--fps", type=float, default=60.0, help="Frame rate for frame-indexed cues (default: 60).")
+    p.add_argument("--fps", type=float, default=None, help="Frame rate for frame-indexed cues (default: 60).")
     p.add_argument("--blind", action="store_true", help="Seal into TRACK X..U and write answer_key.json.")
-    p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind mode.")
-    p.add_argument("--key-out", default=None, help="Optional path for answer_key.json in --blind mode.")
+    p.add_argument("--seed", type=int, default=None, help=SEED_HELP)
+    p.add_argument("--key-out", default=None, help=KEY_HELP)
     p.add_argument("--title", default="Listening Room", help="Header title.")
     p.add_argument("--no-embed", action="store_true", help="Reference media via relative paths instead of data URIs.")
 
@@ -276,20 +364,22 @@ def _run_listen_room(args: argparse.Namespace) -> int | None:
         cues_path=args.cues,
         sfx_path=args.sfx,
         target_lufs=args.target_lufs,
-        fps=args.fps,
+        fps=60.0 if args.fps is None else args.fps,
         blind=args.blind,
         seed=args.seed,
         key_out=args.key_out,
         title=args.title,
         embed_media=not args.no_embed,
     )
+    if args.fps is not None and args.cues is None:
+        result.setdefault("unused", []).append("--fps was not used: it applies to --cues.")
     return emit(result, gate=False)
 
 
 def _add_edit_study(sub: Any) -> None:
     p = sub.add_parser(
         "edit-study",
-        help="Study reference videos/links with sound on, flag broken links, compare cut seams, and compile a reusable editing skill.",
+        help="Study how reference videos cut, and save it as a playbook",
     )
     p.add_argument(
         "sources",
@@ -391,13 +481,29 @@ def _run_edit_study(args: argparse.Namespace) -> int | None:
         workers=args.workers,
         timeout=args.timeout,
     )
-    return emit(result, gate=False)
+    given = {
+        "--model": args.model != DEFAULT_GEMINI_MODEL,
+        "--processing": args.processing != "default",
+        "--fps": args.fps is not None,
+        "--start-offset": args.start_offset is not None,
+        "--end-offset": args.end_offset is not None,
+        "--resolution": args.resolution is not None,
+        "--workers": args.workers != 1,
+    }
+    unused = []
+    if result["backend"] == "local":
+        unused = [f"{flag} was not used: it applies to --backend gemini." for flag, used in given.items() if used]
+    if args.skill_name and not args.emit_skill:
+        unused.append("--skill-name was not used: it applies to --emit-skill.")
+    if unused:
+        result["unused"] = unused
+    return emit(result, gate=False, saved=("choices", "receipts") if args.out else ())
 
 
 def _add_review_sheet(sub: Any) -> None:
     p = sub.add_parser(
         "review-sheet",
-        help="Assemble 1:1 lossless ICC-checked region-by-version review sheets with optional blind shuffle, Delta-E diff strip & view_code.",
+        help="Crop the same regions out of each version at full size",
     )
     p.add_argument("--out", required=True, help="Output PNG path (or prefix when paginated).")
     p.add_argument("--labels", nargs="+", default=None, help="Column version labels.")
@@ -414,20 +520,20 @@ def _add_review_sheet(sub: Any) -> None:
         "--region", action="append", default=None, dest="regions", help="Normalized bbox ID:x,y,w,h (repeatable)."
     )
     p.add_argument("--from-feedback", default=None, help="Workbench pending feedback JSON path to auto-slice regions.")
-    p.add_argument("--pad-px", type=int, default=16, help="Context margin pixels around sliced regions (default: 16).")
+    p.add_argument("--pad-px", type=int, default=None, help="Margin in pixels around sliced regions (default: 16).")
     p.add_argument(
         "--max-side",
         type=int,
         default=1800,
-        help="Max page width/height before paginating at row boundaries (default: 1800).",
+        help="Largest page width and height (default: 1800). Wide rows are stacked, long sheets get more pages.",
     )
     p.add_argument("--blind", action="store_true", help="Shuffle version columns into neutral CANDIDATE X..U labels.")
-    p.add_argument("--seed", type=int, default=42, help="Deterministic shuffle seed for --blind (default: 42).")
-    p.add_argument("--key-out", default=None, help="Path to write blind answer_key.json.")
+    p.add_argument("--seed", type=int, default=None, help=SEED_HELP)
+    p.add_argument("--key-out", default=None, help=KEY_HELP)
     p.add_argument(
         "--diff-strip", action="store_true", help="Append perceptual CIE76 Delta-E diff column (2 versions only)."
     )
-    p.add_argument("--view-code", action="store_true", help="Stamp deterministic 4-char anti-skip CODE in footer.")
+    p.add_argument("--view-code", action="store_true", help="Stamp a 4-character CODE that shows the sheet was opened.")
 
 
 def _run_review_sheet(args: argparse.Namespace) -> int | None:
@@ -451,168 +557,244 @@ def _run_review_sheet(args: argparse.Namespace) -> int | None:
     )
 
 
+_LEDGER_ACTIONS: dict[str, Action] = {
+    "init": Action(
+        "Start a ledger from the brief",
+        'review-ledger init findings.json --brief "Show why the invoice is blocked"',
+        {
+            "--brief": {
+                "required": True,
+                "help": "The request: its text, or a file that holds it. The acceptance packet quotes it, "
+                "so leave out notes to reviewers.",
+            },
+            "--constraint": {
+                "action": "append",
+                "default": [],
+                "dest": "constraints",
+                "help": "A requirement the user stated (repeatable).",
+            },
+            "--stage": {"choices": ("study", "formal"), "default": "study", "help": "Current stage (default: study)."},
+            "--max-refinement-attempts": {
+                "type": int,
+                "default": 1,
+                "help": "How often one refinement may be tried on its own (default: 1).",
+            },
+            "--no-structural-redesign": {
+                "action": "store_true",
+                "help": "Do not ask for a structural redesign. For a small change to a design that is already chosen.",
+            },
+        },
+    ),
+    "add": Action(
+        "Record a finding",
+        'review-ledger add findings.json --observation "The total is below the fold at 390px" '
+        '--criterion "The total is visible at 390px without scrolling" --region total --bbox 0.1,0.1,0.8,0.2',
+        {
+            "--observation": {"required": True, "help": "What can be seen now."},
+            "--criterion": {"required": True, "help": "What must be true to close it."},
+            "--impact": {
+                "choices": ("required", "refinement"),
+                "default": "required",
+                "help": "required blocks acceptance; refinement is capped (default: required).",
+            },
+            "--id": {"dest": "finding_id", "help": "Finding ID (default: the next of F01, F02, ...)."},
+            "--region": {"default": "whole", "help": "Name of the region (default: whole)."},
+            "--bbox": {"help": "The region as x,y,w,h, each from 0 to 1."},
+            "--source-image": {"help": "Image that shows the finding."},
+        },
+    ),
+    "revise": Action(
+        "Record a change that answers findings",
+        'review-ledger revise findings.json --summary "Total moved above the line items" --fixes F01 --author maker '
+        '--structural-redesign --axis hierarchy --before-structure "Line items lead and the total ends the page" '
+        '--after-structure "The total leads and line items follow" --from-image a.png --to-image b.png',
+        {
+            "--summary": {"required": True, "help": "What changed."},
+            "--fixes": {"help": "Comma-separated finding IDs that this change answers."},
+            "--author": {"help": "Who made the change."},
+            "--from-image": {"help": "The image before the change."},
+            "--to-image": {"help": "The image after the change."},
+            "--structural-redesign": {
+                "action": "store_true",
+                "help": "This change redesigns the structure. Needs the next three options.",
+            },
+            "--axis": {"help": f"What changed in the structure: {', '.join(STRUCTURAL_AXES)}."},
+            "--before-structure": {"help": "The whole-image structure before."},
+            "--after-structure": {"help": "The whole-image structure after."},
+        },
+    ),
+    "verify": Action(
+        "Close or reopen a finding after looking at the image",
+        "review-ledger verify findings.json --id F01 --verdict verified_closed "
+        '--evidence "The total now sits 24px above the fold" --reviewer checker',
+        {
+            "--id": {"required": True, "dest": "finding_id", "help": "Finding ID."},
+            "--verdict": {
+                "required": True,
+                "choices": ("verified_closed", "still_open", "regressed", "withdrawn"),
+                "help": "The result of the check.",
+            },
+            "--evidence": {"required": True, "help": "What you saw in the image."},
+            "--reviewer": {"help": "Who checked. Use a different name from --author."},
+            "--image": {"help": "The image you checked."},
+        },
+    ),
+    "status": Action("Show what still blocks acceptance", "review-ledger status findings.json", {}),
+    "accept-pack": Action(
+        "Build the packet for a reviewer who has not seen the work",
+        "review-ledger accept-pack findings.json --image b.png --baseline-image a.png --out-dir acceptance",
+        {
+            "--image": {
+                "required": True,
+                "nargs": "+",
+                "help": "The finished work. Add pictures of its other sizes and states, such as a phone or an error.",
+            },
+            "--out-dir": {"required": True, "help": "Folder for the packet."},
+            "--baseline-image": {
+                "help": "The image before the work. Default: the one recorded with the structural redesign."
+            },
+            "--seed": {"type": int, "help": SEED_HELP},
+            "--allow-carried": {"action": "store_true", "help": "Build it even with open required findings."},
+            "--no-structural-redesign": {
+                "action": "store_true",
+                "help": "Waive the structural redesign gate and record that in the ledger.",
+            },
+        },
+    ),
+}
+
+
 def _add_review_ledger(sub: Any) -> None:
     p = sub.add_parser(
         "review-ledger",
-        help="Machine-enforced finding ledger: Required-vs-Refinement caps, Structural Redesign gate & blind-linted Fresh Acceptance Packet.",
+        help="Track each finding until it is fixed and checked",
     )
-    p.add_argument(
-        "action", choices=("init", "add", "revise", "verify", "status", "accept-pack"), help="Ledger action."
-    )
-    p.add_argument("ledger", help="Path to findings ledger JSON.")
-    p.add_argument("--brief", default=None, help="Source brief for 'init'.")
-    p.add_argument("--stage", choices=("study", "formal"), default="study", help="Current stage for 'init'.")
-    p.add_argument(
-        "--constraint", action="append", default=[], dest="constraints", help="Explicit user requirement (repeatable)."
-    )
-    p.add_argument(
-        "--max-refinement-attempts", type=int, default=1, help="Cap solo attempts per local refinement (default: 1)."
-    )
-    p.add_argument(
-        "--no-structural-redesign",
-        action="store_true",
-        help="Waive mandatory structural redesign gate for fixed/local edits.",
-    )
-    p.add_argument("--id", dest="finding_id", default=None, help="Finding ID (e.g. F01) for 'add' or 'verify'.")
-    p.add_argument(
-        "--impact", choices=("required", "refinement"), default="required", help="Finding impact class for 'add'."
-    )
-    p.add_argument("--region", default="whole", help="Named visual region for 'add'.")
-    p.add_argument("--bbox", default=None, help="Optional normalized x,y,w,h bbox for 'add'.")
-    p.add_argument("--observation", default=None, help="Concrete visible observation for 'add'.")
-    p.add_argument("--criterion", default=None, help="Observable pass criterion for 'add'.")
-    p.add_argument("--source-image", default=None, help="Image path showing the finding for 'add'.")
-    p.add_argument("--summary", default=None, help="Revision summary for 'revise'.")
-    p.add_argument("--fixes", default=None, help="Comma-separated finding IDs addressed in 'revise'.")
-    p.add_argument("--from-image", default=None, help="Prior image path for 'revise'.")
-    p.add_argument("--to-image", default=None, help="Revised image path for 'revise'.")
-    p.add_argument(
-        "--structural-redesign",
-        action="store_true",
-        help="Validate revision against Whole-Image Structural Redesign gate.",
-    )
-    p.add_argument(
-        "--axis",
-        default=None,
-        help="Structural axis changed (viewpoint, layout_grid, hierarchy, enclosure_occlusion, figure_ground, typography_path, interaction_model, medium_construction).",
-    )
-    p.add_argument("--before-structure", default=None, help="Whole-image structural description before redesign.")
-    p.add_argument("--after-structure", default=None, help="Whole-image structural description after redesign.")
-    p.add_argument(
-        "--verdict",
-        choices=("verified_closed", "still_open", "regressed", "withdrawn"),
-        default=None,
-        help="Reviewer verdict for 'verify'.",
-    )
-    p.add_argument("--evidence", default=None, help="Concrete observed pixel evidence for 'verify'.")
-    p.add_argument("--image", default=None, help="Selected or verified image path for 'verify' or 'accept-pack'.")
-    p.add_argument(
-        "--baseline-image", default=None, help="Baseline image for before/after matched crops in 'accept-pack'."
-    )
-    p.add_argument("--out-dir", default=None, help="Output folder for 'accept-pack'.")
-    p.add_argument("--seed", type=int, default=42, help="Shuffle seed for 'accept-pack' evidence sheet.")
-    p.add_argument(
-        "--allow-carried",
-        action="store_true",
-        help="Allow building handoff with carried open findings (study -> formal).",
-    )
+    add_actions(p, "ledger", "Path to the findings ledger JSON.", _LEDGER_ACTIONS)
 
 
 def _run_review_ledger(args: argparse.Namespace) -> int | None:
     act = args.action
     if act == "init":
-        if not args.brief:
-            raise ValueError("'review-ledger init' requires --brief")
-        return emit(
-            ledger_init(
-                args.ledger,
-                brief=args.brief,
-                stage=args.stage,
-                constraints=args.constraints,
-                max_refinement_attempts=args.max_refinement_attempts,
-                require_structural_redesign=not args.no_structural_redesign,
-            ),
-            gate=False,
+        result = ledger_init(
+            args.ledger,
+            brief=text_or_file(args.brief),
+            stage=args.stage,
+            constraints=args.constraints,
+            max_refinement_attempts=args.max_refinement_attempts,
+            require_structural_redesign=not args.no_structural_redesign,
         )
+        return emit_action(args, result)
     if act == "add":
-        if not args.observation or not args.criterion:
-            raise ValueError("'review-ledger add' requires --observation and --criterion")
         bbox = None
         if args.bbox:
             parts = [float(p.strip()) for p in args.bbox.split(",")]
             if len(parts) != 4:
                 raise ValueError("--bbox expects 4 comma-separated floats x,y,w,h")
             bbox = (parts[0], parts[1], parts[2], parts[3])
-        return emit(
-            ledger_add_finding(
-                args.ledger,
-                finding_id=args.finding_id,
-                impact=args.impact,
-                observation=args.observation,
-                criterion=args.criterion,
-                region=args.region,
-                bbox=bbox,
-                source_image=args.source_image,
-            ),
-            gate=False,
+        result = ledger_add_finding(
+            args.ledger,
+            finding_id=args.finding_id,
+            impact=args.impact,
+            observation=args.observation,
+            criterion=args.criterion,
+            region=args.region,
+            bbox=bbox,
+            source_image=args.source_image,
         )
+        return emit_action(args, result)
     if act == "revise":
-        if not args.summary:
-            raise ValueError("'review-ledger revise' requires --summary")
-        return emit(
-            ledger_record_revision(
-                args.ledger,
-                summary=args.summary,
-                fixes=_parse_csv_list(args.fixes) if args.fixes else [],
-                from_image=args.from_image,
-                to_image=args.to_image,
-                structural_redesign=args.structural_redesign,
-                structural_axis=args.axis,
-                before_structure=args.before_structure,
-                after_structure=args.after_structure,
-            )
+        result = ledger_record_revision(
+            args.ledger,
+            summary=args.summary,
+            fixes=_parse_csv_list(args.fixes) if args.fixes else [],
+            from_image=args.from_image,
+            to_image=args.to_image,
+            structural_redesign=args.structural_redesign,
+            structural_axis=args.axis,
+            before_structure=args.before_structure,
+            after_structure=args.after_structure,
+            author=args.author,
         )
+        return emit_action(args, result, gate=True)
     if act == "verify":
-        if not args.finding_id or not args.verdict or not args.evidence:
-            raise ValueError("'review-ledger verify' requires --id, --verdict, and --evidence")
-        return emit(
-            ledger_verify_finding(
-                args.ledger,
-                finding_id=args.finding_id,
-                verdict=args.verdict,
-                evidence=args.evidence,
-                image=args.image,
-            ),
-            gate=False,
+        result = ledger_verify_finding(
+            args.ledger,
+            finding_id=args.finding_id,
+            verdict=args.verdict,
+            evidence=args.evidence,
+            image=args.image,
+            reviewer=args.reviewer,
         )
+        return emit_action(args, result)
     if act == "status":
-        return emit(ledger_status(args.ledger))
-    if act == "accept-pack":
-        if not args.image or not args.out_dir:
-            raise ValueError("'review-ledger accept-pack' requires --image and --out-dir")
-        return emit(
-            ledger_build_acceptance_pack(
-                args.ledger,
-                selected_image=args.image,
-                out_dir=args.out_dir,
-                baseline_image=args.baseline_image,
-                seed=args.seed,
-                allow_carried=args.allow_carried,
-            )
-        )
-    return None
+        return emit_action(args, ledger_status(args.ledger), gate=True)
+    result = ledger_build_acceptance_pack(
+        args.ledger,
+        selected_image=args.image[0],
+        more_images=args.image[1:],
+        out_dir=args.out_dir,
+        baseline_image=args.baseline_image,
+        seed=args.seed,
+        allow_carried=args.allow_carried,
+        waive_redesign=args.no_structural_redesign,
+    )
+    return emit_action(args, result, gate=True)
 
 
 COMMANDS: tuple[Command, ...] = (
-    Command(("comp-sheet",), _add_comp_sheet, _run_comp_sheet),
-    Command(("blind-pack",), _add_blind_pack, _run_blind_pack),
-    Command(("grade-ab",), _add_grade_ab, _run_grade_ab),
-    Command(("lint-critique",), _add_lint_critique, _run_lint_critique),
-    Command(("diversity-check",), _add_diversity_check, _run_diversity_check),
-    Command(("script-rehearse",), _add_script_rehearse, _run_script_rehearse),
-    Command(("motion-pair",), _add_motion_pair, _run_motion_pair),
-    Command(("listen-room",), _add_listen_room, _run_listen_room),
-    Command(("edit-study",), _add_edit_study, _run_edit_study),
-    Command(("review-sheet",), _add_review_sheet, _run_review_sheet),
-    Command(("review-ledger",), _add_review_ledger, _run_review_ledger),
+    Command(
+        ("comp-sheet",),
+        _add_comp_sheet,
+        _run_comp_sheet,
+        'comp-sheet a.png b.png --titles "Ledger,Triage" --out compare.html',
+    ),
+    Command(("blind-pack",), _add_blind_pack, _run_blind_pack, "blind-pack a.png b.png blind"),
+    Command(
+        ("grade-ab",),
+        _add_grade_ab,
+        _run_grade_ab,
+        "grade-ab --verdict examples/verdict.json --key examples/answer_key.json",
+    ),
+    Command(
+        ("lint-critique",),
+        _add_lint_critique,
+        _run_lint_critique,
+        'lint-critique --unslop --text "At 390px the total sits 40px below the fold."',
+    ),
+    Command(("diversity-check",), _add_diversity_check, _run_diversity_check, "diversity-check a.png b.png c.png"),
+    Command(
+        ("script-rehearse",),
+        _add_script_rehearse,
+        _run_script_rehearse,
+        "script-rehearse script.srt --out rehearse.html",
+    ),
+    Command(
+        ("motion-pair",),
+        _add_motion_pair,
+        _run_motion_pair,
+        "motion-pair take-1.mp4 take-2.mp4 --out pair.html",
+        ("ffmpeg",),
+    ),
+    Command(
+        ("listen-room",),
+        _add_listen_room,
+        _run_listen_room,
+        "listen-room mix-a.wav mix-b.wav --out listen.html",
+        ("ffmpeg",),
+    ),
+    Command(
+        ("edit-study",), _add_edit_study, _run_edit_study, "edit-study --seed pacing-and-story --out playbook.json"
+    ),
+    Command(
+        ("review-sheet",),
+        _add_review_sheet,
+        _run_review_sheet,
+        "review-sheet --images a.png b.png --region headline:0.1,0.08,0.5,0.1 --out crops.png",
+    ),
+    Command(
+        ("review-ledger",),
+        _add_review_ledger,
+        _run_review_ledger,
+        'review-ledger init findings.json --brief "Show why the invoice is blocked"',
+    ),
 )

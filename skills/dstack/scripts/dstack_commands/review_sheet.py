@@ -1,7 +1,8 @@
 """Lossless 1:1 matched-scale region-by-version review contact sheets.
 
 Combines:
-- Zero-resizing 1:1 pixel crops (never hides edge/type/contact artifacts behind downscaling).
+- Zero-resizing 1:1 pixel crops (never hides edge/type/contact artifacts behind downscaling). A region whose
+  versions do not fit side by side within ``--max-side`` is stacked, one version under the other.
 - Strict ICC color profile consistency checks across compared crops.
 - Auto-pagination at row boundaries respecting ``--max-side``.
 - Direct normalized-bbox cropping (``id:x,y,w,h``) AND direct ingestion of Workbench pending
@@ -9,7 +10,7 @@ Combines:
 - Optional blind label shuffling producing a standard ``answer_key.json`` compatible with
   ``dstack_cli.py grade-ab``.
 - Optional perceptual pixel-diff strip (CIE76 Delta-E heatmap) beside 2-version comparisons.
-- Optional deterministic 4-character ``CODE: XXXX`` anti-skip stamp matching ``review_lenses``.
+- Optional 4-character ``CODE: XXXX`` anti-skip stamp, derived from the pixels on the sheet.
 """
 
 from __future__ import annotations
@@ -19,12 +20,19 @@ import json
 import random
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from PIL import Image, ImageDraw
 
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key
-from .common import _delta_e76, _load_font, _rgb_to_lab, _to_rgb
+from .blind import (
+    BLIND_SLOTS,
+    CANDIDATE_CODES,
+    _build_blind_answer_key,
+    fresh_seed,
+    version_names,
+    write_answer_key,
+)
+from .common import _delta_e76, _load_font, _rgb_to_lab, _to_rgb, open_upright
 
 GAP = 10
 LABEL_HEIGHT = 24
@@ -42,10 +50,16 @@ def parse_region_spec(raw: str) -> tuple[str, tuple[float, float, float, float]]
     parts = [p.strip() for p in coords.split(",")]
     if len(parts) != 4:
         raise ValueError(f"Region '{ident}' needs 4 comma-separated floats (x,y,w,h), got '{coords}'")
-    x, y, w, h = (float(p) for p in parts)
-    if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0 and w > 0.0 and h > 0.0):
-        raise ValueError(f"Region '{ident}' coordinates out of bounds: {(x, y, w, h)}")
-    return (ident, (x, y, min(w, 1.0 - x), min(h, 1.0 - y)))
+    return ident, checked_box(ident, *(float(p) for p in parts))
+
+
+def checked_box(ident: str, x: float, y: float, w: float, h: float) -> tuple[float, float, float, float]:
+    """A region in shares of the image, cut at its edges. Pixels or percent by mistake are refused."""
+    if not (0.0 <= x < 1.0 and 0.0 <= y < 1.0 and 0.0 < w <= 1.0 and 0.0 < h <= 1.0):
+        raise ValueError(
+            f"The box of '{ident}' must be x,y,w,h as shares of the image, each from 0 to 1: got {x:g},{y:g},{w:g},{h:g}"
+        )
+    return x, y, min(w, 1.0 - x), min(h, 1.0 - y)
 
 
 def load_regions_from_feedback(
@@ -132,32 +146,63 @@ def _crop_normalized(im: Image.Image, bbox: tuple[float, float, float, float], p
     return crop
 
 
-def _deterministic_view_code(seed_parts: Sequence[str]) -> str:
+def _view_code(rows: list[tuple[str, list[Image.Image]]]) -> str:
+    """A code that a reader can only get by looking at the sheet. It comes from the pixels, never from the seed."""
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    digest = hashlib.sha256("|".join(seed_parts).encode("utf-8")).digest()
-    return "".join(alphabet[digest[i] % len(alphabet)] for i in range(4))
+    digest = hashlib.sha256()
+    for name, crops in rows:
+        digest.update(name.encode("utf-8"))
+        for crop in crops:
+            digest.update(crop.tobytes())
+    return "".join(alphabet[byte % len(alphabet)] for byte in digest.digest()[:4])
 
 
-def _split_pages(
+class _Block(NamedTuple):
+    region: str
+    heading: str
+    crops: list[Image.Image]
+    side_by_side: bool
+
+    @property
+    def height(self) -> int:
+        return LABEL_HEIGHT + max(crop.height for crop in self.crops) + GAP
+
+
+def _blocks(
     rows: list[tuple[str, list[Image.Image]]],
-    width: int,
+    col_labels: list[str],
     max_side: int,
     footer_h: int,
-) -> list[list[tuple[str, list[Image.Image]]]]:
-    pages: list[list[tuple[str, list[Image.Image]]]] = [[]]
-    height = GAP + LABEL_HEIGHT + footer_h
+    font: Any,
+) -> list[_Block]:
+    """One block per region. A region too wide to show side by side becomes one block per version."""
+    label_w = max(int(font.getbbox(label)[2]) for label in col_labels)
+    blocks: list[_Block] = []
     for name, crops in rows:
-        row_h = LABEL_HEIGHT + crops[0].height + GAP
-        if width > max_side or GAP + LABEL_HEIGHT + row_h + footer_h > max_side:
+        width = max(crop.width for crop in crops)
+        alone = _Block(name, name, crops, True)
+        need = max(2 * GAP + width, GAP + LABEL_HEIGHT + alone.height + footer_h)
+        if need > max_side:
             raise ValueError(
-                f"Row '{name}' ({width}x{GAP + LABEL_HEIGHT + row_h + footer_h}) exceeds --max-side {max_side}px at 1:1 scale. "
-                "Increase --max-side, split regions, or inspect original crops."
+                f"Region '{name}' is too large for one page at full size. "
+                f"Set --max-side to {need} or more, or use smaller regions."
             )
-        if height + row_h > max_side and pages[-1]:
+        if GAP + len(crops) * (max(width, label_w) + GAP) <= max_side:
+            blocks.append(alone)
+        else:
+            blocks.extend(_Block(name, f"{name}  {label}", [crop], False) for label, crop in zip(col_labels, crops))
+    return blocks
+
+
+def _split_pages(blocks: list[_Block], max_side: int, footer_h: int) -> list[list[_Block]]:
+    pages: list[list[_Block]] = [[]]
+    height = GAP + LABEL_HEIGHT + footer_h
+    for block in blocks:
+        if height + block.height > max_side and pages[-1]:
             pages.append([])
             height = GAP + LABEL_HEIGHT + footer_h
-        pages[-1].append((name, crops))
-        height += row_h
+        pages[-1].append(block)
+        height += block.height
     return pages
 
 
@@ -169,15 +214,30 @@ def build_review_sheet(
     images: Sequence[str | Path] | None = None,
     regions: Sequence[str] | None = None,
     from_feedback: str | Path | None = None,
-    pad_px: int = 16,
+    pad_px: int | None = None,
     max_side: int = 1800,
     blind: bool = False,
-    seed: int = 42,
+    seed: int | None = None,
     key_out: str | Path | None = None,
     diff_strip: bool = False,
     view_code: bool = False,
 ) -> dict[str, Any]:
-    """Assemble 1:1 lossless region-by-version review sheets with optional blind shuffle & ΔE diff."""
+    """Assemble 1:1 lossless region-by-version review sheets with optional blind shuffle & ΔE diff.
+
+    ``pad_px`` is the margin around a sliced region (16 by default). A blind sheet always writes an answer key, to
+    ``key_out`` or beside the sheet.
+    """
+    unused: list[str] = []
+    if not blind:
+        if key_out is not None:
+            raise ValueError("--key-out needs --blind. Add --blind, or leave --key-out off.")
+        if seed is not None:
+            unused.append("The seed was not used, because the sheet is not blind.")
+    if row_specs:
+        given = {"--images": images, "--region": regions, "--from-feedback": from_feedback, "--pad-px": pad_px}
+        extra = [flag for flag, value in given.items() if value not in (None, [])]
+        if extra:
+            raise ValueError(f"--row takes crops that are already cut. Remove {', '.join(extra)}, or remove --row.")
     rows: list[tuple[str, list[Image.Image]]] = []
     source_paths: list[Path] = []
 
@@ -197,13 +257,10 @@ def build_review_sheet(
             for p_str in r_paths:
                 p = Path(p_str)
                 source_paths.append(p.resolve())
-                with Image.open(p) as im:
-                    if im.mode not in ("RGB", "RGBA"):
-                        raise ValueError(f"Crop {p} must be RGB or RGBA, got {im.mode}")
-                    copied = im.copy()
-                    if "icc_profile" in im.info:
-                        copied.info["icc_profile"] = im.info["icc_profile"]
-                    crops.append(copied)
+                crop = open_upright(p)
+                if crop.mode not in ("RGB", "RGBA"):
+                    raise ValueError(f"Crop {p} must be RGB or RGBA, got {crop.mode}")
+                crops.append(crop)
             if len({c.size for c in crops}) != 1:
                 raise ValueError(f"All crops in row '{r_name}' must have identical 1:1 pixel dimensions")
             rows.append((r_name, crops))
@@ -212,18 +269,8 @@ def build_review_sheet(
         if len(img_paths) < 1:
             raise ValueError("Provide at least one image path")
         source_paths.extend(p.resolve() for p in img_paths)
-        loaded_imgs: list[Image.Image] = []
-        for p in img_paths:
-            with Image.open(p) as im:
-                if im.mode not in ("RGB", "RGBA"):
-                    im = im.convert("RGB")
-                copied = im.copy()
-                if "icc_profile" in im.info:
-                    copied.info["icc_profile"] = im.info["icc_profile"]
-                loaded_imgs.append(copied)
-        if len({im.size for im in loaded_imgs}) != 1:
-            raise ValueError("All full images must share identical pixel dimensions for matched-scale region slicing")
-
+        loaded_imgs = [open_upright(p) for p in img_paths]
+        loaded_imgs = [im if im.mode in ("RGB", "RGBA") else im.convert("RGB") for im in loaded_imgs]
         parsed_regions: list[tuple[str, tuple[float, float, float, float]]] = []
         if from_feedback is not None:
             parsed_regions.extend(load_regions_from_feedback(from_feedback))
@@ -231,12 +278,13 @@ def build_review_sheet(
             parsed_regions.append(parse_region_spec(raw_reg))
         if not parsed_regions:
             raise ValueError("Provide --region ID:x,y,w,h or --from-feedback when slicing full --images")
+        whole_only = all(bbox == (0.0, 0.0, 1.0, 1.0) for _, bbox in parsed_regions)
+        if len({im.size for im in loaded_imgs}) != 1 and not whole_only:
+            raise ValueError("All full images must share identical pixel dimensions for matched-scale region slicing")
 
-        version_labels = list(labels) if labels else [p.stem for p in img_paths]
-        if len(version_labels) != len(img_paths):
-            raise ValueError(f"Expected {len(img_paths)} labels to match --images, got {len(version_labels)}")
+        version_labels = version_names(img_paths, labels or None)
         for r_name, bbox in parsed_regions:
-            crops = [_crop_normalized(im, bbox, pad_px=pad_px) for im in loaded_imgs]
+            crops = [_crop_normalized(im, bbox, pad_px=16 if pad_px is None else pad_px) for im in loaded_imgs]
             rows.append((r_name, crops))
     else:
         raise ValueError("Provide either --row specifications or --images with --region/--from-feedback")
@@ -255,40 +303,37 @@ def build_review_sheet(
         if n > len(BLIND_SLOTS):
             raise ValueError(f"Blind review-sheet supports at most {len(BLIND_SLOTS)} versions, got {n}")
         indexed = [(i, CANDIDATE_CODES[i], version_labels[i]) for i in range(n)]
+        seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(indexed)
         order = [orig_i for orig_i, _, _ in indexed]
         rows = [(r_name, [crops[i] for i in order]) for r_name, crops in rows]
         col_labels = [f"CANDIDATE {BLIND_SLOTS[slot_idx]}" for slot_idx in range(n)]
-        answer_key = _build_blind_answer_key(
-            indexed,
-            seed,
-            label_a=version_labels[0] if n == 2 else None,
-            label_b=version_labels[1] if n == 2 else None,
-        )
-        if key_out is not None:
-            kp = Path(key_out)
-            kp.parent.mkdir(parents=True, exist_ok=True)
-            kp.write_text(json.dumps(answer_key, indent=2) + "\n", encoding="utf-8")
+        answer_key = _build_blind_answer_key(indexed, seed)
 
     # Optional perceptual Delta-E diff strip for 2-version comparisons
     if diff_strip:
         if len(col_labels) != 2:
             raise ValueError("--diff-strip requires exactly 2 compared versions")
-        col_labels.append("DELTA-E DIFF")
-        rows = [(r_name, [*crops, _compute_diff_strip(crops[0], crops[1])]) for r_name, crops in rows]
+        if all(crops[0].size == crops[1].size for _, crops in rows):
+            col_labels.append("DELTA-E DIFF")
+            rows = [(r_name, [*crops, _compute_diff_strip(crops[0], crops[1])]) for r_name, crops in rows]
+        else:
+            unused.append("No difference strip was made, because the two images differ in size.")
 
     font = _load_font(15)
+    footer_h = FOOTER_HEIGHT if view_code else 0
+    blocks = _blocks(rows, col_labels, max_side, footer_h, font)
     col_w = max(
-        max(c.width for _, crops in rows for c in crops),
-        max(int(font.getbbox(lbl)[2]) for lbl in col_labels),
+        [int(font.getbbox(label)[2]) for label in col_labels]
+        + [crop.width for block in blocks if block.side_by_side for crop in block.crops]
     )
     width = max(
-        GAP + len(col_labels) * (col_w + GAP),
-        2 * GAP + max(int(font.getbbox(name)[2]) for name, _ in rows),
+        [GAP + len(col_labels) * (col_w + GAP) for block in blocks if block.side_by_side]
+        + [2 * GAP + crop.width for block in blocks if not block.side_by_side for crop in block.crops]
+        + [2 * GAP + int(font.getbbox(block.heading)[2]) for block in blocks]
     )
-    footer_h = FOOTER_HEIGHT if view_code else 0
-    pages = _split_pages(rows, width, max_side, footer_h)
+    pages = _split_pages(blocks, max_side, footer_h)
 
     out_p = Path(out_path)
     out_paths = (
@@ -300,27 +345,23 @@ def build_review_sheet(
         raise ValueError("Output path must not overwrite an input crop/image file")
     out_p.parent.mkdir(parents=True, exist_ok=True)
 
-    code_value = (
-        _deterministic_view_code([str(p.name) for p in out_paths] + [r for r, _ in rows] + [str(seed)])
-        if view_code
-        else None
-    )
+    code_value = _view_code(rows) if view_code else None
 
-    for page_path, page_rows in zip(out_paths, pages):
-        height = GAP + LABEL_HEIGHT + sum(LABEL_HEIGHT + crops[0].height + GAP for _, crops in page_rows) + footer_h
-        mode = "RGBA" if any(c.mode == "RGBA" for _, crops in page_rows for c in crops) else "RGB"
+    for page_path, page in zip(out_paths, pages):
+        height = GAP + LABEL_HEIGHT + sum(block.height for block in page) + footer_h
+        mode = "RGBA" if any(c.mode == "RGBA" for block in page for c in block.crops) else "RGB"
         bg = (239, 239, 239, 255) if mode == "RGBA" else (239, 239, 239)
         sheet = Image.new(mode, (width, height), bg)
         draw = ImageDraw.Draw(sheet)
-        for idx, lbl in enumerate(col_labels):
-            draw.text((GAP + idx * (col_w + GAP), GAP), lbl, fill=(20, 20, 20), font=font)
+        if any(block.side_by_side for block in page):
+            for idx, lbl in enumerate(col_labels):
+                draw.text((GAP + idx * (col_w + GAP), GAP), lbl, fill=(20, 20, 20), font=font)
         top = GAP + LABEL_HEIGHT
-        for r_name, crops in page_rows:
-            draw.text((GAP, top), r_name, fill=(20, 20, 20), font=font)
-            for idx, crop in enumerate(crops):
-                left = GAP + idx * (col_w + GAP)
-                sheet.paste(crop, (left, top + LABEL_HEIGHT))
-            top += LABEL_HEIGHT + crops[0].height + GAP
+        for block in page:
+            draw.text((GAP, top), block.heading, fill=(20, 20, 20), font=font)
+            for idx, crop in enumerate(block.crops):
+                sheet.paste(crop, (GAP + idx * (col_w + GAP), top + LABEL_HEIGHT))
+            top += block.height
         if code_value is not None:
             draw.text((GAP, height - FOOTER_HEIGHT + 4), f"CODE: {code_value}", fill=(36, 36, 36), font=font)
         save_kwargs: dict[str, Any] = {"format": "PNG", "compress_level": 3}
@@ -328,7 +369,8 @@ def build_review_sheet(
             save_kwargs["icc_profile"] = icc_profile
         sheet.save(page_path, **save_kwargs)
 
-    return {
+    key_path = write_answer_key(answer_key, out_p, key_out) if answer_key is not None else None
+    result: dict[str, Any] = {
         "ok": True,
         "schema": "dstack.review-sheet/v1",
         "pages": [str(p) for p in out_paths],
@@ -336,8 +378,14 @@ def build_review_sheet(
         "row_count": len(rows),
         "columns": col_labels,
         "blind": blind,
-        "answer_key_path": str(key_out) if (blind and key_out is not None) else None,
-        "diff_strip": diff_strip,
+        "answer_key_path": str(key_path) if key_path is not None else None,
+        "diff_strip": "DELTA-E DIFF" in col_labels,
         "view_code": code_value,
         "icc_profile_preserved": icc_profile is not None,
     }
+    stacked = list(dict.fromkeys(block.region for block in blocks if not block.side_by_side))
+    if stacked:
+        result["stacked_regions"] = stacked
+    if unused:
+        result["unused"] = unused
+    return result

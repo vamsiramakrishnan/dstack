@@ -892,7 +892,7 @@ export function mountAudio(bus) {
     .top-controls button:hover, .top-controls a:hover {{ color: var(--ink); border-color: var(--ink); }}
     {LAYOUT_CSS[layout]}
     .beat {{ min-height: 78vh; display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }}
-    .eyebrow {{ font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); }}
+    .eyebrow {{ font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); }}
     h1 {{ font-family: var(--font-serif); font-size: clamp(2.8rem, 6.4vw, 5.6rem); line-height: 0.98; letter-spacing: -0.025em; margin: 0; font-weight: 500; }}
     h2 {{ font-family: var(--font-serif); font-size: clamp(1.85rem, 3.4vw, 3rem); line-height: 1.08; margin: 0; font-weight: 500; }}
     p {{ font-size: clamp(1rem, 1.15vw, 1.125rem); line-height: 1.65; color: var(--muted); max-width: 48ch; margin: 0; }}

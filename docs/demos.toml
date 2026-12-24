@@ -1,0 +1,134 @@
+# The demos on the website, in order. scripts/sync_docs.py fills the gallery, the README and the <head> of each
+# demo page from this list, and `scripts/sync_docs.py --images` captures the pictures again.
+#
+# try       one thing to do on the page, and what it shows
+# ask       a prompt that starts something like it
+# commands  the dstack commands that help with this kind of work
+# capture   where to open the page for its picture, if not at the start
+# earlier   an old demo that keeps its address: it is left out of the gallery and says what replaced it
+
+[[demo]]
+page = "demos/cloud-mass.html"
+title = "How heavy is a cloud?"
+summary = "A cloud holds half a gram of water per cubic meter. In one cubic kilometer that adds up to 500 tonnes."
+try = "Drag from 1 km³ to 2 km³. The water doubles, but the cloud only gets 26% wider."
+ask = "Explain how much water a cloud holds with one picture that I can drag. Show two ways to draw a cloud that doubles in volume, and keep the one that people read correctly."
+commands = ["blind-pack", "pixel-diff"]
+
+[[demo]]
+page = "demos/invoice-discrepancy-operate.html"
+title = "Resolve an invoice price difference"
+summary = "A buyer has to explain a $1,420 difference and decide what to pay. Two layouts show the same facts."
+try = "Find the line that causes the difference, write a note, make the save fail, then retry without typing the note again."
+ask = "A buyer needs to resolve an invoice price discrepancy. Use the existing fields. Show two ways to present the mismatch and the action that releases the invoice. Keep the supplier, amounts and invoice number identical."
+commands = ["dom-audit", "contrast"]
+
+[[demo]]
+page = "watercolor-run-atlas.html"
+title = "Saturday morning run"
+summary = "A 12.4 km run on a painted map. Only the map is a picture. The route, labels and numbers are live."
+try = "Play the route, or choose a kilometer in the table, and watch the marker, pace and heart rate move together."
+ask = "Turn my run into a painted map with live labels and charts. Paint the map without any text, and keep the route, numbers and controls in code so that I can edit them."
+commands = ["shoot", "font-audit"]
+
+[[demo]]
+page = "agents-cinema.html"
+capture = "#agentic-loop-1"
+title = "The evolution of agentic systems"
+summary = "Fourteen small 3D scenes. Each one shows how an idea behind AI agents solved the problem that came before it."
+try = "Use the arrows to move on. Press the counter between them to see all fourteen, and open any one."
+ask = "Explain how AI agents work as a sequence of small 3D scenes. Each scene should show the problem that the next one solves."
+commands = ["cinema-scaffold", "cinema-bundle", "cinema-qa"]
+
+[[demo]]
+page = "demos/optical-darkroom.html"
+title = "Type behind silk and glass"
+summary = "An editable headline sits behind a photograph of silk. The folds bend the letters and the weave softens them."
+try = "Type your own word, then switch to the flat paste and compare."
+ask = "Put an editable headline behind this photo of silk. The folds should bend the letters and the weave should soften them. Keep the text live."
+commands = ["decompose", "relief", "rebake"]
+
+[[demo]]
+page = "demos/three-stage-275d.html"
+title = "Quiet: flat layers in 3D"
+summary = "Flat pictures stand at different depths around a 3D shape, and the silk in front bends what is behind it."
+try = "Move the Angle slider, then switch Bending off."
+ask = "Make a product poster with real depth. Put a 3D object between flat photo layers, let the cloth in front bend what is behind it, and let me turn it a little."
+commands = ["matte", "relief", "bundle"]
+
+[[demo]]
+page = "demos/clay-bake-3d.html"
+title = "Clay bake"
+summary = "A simple gray 3D model, painted once by an image model. The painting is projected back onto it, so it turns as one object."
+try = "Drag it or let it turn, then switch Painted off to see the plain model."
+ask = "Block out a glass award on a stone base in plain 3D. Have the image model paint it, and project the painting back so that I can turn it."
+commands = ["bundle", "rebake"]
+
+[[demo]]
+page = "demos/cinema-keynote.html"
+title = "Quiet Physics, a five-slide deck"
+summary = "A talk in one HTML file, with a title that stands behind real silk."
+try = "Go through it with the arrow keys or the buttons. All slides and Notes show the rest of the talk."
+ask = "Make a five-slide talk as one HTML file. Open with the hardest claim, put the evidence right after it, and write speaker notes."
+commands = ["sandwich", "font-audit"]
+
+[[demo]]
+page = "demos/blind-pinup-arena.html"
+title = "A blind comparison page"
+summary = "The page that comp-sheet makes when you want to choose between versions yourself, before you know which is which."
+try = "Look at the versions through the magnifier and in gray. Choose one, save the decision, and the names appear."
+ask = "Make three versions of this poster and a blind comparison page, so that I can choose before I know which is which."
+commands = ["comp-sheet", "blind-pack"]
+
+[[demo]]
+page = "demos/spec-review-loop.html"
+title = "A written spec and a fresh reviewer"
+summary = "Four rounds of one poster, each judged against a written spec by a reviewer who had not seen the last round."
+earlier = "blind-pinup-arena"
+
+[[demo]]
+page = "demos/scoped-editorial-series.html"
+title = "Scoped revisions across a series"
+summary = "Three covers of one series. A revision changes only the part that was asked for."
+earlier = "optical-darkroom"
+
+# The pictures that dstack shows an agent before it starts, and the code block for the main effect of each.
+[[exemplar]]
+image = "01_reeded_monolith.jpg"
+title = "Reeded glass"
+block = "reeded-glass-pom.glsl.js"
+
+[[exemplar]]
+image = "02_nocturne_rain.jpg"
+title = "Night rain, relit"
+block = "omni-video-relief.js"
+
+[[exemplar]]
+image = "03_submerged_caustics.jpg"
+title = "Under water"
+block = "caustics-and-fresnel.glsl.js"
+
+[[exemplar]]
+image = "04_kintsugi_fresnel.jpg"
+title = "Gold seams"
+block = "studio-rect-lights-and-lines.js"
+
+[[exemplar]]
+image = "05_svg_extrude_studio.jpg"
+title = "Solid drawings"
+block = "svg-extrude-3d.js"
+
+[[exemplar]]
+image = "06_deadpan_35mm.jpg"
+title = "A 35 mm still"
+block = "optical-rig-shoot.sh"
+
+[[exemplar]]
+image = "07_tactile_atlas.jpg"
+title = "A map with evidence"
+block = "tactile-atlas-stage.js"
+
+[[exemplar]]
+image = "08_archival_cinema.jpg"
+title = "Film timing"
+block = "motion-craft-timing.js"

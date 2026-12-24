@@ -1,1190 +1,311 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>dstack v8.1.0 — Cotton-Rag Broadsheet &amp; Optical Darkroom Studio</title>
-<meta name="description" content="Visual-first exemplars, anti-slop craft grammar, borrowable code blocks, Nano Banana 3, Gemini Omni 1.2 Flash, and Three.js 0.187.0 add-ons for Antigravity." />
-<style id="dstack-tokens">:root {
-  --paper-ground: #F5F0E4;
-  --paper-elevated: #FAF6EC;
-  --paper-wash: #ECE5D4;
-  --hairline-rule: rgba(20, 21, 24, 0.14);
-  --hairline-strong: rgba(20, 21, 24, 0.30);
-  --hairline-ink: #141518;
-  --ink-primary: #141518;
-  --ink-muted: #4A463E;
-  --ink-subtle: #5C574D;
-  --accent-vermilion: #C13B22;
-  --accent-vermilion-ink: #AD3019;
-  --accent-prussian: #194A8D;
-  --accent-spruce: #185A47;
-  --accent-ochre-wash: rgba(229, 185, 58, 0.36);
-  --accent-ochre-strong: rgba(229, 185, 58, 0.54);
-  --film-ground: #111317;
-  --film-rail: #161920;
-  --film-well: #07080B;
-  --film-hairline: rgba(245, 240, 228, 0.14);
-  --film-hairline-strong: rgba(245, 240, 228, 0.28);
-  --film-ink: #F5F0E4;
-  --film-muted: #B6B1A6;
-  --film-amber: #DF9B4A;
-  --film-brass: #C8A773;
-  --film-vermilion: #E86A4D;
-  --shadow-plate: 0 12px 28px -10px rgba(24, 19, 12, 0.25), 0 3px 8px -2px rgba(24, 19, 12, 0.14);
-  --shadow-plate-hover: 0 22px 44px -12px rgba(24, 19, 12, 0.34), 0 6px 14px -4px rgba(24, 19, 12, 0.18);
-  --shadow-folio: 0 28px 70px -16px rgba(20, 21, 24, 0.38);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --spring-snappy: linear(0, 0.012, 0.048 2.4%, 0.184 5.2%, 0.772 15.6%, 0.961 20.8%, 1.028 25.6%, 1.041 29.8%, 1.026 36.2%, 0.998 46.8%, 0.994 53.6%, 1.001 68.4%, 1);
-  --spring-gentle: linear(0, 0.008, 0.033 2.5%, 0.132 5.4%, 0.628 16.2%, 0.884 24.4%, 0.985 32.8%, 1.012 41.2%, 1.008 51.4%, 0.999 66.2%, 1);
-  --font-serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Palatino Linotype", Georgia, "Liberation Serif", serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "Liberation Sans", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, "Liberation Mono", "DejaVu Sans Mono", monospace;
-}</style>
-<link rel="stylesheet" href="styles/dstack-site.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- gen:head -->
+<title>dstack: teach your coding agent to judge its own designs</title>
+<meta name="description" content="Design skills for Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with their names hidden, measures the page and fixes what fails.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/">
+<link rel="icon" href="assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="dstack: teach your coding agent to judge its own designs">
+<meta property="og:description" content="Design skills for Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with their names hidden, measures the page and fixes what fails.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/site/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 </head>
 <body>
-<a href="#main-heading" class="skip-link">Skip to main content</a>
-
-<!-- Crisp Broadsheet Masthead -->
-<header class="masthead" id="site-masthead">
-  <div class="masthead-inner">
-    <a href="#top" class="brand-lockup">
-      <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.25" />
-        <circle cx="12" cy="12" r="3.6" stroke="#C13B22" />
-        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
-        <line x1="12" y1="1.5" x2="12" y2="6.2" />
-        <line x1="12" y1="17.8" x2="12" y2="22.5" />
-        <line x1="1.5" y1="12" x2="6.2" y2="12" />
-        <line x1="17.8" y1="12" x2="22.5" y2="12" />
-      </svg>
-      <span class="brand-wordmark">dstack</span>
-      <span class="release-tag">EDITION v8.1.0</span>
-    </a>
-
-    <button
-      type="button"
-      class="nav-toggle"
-      id="nav-toggle"
-      aria-expanded="false"
-      aria-controls="primary-nav-list"
-      aria-label="Toggle navigation menu"
-    >
-      <span class="nav-toggle-bars" aria-hidden="true"></span>
-      <span class="nav-toggle-label">Menu</span>
-    </button>
-
-    <nav class="primary-nav" id="primary-nav" aria-label="Primary">
-      <ul id="primary-nav-list">
-        <li><a href="#workflow">Loop &amp; Surfaces</a></li>
-        <li><a href="#showcases">Showcases</a></li>
-        <li><a href="#plates">Proof Plates</a></li>
-        <li><a href="#skills">Skills &amp; CLI</a></li>
-        <li><a href="#install">Install</a></li>
-        <li><a href="https://github.com/vamsiramakrishnan/dstack" class="nav-repo">GitHub <span aria-hidden="true">&#8599;</span></a></li>
-      </ul>
-    </nav>
-  </div>
-  <div class="masthead-rules" aria-hidden="true">
-    <div class="scroll-progress"></div>
-  </div>
+<a class="skip" href="#content">Skip to the content</a>
+<div class="hero" id="top">
+<header class="top">
+  <a class="brand" href="#top"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="7.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 5V4a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-1" fill="none" stroke="currentColor" stroke-width="3"/></svg>dstack</a>
+  <nav aria-label="Main"><ul>
+    <li class="wide"><a href="#how">How it works</a></li>
+    <li><a href="#demos">Demos</a></li>
+    <li class="wide"><a href="#skills">Skills</a></li>
+    <li><a href="commands.html">Commands</a></li>
+    <li class="wide"><a href="#install">Install</a></li>
+    <li><a href="https://github.com/vamsiramakrishnan/dstack">GitHub</a></li>
+  </ul></nav>
 </header>
-
-<main id="top">
-  <!-- ACT I: MONUMENTAL COTTON-RAG BROADSHEET COVER + OPTICAL SPLIT-WIPE LOUPE -->
-  <section class="cover-act" aria-labelledby="main-heading">
-    <div class="sheet-wrap">
-      <div class="edition-dateline" aria-hidden="true">
-        <span>FOLIO NO. 08 · AGENT DESIGN DIRECTION</span>
-        <span class="dateline-mid">INK-ON-RAG · OPTICAL SPLIT-WIPE · ZERO EXTERNAL CDN</span>
-        <span>CODE-FIRST · VISUAL-FIRST STUDIO</span>
-      </div>
-
-      <div class="cover-spread">
-        <div class="cover-editorial">
-          <p class="folio-kicker">Release v8.1.0 · Monograph &amp; Live Proof</p>
-          <div class="headline-stage">
-            <canvas id="hero-mark-canvas" class="hero-mark-canvas" aria-hidden="true"></canvas>
-            <h1 id="main-heading" tabindex="-1">
-              Compare two designs.
-              <em class="hero-accent"><span class="ring-phrase">Keep</span> the <span class="hl-phrase">parts that work.</span></em>
-            </h1>
-          </div>
-
-          <p class="lead-copy">
-            Calibrate on visual-first exemplars, commit to a Craft Tuple, borrow atomic blocks, dispatch wildcard mutations, and keep only what beats Tier-1 anti-slop blind review.
-            <a class="editorial-link" href="demos/cloud-mass.html">Try doubling the volume of a cloud <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          </p>
-
-          <div class="cover-actions">
-            <a href="#showcases" class="ink-stamp-btn">Explore 10 live showcases <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            <a href="#install" class="rule-link-btn">Install v8.1.0</a>
-          </div>
-        </div>
-
-        <!-- Graft #1: Unboxed Pixel-Aligned Optical Split-Wipe Loupe on Cotton Rag -->
-        <aside class="optical-bench" id="hero-comparator" aria-label="Interactive A/B optical split-wipe comparator and 2x loupe">
-          <div class="optical-bar">
-            <div class="surface-tabs" role="tablist" aria-label="Choose surface mode specimen">
-              <button type="button" class="surface-tab" role="tab" data-surface="experience" aria-selected="true">Experience</button>
-              <button type="button" class="surface-tab" role="tab" data-surface="persuade" aria-selected="false">Persuade</button>
-              <button type="button" class="surface-tab" role="tab" data-surface="operate" aria-selected="false">Operate</button>
-              <button type="button" class="surface-tab" role="tab" data-surface="read" aria-selected="false">Read</button>
-            </div>
-            <div class="optical-tools">
-              <span class="mono split-readout" id="shutter-readout" aria-hidden="true">52%</span>
-              <button type="button" class="loupe-toggle" id="loupe-toggle" aria-pressed="false">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                  <circle cx="7" cy="7" r="4.8"/>
-                  <line x1="10.8" y1="10.8" x2="14.5" y2="14.5"/>
-                  <line x1="7" y1="4.6" x2="7" y2="9.4"/>
-                  <line x1="4.6" y1="7" x2="9.4" y2="7"/>
-                </svg>
-                <span>2&times; Loupe</span>
-              </button>
-              <button type="button" class="boil-toggle" id="boil-toggle">Pause motion</button>
-            </div>
-          </div>
-
-          <!-- Architectural Drafting Vernier Scale Directly on Cotton Rag -->
-          <div class="vernier-ruler" id="vernier-ruler" style="--split: 52%;" aria-hidden="true">
-            <div class="vernier-ticks">
-              <span>00</span>
-              <span>25</span>
-              <span>50</span>
-              <span>75</span>
-              <span>100</span>
-            </div>
-            <div class="vernier-needle"></div>
-          </div>
-
-          <!-- Full-Bleed Borderless Optical Plate -->
-          <div class="shutter-stage" id="shutter-stage" data-fit="cover" style="--split: 52%;">
-            <span class="fiducial fiducial-tl" aria-hidden="true"></span>
-            <span class="fiducial fiducial-tr" aria-hidden="true"></span>
-            <span class="fiducial fiducial-bl" aria-hidden="true"></span>
-            <span class="fiducial fiducial-br" aria-hidden="true"></span>
-
-            <!-- Plate B (Right / Base layer) -->
-            <div class="shutter-layer shutter-layer-b">
-              <img
-                id="shutter-img-b"
-                src="assets/plates/15_nb3_perceive_3d_normals.jpg"
-                width="787"
-                height="1400"
-                alt="Pixel-aligned tangent-space 3D surface normals of the brass rangefinder camera inferred via dstack perceive."
-                fetchpriority="high"
-                draggable="false"
-              />
-            </div>
-
-            <!-- Plate A (Left / Clipped overlay layer) -->
-            <div class="shutter-layer shutter-layer-a" id="shutter-layer-a">
-              <img
-                id="shutter-img-a"
-                src="assets/plates/13_atelier_beaded_rangefinder.jpg"
-                width="787"
-                height="1400"
-                alt="Machined brass rangefinder with Huichol glass beadwork on travertine stone in raking studio light."
-                fetchpriority="high"
-                draggable="false"
-              />
-            </div>
-
-            <!-- Optical Channel Labels -->
-            <span class="plate-tag plate-tag-a" id="shutter-label-a">A · ALBEDO STILL (2K)</span>
-            <span class="plate-tag plate-tag-b" id="shutter-label-b">B · PERCEIVED 3D NORMALS</span>
-
-            <!-- Draggable Brass/Vermilion Optical Razor Divider -->
-            <div
-              class="shutter-blade"
-              id="shutter-blade"
-              role="slider"
-              tabindex="0"
-              aria-label="Drag optical comparison blade left or right"
-              aria-valuemin="6"
-              aria-valuemax="94"
-              aria-valuenow="52"
-            >
-              <div class="shutter-blade-line" aria-hidden="true"></div>
-              <div class="shutter-reticle" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <polyline points="5.5,4.5 2,8 5.5,11.5"/>
-                  <polyline points="10.5,4.5 14,8 10.5,11.5"/>
-                </svg>
-              </div>
-            </div>
-
-            <!-- Interactive Circular 2x Optical Magnifier Loupe -->
-            <div class="shutter-loupe" id="shutter-loupe" aria-hidden="true">
-              <div class="loupe-view loupe-view-b" id="loupe-view-b"></div>
-              <div class="loupe-view loupe-view-a" id="loupe-view-a"></div>
-              <div class="loupe-cut" id="loupe-cut"></div>
-              <span class="loupe-badge">2.0&times;</span>
-            </div>
-          </div>
-
-          <div class="optical-caption" aria-live="polite">
-            <div class="optical-caption-copy">
-              <p class="caption-title" id="hero-specimen-title">Experience · Albedo vs. Perceived 3D Normals &amp; Playable Atlas</p>
-              <p class="caption-cmd mono" id="hero-specimen-cmd">perceive --mode normals · world-media &rarr; cinema-bundle &rarr; cinema-qa</p>
-              <p class="caption-receipt" id="hero-specimen-receipt">Pixel-aligned 1530&times;2720 normals · Orbit +32 deg / +16 deg verified · 0.4x to 2.35x dolly</p>
-            </div>
-            <a href="agents-cinema.html" class="caption-launch" id="hero-specimen-launch">
-              <span class="btn-label">Open 3D Cinema Atlas</span>
-              <span class="arrow" aria-hidden="true">&rarr;</span>
-            </a>
-          </div>
-        </aside>
-      </div>
-
-      <!-- Bottom Broadsheet Cover Rule: Install Line + Edition Numerals -->
-      <div class="cover-colophon-strip">
-        <div class="cmd-ledger" aria-label="Quick install command">
-          <span class="cmd-prefix mono" aria-hidden="true">$</span>
-          <code id="hero-cmd-text">git clone https://github.com/<wbr>vamsiramakrishnan/<wbr>dstack.git &amp;&amp; cd dstack &amp;&amp; ./install.sh --with-runtime</code>
-          <button type="button" class="hairline-copy-btn" id="copy-hero-cmd">Copy</button>
-        </div>
-
-        <dl class="edition-metrics" aria-label="Edition summary metrics">
-          <div class="edition-metric">
-            <dt>Live Builds</dt>
-            <dd>10</dd>
-          </div>
-          <div class="edition-metric">
-            <dt>Primitives</dt>
-            <dd>44</dd>
-          </div>
-          <div class="edition-metric">
-            <dt>Exemplars</dt>
-            <dd>8</dd>
-          </div>
-        </dl>
-      </div>
-
-      <!-- Slim Turn-1 Calibration Ribbon: All 8 Visual-First Exemplars on Cotton Rag -->
-      <div class="exemplar-ribbon" aria-label="Eight Turn-1 visual-first studio exemplars">
-        <div class="exemplar-ribbon-head">
-          <span class="exemplar-status-tag mono">Turn-1 Calibration Ribbon · 8 Exemplars</span>
-          <span class="exemplar-status-live mono" id="exemplar-status-live" aria-live="polite">01 / 08 · MONOLITH · blocks/reeded-glass-pom.glsl.js</span>
-        </div>
-        <div class="exemplar-ribbon-track">
-          <figure class="exemplar-slice is-active" tabindex="0" data-ex-code="01 / 08" data-ex-name="MONOLITH · Reeded Glass" data-ex-block="blocks/reeded-glass-pom.glsl.js">
-            <img src="assets/exemplars/01_reeded_monolith.jpg" width="480" height="640" alt="Reeded Glass Monolith exemplar study" loading="eager" />
-            <figcaption><span>01</span> MONOLITH</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="02 / 08" data-ex-name="AFTER RAIN · Omni Loop" data-ex-block="blocks/omni-video-relief.js">
-            <img src="assets/exemplars/02_nocturne_rain.jpg" width="480" height="640" alt="Nocturne rain cinema relight exemplar study" loading="lazy" />
-            <figcaption><span>02</span> AFTER RAIN</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="03 / 08" data-ex-name="AEGEAN IV · Caustics" data-ex-block="blocks/caustics-and-fresnel.glsl.js">
-            <img src="assets/exemplars/03_submerged_caustics.jpg" width="480" height="640" alt="Submerged caustics sculpture exemplar study" loading="lazy" />
-            <figcaption><span>03</span> AEGEAN IV</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="04 / 08" data-ex-name="KINTSUGI · Metallic Fresnel" data-ex-block="blocks/studio-rect-lights-and-lines.js">
-            <img src="assets/exemplars/04_kintsugi_fresnel.jpg" width="480" height="640" alt="Kintsugi metallic gold seam fresnel exemplar study" loading="lazy" />
-            <figcaption><span>04</span> KINTSUGI</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="05 / 08" data-ex-name="SVG 3D · Extruded Monolith" data-ex-block="blocks/svg-extrude-3d.js">
-            <img src="assets/exemplars/05_svg_extrude_studio.jpg" width="480" height="640" alt="SVG-layer 3D extruded monolith studio exemplar" loading="lazy" />
-            <figcaption><span>05</span> SVG EXTRUDE</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="06 / 08" data-ex-name="DEADPAN 35MM · Optical Rig" data-ex-block="blocks/optical-rig-shoot.sh">
-            <img src="assets/exemplars/06_deadpan_35mm.jpg" width="480" height="640" alt="Deadpan 35mm optical rig coastal piano study" loading="lazy" />
-            <figcaption><span>06</span> DEADPAN 35MM</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="07 / 08" data-ex-name="TACTILE ATLAS · Ink-on-Rag" data-ex-block="blocks/tactile-atlas-stage.js">
-            <img src="assets/exemplars/07_tactile_atlas.jpg" width="560" height="380" alt="Tactile investigative cartography atlas exemplar" loading="lazy" />
-            <figcaption><span>07</span> TACTILE ATLAS</figcaption>
-          </figure>
-          <figure class="exemplar-slice" tabindex="0" data-ex-code="08 / 08" data-ex-name="ARCHIVAL 35MM · Cinema Rig" data-ex-block="blocks/motion-craft-timing.js">
-            <img src="assets/exemplars/08_archival_cinema.jpg" width="560" height="380" alt="Archival 35mm macro optical cinema needle study" loading="lazy" />
-            <figcaption><span>08</span> ARCHIVAL 35MM</figcaption>
-          </figure>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ACT II: SCROLL-PINNED MONOGRAPH CHAPTER -->
-  <section class="editorial-act" id="workflow" aria-labelledby="workflow-heading">
-    <div class="sheet-wrap">
-      <header class="act-head">
-        <p class="folio-kicker">Act II · Core Studio Workflow</p>
-        <div class="act-head-split">
-          <h2 id="workflow-heading">Five steps from brief to regional revision</h2>
-          <p class="section-standfirst">
-            Set the criteria with your designer. dstack measures each render and prepares review packets. Your agent starts the reviewers and saves their replies.
-          </p>
-        </div>
-      </header>
-
-      <div class="monograph-spread">
-        <ol class="chapter-column" id="workflow-chapters">
-          <li class="loop-step is-active" data-step="01" tabindex="0">
-            <div class="step-folio">
-              <span class="step-num">01</span>
-              <span class="step-verb-tag">PROPOSE</span>
-            </div>
-            <h3>Frame alternatives</h3>
-            <p>Name the causal claim or task, then render two or three structurally different directions over identical data.</p>
-            <p class="loop-verbs mono">pitch-worlds · dream-web · genome</p>
-          </li>
-
-          <li class="loop-step" data-step="02" tabindex="0">
-            <div class="step-folio">
-              <span class="step-num">02</span>
-              <span class="step-verb-tag">CHOOSE</span>
-            </div>
-            <h3>Judge blind</h3>
-            <p>Pin candidates anonymously as X, Y, Z, capture which one works cold, and log why in the designer's words.</p>
-            <p class="loop-verbs mono">comp-sheet --blind · read-proof</p>
-          </li>
-
-          <li class="loop-step" data-step="03" tabindex="0">
-            <div class="step-folio">
-              <span class="step-num">03</span>
-              <span class="step-verb-tag">GROUND (v7.4)</span>
-            </div>
-            <h3>Write brief spec</h3>
-            <p>Measure reference images into aesthetics.md, design.md, and taste.md with user-owned intent rows and bounds.</p>
-            <p class="loop-verbs mono">spec draft · spec validate</p>
-          </li>
-
-          <li class="loop-step" data-step="04" tabindex="0">
-            <div class="step-folio">
-              <span class="step-num">04</span>
-              <span class="step-verb-tag">BUILD &amp; REVIEW (v7.4)</span>
-            </div>
-            <h3>Check the render</h3>
-            <p>Test at delivery size. Ask five fresh reviewers each round. Two clean rounds on the same render and spec close the review.</p>
-            <p class="loop-verbs mono">jury --spec · review pack/merge</p>
-          </li>
-
-          <li class="loop-step" data-step="05" tabindex="0">
-            <div class="step-folio">
-              <span class="step-num">05</span>
-              <span class="step-verb-tag">REVISE</span>
-            </div>
-            <h3>Did it get better?</h3>
-            <p>Give two readers the same pair of renders in opposite orders. Keep the original on a split. Carry a lesson forward only when the designer approves it.</p>
-            <p class="loop-verbs mono">review challenge · review verdict</p>
-          </li>
-        </ol>
-
-        <figure class="pinned-plate-column" aria-live="polite">
-          <div class="pinned-plate-frame">
-            <div class="pinned-plate-inner">
-              <img
-                id="workflow-figure-img"
-                src="assets/plates/07_muse_8plate_editorial_series.jpg"
-                width="1400"
-                height="958"
-                alt="MUSE eight-plate editorial series spanning light and dark polarities"
-              />
-              <svg class="pinned-callout-svg" id="workflow-callout-svg" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
-                <ellipse id="wf-ring" cx="292" cy="195" rx="116" ry="78" fill="none" stroke="#C13B22" stroke-width="2.6" stroke-dasharray="9 6" />
-                <line id="wf-tether" x1="392" y1="145" x2="520" y2="74" stroke="#194A8D" stroke-width="1.6" stroke-dasharray="5 5" />
-                <circle id="wf-dot" cx="520" cy="74" r="4.5" fill="#194A8D" />
-              </svg>
-              <span class="pinned-marker-note mono" id="workflow-marker-note">8 DIRECTIONAL POLARITIES</span>
-            </div>
-          </div>
-
-          <figcaption class="pinned-plate-caption">
-            <div class="pinned-caption-meta">
-              <span class="mono pinned-fig-code" id="workflow-fig-code">FIG. 01 · PROPOSE</span>
-              <span class="mono pinned-fig-cmd" id="workflow-fig-cmd">pitch-worlds · dream-web · genome</span>
-            </div>
-            <p class="pinned-fig-title" id="workflow-fig-title">Coordinated structural alternatives across opposing light and dark polarities</p>
-            <p class="pinned-fig-desc" id="workflow-fig-desc">Render structurally different directions over identical data before committing tokens or layout geometry.</p>
-            <div class="pinned-step-nav" role="group" aria-label="Jump to workflow proof plate">
-              <button type="button" class="step-dot-btn" data-step-jump="01" aria-pressed="true">01</button>
-              <button type="button" class="step-dot-btn" data-step-jump="02" aria-pressed="false">02</button>
-              <button type="button" class="step-dot-btn" data-step-jump="03" aria-pressed="false">03</button>
-              <button type="button" class="step-dot-btn" data-step-jump="04" aria-pressed="false">04</button>
-              <button type="button" class="step-dot-btn" data-step-jump="05" aria-pressed="false">05</button>
-            </div>
-          </figcaption>
-        </figure>
-      </div>
-
-      <!-- Unboxed Broadsheet Editorial Specification Table -->
-      <div class="spec-ledger-block">
-        <div class="table-wrap" role="region" tabindex="0" aria-labelledby="surface-table-caption">
-          <table class="surface-table">
-            <caption id="surface-table-caption">Four Surface Modes — First proof criteria, attention budgets, and live showcases</caption>
-            <thead>
-              <tr>
-                <th scope="col">Surface Mode</th>
-                <th scope="col">First Proof to Inspect</th>
-                <th scope="col">Preset &amp; Budget</th>
-                <th scope="col">Hard Ergonomic Locks</th>
-                <th scope="col">Live Flagship</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row" data-col="Surface">Operate</th>
-                <td data-col="First Proof">Real task with pending, HTTP 503 failure, and recovered states</td>
-                <td data-col="Preset" class="mono">dense-instrument · B &lt;= 2.4</td>
-                <td data-col="Locks">44x44px mobile targets, tabular-nums, zero decorative parallax</td>
-                <td data-col="Showcase"><a href="demos/invoice-discrepancy-operate.html" class="editorial-link">Invoice Discrepancy Workbench &rarr;</a></td>
-              </tr>
-              <tr>
-                <th scope="row" data-col="Surface">Read</th>
-                <td data-col="First Proof">Passage paired with its synchronized figure at desktop and 390px phone</td>
-                <td data-col="Preset" class="mono">editorial · B &lt;= 2.6</td>
-                <td data-col="Locks">60-75ch measure, &gt;= 1.55 line-height, single h1, calm ground &gt;= 0.45</td>
-                <td data-col="Showcase"><a href="demos/scoped-editorial-series.html" class="editorial-link">Scoped Editorial Series &rarr;</a></td>
-              </tr>
-              <tr>
-                <th scope="row" data-col="Surface">Persuade</th>
-                <td data-col="First Proof">Opening claim, supporting evidence, and the visual cut between them</td>
-                <td data-col="Preset" class="mono">editorial · B &lt;= 3.0</td>
-                <td data-col="Locks">Clear thesis above fold, optical coupling over SaaS cards, Delta E &gt;= 18</td>
-                <td data-col="Showcase"><a href="demos/spec-review-loop.html" class="editorial-link">Spec &amp; Review Loop &rarr;</a></td>
-              </tr>
-              <tr>
-                <th scope="row" data-col="Surface">Experience</th>
-                <td data-col="First Proof">Playable 3D world or causal beat with orbit, zoom, and counterfactual toggle</td>
-                <td data-col="Preset" class="mono">chromatic-poster · B &lt;= 3.0</td>
-                <td data-col="Locks">PMREM image lighting, GLSL refraction, single window.renderAt(t) clock</td>
-                <td data-col="Showcase"><a href="agents-cinema.html" class="editorial-link">Evolution of Agentic Systems &rarr;</a></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ACT III: ASYMMETRIC FULL-BLEED EDITORIAL SPREADS & MAGAZINE INDEX -->
-  <section class="editorial-act" id="showcases" aria-labelledby="showcases-heading">
-    <div class="sheet-wrap">
-      <header class="act-head">
-        <p class="folio-kicker">Act III · Interactive Showcases · Zero-CDN Live Demos</p>
-        <div class="act-head-split">
-          <h2 id="showcases-heading">Ten working builds across every surface</h2>
-          <p class="section-standfirst">
-            Every demo runs directly in the browser with no external CDN requests, proving interactive state machines, 3D WebGL geometry, organic SVG masking, and v7.4.0 review loops.
-          </p>
-        </div>
-      </header>
-
-      <div class="filter-bar">
-        <div class="filter-group" role="group" aria-label="Filter interactive showcases by surface or release">
-          <button type="button" class="underline-filter-btn" data-showcase-filter="all" aria-pressed="true">All (10)</button>
-          <button type="button" class="underline-filter-btn" data-showcase-filter="v74" aria-pressed="false">New in v7.4 (3)</button>
-          <button type="button" class="underline-filter-btn" data-showcase-filter="operate" aria-pressed="false">Operate (2)</button>
-          <button type="button" class="underline-filter-btn" data-showcase-filter="read" aria-pressed="false">Read (2)</button>
-          <button type="button" class="underline-filter-btn" data-showcase-filter="persuade" aria-pressed="false">Persuade (3)</button>
-          <button type="button" class="underline-filter-btn" data-showcase-filter="experience" aria-pressed="false">Experience (3)</button>
-        </div>
-        <span class="filter-status mono" id="showcase-filter-status" aria-live="polite">Showing 10 of 10 interactive showcases</span>
-      </div>
-
-      <div class="showcase-editorial is-all-view" id="showcase-grid">
-        <article class="showcase-card featured spread-left" data-tags="experience">
-          <a href="agents-cinema.html" class="showcase-thumb-link" aria-label="Open 3D Cinema Atlas">
-            <img src="assets/plates/00_agents_cinema_3d.jpg" width="1400" height="875" alt="Playable 3D Atlas of Agentic Systems showing Layer 03 Host Pass-Through Shuttle in Three.js" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">01 · Experience · Flagship 3D</span>
-              <span class="cmd-lineage mono">world-media · cinema-bundle · cinema-qa</span>
-            </div>
-            <h3>The Evolution of Agentic Systems</h3>
-            <p class="showcase-desc">15 playable Three.js worlds stepping across 14 causal layers with +32/+16 degree orbit, 0.4x-2.35x dolly, spatial pop-ups, and counterfactual controls.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">Three.js + NB3 PBR</span>
-              <a href="agents-cinema.html" class="launch-link">Open 3D Cinema Atlas <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card featured spread-right" data-tags="v74 persuade">
-          <a href="demos/spec-review-loop.html" class="showcase-thumb-link" aria-label="Open Spec &amp; Review Loop">
-            <img src="assets/plates/19_spec_review_loop.jpg" width="1400" height="815" alt="Project Spec and Fresh-Reviewer Review Loop showing 8x8 grid overlay and converged blind gate" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">02 · Persuade · New in v7.4.0</span>
-              <span class="cmd-lineage mono">spec validate · review pack/merge</span>
-            </div>
-            <h3>Project Spec &amp; Fresh-Reviewer Loop</h3>
-            <p class="showcase-desc">Step through FIX_MEASURED gates, 8x8 A1:H8 reviewer findings, quoted user_words overrides, two consecutive clean rounds, and blind first-vs-last verification.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">15 isolated reviewers</span>
-              <a href="demos/spec-review-loop.html" class="launch-link">Open Spec &amp; Review Loop <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="v74 operate">
-          <a href="demos/invoice-discrepancy-operate.html" class="showcase-thumb-link" aria-label="Open Operate Workbench">
-            <img src="assets/plates/18_operate_invoice_discrepancy.jpg" width="1400" height="815" alt="Operate Mode Invoice Discrepancy Workbench with Treatment A, Treatment B, and mobile view" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">03 · Operate · New in v7.4.0</span>
-              <span class="cmd-lineage mono">pitch-worlds · dom-audit</span>
-            </div>
-            <h3>Invoice Discrepancy Workbench</h3>
-            <p class="showcase-desc">Compare Split Ledger against Exception Triage over identical PO-88210 facts, then test pending sync, simulated HTTP 503 failure, and lossless retry.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">Pending / 503 / Recovered</span>
-              <a href="demos/invoice-discrepancy-operate.html" class="launch-link">Open Operate Workbench <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="v74 read">
-          <a href="demos/scoped-editorial-series.html" class="showcase-thumb-link" aria-label="Open Scoped Series Studio">
-            <img src="assets/plates/20_scoped_editorial_series.jpg" width="1400" height="815" alt="Read Mode Scoped Editorial Series Studio showing Estuary and Channel editions and region locks" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">04 · Read · New in v7.4.0</span>
-              <span class="cmd-lineage mono">revise · pixel-diff · accept</span>
-            </div>
-            <h3>Scoped Editorial Series Studio</h3>
-            <p class="showcase-desc">Inspect 65ch figure-ground reading flow with live Notan polarity and Delta E telemetry, then mutate tokens inside locked bounding boxes across Estuary and Channel.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">0.00% protected drift</span>
-              <a href="demos/scoped-editorial-series.html" class="launch-link">Open Scoped Series Studio <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="operate read">
-          <a href="watercolor-run-atlas.html" class="showcase-thumb-link" aria-label="Open Watercolor Atlas">
-            <img src="assets/plates/17_image_first_web_transmutation.jpg" width="1400" height="815" alt="Saturday Morning Run Watercolor Field Atlas transmuted into live SVG DOM" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">05 · Operate / Read</span>
-              <span class="cmd-lineage mono">dream-web &rarr; transmute-web</span>
-            </div>
-            <h3>Watercolor Run Field Atlas</h3>
-            <p class="showcase-desc">Image-first web transmutation pairing text-free rag substrates and organic SVG masks with live route scrubbing, ridge plots, and 15.42:1 WCAG AA tokens.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">3-width DOM pass</span>
-              <a href="watercolor-run-atlas.html" class="launch-link">Open Watercolor Atlas <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="experience">
-          <a href="demos/three-stage-275d.html" class="showcase-thumb-link" aria-label="Open 2.75D Stage">
-            <img src="assets/thumbs/three_stage_275d.jpg" width="564" height="510" alt="Three.js 2.75D volumetric stage with GLSL silk refraction and PMREM lighting" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">06 · Experience · 2.75D</span>
-              <span class="cmd-lineage mono">three-stage · relief</span>
-            </div>
-            <h3>Three.js 2.75D Volumetric Stage</h3>
-            <p class="showcase-desc">Decomposed background plate drives PMREM image-based lighting over a shadow catcher and cobalt prism behind a real-time GLSL silk refraction pass.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">[O] Refract · [G] Notan</span>
-              <a href="demos/three-stage-275d.html" class="launch-link">Open 2.75D Stage <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="experience">
-          <a href="demos/clay-bake-3d.html" class="showcase-thumb-link" aria-label="Open Clay-Bake Viewer">
-            <img src="assets/thumbs/clay_bake_3d.jpg" width="504" height="504" alt="Camera-projected Three.js cobalt prism and bronze plinth wrapped in materialized Nano Banana 3 textures" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">07 · Experience · 3D UV</span>
-              <span class="cmd-lineage mono">clay-bake</span>
-            </div>
-            <h3>Clay-Bake Camera-Projected UV</h3>
-            <p class="showcase-desc">Three.js clay geometry materialized in 10.75s via Nano Banana 3 and camera-projected onto an orbiting cobalt prism and bronze plinth.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">Projective UV 3D</span>
-              <a href="demos/clay-bake-3d.html" class="launch-link">Open Clay-Bake Viewer <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="persuade">
-          <a href="demos/blind-pinup-arena.html" class="showcase-thumb-link" aria-label="Open Blind Arena">
-            <img src="assets/plates/06_visual_genome_blind_pinup.jpg" width="1400" height="655" alt="Sealed blind comp-sheet arena with anonymous X, Y, Z genome forks" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">08 · Persuade · Blind Vote</span>
-              <span class="cmd-lineage mono">genome evolve · comp-sheet</span>
-            </div>
-            <h3>Sealed Blind Comp-Sheet Arena</h3>
-            <p class="showcase-desc">Evaluate three visual genome forks (Exploit, Crossbreed, Rule-Break under B=3.0) sealed as anonymous candidates X, Y, and Z before unsealing the verdict key.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">ELK + Culori + APCA</span>
-              <a href="demos/blind-pinup-arena.html" class="launch-link">Open Blind Arena <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="persuade">
-          <a href="demos/cinema-keynote.html" class="showcase-thumb-link" aria-label="Open Cinema Keynote">
-            <img src="assets/thumbs/cinema_keynote.jpg" width="752" height="506" alt="Optical Cinema Keynote 16:9 deck with five-slide overview wall and controls" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">09 · Persuade · Deck</span>
-              <span class="cmd-lineage mono">deck · precompute</span>
-            </div>
-            <h3>Optical Cinema Keynote Deck</h3>
-            <p class="showcase-desc">Five-slide 16:9 deck compiled from Markdown with [W] slide wall, [G] Notan proof, [O] optical coupling toggle, [P] speaker notes, and ELK dependency graph.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">[W] Wall · [P] Notes</span>
-              <a href="demos/cinema-keynote.html" class="launch-link">Open Cinema Keynote <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-
-        <article class="showcase-card" data-tags="experience">
-          <a href="demos/optical-darkroom.html" class="showcase-thumb-link" aria-label="Open Darkroom Studio">
-            <img src="assets/plates/02_obsessive_optical_pass_rebake.jpg" width="1400" height="925" alt="Optical Darkroom studio comparing naive alpha-over against normal-warped silk and shadow re-bake" loading="lazy" />
-          </a>
-          <div class="showcase-copy">
-            <div class="showcase-meta-row">
-              <span class="surface-kicker">10 · Experience · Darkroom</span>
-              <span class="cmd-lineage mono">decompose · sandwich · rebake</span>
-            </div>
-            <h3>Optical-Pass Darkroom Studio</h3>
-            <p class="showcase-desc">Inspect naive flat cutouts beside Sobel veil-normal SVG refraction, amber bounce reflections, and pixel-diff delta heatmaps after moving a chrome sphere.</p>
-            <div class="showcase-foot">
-              <span class="receipt-tag mono">Cohesion 0.44 &rarr; 0.61</span>
-              <a href="demos/optical-darkroom.html" class="launch-link">Open Darkroom Studio <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- GRAFT #2 — ACT IV: EDGE-TO-EDGE 35MM DARKROOM CONTACT-SHEET FILMSTRIP (ALL 21 PROOF PLATES) -->
-  <section class="editorial-act contact-sheet-act" id="plates" aria-labelledby="plates-heading">
-    <div class="sheet-wrap">
-      <header class="act-head">
-        <p class="folio-kicker">Act IV · Measured Visual Evidence · 21 Captured Plates</p>
-        <div class="act-head-split">
-          <h2 id="plates-heading">35mm Darkroom Contact Sheet</h2>
-          <p class="section-standfirst">
-            Drag horizontally or step frame by frame across the developed strip. Select any mounted negative to inspect full resolution, CLI command lineage, and measured Delta E or WCAG receipts in the archival folio lightbox.
-          </p>
-        </div>
-      </header>
-
-      <div class="filter-bar contact-toolbar">
-        <div class="filter-group" role="group" aria-label="Filter proof plates by discipline">
-          <button type="button" class="underline-filter-btn" data-plate-filter="all" aria-pressed="true">All Plates (21)</button>
-          <button type="button" class="underline-filter-btn" data-plate-filter="product" aria-pressed="false">Product &amp; Web (3)</button>
-          <button type="button" class="underline-filter-btn" data-plate-filter="spec" aria-pressed="false">Spec &amp; Review (2)</button>
-          <button type="button" class="underline-filter-btn" data-plate-filter="editorial" aria-pressed="false">Editorial &amp; Covers (6)</button>
-          <button type="button" class="underline-filter-btn" data-plate-filter="darkroom" aria-pressed="false">Darkroom &amp; Perception (7)</button>
-          <button type="button" class="underline-filter-btn" data-plate-filter="3d" aria-pressed="false">3D &amp; Cinema (3)</button>
-        </div>
-        <div class="film-transport">
-          <span class="filter-status mono" id="plate-filter-status" aria-live="polite">Showing 21 of 21 proof plates</span>
-          <div class="transport-btns">
-            <button type="button" class="transport-btn" id="strip-prev" aria-label="Scroll contact sheet backward">&larr;</button>
-            <button type="button" class="transport-btn" id="strip-next" aria-label="Scroll contact sheet forward">&rarr;</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Full-Bleed 35mm Celluloid Filmstrip Cut Across the Cotton-Rag Broadsheet -->
-    <div class="filmstrip-shell">
-      <div class="sprocket-rail sprocket-rail-top" aria-hidden="true">
-        <div class="sprocket-holes"></div>
-        <div class="film-edge-code">
-          <span>DSTACK OPTICS 5219</span>
-          <span>&#9651; 00A &mdash; 20A</span>
-          <span>SAFETY FILM · CIE76 LAB VERIFIED</span>
-          <span>DRAG OR SCROLL FILMSTRIP &rarr;</span>
-        </div>
-      </div>
-
-      <div class="plates-strip" id="plates-grid" tabindex="0" aria-label="21 studio proof plates horizontal contact sheet">
-        <article class="plate-card" data-orient="landscape" data-category="3d" data-num="00" data-title="Evolution of Agentic Systems — 3D World" data-cmd="world-media &rarr; cinema-bundle &rarr; cinema-qa" data-catlabel="3D &amp; Cinema" data-notes="Layer 03 Host Pass-Through Shuttle frame captured from docs/agents-cinema.html with Three.js PBR materials, counterfactual drawer, and single window.renderAt(t) bus." data-demo="agents-cinema.html" data-demolabel="3D Cinema Atlas">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">00A</span><span class="frame-cmd">world-media · cinema-qa</span></div>
-            <div class="film-gate"><img src="assets/plates/00_agents_cinema_3d.jpg" width="1400" height="875" alt="Layer 03 Host Pass-Through Shuttle in the 3D Cinema Atlas" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Evolution of Agentic Systems</h3>
-              <p class="plate-note">15 playable 3D worlds across 14 causal layers with +32/+16 deg orbit QA.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="product" data-num="18" data-title="Operate Mode: Invoice Discrepancy Workbench" data-cmd="pitch-worlds --mode operate &rarr; dom-audit --responsive --a11y" data-catlabel="Product &amp; Web" data-notes="Two layout treatments over identical PO-88210 line items (+$1,420.00 variance), plus pending, HTTP 503 failure, and recovered ERP sync states verified at 1440px, 768px, and 390px." data-demo="demos/invoice-discrepancy-operate.html" data-demolabel="Operate Workbench">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">18A</span><span class="frame-cmd">pitch-worlds · dom-audit</span></div>
-            <div class="film-gate"><img src="assets/plates/18_operate_invoice_discrepancy.jpg" width="1400" height="815" alt="Operate Mode invoice discrepancy Treatment A, Treatment B, and mobile proof sheet" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Invoice Discrepancy Workbench</h3>
-              <p class="plate-note">Split Ledger vs. Exception Triage and HTTP 503 recovery flow.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="spec" data-num="19" data-title="Project Spec &amp; Fresh-Reviewer Review Loop" data-cmd="spec draft &rarr; spec validate &rarr; review pack &rarr; merge &rarr; resolve" data-catlabel="Spec &amp; Review (v7.4.0)" data-notes="Tide Line 1080x1350 poster spec validated with 0 errors, followed by deterministic FIX_MEASURED rejection, 5-reviewer A1:H8 findings, kept deliberate break, and 2-round convergence." data-demo="demos/spec-review-loop.html" data-demolabel="Spec &amp; Review Loop">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">19A</span><span class="frame-cmd">spec · review loop</span></div>
-            <div class="film-gate"><img src="assets/plates/19_spec_review_loop.jpg" width="1400" height="815" alt="Project Spec and Fresh-Reviewer Review Loop proof sheet" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Project Spec &amp; Review Loop</h3>
-              <p class="plate-note">Measured gate + 5 isolated reviewers + 2 clean convergence rounds.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="product" data-num="20" data-title="Read Mode &amp; Scoped Editorial Series Studio" data-cmd="revise --asset cover &rarr; pixel-diff &rarr; accept-revision" data-catlabel="Product &amp; Web" data-notes="65ch editorial passage synchronized with live Notan polarity and Delta E optical figure, demonstrating scoped token updates across Estuary and Channel with 0.00% protected drift." data-demo="demos/scoped-editorial-series.html" data-demolabel="Scoped Series Studio">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">20A</span><span class="frame-cmd">revise · pixel-diff</span></div>
-            <div class="film-gate"><img src="assets/plates/20_scoped_editorial_series.jpg" width="1400" height="815" alt="Read Mode Scoped Editorial Series Studio composite proof sheet" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Scoped Editorial Series Studio</h3>
-              <p class="plate-note">65ch reading width, Notan figure, and regional locks across issues.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="product" data-num="17" data-title="Image-First Web Transmutation (Watercolor Atlas)" data-cmd="dream-web &rarr; transmute-web &rarr; dom-audit --responsive --a11y" data-catlabel="Product &amp; Web" data-notes="Three full-page NB3 studies distilled into 15.42:1 WCAG AA tokens, objectBoundingBox SVG masks, and adjacent notch cards tested across 1440px, 768px, and 390px." data-demo="watercolor-run-atlas.html" data-demolabel="Watercolor Atlas">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">17A</span><span class="frame-cmd">dream-web · transmute-web</span></div>
-            <div class="film-gate"><img src="assets/plates/17_image_first_web_transmutation.jpg" width="1400" height="815" alt="Dream to Decompose to Live Responsive DOM transmutation proof sheet" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Image-First Web Transmutation</h3>
-              <p class="plate-note">Three non-box web studies transmuted to WCAG AA SVG and DOM.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="3d" data-num="01" data-title="Three.js x Nano Banana 3 Bridges &amp; Keynote" data-cmd="three-stage · clay-bake · deck" data-catlabel="3D &amp; Cinema" data-notes="Real-time PMREM IBL lighting, GLSL silk refraction, 10.75s clay-bake camera-projected UV prism, and five-slide ELK/Notan keynote deck." data-demo="demos/three-stage-275d.html" data-demolabel="2.75D Stage">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">01A</span><span class="frame-cmd">three-stage · clay-bake</span></div>
-            <div class="film-gate"><img src="assets/plates/01_threejs_nb3_bridges.jpg" width="1400" height="1055" alt="Four-panel proof of three-stage 2.75D, clay-bake, projected UV prism, and keynote wall" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Three.js &amp; NB3 Stage Bridges</h3>
-              <p class="plate-note">PMREM environment lighting, clay-bake prism, and keynote wall.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="darkroom" data-num="02" data-title="Optical Pass &amp; Geometry-Locked Re-Bake" data-cmd="decompose &rarr; sandwich --optical-pass &rarr; rebake --regions" data-catlabel="Darkroom &amp; Perception" data-notes="Moved chrome sphere (+155px) re-baked with contact shadow, mirror reflection, and amber vase bounce light; protected pixels verified against source." data-demo="demos/optical-darkroom.html" data-demolabel="Darkroom Studio">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">02A</span><span class="frame-cmd">sandwich · rebake</span></div>
-            <div class="film-gate"><img src="assets/plates/02_obsessive_optical_pass_rebake.jpg" width="1400" height="925" alt="Optical pass normal-map warp and physics re-bake comparison" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Optical Pass &amp; Re-Bake</h3>
-              <p class="plate-note">Silk normal warp and light transport recomputed after object move.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="darkroom" data-num="03" data-title="Layer Decomposition, Editable SVG &amp; Doodle Edit" data-cmd="decompose · svg-layer · shoot --mask" data-catlabel="Darkroom &amp; Perception" data-notes="Single-call background de-occlusion plus RGBA foreground layers, live SVG text/filters with stripped external @imports, and doodle-guided cobalt sphere swap." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">03A</span><span class="frame-cmd">decompose · svg-layer</span></div>
-            <div class="film-gate"><img src="assets/plates/03_nb3_decompose_svg_softmask.jpg" width="1400" height="1138" alt="Layer decomposition, editable SVG layering, and doodle edit results" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Decompose, Editable SVG &amp; Doodle</h3>
-              <p class="plate-note">Translucent RGBA extraction, named SVG layers, and localized edits.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="darkroom" data-num="04" data-title="Nano Banana 3 vs 2.1 Six-Case Benchmark" data-cmd="grade-ab · read-proof" data-catlabel="Darkroom &amp; Perception" data-notes="Controlled A/B evaluations across interleaved typography, specular caustics, orthographic cutaways, and multi-plane editorial hierarchy." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">04A</span><span class="frame-cmd">grade-ab · benchmark</span></div>
-            <div class="film-gate"><img src="assets/plates/04_nb3_vs_nb21_benchmark.jpg" width="1400" height="1009" alt="Six controlled A/B visual tests comparing NB3 and NB2.1" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">NB3 vs. NB2.1 Six-Case A/B</h3>
-              <p class="plate-note">Interleaved typography, caustics, and orthographic cutaways.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="darkroom" data-num="05" data-title="Native Transparent RGBA Cutout Fidelity" data-cmd="decompose --background transparent · matte" data-catlabel="Darkroom &amp; Perception" data-notes="Direct transparent RGBA asset extraction preserving ~0.3% anti-aliased optical edge fidelity without backdrop color spill." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">05A</span><span class="frame-cmd">matte · RGBA</span></div>
-            <div class="film-gate"><img src="assets/plates/05_nb3_native_rgba_features.jpg" width="1400" height="786" alt="Native transparent RGBA alpha cutout fidelity test" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Native RGBA Cutout Features</h3>
-              <p class="plate-note">Clean 0.3% anti-aliased foreground edges with zero backdrop spill.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="spec" data-num="06" data-title="Visual Genome Forks &amp; Sealed Blind Pin-Up" data-cmd="genome evolve · precompute · blind-lint · comp-sheet --blind" data-catlabel="Spec &amp; Review (v7.4.0)" data-notes="Three orthogonal forks under attention budget B=3.0, precomputed with ELK, Culori, apca-w3, OpenType, and d3-contour, sealed anonymously as X, Y, Z." data-demo="demos/blind-pinup-arena.html" data-demolabel="Blind Pin-Up Arena">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">06A</span><span class="frame-cmd">genome · blind-pack</span></div>
-            <div class="film-gate"><img src="assets/plates/06_visual_genome_blind_pinup.jpg" width="1400" height="655" alt="Sealed blind pin-up comparing Candidate X, Candidate Y, and Candidate Z" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Visual Genome Blind Pin-Up</h3>
-              <p class="plate-note">Exploit, Crossbreed, and Rule-Break forks sealed as X, Y, and Z.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="editorial" data-num="07" data-title="MUSE Eight-Plate Editorial Series" data-cmd="dna extract &rarr; shoot --preset editorial &rarr; diversity-check" data-catlabel="Editorial &amp; Covers" data-notes="Eight coordinated plates spanning dark and light value polarities with interleaved display serif typography and translucent silk drapery." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">07A</span><span class="frame-cmd">diversity-check · shoot</span></div>
-            <div class="film-gate"><img src="assets/plates/07_muse_8plate_editorial_series.jpg" width="1400" height="958" alt="MUSE eight-plate editorial series spanning light and dark polarities" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">MUSE Eight-Plate Series</h3>
-              <p class="plate-note">Balanced light and dark value polarities with silk depth overlap.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="3d" data-num="08" data-title="MUSE 3D Exhibition Keyframes" data-cmd="three-stage · cinema-qa" data-catlabel="3D &amp; Cinema" data-notes="Three-quarter parallax and camera orbit frames translating the MUSE editorial series into spatial exhibition rooms." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">08A</span><span class="frame-cmd">cinema · spatial</span></div>
-            <div class="film-gate"><img src="assets/plates/08_muse_3d_exhibition_keyframes.jpg" width="1400" height="607" alt="MUSE 3D exhibition spatial gallery keyframes" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">MUSE 3D Exhibition Keyframes</h3>
-              <p class="plate-note">Editorial plates staged across three-dimensional room planes.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="editorial" data-num="09" data-title="Collide 3x3 Polar Contact Sheet" data-cmd="collide --n 9 &rarr; crop-cell --cell 5" data-catlabel="Editorial &amp; Covers" data-notes="Nine combinatorial aesthetic recipes colliding Swiss grids, botanical woodcut, architectural monochrome, and refractive prisms before promoting one tile." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">09A</span><span class="frame-cmd">collide · crop-cell</span></div>
-            <div class="film-gate"><img src="assets/plates/09_collide_3x3_polar_contact_sheet.jpg" width="896" height="1200" alt="3x3 polar combinatorial contact sheet of nine poster concepts" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Collide 3x3 Polar Sheet</h3>
-              <p class="plate-note">Nine opposing aesthetic collisions explored before choosing one cell.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="editorial" data-num="10" data-title="JUICE Chromatic Cover Proof" data-cmd="pixel-audit --preset chromatic-poster" data-catlabel="Editorial &amp; Covers" data-notes="Cobalt and blood-orange two-hue dyad verified for figure-ground separation Delta E >= 40, interleaved serif masthead, and caustic drip shadow." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">10A</span><span class="frame-cmd">pixel-audit · chromatic</span></div>
-            <div class="film-gate"><img src="assets/plates/10_master_cover_juice.jpg" width="1045" height="1400" alt="JUICE editorial cover with cobalt backdrop and blood orange specular caustics" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">JUICE Cover Proof</h3>
-              <p class="plate-note">Two-hue cobalt/orange dyad with caustic light and Delta E &gt;= 40.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="editorial" data-num="11" data-title="CRUSH Chromatic Cover Proof" data-cmd="pixel-audit --preset chromatic-poster" data-catlabel="Editorial &amp; Covers" data-notes="Sister chromatic cover proof pairing bold typographic scale with tactile specular highlights and calibrated margin ink legibility." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">11A</span><span class="frame-cmd">pixel-audit · chromatic</span></div>
-            <div class="film-gate"><img src="assets/plates/11_master_cover_crush.jpg" width="1045" height="1400" alt="CRUSH editorial cover proof with calibrated two-hue palette" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">CRUSH Cover Proof</h3>
-              <p class="plate-note">Matched two-hue cover proof tested against chromatic-poster bounds.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="landscape" data-category="editorial" data-num="12" data-title="Living Darkroom Six-Plate Series" data-cmd="dna extract &rarr; shoot --session series.json" data-catlabel="Editorial &amp; Covers" data-notes="Six cohesive physical darkroom and material stills generated under one distilled World DNA chord across varying glass, ice, stone, and fabric subjects." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">12A</span><span class="frame-cmd">dna · shoot</span></div>
-            <div class="film-gate"><img src="assets/plates/12_living_darkroom_6plate_series.jpg" width="1400" height="1234" alt="Living Darkroom six-plate series across salt flat, glass flasks, ice, and fabric" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Living Darkroom Series</h3>
-              <p class="plate-note">Cohesive multi-subject material stills anchored by one World DNA.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="editorial" data-num="13" data-title="Atelier Material-Culture Graft (Rangefinder)" data-cmd="dna extract &rarr; shoot --preset atelier-world" data-catlabel="Editorial &amp; Covers" data-notes="2K plate (1530x2720) grafting Huichol glass beadwork onto a machined brass rangefinder over travertine stone, approved at Delta E = 52.6." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">13A</span><span class="frame-cmd">shoot --preset atelier</span></div>
-            <div class="film-gate"><img src="assets/plates/13_atelier_beaded_rangefinder.jpg" width="787" height="1400" alt="Brass rangefinder camera with beaded leatherette on travertine stone plinth" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Atelier Beaded Rangefinder</h3>
-              <p class="plate-note">2K tactile still gated against atelier-world taste manifold (Delta E 52.6).</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="darkroom" data-num="14" data-title="Provencal Plein-Air Oil Anachronism" data-cmd="shoot --preset atelier-world · taste score" data-catlabel="Darkroom &amp; Perception" data-notes="Impasto oil landscape graft holding high subject-ground luminance contrast (Delta E = 72.5) with explicit brush relief." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">14A</span><span class="frame-cmd">shoot · taste</span></div>
-            <div class="film-gate"><img src="assets/plates/14_provencal_oil_anachronism.jpg" width="787" height="1400" alt="Provencal plein-air oil anachronism plate at Delta E 72.5" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Provencal Oil Anachronism</h3>
-              <p class="plate-note">Thick-impasto study verified at Delta E = 72.5 against T+ anchors.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="darkroom" data-num="15" data-title="Pixel-Aligned Surface Normals Map" data-cmd="perceive rangefinder.jpg --mode normals" data-catlabel="Darkroom &amp; Perception" data-notes="Lossless tangent-space surface normals inferred directly from Plate 13 at full 1530x2720 alignment, capturing individual beads and brass knurling." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">15A</span><span class="frame-cmd">perceive --mode normals</span></div>
-            <div class="film-gate"><img src="assets/plates/15_nb3_perceive_3d_normals.jpg" width="787" height="1400" alt="Pixel-aligned surface normal map of beaded rangefinder camera" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Perceived 3D Surface Normals</h3>
-              <p class="plate-note">Pixel-aligned normal map preserving fine brass knurling and bead relief.</p>
-            </div>
-          </button>
-        </article>
-
-        <article class="plate-card" data-orient="portrait" data-category="darkroom" data-num="16" data-title="Referring Segmentation Mask for Protected Regions" data-cmd="perceive rangefinder.jpg --mode segment --regions-out regions.json" data-catlabel="Darkroom &amp; Perception" data-notes="Binary referring segmentation mask isolating the camera silhouette ([239, 1071, 1299, 1914]) to lock geometry during subsequent rebake passes." data-demo="" data-demolabel="">
-          <button type="button" class="plate-trigger">
-            <div class="film-frame-top"><span class="frame-code">16A</span><span class="frame-cmd">perceive --mode segment</span></div>
-            <div class="film-gate"><img src="assets/plates/16_nb3_perceive_segment_mask.png" width="787" height="1400" alt="White binary segmentation mask isolating camera silhouette on black" loading="lazy" draggable="false" /></div>
-            <div class="film-frame-meta">
-              <h3 class="plate-title">Protected Segmentation Mask</h3>
-              <p class="plate-note">Auto-derived regions.json bounding box [239, 1071, 1299, 1914].</p>
-            </div>
-          </button>
-        </article>
-      </div>
-
-      <div class="sprocket-rail sprocket-rail-bottom" aria-hidden="true">
-        <div class="film-edge-code">
-          <span>EASTMAN KODAK 5219 · DARKROOM PROOF STRIP</span>
-          <span>21 MOUNTED FRAMES · CLICK ANY FRAME TO INSPECT</span>
-        </div>
-        <div class="sprocket-holes"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Warm Archival Museum Folio Sheet Lightbox -->
-  <dialog id="plate-lightbox" class="lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
-    <div class="lightbox-inner">
-      <div class="lightbox-bar">
-        <div>
-          <span class="mono lightbox-index" id="lightbox-index">Plate 00</span>
-          <h2 id="lightbox-title">Studio Proof Plate</h2>
-        </div>
-        <form method="dialog">
-          <button type="submit" class="folio-btn" autofocus>Close</button>
-        </form>
-      </div>
-      <div class="lightbox-body">
-        <div class="lightbox-img-wrap">
-          <img id="lightbox-img" src="assets/plates/00_agents_cinema_3d.jpg" alt="Selected studio proof plate" draggable="false" />
-        </div>
-        <div class="lightbox-info">
-          <dl class="lightbox-kv">
-            <div>
-              <dt>Category</dt>
-              <dd id="lightbox-category">3D &amp; Cinema</dd>
-            </div>
-            <div>
-              <dt>Command Lineage</dt>
-              <dd class="mono" id="lightbox-cmd">world-media &rarr; cinema-bundle</dd>
-            </div>
-            <div>
-              <dt>Measured Evidence &amp; Notes</dt>
-              <dd id="lightbox-notes">Captured frame details.</dd>
-            </div>
-          </dl>
-          <a href="agents-cinema.html" id="lightbox-demo-link" class="ink-stamp-btn lightbox-demo-cta">Open Interactive Demo &rarr;</a>
-        </div>
-      </div>
-      <div class="lightbox-foot">
-        <span class="mono lightbox-hint">Swipe, use ArrowLeft / ArrowRight to browse, or Esc to close</span>
-        <div class="lightbox-actions">
-          <button type="button" class="folio-btn" id="lightbox-prev">Previous</button>
-          <button type="button" class="folio-btn" id="lightbox-next">Next</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- ACT V: PRINTED REFERENCE FOLIO FOR SKILLS, 44 CLI PRIMITIVES & INSTALL -->
-  <section class="editorial-act" id="skills" aria-labelledby="skills-heading">
-    <div class="sheet-wrap">
-      <header class="act-head">
-        <p class="folio-kicker">Act V · Printed Reference Folio · Architecture &amp; Command Surface</p>
-        <div class="act-head-split">
-          <h2 id="skills-heading">Five skills, 44 CLI primitives</h2>
-          <p class="section-standfirst">
-            Start with Python 3.12+ and Pillow. Add Node for project specs and review, the locked JavaScript packages for 3D, and Playwright with Chromium for browser checks.
-          </p>
-        </div>
-      </header>
-
-      <!-- Open Broadsheet Masthead Index for 5 Skills -->
-      <div class="skills-index" aria-label="Bundled agent skills">
-        <div class="skill-row">
-          <div class="skill-name mono">dstack</div>
-          <div class="skill-desc">Direct, compare, validate project specs, run five-reviewer loops, and apply regional token revisions.</div>
-          <div class="skill-deps mono">requires: visual-essay</div>
-        </div>
-        <div class="skill-row">
-          <div class="skill-name mono">visual-essay-studio</div>
-          <div class="skill-desc">Produce interactive 2D or 3D playable essays across the 4-Axis Operator Grammar and verify clock playback.</div>
-          <div class="skill-deps mono">requires: dstack, visual-essay</div>
-        </div>
-        <div class="skill-row">
-          <div class="skill-name mono">visual-essay</div>
-          <div class="skill-desc">Define and validate aesthetics.md, design.md, motion.md, and taste.md project specifications.</div>
-          <div class="skill-deps mono">core spec format</div>
-        </div>
-        <div class="skill-row">
-          <div class="skill-name mono">essay-gemini-art-director</div>
-          <div class="skill-desc">Direct Nano Banana 3 cutouts, PBR material maps, Gemini Omni video loops, and -20 LUFS Lyria audio stems.</div>
-          <div class="skill-deps mono">requires: dstack, visual-essay-studio</div>
-        </div>
-        <div class="skill-row">
-          <div class="skill-name mono">essay-tactic-composer</div>
-          <div class="skill-desc">Query 12 verified interactive tactics, 10 public-domain archives, and graft callouts onto one shared clock.</div>
-          <div class="skill-deps mono">requires: visual-essay-studio</div>
-        </div>
-      </div>
-
-      <!-- Unboxed Printed Dictionary / Glossary CLI Explorer -->
-      <div class="cli-folio" aria-labelledby="cli-heading">
-        <div class="cli-folio-head">
-          <h3 id="cli-heading">Interactive CLI Command Glossary</h3>
-          <span class="mono cli-exit-legend">exit 0 pass · exit 1 check fail · exit 2 input error</span>
-        </div>
-
-        <div class="underline-tabs cli-group-tabs" role="tablist" aria-label="CLI command groups">
-          <button type="button" class="underline-tab" role="tab" data-cli-group="darkroom" aria-selected="true">Darkroom (12)</button>
-          <button type="button" class="underline-tab" role="tab" data-cli-group="stage" aria-selected="false">Stage (11)</button>
-          <button type="button" class="underline-tab" role="tab" data-cli-group="checks" aria-selected="false">Checks (9)</button>
-          <button type="button" class="underline-tab" role="tab" data-cli-group="review" aria-selected="false">Review (11)</button>
-          <button type="button" class="underline-tab" role="tab" data-cli-group="aesthetics" aria-selected="false">Aesthetics (9)</button>
-        </div>
-
-        <p class="cli-group-note" id="cli-group-note" hidden>
-          Taste-space visual corpus &amp; SREF chord builder:
-          <a href="https://vamsiramakrishnan.github.io/dstack-aesthetics-corpus/" class="editorial-link" target="_blank" rel="noopener">Open live 2D Visual Taste-Space Atlas &rarr;</a>
-        </p>
-
-        <div class="cli-dictionary" id="cli-cmd-grid"></div>
-
-        <div class="ink-ruled-console">
-          <div class="ink-console-head">
-            <strong class="mono">Run from the repository root</strong>
-            <button type="button" class="hairline-copy-btn" id="copy-cli-example">Copy example</button>
-          </div>
-          <pre class="ink-code-block" role="region" aria-label="Example CLI invocation" tabindex="0"><code id="cli-example-code"></code></pre>
-        </div>
-      </div>
-
-      <!-- Open 2-Column Editorial Manifesto (Hairline Divided, Zero Boxes) -->
-      <div class="manifesto-columns">
-        <div class="manifesto-col">
-          <span class="folio-kicker">01 · Deterministic Code</span>
-          <h3>Keep exact data in code</h3>
-          <p>
-            Labels, numbers, interactive controls, Three.js geometry, and playback timing live in semantic HTML, SVG, WebGL, and JSON data so values never hallucinate and responsive breakpoints adapt from 1440px to 390px.
-          </p>
-        </div>
-        <div class="manifesto-col">
-          <span class="folio-kicker">02 · Generative Texture &amp; Light</span>
-          <h3>Use generative media for texture and light</h3>
-          <p>
-            Optional Google endpoints (--backend gemini) synthesize paper substrates, 360-degree lighting domes, Sobel normal/depth maps, masked atmospheric video, and editable RGBA cutouts gated by pixel-audit.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- INSTALL & FOOTNOTE COLOPHON STRIP -->
-  <section class="editorial-act install-act" id="install" aria-labelledby="install-heading">
-    <div class="sheet-wrap">
-      <header class="act-head">
-        <p class="folio-kicker">Setup &amp; Portability</p>
-        <div class="act-head-split">
-          <h2 id="install-heading">Install into Antigravity, Codex, Claude Code, or Cursor</h2>
-          <p class="section-standfirst">
-            The installer resolves skill dependencies from skill.toml, replaces managed skill folders safely, preserves user-authored skills, and caches locked JavaScript runtime modules outside skill directories.
-          </p>
-        </div>
-      </header>
-
-      <div class="install-folio">
-        <div class="underline-tabs install-tabs" role="tablist" aria-label="Installation target">
-          <button type="button" class="underline-tab" role="tab" data-install-tab="antigravity" aria-selected="true">Antigravity App &amp; CLI</button>
-          <button type="button" class="underline-tab" role="tab" data-install-tab="workspace" aria-selected="false">Project Workspace</button>
-          <button type="button" class="underline-tab" role="tab" data-install-tab="codex" aria-selected="false">Codex</button>
-          <button type="button" class="underline-tab" role="tab" data-install-tab="claude" aria-selected="false">Claude Code</button>
-          <button type="button" class="underline-tab" role="tab" data-install-tab="cursor" aria-selected="false">Cursor</button>
-          <button type="button" class="underline-tab" role="tab" data-install-tab="offline" aria-selected="false">Try CLI Offline</button>
-        </div>
-
-        <div class="ink-ruled-console">
-          <div class="ink-console-head">
-            <strong id="install-panel-title">Install all 5 skills + JS layout/3D runtime for Antigravity App &amp; CLI</strong>
-            <button type="button" class="hairline-copy-btn" id="copy-install-code">Copy snippet</button>
-          </div>
-          <pre class="ink-code-block" role="region" aria-labelledby="install-panel-title" tabindex="0"><code id="install-code"></code></pre>
-        </div>
-      </div>
-
-      <!-- Compact Unboxed 4-Column Footnote Colophon Strip -->
-      <div class="footnote-colophon" aria-label="Runtime requirements">
-        <div class="footnote-item">
-          <strong>Core CLI</strong>
-          <span>Python 3.12+ and Pillow. Project specs and review also need Node and the bundled visual-essay skill.</span>
-        </div>
-        <div class="footnote-item">
-          <strong>Browser Audits &amp; Pin-Ups</strong>
-          <span>Playwright and Chromium for dom-audit --responsive --a11y, blind pin-ups, and WebGL cinema-qa.</span>
-        </div>
-        <div class="footnote-item">
-          <strong>Layout &amp; 3D Bundling</strong>
-          <span>Node 22+ and ./install.sh --with-runtime for ELK, Culori, apca-w3, OpenType, and Three.js bundles.</span>
-        </div>
-        <div class="footnote-item">
-          <strong>1P Google Media (Optional)</strong>
-          <span>Examples here run without model calls. Gemini, auto selection with credentials, and live-only commands such as rebake and svg-layer can incur charges.</span>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="colophon">
-  <div class="sheet-wrap colophon-grid">
-    <div>
-      <p class="folio-kicker">Dogfooded Design Verification · Cotton-Rag Broadsheet &amp; Optical Darkroom Edition</p>
-      <h2>Built and audited with dstack v8.1.0</h2>
-      <p class="section-standfirst">
-        This page and the three v7.4.0 interactive showcases use one shared token block (&lt;style id="dstack-tokens"&gt;), pass 3-width dom-audit across 1440px, 768px, and 390px, and load zero external CDN scripts or fonts.
-      </p>
-      <ul class="footer-links" aria-label="Repository and documentation links">
-        <li><a href="DESIGN.md" class="editorial-link">Portable DESIGN.md tokens</a></li>
-        <li><a href="https://vamsiramakrishnan.github.io/dstack-aesthetics-corpus/" class="editorial-link" target="_blank" rel="noopener">2D Visual Taste-Space Atlas</a></li>
-        <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/showcases/README.md" class="editorial-link">Studio gallery Markdown</a></li>
-        <li><a href="https://github.com/vamsiramakrishnan/dstack" class="editorial-link">MIT License · GitHub</a></li>
-      </ul>
-    </div>
-
-    <dl class="receipt-ledger" aria-label="Measured verification receipts">
-      <div class="receipt-row">
-        <dt>Obsidian Ink on Cotton Rag</dt>
-        <dd class="mono">16.06 : 1 (WCAG AAA)</dd>
-      </div>
-      <div class="receipt-row">
-        <dt>Vermilion &amp; Prussian Ink</dt>
-        <dd class="mono">5.68 / 7.68 : 1 (AA+ / AAA)</dd>
-      </div>
-      <div class="receipt-row">
-        <dt>Optical Split-Wipe &amp; 35mm Strip</dt>
-        <dd class="mono">Zero-Card Broadsheet + Darkroom Film</dd>
-      </div>
-      <div class="receipt-row">
-        <dt>3-Width DOM + A11y</dt>
-        <dd class="mono">0 overflows · 0 overlaps</dd>
-      </div>
-    </dl>
+<main id="content" class="stage">
+  <div class="say">
+    <h1>Teach your coding agent to judge its own designs</h1>
+    <p>dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with their names hidden, measures the page in a browser and fixes what fails.</p>
   </div>
-</footer>
+  <div class="test" id="test">
+    <p>This is how your agent tests its own work: two versions, called only X and Y, so that the judge cannot tell which one it prefers.</p>
+    <p class="ask" id="ask">A cloud doubles in volume. Which drawing shows it?</p>
+    <p class="how-to">Drag the slider to make the cloud grow, then choose.</p>
+    <div class="pair" role="group" aria-labelledby="ask">
+      <div class="half" data-kind="one"><b>X</b><div class="sky"><img class="first" src="assets/site/cloud.webp" width="773" height="402" alt=""><img class="second" src="assets/site/cloud.webp" width="773" height="402" alt=""></div><button type="button" data-pick="0">X shows it</button></div>
+      <div class="half" data-kind="two"><b>Y</b><div class="sky"><img class="first" src="assets/site/cloud.webp" width="773" height="402" alt=""><img class="second" src="assets/site/cloud.webp" width="773" height="402" alt=""></div><button type="button" data-pick="1">Y shows it</button></div>
+    </div>
+    <label class="volume"><span>1 km³</span><input type="range" min="1" max="2" step="0.01" value="2" aria-label="Volume of the cloud"><span>2 km³</span></label>
+    <p class="verdict" role="status"><noscript>We kept X. Two clouds look like one that split, so nothing seems to have doubled. One cloud grows 26% wider, which is what twice the volume looks like.</noscript></p>
+  </div>
+  <div class="start">
+    <div class="setup">
+      <fieldset class="hosts">
+        <legend class="quiet">Install for</legend>
+        <!-- gen:host-picker -->
+<label><input type="radio" name="host" value="claude" data-ask="type /dstack, then say what you want to make" checked><span>Claude Code</span></label>
+<label><input type="radio" name="host" value="antigravity" data-ask="type /dstack, then say what you want to make"><span>Antigravity</span></label>
+<label><input type="radio" name="host" value="codex" data-ask="type $dstack, then say what you want to make"><span>Codex</span></label>
+<label><input type="radio" name="host" value="cursor" data-ask="say what you want to make. The agent picks up dstack when the request fits"><span>Cursor</span></label>
+<!-- /gen:host-picker -->
+      </fieldset>
+      <div class="command"><pre tabindex="0"><code>git clone https://github.com/<wbr>vamsiramakrishnan/dstack
+cd dstack
+./install.sh --target <span data-host>claude</span></code></pre><button class="copy" type="button">Copy</button></div>
+    </div>
+    <!-- gen:host-start -->
+<p class="after">Start a new session and <span data-ask>type /dstack, then say what you want to make</span>.</p>
+<!-- /gen:host-start -->
+    <p class="after">It needs Git and Python 3.12 or newer. You can <a href="#install">update or remove it</a> at any time.</p>
+  </div>
+</main>
+<div class="horizon"><img src="assets/site/hills.svg" width="1600" height="190" alt=""></div>
+</div>
 
-<script src="scripts/dstack-site.js"></script>
+<section id="how" class="how">
+  <div class="lead">
+    <h2>One request, from start to finish</h2>
+    <p>This is a real run. A new agent got dstack and one request: “Make a status page for a small ferry line: three routes, one is delayed by 40 minutes, one is cancelled today because of wind. People check it on their phone at the dock.”</p>
+  </div>
+  <div class="run">
+    <div class="versions">
+      <h3>It builds two versions</h3>
+      <figure>
+        <figcaption><b>X</b> By route</figcaption>
+        <a href="assets/site/ferry-x.webp"><img src="assets/site/ferry-x.webp" width="780" height="1858" loading="lazy" alt="Version X on a phone. Three blocks, one for each route: on time, delayed 40 minutes, and cancelled today because of wind. The next departures are the largest type."></a>
+      </figure>
+      <figure>
+        <figcaption><b>Y</b> By time</figcaption>
+        <a href="assets/site/ferry-y.webp"><img src="assets/site/ferry-y.webp" width="780" height="1904" loading="lazy" alt="Version Y on a phone. Three columns, one for each route, share a time axis from 14:00 to 19:00. Every departure is a box at its time, and a red line marks 14:20."></a>
+      </figure>
+      <p>Both show the same facts, and both pass every measurement. So a check cannot say which one is better.</p>
+    </div>
+    <div>
+      <h3>Two new agents choose</h3>
+      <p>They get the request and <a href="commands.html#blind-pack">one picture with both</a>, and are not told who made them. Both chose X.</p>
+      <blockquote>Each route has its own status line, so the state of each route can be read without a legend.</blockquote>
+      <p>Both also found the same gap in it.</p>
+      <blockquote>A person at 14:20 cannot tell how stale the data is without doing the sum.</blockquote>
+      <p>And one had a better idea for the top.</p>
+      <blockquote>For someone at the dock, the cancellation is the most urgent news.</blockquote>
+    </div>
+    <div>
+      <h3>It fixes what they found</h3>
+      <figure>
+        <figcaption>Opened an hour after its last update</figcaption>
+        <a href="ferry.html"><img src="assets/site/ferry-final.webp" width="780" height="1982" loading="lazy" alt="The finished page. A black bar at the top says: These times are over 1 hour old. Reload, or call the office. The headline names the cancelled route first."></a>
+      </figure>
+      <p>The headline now starts with the cancelled route. The page says how old its times are, and warns when they are too old to trust. <a href="ferry.html">Open the page</a></p>
+    </div>
+  </div>
+  <div class="checks">
+    <div>
+      <h3>It measures the page</h3>
+      <p>The command <a href="commands.html#dom-audit"><code>dom-audit</code></a> opens the page in a browser at laptop, tablet and phone width. It lists what would trip somebody up, with the element and the number to fix. This website has to pass the same check. In its <a href="https://github.com/vamsiramakrishnan/dstack/blob/59b3aa70fa4d2e9a5589badbdf012fb806006d66/docs/index.html">old version</a>, 62 links and buttons were too small to hit on a phone, and 153 pieces of text were too small to read.</p>
+    </div>
+    <div>
+      <h3>A last reader decides</h3>
+      <p>One more new agent gets the request and the finished page, and nothing about what came before. It accepts the page or sends it back. It accepted this one.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demos" class="demos">
+  <div class="lead">
+    <h2>Open one and try it</h2>
+    <p>Each demo is one web page that an agent built with dstack. Open it, do the thing it suggests, then copy the prompt to start something like it.</p>
+  </div>
+  <!-- gen:demos -->
+<div class="wall">
+<article class="demo" id="cloud-mass">
+<a class="shot" href="demos/cloud-mass.html"><img src="assets/demos/cloud-mass.jpg" width="1200" height="750" loading="lazy" alt=""><h3>How heavy is a cloud?</h3></a>
+<p>A cloud holds half a gram of water per cubic meter. In one cubic kilometer that adds up to 500 tonnes.</p>
+<p class="try"><b>Try this:</b> Drag from 1 km³ to 2 km³. The water doubles, but the cloud only gets 26% wider.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Explain how much water a cloud holds with one picture that I can drag. Show two ways to draw a cloud that doubles in volume, and keep the one that people read correctly.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#blind-pack"><code>blind-pack</code></a>, <a href="commands.html#pixel-diff"><code>pixel-diff</code></a></p></details>
+</article>
+<article class="demo" id="invoice-discrepancy-operate">
+<a class="shot" href="demos/invoice-discrepancy-operate.html"><img src="assets/demos/invoice-discrepancy-operate.jpg" width="1200" height="750" loading="lazy" alt=""><h3>Resolve an invoice price difference</h3></a>
+<p>A buyer has to explain a $1,420 difference and decide what to pay. Two layouts show the same facts.</p>
+<p class="try"><b>Try this:</b> Find the line that causes the difference, write a note, make the save fail, then retry without typing the note again.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>A buyer needs to resolve an invoice price discrepancy. Use the existing fields. Show two ways to present the mismatch and the action that releases the invoice. Keep the supplier, amounts and invoice number identical.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#dom-audit"><code>dom-audit</code></a>, <a href="commands.html#contrast"><code>contrast</code></a></p></details>
+</article>
+<article class="demo" id="watercolor-run-atlas">
+<a class="shot" href="watercolor-run-atlas.html"><img src="assets/demos/watercolor-run-atlas.jpg" width="1200" height="750" loading="lazy" alt=""><h3>Saturday morning run</h3></a>
+<p>A 12.4 km run on a painted map. Only the map is a picture. The route, labels and numbers are live.</p>
+<p class="try"><b>Try this:</b> Play the route, or choose a kilometer in the table, and watch the marker, pace and heart rate move together.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Turn my run into a painted map with live labels and charts. Paint the map without any text, and keep the route, numbers and controls in code so that I can edit them.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#shoot"><code>shoot</code></a>, <a href="commands.html#font-audit"><code>font-audit</code></a></p></details>
+</article>
+<article class="demo" id="agents-cinema">
+<a class="shot" href="agents-cinema.html"><img src="assets/demos/agents-cinema.jpg" width="1200" height="750" loading="lazy" alt=""><h3>The evolution of agentic systems</h3></a>
+<p>Fourteen small 3D scenes. Each one shows how an idea behind AI agents solved the problem that came before it.</p>
+<p class="try"><b>Try this:</b> Use the arrows to move on. Press the counter between them to see all fourteen, and open any one.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Explain how AI agents work as a sequence of small 3D scenes. Each scene should show the problem that the next one solves.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#cinema-scaffold"><code>cinema-scaffold</code></a>, <a href="commands.html#cinema-bundle"><code>cinema-bundle</code></a>, <a href="commands.html#cinema-qa"><code>cinema-qa</code></a></p></details>
+</article>
+<article class="demo" id="optical-darkroom">
+<a class="shot" href="demos/optical-darkroom.html"><img src="assets/demos/optical-darkroom.jpg" width="1200" height="750" loading="lazy" alt=""><h3>Type behind silk and glass</h3></a>
+<p>An editable headline sits behind a photograph of silk. The folds bend the letters and the weave softens them.</p>
+<p class="try"><b>Try this:</b> Type your own word, then switch to the flat paste and compare.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Put an editable headline behind this photo of silk. The folds should bend the letters and the weave should soften them. Keep the text live.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#decompose"><code>decompose</code></a>, <a href="commands.html#relief"><code>relief</code></a>, <a href="commands.html#rebake"><code>rebake</code></a></p></details>
+</article>
+<article class="demo" id="three-stage-275d">
+<a class="shot" href="demos/three-stage-275d.html"><img src="assets/demos/three-stage-275d.jpg" width="1200" height="750" loading="lazy" alt=""><h3>Quiet: flat layers in 3D</h3></a>
+<p>Flat pictures stand at different depths around a 3D shape, and the silk in front bends what is behind it.</p>
+<p class="try"><b>Try this:</b> Move the Angle slider, then switch Bending off.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Make a product poster with real depth. Put a 3D object between flat photo layers, let the cloth in front bend what is behind it, and let me turn it a little.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#matte"><code>matte</code></a>, <a href="commands.html#relief"><code>relief</code></a>, <a href="commands.html#bundle"><code>bundle</code></a></p></details>
+</article>
+<article class="demo" id="clay-bake-3d">
+<a class="shot" href="demos/clay-bake-3d.html"><img src="assets/demos/clay-bake-3d.jpg" width="1200" height="750" loading="lazy" alt=""><h3>Clay bake</h3></a>
+<p>A simple gray 3D model, painted once by an image model. The painting is projected back onto it, so it turns as one object.</p>
+<p class="try"><b>Try this:</b> Drag it or let it turn, then switch Painted off to see the plain model.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Block out a glass award on a stone base in plain 3D. Have the image model paint it, and project the painting back so that I can turn it.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#bundle"><code>bundle</code></a>, <a href="commands.html#rebake"><code>rebake</code></a></p></details>
+</article>
+<article class="demo" id="cinema-keynote">
+<a class="shot" href="demos/cinema-keynote.html"><img src="assets/demos/cinema-keynote.jpg" width="1200" height="750" loading="lazy" alt=""><h3>Quiet Physics, a five-slide deck</h3></a>
+<p>A talk in one HTML file, with a title that stands behind real silk.</p>
+<p class="try"><b>Try this:</b> Go through it with the arrow keys or the buttons. All slides and Notes show the rest of the talk.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Make a five-slide talk as one HTML file. Open with the hardest claim, put the evidence right after it, and write speaker notes.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#sandwich"><code>sandwich</code></a>, <a href="commands.html#font-audit"><code>font-audit</code></a></p></details>
+</article>
+<article class="demo" id="blind-pinup-arena">
+<a class="shot" href="demos/blind-pinup-arena.html"><img src="assets/demos/blind-pinup-arena.jpg" width="1200" height="750" loading="lazy" alt=""><h3>A blind comparison page</h3></a>
+<p>The page that comp-sheet makes when you want to choose between versions yourself, before you know which is which.</p>
+<p class="try"><b>Try this:</b> Look at the versions through the magnifier and in gray. Choose one, save the decision, and the names appear.</p>
+<details><summary>Ask for something like it</summary>
+<div class="command prompt"><pre tabindex="0"><code>Make three versions of this poster and a blind comparison page, so that I can choose before I know which is which.</code></pre><button class="copy" type="button">Copy</button></div>
+<p>Commands for this kind of work: <a href="commands.html#comp-sheet"><code>comp-sheet</code></a>, <a href="commands.html#blind-pack"><code>blind-pack</code></a></p></details>
+</article>
+</div>
+<!-- /gen:demos -->
+  <p class="more">The repository has <a href="https://github.com/vamsiramakrishnan/dstack/blob/main/showcases/README.md">more pictures from earlier work</a>.</p>
+</section>
+
+<section id="skills" class="skills">
+  <div class="lead">
+    <h2>Five skills. Start with dstack.</h2>
+    <p>A skill is a folder of instructions and tools that your agent reads when the job calls for it. Most work needs only the first one. The others are for visual essays: pages that explain something by letting you change it.</p>
+  </div>
+  <!-- gen:skills -->
+<ul class="five">
+<li><h3><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/SKILL.md">dstack</a></h3><p>Make, compare and check visual work of any kind: a page, a product screen, a poster, a chart or a video.</p></li>
+<li><h3><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/visual-essay-studio/SKILL.md">visual-essay-studio</a></h3><p>Build a page that explains something by letting the reader change it, in 2D or 3D, and export it as a film.</p></li>
+<li><h3><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/visual-essay/SKILL.md">visual-essay</a></h3><p>Build an essay that moves as the reader scrolls, from four short design files, with a check at every stage.</p></li>
+<li><h3><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/essay-gemini-art-director/SKILL.md">essay-gemini-art-director</a></h3><p>Direct pictures, video and sound from Google models for an essay, and check what comes back.</p></li>
+<li><h3><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/essay-tactic-composer/SKILL.md">essay-tactic-composer</a></h3><p>Borrow one interaction or effect from a reference and fit it into an essay.</p></li>
+</ul>
+<!-- /gen:skills -->
+  <div class="strip-title">
+    <h3>Eight pictures to aim for</h3>
+    <p>They come with dstack, and your agent looks at them before it starts. Each one links to the code for its main effect.</p>
+  </div>
+  <!-- gen:exemplars -->
+<ul class="strip">
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/reeded-glass-pom.glsl.js"><img src="assets/exemplars/01_reeded_monolith.webp" width="480" height="640" loading="lazy" alt=""><span>Reeded glass</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/omni-video-relief.js"><img src="assets/exemplars/02_nocturne_rain.webp" width="480" height="640" loading="lazy" alt=""><span>Night rain, relit</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/caustics-and-fresnel.glsl.js"><img src="assets/exemplars/03_submerged_caustics.webp" width="480" height="640" loading="lazy" alt=""><span>Under water</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/studio-rect-lights-and-lines.js"><img src="assets/exemplars/04_kintsugi_fresnel.webp" width="480" height="640" loading="lazy" alt=""><span>Gold seams</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/svg-extrude-3d.js"><img src="assets/exemplars/05_svg_extrude_studio.webp" width="480" height="640" loading="lazy" alt=""><span>Solid drawings</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/optical-rig-shoot.sh"><img src="assets/exemplars/06_deadpan_35mm.webp" width="480" height="640" loading="lazy" alt=""><span>A 35 mm still</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/tactile-atlas-stage.js"><img src="assets/exemplars/07_tactile_atlas.webp" width="560" height="380" loading="lazy" alt=""><span>A map with evidence</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/motion-craft-timing.js"><img src="assets/exemplars/08_archival_cinema.webp" width="560" height="380" loading="lazy" alt=""><span>Film timing</span></a></li>
+</ul>
+<!-- /gen:exemplars -->
+</section>
+
+<section id="commands" class="commands">
+  <div class="lead">
+    <h2>The commands behind it</h2>
+    <p>Your agent runs these while it works. They are ordinary command-line tools, so you can run them too. Each one prints JSON, and a check that fails says what to fix. <a href="commands.html">All commands, with an example for each</a></p>
+  </div>
+  <!-- gen:command-index -->
+<div class="groups">
+<div><h3><a href="commands.html#darkroom">Darkroom</a></h3><p>Prepare, generate and finish still images</p>
+<ul><li><a href="commands.html#matte"><code>matte</code></a></li><li><a href="commands.html#relief"><code>relief</code></a></li><li><a href="commands.html#sandwich"><code>sandwich</code></a></li><li><a href="commands.html#decompose"><code>decompose</code></a></li><li><a href="commands.html#svg-layer"><code>svg-layer</code></a></li><li><a href="commands.html#rebake"><code>rebake</code></a></li><li><a href="commands.html#dna"><code>dna</code></a></li><li><a href="commands.html#shoot"><code>shoot</code></a></li><li><a href="commands.html#refine"><code>refine</code></a></li><li><a href="commands.html#perceive"><code>perceive</code></a></li><li><a href="commands.html#film-finish"><code>film-finish</code></a></li><li><a href="commands.html#finish-audit"><code>finish-audit</code></a></li></ul></div>
+<div><h3><a href="commands.html#stage">Stage</a></h3><p>Build motion, 3D and multi-step artwork</p>
+<ul><li><a href="commands.html#omni"><code>omni</code></a></li><li><a href="commands.html#bundle"><code>bundle</code></a></li><li><a href="commands.html#world-media"><code>world-media</code></a></li><li><a href="commands.html#portal-bundle"><code>portal-bundle</code></a></li><li><a href="commands.html#cinema-scaffold"><code>cinema-scaffold</code></a></li><li><a href="commands.html#cinema-bundle"><code>cinema-bundle</code></a></li><li><a href="commands.html#cinema-qa"><code>cinema-qa</code></a></li><li><a href="commands.html#audio-flex"><code>audio-flex</code></a></li><li><a href="commands.html#solve"><code>solve</code></a></li><li><a href="commands.html#dag"><code>dag</code></a></li><li><a href="commands.html#workbench"><code>workbench</code></a></li></ul></div>
+<div><h3><a href="commands.html#checks">Checks</a></h3><p>Measure the result</p>
+<ul><li><a href="commands.html#contrast"><code>contrast</code></a></li><li><a href="commands.html#pixel-audit"><code>pixel-audit</code></a></li><li><a href="commands.html#pixel-diff"><code>pixel-diff</code></a></li><li><a href="commands.html#safe-zone"><code>safe-zone</code></a></li><li><a href="commands.html#crop-cell"><code>crop-cell</code></a></li><li><a href="commands.html#dom-audit"><code>dom-audit</code></a></li><li><a href="commands.html#video-qa"><code>video-qa</code></a></li><li><a href="commands.html#edit-audit"><code>edit-audit</code></a></li><li><a href="commands.html#font-audit"><code>font-audit</code></a></li><li><a href="commands.html#doctor"><code>doctor</code></a></li></ul></div>
+<div><h3><a href="commands.html#review">Review</a></h3><p>Compare versions and record decisions</p>
+<ul><li><a href="commands.html#comp-sheet"><code>comp-sheet</code></a></li><li><a href="commands.html#blind-pack"><code>blind-pack</code></a></li><li><a href="commands.html#grade-ab"><code>grade-ab</code></a></li><li><a href="commands.html#lint-critique"><code>lint-critique</code></a></li><li><a href="commands.html#diversity-check"><code>diversity-check</code></a></li><li><a href="commands.html#script-rehearse"><code>script-rehearse</code></a></li><li><a href="commands.html#motion-pair"><code>motion-pair</code></a></li><li><a href="commands.html#listen-room"><code>listen-room</code></a></li><li><a href="commands.html#edit-study"><code>edit-study</code></a></li><li><a href="commands.html#review-sheet"><code>review-sheet</code></a></li><li><a href="commands.html#review-ledger"><code>review-ledger</code></a></li></ul></div>
+<div><h3><a href="commands.html#aesthetics">Aesthetics</a></h3><p>Find and reuse a visual style</p>
+<ul><li><a href="commands.html#aesthetics-search"><code>aesthetics-search</code></a></li><li><a href="commands.html#aesthetics-compile"><code>aesthetics-compile</code></a></li><li><a href="commands.html#aesthetics-vote"><code>aesthetics-vote</code></a></li><li><a href="commands.html#aesthetics-verify"><code>aesthetics-verify</code></a></li><li><a href="commands.html#aesthetics-inbox"><code>aesthetics-inbox</code></a></li><li><a href="commands.html#aesthetics-harvest"><code>aesthetics-harvest</code></a></li><li><a href="commands.html#aesthetics-atlas"><code>aesthetics-atlas</code></a></li><li><a href="commands.html#aesthetics-sources"><code>aesthetics-sources</code></a></li><li><a href="commands.html#aesthetics-sync"><code>aesthetics-sync</code></a></li></ul></div>
+</div>
+<!-- /gen:command-index -->
+</section>
+
+<section id="install" class="install">
+  <div class="lead">
+    <h2>Install, update or remove</h2>
+    <p>The installer copies the skills into the folder that your agent reads. It needs Git and Python 3.12 or newer. Run the same command again after <code>git pull</code> to update.</p>
+  </div>
+  <!-- gen:hosts -->
+<table class="by-host">
+<thead><tr><th scope="col">Agent</th><th scope="col">Run</th><th scope="col">Skills go to</th><th scope="col">To start</th></tr></thead>
+<tbody>
+<tr><th scope="row">Antigravity</th><td><code>./install.sh --target antigravity</code></td><td class="folder"><code>~/.gemini/config/skills</code></td><td>Type /dstack, then say what you want to make.</td></tr>
+<tr><th scope="row">Claude Code</th><td><code>./install.sh --target claude</code></td><td class="folder"><code>~/.claude/skills</code></td><td>Type /dstack, then say what you want to make.</td></tr>
+<tr><th scope="row">Codex</th><td><code>./install.sh --target codex</code></td><td class="folder"><code>~/.codex/skills</code></td><td>Type $dstack, then say what you want to make.</td></tr>
+<tr><th scope="row">Cursor</th><td><code>./install.sh --target cursor</code></td><td class="folder"><code>~/.cursor/skills</code></td><td>Say what you want to make. The agent picks up dstack when the request fits.</td></tr>
+</tbody></table>
+<!-- /gen:hosts -->
+  <p>Without <code>--target</code>, it installs for every agent that it finds. <code>--project</code> installs into the current project instead of your home folder. <code>--list</code> shows what is installed, and <code>--uninstall</code> removes it. If you have edited a skill, your version is copied to <code>~/.dstack/backups</code> before it is replaced or removed.</p>
+  <div class="answers">
+    <!-- gen:needs -->
+<div id="needs">
+<h3>What some commands need</h3>
+<p>Most need only Python and Pillow: <code>python3 -m pip install Pillow</code>.</p>
+<dl class="needs">
+<dt>Playwright and Chromium</dt>
+<dd><code>python3 -m pip install playwright &amp;&amp; python3 -m playwright install chromium</code><span>For <a href="commands.html#cinema-qa"><code>cinema-qa</code></a>, <a href="commands.html#dom-audit"><code>dom-audit</code></a>, <a href="commands.html#font-audit"><code>font-audit</code></a>.</span></dd>
+<dt>Node 18 or newer and the dstack JavaScript runtime</dt>
+<dd><code>./<wbr>install.sh <span class="flag">--only</span> dstack <span class="flag">--with-runtime</span></code><span>Run it in the dstack checkout. For <a href="commands.html#bundle"><code>bundle</code></a>, <a href="commands.html#portal-bundle"><code>portal-bundle</code></a>, <a href="commands.html#cinema-bundle"><code>cinema-bundle</code></a>.</span></dd>
+<dt>FFmpeg</dt>
+<dd><code>brew install ffmpeg</code><span>On Debian or Ubuntu, use apt-get. For <a href="commands.html#omni"><code>omni</code></a>, <a href="commands.html#audio-flex"><code>audio-flex</code></a>, <a href="commands.html#video-qa"><code>video-qa</code></a>, <a href="commands.html#motion-pair"><code>motion-pair</code></a>, <a href="commands.html#listen-room"><code>listen-room</code></a>.</span></dd>
+<dt>LanceDB, PyArrow, DuckDB and NumPy</dt>
+<dd><code>python3 -m pip install lancedb pyarrow duckdb numpy</code><span>For <a href="commands.html#aesthetics-compile"><code>aesthetics-compile</code></a>, <a href="commands.html#aesthetics-vote"><code>aesthetics-vote</code></a>, <a href="commands.html#aesthetics-verify"><code>aesthetics-verify</code></a>, <a href="commands.html#aesthetics-inbox"><code>aesthetics-inbox</code></a>, <a href="commands.html#aesthetics-harvest"><code>aesthetics-harvest</code></a>, <a href="commands.html#aesthetics-atlas"><code>aesthetics-atlas</code></a>, <a href="commands.html#aesthetics-sync"><code>aesthetics-sync</code></a>.</span></dd>
+<dt>A Gemini API key</dt>
+<dd><code>export GEMINI_API_KEY=your-key</code><span><a href="commands.html#svg-layer"><code>svg-layer</code></a> and <a href="commands.html#rebake"><code>rebake</code></a> always need it. <a href="commands.html#shoot"><code>shoot</code></a>, <a href="commands.html#refine"><code>refine</code></a>, <a href="commands.html#omni"><code>omni</code></a>, <a href="commands.html#world-media"><code>world-media</code></a> and <a href="commands.html#aesthetics-verify"><code>aesthetics-verify</code></a> only draw a stand-in until you add <code>--backend gemini</code>. <a href="commands.html#relief"><code>relief</code></a>, <a href="commands.html#decompose"><code>decompose</code></a>, <a href="commands.html#dna"><code>dna</code></a>, <a href="commands.html#perceive"><code>perceive</code></a>, <a href="commands.html#finish-audit"><code>finish-audit</code></a>, <a href="commands.html#edit-study"><code>edit-study</code></a>, <a href="commands.html#aesthetics-search"><code>aesthetics-search</code></a>, <a href="commands.html#aesthetics-inbox"><code>aesthetics-inbox</code></a> and <a href="commands.html#aesthetics-harvest"><code>aesthetics-harvest</code></a> work without it, and can use it with that option.</span></dd>
+</dl>
+</div>
+<!-- /gen:needs -->
+    <div>
+      <h3>Does my work leave my computer?</h3>
+      <p>The commands work on your machine. They send images or text to Google only when you ask for it with <code>--backend gemini</code> or <code>auto</code>, or run a command that is marked “Gemini key”. The style library fetches from public archives when you ask it to, and <code>--backend siglip</code> downloads a model from Google once. Your coding agent talks to its own provider as it always does.</p>
+      <h3>What does it cost?</h3>
+      <p>dstack is free under the MIT license. Google bills the live image, video and sound commands to your own account. Everything else runs without a key.</p>
+      <h3>Can I use it without an agent?</h3>
+      <p>Yes. Every command runs by itself, and <a href="commands.html#doctor"><code>doctor</code></a> tells you which optional tools are still missing.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="horizon"><img src="assets/site/hills.svg" width="1600" height="190" loading="lazy" alt=""></div>
+  <!-- gen:foot -->
+<p>dstack 9.0.0 · <a href="https://github.com/vamsiramakrishnan/dstack/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/vamsiramakrishnan/dstack">Source</a> · <a href="https://github.com/vamsiramakrishnan/dstack/issues">Report a problem</a></p>
+<!-- /gen:foot -->
+</footer>
 </body>
 </html>

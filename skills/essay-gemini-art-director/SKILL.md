@@ -30,7 +30,7 @@ Start from an approved beat, the reference to preserve, the required dimensions 
 - **Always pass `--live-dom-text` on Mode C interactive essays**: Set `typography.text = "NONE"` in `bin/vstudio overlay compile-prompt` so vector DOM/SVG owns responsive serif typography (`>= 4.5:1` contrast via `dstack_cli.py contrast`).
 - **Check `THREE.NoColorSpace` on Sobel normal & roughness maps**: Only albedo maps (`_albedo.webp`) use `SRGBColorSpace`; setting `SRGBColorSpace` on Sobel normal or roughness maps corrupts tangent-space shading.
 
-## Subskills (load with `get_skill_resources`)
+## Subskills (open one when you need it)
 
 | Task | Sub-Skill (`subskills/...`) | When to Load |
 |---|---|---|

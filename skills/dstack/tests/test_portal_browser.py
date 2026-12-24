@@ -1,7 +1,6 @@
 """Check the pixels a reader sees, independently of PortalGL's measured bounds."""
 
 import io
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -56,19 +55,6 @@ def article(tmp_path_factory):
     out = root / "article.html"
     subprocess.run([sys.executable, str(CLI), "portal-bundle", str(root), "--out", str(out)], check=True)
     return out.as_uri()
-
-
-@pytest.fixture(scope="module")
-def browser():
-    with pytest.importorskip("playwright.sync_api").sync_playwright() as driver:
-        executable = os.getenv("DSTACK_TEST_CHROMIUM")
-        if not executable and not Path(driver.chromium.executable_path).is_file():
-            pytest.skip("Install Playwright Chromium or set DSTACK_TEST_CHROMIUM")
-        instance = driver.chromium.launch(
-            executable_path=executable, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
-        )
-        yield instance
-        instance.close()
 
 
 @pytest.fixture
@@ -191,7 +177,8 @@ def test_gear_comparison_keeps_one_input_across_three_figures(browser, tmp_path)
 
         def gears_only():
             page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
-            return Image.open(io.BytesIO(page.locator(".studies").screenshot())).convert("RGB")
+            image = Image.open(io.BytesIO(page.locator(".studies").screenshot())).convert("RGB")
+            return image.crop((0, 80, image.width, image.height - 50))  # without the headings and the controls
 
         initial = gears_only()
         page.get_by_role("slider").last.fill("180")
@@ -200,7 +187,7 @@ def test_gear_comparison_keeps_one_input_across_three_figures(browser, tmp_path)
         assert page.get_by_role("slider").first.input_value() == "180"
         for half in (0, 1):
             left = half * moved.width // 2
-            box = (left, 80, left + moved.width // 2, moved.height - 50)
+            box = (left, 0, left + moved.width // 2, moved.height)
             assert ImageChops.difference(initial.crop(box), moved.crop(box)).getbbox()
         for teeth in ("18", "36", "24"):
             page.get_by_role("combobox").select_option(teeth)

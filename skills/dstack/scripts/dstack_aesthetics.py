@@ -25,6 +25,7 @@ import json
 import math
 import os
 import random
+import re
 import statistics
 import time
 import urllib.error
@@ -535,7 +536,10 @@ _MECH_CUES = (
 )
 
 
-def _local_embed_text(text: str, dim: int = 128) -> list[float]:
+LOCAL_EMBED_DIM = 128
+
+
+def _local_embed_text(text: str, dim: int = LOCAL_EMBED_DIM) -> list[float]:
     """Deterministic char-3gram + word-token signed hashing embedding for offline tests."""
     vec = [0.0] * dim
     norm = " ".join(text.lower().split())
@@ -553,7 +557,7 @@ def _local_embed_text(text: str, dim: int = 128) -> list[float]:
     return l2_normalize(vec)
 
 
-def _local_embed_image(img_bytes: bytes, dim: int = 128) -> list[float]:
+def _local_embed_image(img_bytes: bytes, dim: int = LOCAL_EMBED_DIM) -> list[float]:
     """Deterministic spatial-color-edge histogram embedding for offline image tests."""
     im = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((32, 32), Image.Resampling.BILINEAR)
     px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
@@ -589,7 +593,7 @@ def _local_decide_text(text: str) -> dict[str, Any]:
             "craft_specificity": {"type": "score", "score": craft, "confidence": 0.75, "probabilities": {}},
             "aesthetic_family": {
                 "type": "choice",
-                "choice": "generic_slop" if p_slop >= 0.5 else "spatial_optical_type",
+                "choice": "generic_slop" if p_slop >= 0.5 else None,  # it cannot tell, so the declared family stands
                 "confidence": 0.70,
                 "probabilities": {},
             },
@@ -642,7 +646,7 @@ def embed_style_text(
 ) -> list[float]:
     """Embed a style blueprint/SREF text into a dedicated text vector space."""
     if backend == "local":
-        return _local_embed_text(text, dim=min(dim, 128))
+        return _local_embed_text(text, dim=min(dim, LOCAL_EMBED_DIM))
     if backend == "siglip":
         import dstack_siglip2 as siglip2
 
@@ -677,7 +681,7 @@ def embed_style_image(
 ) -> list[float]:
     """Embed a visual specimen image into a strictly separate image vector space (avoids modality gap)."""
     if backend == "local":
-        return _local_embed_image(img_bytes, dim=min(dim, 128))
+        return _local_embed_image(img_bytes, dim=min(dim, LOCAL_EMBED_DIM))
     if backend == "siglip":
         import dstack_siglip2 as siglip2
 
@@ -1307,6 +1311,13 @@ CODE_CRAFT_RECIPES: tuple[dict[str, Any], ...] = (
 )
 
 
+_STOPWORDS = frozenset("a an and as at by for from in into is it of on or that the this to with".split())
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
+
+
 def match_code_craft_recipes(
     query: str | None = None,
     *,
@@ -1314,17 +1325,17 @@ def match_code_craft_recipes(
     limit: int = 3,
 ) -> list[dict[str, Any]]:
     """Rank executable pure-code craft recipes matching a query or aesthetic family."""
-    q_tokens = {tok for tok in (query or "").lower().replace("-", " ").split() if len(tok) >= 2}
+    q_tokens = _words(query or "") - _STOPWORDS
     scored: list[tuple[float, dict[str, Any]]] = []
     for recipe in CODE_CRAFT_RECIPES:
         score = 0.0
         if family and family in recipe["families"]:
             score += 2.5
-        haystack = " ".join([recipe["id"], recipe["title"], *recipe["tags"], *recipe["code_routes"]]).lower()
+        words = _words(" ".join([recipe["id"], recipe["title"], *recipe["tags"], *recipe["code_routes"]]))
         for tok in q_tokens:
             if tok in recipe["tags"]:
                 score += 2.0
-            elif tok in haystack:
+            elif tok in words:
                 score += 1.0
         if score > 0 or (not q_tokens and not family):
             scored.append((score, recipe))

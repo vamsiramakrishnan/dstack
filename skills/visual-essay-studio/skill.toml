@@ -3,6 +3,7 @@
 
 [skill]
 name = "visual-essay-studio"
+summary = "Build a page that explains something by letting the reader change it, in 2D or 3D, and export it as a film."
 
 [dependencies]
 requires = ["dstack", "visual-essay"]

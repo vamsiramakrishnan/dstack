@@ -50,55 +50,53 @@ def load_channel1_text_seeds() -> list[dict[str, Any]]:
     """Load curated canonical blueprints + dstack optical rigs + visual-essay worlds & palettes."""
     seeds: list[dict[str, Any]] = []
 
-    # 1A. 60 canonical blueprints from benchmarks/aesthetics-diversity/style_corpus_100.json
-    corpus_path = ROOT / "benchmarks" / "aesthetics-diversity" / "style_corpus_100.json"
-    if corpus_path.is_file():
-        raw = json.loads(corpus_path.read_text(encoding="utf-8"))
-        for st in raw.get("styles", []):
-            if st.get("label") != "canonical":
-                continue
-            item = dict(st)
-            item["kind"] = "blueprint"
-            item["source"] = "dstack-canon"
-            item["license"] = "MIT / Original"
-            # Enrich the user's Anamorphic Perspective Typography blueprint with full branch_rules!
-            if item["id"] == "spatial/anamorphic-perspective-type":
-                item["aspect_ratios"] = ["9:16", "3:4", "2:3"]
-                item["typography_role"] = "hero-structural"
-                item["substrate"] = ["concrete", "painted-steel", "limestone", "architectural-plaster"]
-                item["lineage"] = ["Felice Varini", "Swiss International", "spatial-graphic-design", "contemporary-architecture"]
-                item["slots"] = {
-                    "TITLE": {"type": "string", "examples": ["OPEN", "ALIGN", "PHASE", "TURN"], "default": "PHASE"},
-                    "PROJECT": {"type": "string", "examples": ["VENICE ARCHITECTURE BIENNALE"], "default": "SPATIAL TYPE 2026"},
-                    "SPATIAL_SYSTEM": {"type": "enum", "values": ["negative-space", "shadows", "rotating-panels", "angled-fins"], "default": "angled-fins"},
-                    "REVEAL_MECHANISM": {"type": "enum", "values": ["viewpoint", "light", "alignment", "rotation"], "default": "viewpoint"},
-                    "SUBJECT": {"type": "enum", "values": ["small-human-figure", "none"], "default": "small-human-figure"},
-                    "MAIN_COLOR": {"type": "color", "default": "#C84B31"},
-                }
-                item["branch_rules"] = {
-                    "SPATIAL_SYSTEM": {
-                        "negative-space": "Build the letters from openings cut cleanly through multiple receding architectural layers.",
-                        "shadows": "Let separate physical structures cast crisp directional shadows that align into the word.",
-                        "rotating-panels": "Split the typography across rotating panels at distinct angles so they reconnect only at one precise phase.",
-                        "angled-fins": "Distribute narrow slices of the word across repeated parallel angled fins so the full title appears only from one viewing direction.",
-                    },
-                    "SUBJECT": {
-                        "small-human-figure": "Include one small human observer interacting naturally with the installation as an architectural scale reference.",
-                        "none": "Keep the architectural space uninhabited for pure geometric stillness.",
-                    },
-                }
-                item["invariants"] = [
-                    "Title occupies 35-55% of the frame via physical architecture, never flat digital text overlays.",
-                    "Keep perspective, scale, occlusion, lighting, and geometry physically believable like a real installation.",
-                    "Use one strong accent color ({{MAIN_COLOR}}) against a restrained architectural palette with minimal secondary editorial typography.",
-                ]
-                item["anti_slop"] = [
-                    "no flat pasted digital typography",
-                    "no glossy 3D CGI render sheen",
-                    "no cluttered poster badge walls",
-                ]
-                item["palette_hexes"] = ["#EAE6DE", "#222428", "#C84B31", "#8A867E"]
-            seeds.append(item)
+    # 1A. 60 canonical blueprints. The file ships beside this one, so an installed skill has it too.
+    raw = json.loads((SCRIPT_DIR / "style_corpus_100.json").read_text(encoding="utf-8"))
+    for st in raw.get("styles", []):
+        if st.get("label") != "canonical":
+            continue
+        item = dict(st)
+        item["kind"] = "blueprint"
+        item["source"] = "dstack-canon"
+        item["license"] = "MIT / Original"
+        # Enrich the user's Anamorphic Perspective Typography blueprint with full branch_rules!
+        if item["id"] == "spatial/anamorphic-perspective-type":
+            item["aspect_ratios"] = ["9:16", "3:4", "2:3"]
+            item["typography_role"] = "hero-structural"
+            item["substrate"] = ["concrete", "painted-steel", "limestone", "architectural-plaster"]
+            item["lineage"] = ["Felice Varini", "Swiss International", "spatial-graphic-design", "contemporary-architecture"]
+            item["slots"] = {
+                "TITLE": {"type": "string", "examples": ["OPEN", "ALIGN", "PHASE", "TURN"], "default": "PHASE"},
+                "PROJECT": {"type": "string", "examples": ["VENICE ARCHITECTURE BIENNALE"], "default": "SPATIAL TYPE 2026"},
+                "SPATIAL_SYSTEM": {"type": "enum", "values": ["negative-space", "shadows", "rotating-panels", "angled-fins"], "default": "angled-fins"},
+                "REVEAL_MECHANISM": {"type": "enum", "values": ["viewpoint", "light", "alignment", "rotation"], "default": "viewpoint"},
+                "SUBJECT": {"type": "enum", "values": ["small-human-figure", "none"], "default": "small-human-figure"},
+                "MAIN_COLOR": {"type": "color", "default": "#C84B31"},
+            }
+            item["branch_rules"] = {
+                "SPATIAL_SYSTEM": {
+                    "negative-space": "Build the letters from openings cut cleanly through multiple receding architectural layers.",
+                    "shadows": "Let separate physical structures cast crisp directional shadows that align into the word.",
+                    "rotating-panels": "Split the typography across rotating panels at distinct angles so they reconnect only at one precise phase.",
+                    "angled-fins": "Distribute narrow slices of the word across repeated parallel angled fins so the full title appears only from one viewing direction.",
+                },
+                "SUBJECT": {
+                    "small-human-figure": "Include one small human observer interacting naturally with the installation as an architectural scale reference.",
+                    "none": "Keep the architectural space uninhabited for pure geometric stillness.",
+                },
+            }
+            item["invariants"] = [
+                "Title occupies 35-55% of the frame via physical architecture, never flat digital text overlays.",
+                "Keep perspective, scale, occlusion, lighting, and geometry physically believable like a real installation.",
+                "Use one strong accent color ({{MAIN_COLOR}}) against a restrained architectural palette with minimal secondary editorial typography.",
+            ]
+            item["anti_slop"] = [
+                "no flat pasted digital typography",
+                "no glossy 3D CGI render sheen",
+                "no cluttered poster badge walls",
+            ]
+            item["palette_hexes"] = ["#EAE6DE", "#222428", "#C84B31", "#8A867E"]
+        seeds.append(item)
 
     # 1B. Optical presets from dstack_studio.py
     try:
@@ -569,6 +567,8 @@ def build_universe(
     report_out: str | Path | None = None,
 ) -> dict[str, Any]:
     t0 = time.time()
+    db = ddb.AestheticsDB(db_path)
+    db.require_comparable(backend)
     funnel: dict[str, int] = {
         "ch1_text_seeds": 0,
         "ch1_shipped_plates": 0,
@@ -783,8 +783,7 @@ def build_universe(
 
     # --- STEP 5: Commit to LanceDB + Build Native BM25 FTS Index ---
     print(f"[Harvest 5/5] Committing {len(final_records)} gated, deduplicated styles into LanceDB...", flush=True)
-    db = ddb.AestheticsDB(db_path)
-    commit_res = db.create_or_overwrite(final_records)
+    commit_res = db.upsert(final_records)  # keeps the other styles of the library
     db_stats = db.stats()
     funnel["committed_total"] = len(final_records)
 

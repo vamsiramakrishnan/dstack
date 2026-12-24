@@ -5,8 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:,">
-<title>The Evolution of Agentic Systems — 15-World Playable 3D Atlas</title>
+<!-- gen:head -->
+<title>The evolution of agentic systems · dstack</title>
+<meta name="description" content="Fourteen small 3D scenes. Each one shows how an idea behind AI agents solved the problem that came before it.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/agents-cinema.html">
+<link rel="icon" href="assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="The evolution of agentic systems · dstack">
+<meta property="og:description" content="Fourteen small 3D scenes. Each one shows how an idea behind AI agents solved the problem that came before it.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/demos/agents-cinema.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
+<style>
+  .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
+    border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
+    letter-spacing:normal; text-transform:none; text-decoration:none; white-space:nowrap; }
+  .demo-back:focus-visible { outline:3px solid #2b5cff; outline-offset:2px; }
+  @media (pointer:coarse) { .demo-back { min-height:44px; } }
+</style>
 <style id="dstack-tokens">:root {
   --world-fov-scale: 1;
   --world-zoom-default: 1;
@@ -81,7 +96,7 @@
     border-radius:999px; border:1px solid rgba(20,23,30,0.22);
     background:var(--paper-card); color:var(--paper-ink);
     box-shadow:0 4px 14px rgba(15,18,26,0.14);
-    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; will-change:transform,opacity;
     transition:box-shadow 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
   }
@@ -96,7 +111,7 @@
   }
   .pin-num {
     display:inline-grid; place-items:center; width:20px; height:20px;
-    border-radius:50%; background:rgba(21,24,31,0.10); font-size:11px;
+    border-radius:50%; background:rgba(21,24,31,0.10); font-size:12px;
   }
   .pin-beacon.is-active .pin-num { background:var(--sel); color:#fff; }
   .pin-chip { letter-spacing:0.01em; white-space:nowrap; }
@@ -112,7 +127,7 @@
     border-radius:999px; border:1px solid rgba(166,124,46,0.55);
     background:rgba(26,23,18,0.94); color:#f7efe0;
     box-shadow:0 6px 18px rgba(0,0,0,0.22);
-    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:box-shadow 150ms ease-out, scale 150ms ease-out;
   }
   .pin-portal:hover { border-color:#e2b969; box-shadow:0 8px 22px rgba(0,0,0,0.28); }
@@ -144,7 +159,7 @@
     display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;
   }
   .pin-badge {
-    font:600 10.5px/1.2 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1.2 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     letter-spacing:0.05em; text-transform:uppercase; color:var(--sel);
   }
   .pin-card.is-sky .pin-badge { color:#8fb4ff; }
@@ -164,7 +179,7 @@
   .pin-card.is-sky .pin-body { color:rgba(232,239,250,0.84); }
   .pin-bridge {
     margin-top:8px; padding-top:7px; border-top:1px solid rgba(21,24,31,0.10);
-    font:500 11px/1.35 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:500 12px/1.35 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     color:rgba(21,24,31,0.72);
   }
   .pin-card.is-sky .pin-bridge { border-top-color:rgba(220,232,250,0.16); color:rgba(218,230,248,0.80); }
@@ -173,7 +188,7 @@
     border:1px solid rgba(43,92,255,0.28); border-radius:6px;
     background:rgba(43,92,255,0.09); color:var(--sel);
     padding:5px 10px; min-block-size:28px; min-inline-size:var(--target-size);
-    font:600 11.5px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
     cursor:pointer; transition:background-color 140ms ease-out, scale 140ms ease-out;
   }
   .pin-card.is-sky .pin-act-btn {
@@ -221,7 +236,7 @@
     display:inline-flex; align-items:center; gap:3px;
     padding:0 4px; border-left:1px solid rgba(255,255,255,0.12); border-right:1px solid rgba(255,255,255,0.12);
   }
-  .dock-spot { min-inline-size:28px; min-block-size:28px; padding:0 6px; font-size:11px; color:#b9c0ce; }
+  .dock-spot { min-inline-size:28px; min-block-size:28px; padding:0 6px; font-size:12px; color:#b9c0ce; }
   @media (pointer: coarse), (max-width: 720px) {
     .dock-spot { min-inline-size:var(--target-size); min-block-size:var(--target-size); }
   }
@@ -251,6 +266,7 @@
   .over .th { aspect-ratio:16/9; background:#1c2029 center/cover; border-radius:4px; outline:2px solid rgba(243,242,238,0.14); outline-offset:3px; }
   .over button:hover .th, .over button:focus-visible .th, .over button[aria-current=true] .th { outline-color:var(--sel); }
   .over span { color:var(--dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-wrap:balance; }
+  .ladder, .over { grid-auto-rows:max-content; }
   .ladder { position:absolute; inset:0; background:rgba(12,13,17,0.96); overflow:auto; -webkit-overflow-scrolling:touch; padding:max(24px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-right, 0px)) max(32px, env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px)); display:grid; gap:10px; align-content:start; max-width:980px; margin:0 auto; }
   .ladder button { all:unset; cursor:pointer; display:grid; grid-template-columns:56px minmax(0,1fr); gap:14px; padding:12px 16px; border-radius:6px; border:1px solid rgba(243,242,238,0.12); background:rgba(24,27,36,0.78); min-block-size:var(--target-size); }
   .ladder button:hover, .ladder button:focus-visible, .ladder button[aria-current=true] { border-color:var(--sel); background:rgba(43,92,255,0.14); }
@@ -266,6 +282,9 @@
       flex-wrap:wrap; justify-content:center;
       border-radius:18px; padding:6px 8px; gap:4px;
     }
+    /* Two rows: moving between scenes, then the controls of this scene. */
+    #world-dock::before { content:""; order:1; flex-basis:100%; }
+    .dock-spots, .dock-btn[data-act="reset"], .dock-btn[data-act="sound"] { order:2; }
     .dock-spots { border-left:0; border-right:0; padding:0 2px; }
     .scene-intervention { bottom:max(122px, calc(114px + env(safe-area-inset-bottom, 0px))); }
     .notes {
@@ -285,11 +304,32 @@
       padding:14px 16px; gap:6px 14px;
     }
   }
+  /* Shown while the inlined scripts are still arriving. */
+  #boot { position:fixed; inset:0; z-index:33; background:var(--bg); color:#15181f; display:grid; place-content:center; padding:24px; text-align:center; }
+  #boot p { margin:56px 0 0; }
+  #page-title { position:fixed; z-index:34; left:0; right:0; top:calc(50% - 56px); margin:0; padding:0 24px; text-align:center; color:#15181f; font-size:24px; line-height:1.2; }
+  .scene-ready #page-title { width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+  .demo-back { position:fixed; z-index:35; left:max(12px, env(safe-area-inset-left, 0px)); bottom:max(12px, env(safe-area-inset-bottom, 0px)); }
+  /* On a narrow screen the dock makes room for the link, so it covers nothing. */
+  @media (max-width:560px) {
+    #world-dock { padding-bottom:58px; }
+    .demo-back { left:50%; bottom:max(18px, calc(6px + env(safe-area-inset-bottom, 0px))); transform:translateX(-50%); }
+    .scene-intervention { bottom:max(174px, calc(166px + env(safe-area-inset-bottom, 0px))); }
+    .help { bottom:max(174px, calc(166px + env(safe-area-inset-bottom, 0px))); }
+  }
 </style>
 </head>
 <body>
+<a class="demo-back" href="index.html#demos">← All demos</a>
+<h1 id="page-title">The Evolution of Agentic Systems</h1>
+<div id="boot" role="status"><p id="boot-msg">Loading the 3D scene…</p></div>
+<script>
+if (!document.createElement('canvas').getContext('webgl2')) {
+  document.getElementById('boot-msg').textContent = 'This 3D scene needs WebGL, which this browser does not support or has turned off.';
+}
+</script>
 <main>
-  <canvas id="stage" tabindex="0" aria-label="The Evolution of Agentic Systems — 15-World Playable 3D Atlas"></canvas>
+  <canvas id="stage" tabindex="0" aria-label="3D scene: The Evolution of Agentic Systems"></canvas>
 </main>
 <div id="spatial-pins"></div>
 <nav id="world-dock" aria-label="3D World Controls"></nav>
@@ -3055,7 +3095,7 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           <b>Double-Tap / R</b><span>Reset camera to hero framing</span>
           <b>&larr; / &rarr; / Space</b><span>Step beats &amp; causal worlds</span>
           <b>L / O</b><span>14-Layer causal ladder / visual grid</span>
-          <b>M</b><span>Toggle looping Lyria soundscape &amp; foley</span>
+          <b>M</b><span>Turn sound on or off</span>
           <b>Esc / ?</b><span>Close / toggle help</span>
         `;
         uiRoot.appendChild(box);
@@ -3784,6 +3824,8 @@ window.__DSTACK_MEDIA__ = {"pbr":{"limestone":{"albedo":"data:image/webp;base64,
           cur.inst.render(renderer, cur.state, 0);
         }
       }
+      document.getElementById('boot')?.remove();
+      document.body.classList.add('scene-ready');
       document.documentElement.dataset.essayReady = '1';
       global.__ready = true;
       global.__DSTACK_READY__ = true;

@@ -39,9 +39,9 @@ Each file owns its token namespaces. A file may read only the files before it.
 - **Keep layers deterministic and clockless**: Never call `Math.random()` (`M48`), `requestAnimationFrame` (`M47`), or read `scrollY` (`M46`) inside layer modules; drive everything from `frame.p`, `ctx.timeline`, and `frame.now`.
 - **Approve specs only via user**: Never flip `status: draft` to `status: approved` or tag agent proposals `src: me` (`A01`–`A02`); only the user approves spec files.
 
-## Resources (load with `get_skill_resources`)
+## Resources (open one when you need it)
 
-| Active Step / Need | Resource (`get_skill_resources`) | CLI Gate (`essay.mjs` / `vstudio essay`) |
+| Active Step / Need | Resource | CLI Gate (`essay.mjs` / `vstudio essay`) |
 |---|---|---|
 | **Grammar, Assertions, Variants & Codes `F01–V03`** | `resources/FORMAT.md` | `essay.mjs explain <code>` · `essay.mjs validate` |
 | **Six Interfaces, Runtime, 11 Recipes & Handoff** | `resources/INTERFACES.md` | `essay.mjs init --profile flat\|noir --scaffold` |

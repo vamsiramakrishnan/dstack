@@ -1,28 +1,11 @@
-"""Check the numbers and simulated ERP submission in the two published invoice demos."""
+"""Check the numbers and simulated ERP submission in the published invoice demo."""
 
-import os
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "docs/demos/invoice-discrepancy-operate.html"
-SHOWCASE = ROOT / "showcases/interactive/invoice_discrepancy_operate.html"
-
-
-def test_download_matches_live_demo():
-    assert SHOWCASE.read_bytes() == DEMO.read_bytes()
-
-
-@pytest.fixture(scope="module")
-def browser():
-    with pytest.importorskip("playwright.sync_api").sync_playwright() as driver:
-        executable = os.getenv("DSTACK_TEST_CHROMIUM")
-        if not executable and not Path(driver.chromium.executable_path).is_file():
-            pytest.skip("Install Playwright Chromium or set DSTACK_TEST_CHROMIUM")
-        instance = driver.chromium.launch(executable_path=executable)
-        yield instance
-        instance.close()
 
 
 @pytest.fixture

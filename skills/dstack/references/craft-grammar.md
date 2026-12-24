@@ -59,7 +59,7 @@ When launching Generation 1 parallel variants (`2–3` candidates), **at least o
 
 ## 3. Tier-1 Anti-Slop Auto-Veto (Blind Review Kill Switches)
 
-Tier-0 gates (`contrast`, `dom-audit`, `pixel-diff`) catch broken layouts, **not taste-dead layouts**. A blind reviewer (`research` subagent inspecting `blind_sheet.jpg`) MUST auto-veto any candidate exhibiting these defects (and verify code via `dom-audit --craft`):
+Tier-0 gates (`contrast`, `dom-audit`, `pixel-diff`) catch broken layouts, **not taste-dead layouts**. Any of these defects rules a candidate out. Look for them yourself before you make the sheet, above all 3 and 4, which a still picture cannot show (`dom-audit --craft` finds the slow and linear motion). The blind reviewer gets the visible ones in plain words, in the note to paste from [Evolution loop](evolution-loop.md):
 
 1. **SaaS Dashboard & Border Soup Syndrome:** Rounded-rectangle stat cards (`border-radius` + thin gray/white borders) floating on a flat `#0b0e14` void, or card-inside-card nested border clutter instead of Refactoring UI box-less whitespace separation.
 2. **Sterile Flat Vector & Chartjunk:** Crisp uniform-stroke lines over untextured digital gradients with zero physical substrate, or detached chart legends and heavy grid boxes violating Tufte's data-ink ratio.

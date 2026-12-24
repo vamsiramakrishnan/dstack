@@ -2,6 +2,7 @@
 
 [skill]
 name = "dstack"
+summary = "Make, compare and check visual work of any kind: a page, a product screen, a poster, a chart or a video."
 
 [dependencies]
 requires = ["visual-essay"]
@@ -16,14 +17,14 @@ exclude = ["tests", "evals"]
 
 [files.tool_loaded]
 "scripts/**" = "dstack_cli.py and the deterministic primitive modules it imports"
-"runtime/**" = "locked Three.js 0.187.0, esbuild, PortalGL, and rbush runtime for bundle/portal-bundle/cinema-bundle/dom-audit"
-"examples/gears/*" = "portal-bundle article and its editable Three.js figure modules"
+"runtime/**" = "in-page scripts for dom-audit, cinema and portals, and the locked Three.js, esbuild and PortalGL packages"
+"examples/**" = "inputs for the example that each command prints in --help"
 "exemplars/blocks/*" = "borrowable atomic JS, GLSL, and CLI recipe blocks referenced from SKILL.md"
 
 [[cli]]
 name = "dstack_cli.py"
 sources = ["scripts/dstack_commands/cli/*.py"]
-define = 'Command\(\(([^)]*)\)'
+define = 'Command\(\s*\(([^)]*)\)'
 mention = 'dstack_cli\.py\s+([a-z][a-z0-9-]*)'
 
 [[provenance]]

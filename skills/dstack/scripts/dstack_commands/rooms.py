@@ -16,13 +16,22 @@ import mimetypes
 import os
 import random
 import re
+import shutil
 import subprocess
+import tempfile
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .blind import BLIND_SLOTS, CANDIDATE_CODES, _build_blind_answer_key
+from .blind import (
+    BLIND_SLOTS,
+    CANDIDATE_CODES,
+    _build_blind_answer_key,
+    fresh_seed,
+    version_names,
+    write_answer_key,
+)
 from .temporal import (
     _require_tool,
     analyze_tempo,
@@ -60,6 +69,22 @@ def _media_source_uri(
         return f"data:{mime};base64,{b64}", True
     rel = os.path.relpath(media_path.resolve(), out_html.resolve().parent)
     return Path(rel).as_posix(), False
+
+
+def _blind_media_uri(media_path: Path, out_html: Path, slot: str, *, embed: bool, max_bytes: int) -> tuple[str, bool]:
+    """Like ``_media_source_uri``, but the page never sees the file's own name or its metadata tags."""
+    ffmpeg = _require_tool("ffmpeg")
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = Path(tmp) / f"{slot}{media_path.suffix.lower()}"
+        strip = ["-map_metadata", "-1", "-map_chapters", "-1", "-c", "copy", "-fflags", "+bitexact"]
+        run = subprocess.run([ffmpeg, "-v", "error", "-i", str(media_path), *strip, str(clean)], capture_output=True)
+        if run.returncode != 0:
+            raise ValueError(f"FFmpeg could not copy {media_path}: {run.stderr.decode(errors='replace').strip()}")
+        if not embed or clean.stat().st_size > max_bytes:
+            kept = out_html.parent / f"{out_html.stem}_media" / clean.name
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            clean = Path(shutil.copy(clean, kept))
+        return _media_source_uri(clean, out_html, embed=embed, max_bytes=max_bytes)
 
 
 def _measure_audio_ebu_and_profile(audio_path: Path) -> dict[str, Any]:
@@ -187,7 +212,7 @@ header.topbar h1 { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spaci
 .meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-family: var(--mono); font-size: 0.78rem; color: var(--ink-muted); }
 .pill {
   display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
-  border: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); font-size: 0.74rem;
+  border: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); font-size: 0.75rem;
 }
 .pill-warn { border-color: rgba(233, 180, 76, 0.55); color: var(--warn); }
 .pill-ok { border-color: rgba(91, 194, 140, 0.5); color: var(--ok); }
@@ -217,7 +242,7 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; min-block-si
   }
 }
 kbd {
-  display: inline-block; padding: 1px 5px; font-family: var(--mono); font-size: 0.72rem;
+  display: inline-block; padding: 1px 5px; font-family: var(--mono); font-size: 0.75rem;
   border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--ink-muted);
 }
 main { padding: 18px 20px 28px; max-width: 1400px; margin: 0 auto; }
@@ -228,6 +253,19 @@ main { padding: 18px 20px 28px; max-width: 1400px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}
+"""
+
+_COPY_VOTE_JS = """
+// Copy the vote as JSON for grade-ab, and say on the button itself what happened.
+async function copyVote(button, vote) {
+  const label = button.dataset.label ||= button.textContent;
+  const say = (text) => { button.textContent = text; document.getElementById('status-live').textContent = text; };
+  setTimeout(() => { button.textContent = label; }, 3000);
+  if (!vote) return say('Choose one first');
+  const text = JSON.stringify(vote, null, 2);
+  try { await navigator.clipboard.writeText(text); say('Copied: give it to your agent'); }
+  catch { window.prompt('Copy your vote:', text); }
 }
 """
 
@@ -320,7 +358,7 @@ def script_rehearse(
 }}
 .stage-eyebrow {{
   position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between;
-  font-family: var(--mono); font-size: 0.74rem; opacity: 0.65;
+  font-family: var(--mono); font-size: 0.75rem; opacity: 0.65;
 }}
 .stage-line {{
   font-size: clamp(1.3rem, 2.9vw, 2.35rem); font-weight: 500; letter-spacing: -0.02em;
@@ -347,8 +385,8 @@ def script_rehearse(
 .cue-btn.is-active {{ border-color: var(--accent); background: rgba(229, 154, 60, 0.14); }}
 .cue-ts {{ font-family: var(--mono); font-size: 0.75rem; color: var(--ink-muted); }}
 .cue-text {{ font-size: 0.86rem; color: var(--ink); }}
-.cue-carry-tag {{ display: block; font-family: var(--mono); font-size: 0.72rem; color: var(--accent); margin-top: 3px; }}
-.cue-wpm {{ font-family: var(--mono); font-size: 0.72rem; color: var(--ink-muted); }}
+.cue-carry-tag {{ display: block; font-family: var(--mono); font-size: 0.75rem; color: var(--accent); margin-top: 3px; }}
+.cue-wpm {{ font-family: var(--mono); font-size: 0.75rem; color: var(--ink-muted); }}
 .cue-wpm.fast {{ color: var(--warn); font-weight: 600; }}
 .notes-bar {{ display: flex; gap: 8px; align-items: center; margin-top: 4px; }}
 .notes-bar input {{
@@ -640,6 +678,15 @@ renderAt(0);
     }
 
 
+def _unused_blind_options(blind: bool, seed: int | None, key_out: str | Path | None) -> list[str]:
+    if blind:
+        return []
+    unused = ["The seed was not used, because the room is not blind."] if seed is not None else []
+    if key_out is not None:
+        unused.append(f"No answer key was written to {key_out}, because the room is not blind.")
+    return unused
+
+
 def motion_pair(
     clip_a: str | Path,
     clip_b: str | Path,
@@ -650,7 +697,7 @@ def motion_pair(
     label_a: str | None = None,
     label_b: str | None = None,
     blind: bool = False,
-    seed: int = 42,
+    seed: int | None = None,
     key_out: str | Path | None = None,
     title: str = "Motion Pair Studio",
     embed_media: bool = True,
@@ -673,16 +720,15 @@ def motion_pair(
 
     fps_a = meta_a["fps"] or 24.0
     fps_b = meta_b["fps"] or 24.0
-    uri_a, emb_a = _media_source_uri(pa, out_path, embed=embed_media, max_bytes=8 * 1024 * 1024)
-    uri_b, emb_b = _media_source_uri(pb, out_path, embed=embed_media, max_bytes=8 * 1024 * 1024)
 
+    given = [label_a or pa.stem, label_b or pb.stem] if label_a or label_b else None
+    names = version_names([pa, pb], given, "--label-a and --label-b")
     items = [
         {
             "orig_idx": 0,
             "code": CANDIDATE_CODES[0],
-            "label": (label_a or pa.stem).strip(),
-            "uri": uri_a,
-            "embedded": emb_a,
+            "label": names[0],
+            "path": pa,
             "fps": fps_a,
             "duration": meta_a["duration_sec"],
             "anchor_sec": round(frame_a / fps_a, 6),
@@ -695,9 +741,8 @@ def motion_pair(
         {
             "orig_idx": 1,
             "code": CANDIDATE_CODES[1],
-            "label": (label_b or pb.stem).strip(),
-            "uri": uri_b,
-            "embedded": emb_b,
+            "label": names[1],
+            "path": pb,
             "fps": fps_b,
             "duration": meta_b["duration_sec"],
             "anchor_sec": round(frame_b / fps_b, 6),
@@ -712,29 +757,27 @@ def motion_pair(
     key_path_str: str | None = None
     review_id = uuid.uuid4().hex
     if blind:
+        seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(items)
-        key_data = _build_blind_answer_key(
-            [(it["orig_idx"], it["code"], it["label"]) for it in items],
-            seed=seed,
-            label_a=(label_a or pa.stem).strip(),
-            label_b=(label_b or pb.stem).strip(),
-        )
+        key_data = _build_blind_answer_key([(it["orig_idx"], it["code"], it["label"]) for it in items], seed)
         key_data["review_id"] = review_id
         key_data["blind_html"] = str(out_path)
-        actual_key = Path(key_out).resolve() if key_out else (out_path.parent / "answer_key.json")
-        if actual_key == out_path:
-            raise ValueError("Write answer_key.json and motion-pair HTML to different paths.")
-        actual_key.parent.mkdir(parents=True, exist_ok=True)
-        actual_key.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
-        key_path_str = str(actual_key)
+        key_path_str = str(write_answer_key(key_data, out_path, key_out))
         for idx, it in enumerate(items):
             it["display_label"] = f"CANDIDATE {BLIND_SLOTS[idx]}"
             it["slot"] = BLIND_SLOTS[idx]
+            it["uri"], it["embedded"] = _blind_media_uri(
+                it["path"], out_path, it["slot"], embed=embed_media, max_bytes=8 * 1024 * 1024
+            )
     else:
         for idx, it in enumerate(items):
             it["display_label"] = it["label"]
             it["slot"] = "A" if idx == 0 else "B"
+            it["uri"], it["embedded"] = _media_source_uri(
+                it["path"], out_path, embed=embed_media, max_bytes=8 * 1024 * 1024
+            )
+    unused = _unused_blind_options(blind, seed, key_out)
 
     # Strip secret labels when blind=True.
     public_items = [
@@ -878,7 +921,7 @@ def motion_pair(
 
 <script id="pair-data" type="application/json">{_safe_json_script(payload)}</script>
 <script>
-{_TOOLBAR_ROVING_JS}
+{_TOOLBAR_ROVING_JS}{_COPY_VOTE_JS}
 const DATA = JSON.parse(document.getElementById('pair-data').textContent);
 const vids = [document.getElementById('vid-0'), document.getElementById('vid-1')];
 const cards = [document.getElementById('card-0'), document.getElementById('card-1')];
@@ -1090,17 +1133,12 @@ document.querySelectorAll('.verdict-btn').forEach((btn) => {{
     live.textContent = 'Selected ' + pickedSlot;
   }});
 }});
-document.getElementById('btn-copy-verdict').addEventListener('click', async () => {{
-  const payload = {{
-    review_id: DATA.review_id,
-    winner: pickedSlot || 'UNDECIDED',
-    reason: document.getElementById('verdict-note').value.trim(),
-    aligned_rel_sec: Number(relTime.toFixed(3)),
-  }};
-  const txt = JSON.stringify(payload, null, 2);
-  try {{ await navigator.clipboard.writeText(txt); live.textContent = 'Verdict JSON copied'; }}
-  catch {{ window.prompt('Copy verdict JSON:', txt); }}
-}});
+document.getElementById('btn-copy-verdict').addEventListener('click', (e) => copyVote(e.currentTarget, pickedSlot && {{
+  review_id: DATA.review_id,
+  prefer: pickedSlot,
+  reason: document.getElementById('verdict-note').value.trim(),
+  aligned_rel_sec: Number(relTime.toFixed(3)),
+}}));
 
 document.addEventListener('keydown', (e) => {{
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -1128,7 +1166,8 @@ updateMetrics();
         "blind": blind,
         "answer_key": key_path_str,
         "aligned_frames": [frame_a, frame_b],
-        "embedded": [emb_a, emb_b],
+        "embedded": [it["embedded"] for it in items],
+        **({"unused": unused} if unused else {}),
     }
 
 
@@ -1143,7 +1182,7 @@ def listen_room(
     target_lufs: float = -14.0,
     fps: float = 60.0,
     blind: bool = False,
-    seed: int = 42,
+    seed: int | None = None,
     key_out: str | Path | None = None,
     title: str = "Listening Room",
     embed_media: bool = True,
@@ -1154,8 +1193,7 @@ def listen_room(
         raise ValueError(f"listen-room requires at least 2 audio tracks, got {len(paths)}")
     if blind and len(paths) > len(BLIND_SLOTS):
         raise ValueError(f"Blind listen-room supports up to {len(BLIND_SLOTS)} tracks, got {len(paths)}")
-    if labels is not None and len(labels) != len(paths):
-        raise ValueError(f"Number of labels ({len(labels)}) must match number of tracks ({len(paths)})")
+    names = version_names(paths, labels)
 
     out_path = Path(out_html).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1167,15 +1205,12 @@ def listen_room(
         max_safe_gain_db = -1.0 - prof["true_peak_dbtp"]
         applied_gain_db = round(min(desired_gain_db, max_safe_gain_db), 2)
         gain_lin = round(10.0 ** (applied_gain_db / 20.0), 5)
-        uri, embedded = _media_source_uri(ap, out_path, embed=embed_media, max_bytes=6 * 1024 * 1024)
-        lbl = labels[idx].strip() if labels is not None else ap.stem
         tracks_raw.append(
             {
                 "orig_idx": idx,
                 "code": CANDIDATE_CODES[idx] if idx < len(CANDIDATE_CODES) else f"T{idx + 1}",
-                "label": lbl,
-                "uri": uri,
-                "embedded": embedded,
+                "label": names[idx],
+                "path": ap,
                 "duration_sec": prof["duration_sec"],
                 "integrated_lufs": prof["integrated_lufs"],
                 "true_peak_dbtp": prof["true_peak_dbtp"],
@@ -1189,31 +1224,26 @@ def listen_room(
     review_id = uuid.uuid4().hex
     key_path_str: str | None = None
     if blind:
+        seed = fresh_seed(seed)
         rng = random.Random(seed)
         rng.shuffle(tracks_raw)
-        key_data = _build_blind_answer_key(
-            [(t["orig_idx"], t["code"], t["label"]) for t in tracks_raw],
-            seed=seed,
-            label_a=(labels[0].strip() if labels else paths[0].stem) if len(paths) == 2 else None,
-            label_b=(labels[1].strip() if labels else paths[1].stem) if len(paths) == 2 else None,
-        )
+        key_data = _build_blind_answer_key([(t["orig_idx"], t["code"], t["label"]) for t in tracks_raw], seed)
         key_data["review_id"] = review_id
         key_data["blind_html"] = str(out_path)
-        actual_key = Path(key_out).resolve() if key_out else (out_path.parent / "answer_key.json")
-        if actual_key == out_path:
-            raise ValueError("Write answer_key.json and listen-room HTML to different paths.")
-        actual_key.parent.mkdir(parents=True, exist_ok=True)
-        actual_key.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
-        key_path_str = str(actual_key)
+        key_path_str = str(write_answer_key(key_data, out_path, key_out))
 
     public_tracks: list[dict[str, Any]] = []
     for idx, t in enumerate(tracks_raw):
         slot = BLIND_SLOTS[idx] if blind else f"T{idx + 1}"
+        if blind:
+            uri, _ = _blind_media_uri(t["path"], out_path, slot, embed=embed_media, max_bytes=6 * 1024 * 1024)
+        else:
+            uri, _ = _media_source_uri(t["path"], out_path, embed=embed_media, max_bytes=6 * 1024 * 1024)
         public_tracks.append(
             {
                 "slot": slot,
                 "label": f"TRACK {slot}" if blind else t["label"],
-                "uri": t["uri"],
+                "uri": uri,
                 "duration_sec": t["duration_sec"],
                 "gain_linear": t["gain_linear"],
                 "applied_gain_db": None if blind else t["applied_gain_db"],
@@ -1286,7 +1316,7 @@ video#pic {{ width: 100%; border-radius: 8px; background: #000; display: block; 
 .track-card.is-active {{ border-color: var(--accent); background: rgba(229, 154, 60, 0.12); }}
 .track-head {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }}
 .wave-cv {{ width: 100%; height: 42px; display: block; }}
-.band-bars {{ display: flex; gap: 8px; font-family: var(--mono); font-size: 0.72rem; color: var(--ink-muted); }}
+.band-bars {{ display: flex; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--ink-muted); }}
 .cue-chips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
 .cue-chips button {{ font-size: 0.78rem; padding: 6px 10px; min-block-size: 36px; }}
 @media (max-width: 640px), (pointer: coarse) {{ .cue-chips button {{ min-block-size: 44px; }} }}
@@ -1312,7 +1342,7 @@ video#pic {{ width: 100%; border-radius: 8px; background: #000; display: block; 
   <button type="button" id="btn-mono" aria-pressed="false">Small Speaker Mono <kbd>M</kbd></button>
   {"<button type='button' id='btn-sfx' aria-pressed='false'>SFX: Mix <kbd>X</kbd></button>" if sfx_uri else ""}
   <button type="button" id="btn-reset">Reset <kbd>R</kbd></button>
-  <button type="button" id="btn-copy-verdict">Copy Pick JSON</button>
+  <button type="button" id="btn-copy-verdict">Vote for This Mix (Copy JSON)</button>
 </div>
 
 <main id="main-stage" tabindex="-1">
@@ -1337,7 +1367,7 @@ video#pic {{ width: 100%; border-radius: 8px; background: #000; display: block; 
 
 <script id="listen-data" type="application/json">{_safe_json_script(payload)}</script>
 <script>
-{_TOOLBAR_ROVING_JS}
+{_TOOLBAR_ROVING_JS}{_COPY_VOTE_JS}
 const DATA = JSON.parse(document.getElementById('listen-data').textContent);
 const pic = document.getElementById('pic');
 if (pic && DATA.picture_uri) {{
@@ -1542,16 +1572,12 @@ if (sfxBtn) {{
   }});
 }}
 document.getElementById('btn-reset').addEventListener('click', () => {{ loopBounds = null; setPlaying(false); seekAll(0); }});
-document.getElementById('btn-copy-verdict').addEventListener('click', async () => {{
-  const out = JSON.stringify({{
-    review_id: DATA.review_id,
-    winner: DATA.tracks[activeTrack].slot,
-    active_label: DATA.tracks[activeTrack].label,
-    checked_mono: monoMode,
-  }}, null, 2);
-  try {{ await navigator.clipboard.writeText(out); live.textContent = 'Copied audio verdict JSON'; }}
-  catch {{ window.prompt('Copy audio verdict JSON:', out); }}
-}});
+document.getElementById('btn-copy-verdict').addEventListener('click', (e) => copyVote(e.currentTarget, {{
+  review_id: DATA.review_id,
+  prefer: DATA.tracks[activeTrack].slot,
+  active_label: DATA.tracks[activeTrack].label,
+  checked_mono: monoMode,
+}}));
 scrub.addEventListener('input', () => {{ loopBounds = null; seekAll(parseFloat(scrub.value)); }});
 
 document.addEventListener('keydown', (e) => {{
@@ -1568,6 +1594,7 @@ document.addEventListener('keydown', (e) => {{
 </html>
 """
     out_path.write_text(html_doc, encoding="utf-8")
+    unused = _unused_blind_options(blind, seed, key_out)
     return {
         "ok": True,
         "room": "listen-room",
@@ -1586,4 +1613,5 @@ document.addEventListener('keydown', (e) => {{
             }
             for t in public_tracks
         ],
+        **({"unused": unused} if unused else {}),
     }

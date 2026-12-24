@@ -324,12 +324,8 @@ def inspect_font_file(
     axes: list[dict[str, Any]] = []
 
     if raw[:4] in (b"wOFF", b"wOF2"):
-        try:
-            from fontTools.ttLib import TTFont  # type: ignore[import-not-found]
-        except ImportError as exc:
-            raise ValueError(
-                f"WOFF/WOFF2 inspection requires optional 'fonttools'; supply the .ttf/.otf source for zero-dep inspection ({path.name})."
-            ) from exc
+        from fontTools.ttLib import TTFont  # type: ignore[import-not-found]
+
         with TTFont(path, lazy=True) as tt:
             covered = set((tt.getBestCmap() or {}).keys())
     else:
@@ -394,13 +390,11 @@ def inspect_html_fonts(html_path: str | Path, *, viewport: tuple[int, int] = (14
     path = Path(html_path).resolve()
     if not path.is_file():
         raise FileNotFoundError(f"HTML/SVG file not found: {path}")
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError as exc:
-        raise ValueError("Live HTML font-audit requires Playwright and Chromium.") from exc
+    from dstack_tooling import launch_chromium
+    from playwright.sync_api import sync_playwright
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = launch_chromium(pw)
         context = browser.new_context(viewport={"width": viewport[0], "height": viewport[1]}, offline=True)
         page = context.new_page()
         page.goto(path.as_uri(), wait_until="load")

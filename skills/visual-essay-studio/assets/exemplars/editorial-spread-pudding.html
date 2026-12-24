@@ -22,6 +22,7 @@
       --ink: #161513;
       --muted: #5d5850;
       --vermilion: #c84b31;
+      --vermilion-ink: #9c311b;
       --canopy: #2d6a4f;
       --courtyard: #245b7d;
       --hairline: rgba(22, 21, 19, 0.14);
@@ -35,10 +36,11 @@
       padding: 0.75rem clamp(1rem, 3.5vw, 2.5rem);
       background: rgba(246, 242, 234, 0.9); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--hairline);
-      font-family: var(--mono); font-size: 0.73rem;
+      font-family: var(--mono); font-size: 0.75rem;
     }
     .nav-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .nav-group a, .nav-group button {
+      display: inline-flex; align-items: center;
       color: var(--muted); background: transparent; border: 1px solid var(--hairline);
       border-radius: 999px; padding: 0.28rem 0.68rem; text-decoration: none; cursor: pointer; font: inherit;
     }
@@ -65,10 +67,10 @@
       display: flex; flex-direction: column; justify-content: center; gap: 1rem;
     }
 
-    .eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vermilion); display: block; margin-bottom: 0.9rem; }
+    .eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vermilion-ink); display: block; margin-bottom: 0.9rem; }
     h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4.6vw, 4.1rem); line-height: 1.01; letter-spacing: -0.025em; margin: 0 0 1.4rem; font-weight: 500; }
     h2 { font-family: var(--serif); font-size: clamp(1.55rem, 2.6vw, 2.2rem); line-height: 1.12; margin: 0 0 0.85rem; font-weight: 500; }
-    p { font-size: 1.04rem; line-height: 1.72; color: #2d2924; margin: 0 0 1.2rem; }
+    p { max-width: 75ch; font-size: 1.04rem; line-height: 1.72; color: #2d2924; margin: 0 0 1.2rem; }
     .step-block { padding: 2.8rem 0 3.2rem; border-top: 1px solid var(--hairline); }
     .step-block:first-of-type { border-top: none; padding-top: 0; }
 
@@ -94,6 +96,7 @@
 
     /* Architectural Map Frame */
     .map-frame {
+      container-type: inline-size;
       background: #fbf8f2; border: 1px solid var(--hairline); border-radius: 10px;
       padding: 1.25rem; box-shadow: 0 18px 40px rgba(22, 21, 19, 0.06);
     }
@@ -106,9 +109,15 @@
     .db-bar-fill { height: 100%; width: 78%; background: var(--vermilion); transition: width 0.35s ease, background 0.35s ease; }
     svg.city-svg { width: 100%; height: auto; display: block; border-radius: 6px; background: #f3ede1; }
     .layer-group { transition: opacity 0.3s ease; }
+    /* The labels shrink with the drawing, so on a small one they grow and keep only the number */
+    @container (max-width: 480px) {
+      .city-svg text { font-size: 28px; }
+      .city-svg tspan { display: none; }
+      #svg-canopy rect { x: 240px; y: 249px; width: 128px; height: 36px; rx: 18px; }
+    }
     .layer-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
     .layer-btn {
-      font-family: var(--mono); font-size: 0.72rem; padding: 0.34rem 0.72rem;
+      font-family: var(--mono); font-size: 0.75rem; padding: 0.34rem 0.72rem;
       border-radius: 999px; border: 1px solid var(--hairline); background: var(--ground); color: var(--ink); cursor: pointer;
     }
     .layer-btn.active { background: var(--ink); color: var(--ground); border-color: var(--ink); }
@@ -121,6 +130,11 @@
       .split-shell { display: block; }
       .prose-col { border: none; padding-bottom: 2rem; }
       .stage-col { position: relative; top: 0; height: auto; padding-top: 0.5rem; padding-bottom: 3rem; }
+    }
+    /* Large enough to hit: 24px with a mouse, 44px with a finger */
+    button, input[type="range"], .nav-group a { min-width: 24px; min-height: 24px; }
+    @media (max-width: 480px), (pointer: coarse) {
+      button, input[type="range"], .nav-group a { min-width: 44px; min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
@@ -199,7 +213,7 @@
             <circle cx="190" cy="316" r="76" fill="none" stroke="#c84b31" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.6" />
             <circle cx="410" cy="316" r="42" fill="none" stroke="#c84b31" stroke-width="2.2" opacity="0.85" />
             <circle cx="410" cy="316" r="82" fill="none" stroke="#c84b31" stroke-width="1.6" stroke-dasharray="6 5" opacity="0.55" />
-            <text x="235" y="342" font-family="JetBrains Mono, monospace" font-size="11" fill="#9c311b" font-weight="600">78 dB STREET CANYON</text>
+            <text x="300" y="342" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="17" fill="#9c311b" font-weight="600">78 dB<tspan> STREET CANYON</tspan></text>
           </g>
 
           <!-- Layer: Tree Canopy Buffer -->
@@ -210,15 +224,15 @@
             <circle cx="355" cy="268" r="22" fill="#2d6a4f" opacity="0.82" />
             <circle cx="435" cy="268" r="18" fill="#2d6a4f" opacity="0.75" />
             <circle cx="495" cy="268" r="17" fill="#2d6a4f" opacity="0.72" />
-            <rect x="198" y="256" width="212" height="22" rx="11" fill="#1b4d36" />
-            <text x="304" y="271" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#f6f2ea" font-weight="600">SCATTERING CANOPY (-14 dB)</text>
+            <rect x="174" y="253" width="260" height="28" rx="14" fill="#1b4d36" />
+            <text x="304" y="267" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, monospace" font-size="17" fill="#f6f2ea" font-weight="600">−14 dB<tspan> SCATTERING CANOPY</tspan></text>
           </g>
 
           <!-- Layer: Interior Courtyard Sanctuary -->
           <g class="layer-group" id="svg-courtyard" opacity="0.22">
             <rect x="160" y="117" width="280" height="76" rx="6" fill="rgba(36, 91, 125, 0.2)" stroke="#245b7d" stroke-width="2" />
             <circle cx="300" cy="155" r="16" fill="#245b7d" opacity="0.24" />
-            <text x="218" y="159" font-family="JetBrains Mono, monospace" font-size="12" fill="#18435e" font-weight="600">49 dB QUIET COURTYARD</text>
+            <text x="300" y="155" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono, monospace" font-size="17" fill="#18435e" font-weight="600">49 dB<tspan> QUIET COURTYARD</tspan></text>
           </g>
         </svg>
 

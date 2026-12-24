@@ -6,6 +6,7 @@ import json
 import math
 import random
 import re
+import secrets
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -120,22 +121,61 @@ _DATA_URI_RE = re.compile(r"data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+")
 
 
 BLIND_SLOTS: tuple[str, ...] = ("X", "Y", "Z", "W", "V", "U")
-
-
-BLIND_SLOTS: tuple[str, ...] = ("X", "Y", "Z", "W", "V", "U")
-CANDIDATE_CODES: tuple[str, ...] = ("A", "B", "C", "D", "E", "F")
-
-
 CANDIDATE_CODES: tuple[str, ...] = ("A", "B", "C", "D", "E", "F")
 IMAGE_EXTENSIONS: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"})
 
 
-def _build_blind_answer_key(
-    shuffled: list[tuple[int, str, str]],
-    seed: int,
-    label_a: str | None = None,
-    label_b: str | None = None,
-) -> dict[str, Any]:
+def fresh_seed(seed: int | None) -> int:
+    """The caller's seed, or a new random one, so that nobody can guess which column is which."""
+    return secrets.randbits(32) if seed is None else seed
+
+
+def version_names(
+    paths: Sequence[str | Path], given: Sequence[str] | None = None, option: str = "--labels"
+) -> list[str]:
+    """A different name for each version: the given one, or its file name, with the folder where two files share one."""
+    if given is not None and len(given) != len(paths):
+        raise ValueError(f"{option} has {len(given)} names for {len(paths)} versions.")
+    files = [Path(p).resolve() for p in paths]
+    choices = (
+        [[str(name).strip() for name in given]]
+        if given is not None
+        else [[f.stem for f in files], [f"{f.parent.name}/{f.stem}" for f in files], [str(p) for p in paths]]
+    )
+    for names in choices:
+        if len(set(names)) == len(names):
+            return names
+    twice = next(name for name in names if names.count(name) > 1)
+    raise ValueError(f"Two versions are both called '{twice}'. Give each one its own name with {option}.")
+
+
+def _belongs_to(path: Path, sheet: Path) -> bool:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("sheet") == str(sheet)
+    except (ValueError, AttributeError):
+        return False
+
+
+def write_answer_key(key_data: dict[str, Any], sheet: str | Path, key_out: str | Path | None = None) -> Path:
+    """Write the private answer key to ``key_out``, or beside ``sheet``, and return its path.
+
+    Beside the sheet it is ``answer_key.json``. A file that is not this sheet's own key is left alone, and the next name
+    is taken, so that one review never erases the key of another.
+    """
+    sheet = Path(sheet).resolve()
+    path = Path(key_out) if key_out is not None else sheet.parent / "answer_key.json"
+    number = 1
+    while key_out is None and path.exists() and not _belongs_to(path, sheet):
+        path = sheet.parent / f"{sheet.stem}_answer_key{'' if number == 1 else f'_{number}'}.json"
+        number += 1
+    if path.resolve() == sheet:
+        raise ValueError("Write the private answer key and the review sheet to different paths.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({**key_data, "sheet": str(sheet)}, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def _build_blind_answer_key(shuffled: list[tuple[int, str, str]], seed: int) -> dict[str, Any]:
     """Construct answer_key.json preserving v1.0.0 X/Y + mapping and v2.0.0 candidates."""
     n = len(shuffled)
     mapping: dict[str, dict[str, Any]] = {}
@@ -152,9 +192,8 @@ def _build_blind_answer_key(
             "index": orig_idx,
         }
 
-    if n == 2 and label_a is not None and label_b is not None:
-        key_data["label_a"] = label_a
-        key_data["label_b"] = label_b
+    if n == 2:
+        key_data["label_a"], key_data["label_b"] = (label for _, _, label in sorted(shuffled))
     else:
         key_data["count"] = n
 
@@ -167,14 +206,15 @@ def blind_pack(
     img_a: str | Path | Sequence[str | Path] | None = None,
     img_b: str | Path | None = None,
     out_dir: str | Path | None = None,
-    seed: int = 42,
-    label_a: str = "specific",
-    label_b: str = "generalized",
+    seed: int | None = None,
+    label_a: str | None = None,
+    label_b: str | None = None,
     *,
     images: Sequence[str | Path] | None = None,
     labels: Sequence[str] | None = None,
+    key_out: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Deterministically shuffle 2 to 6 candidate images into a leak-free CANDIDATE X..U sheet."""
+    """Shuffle 2 to 6 candidate images onto a CANDIDATE X..U sheet. The answer key records the order and seed."""
     if images is not None:
         img_list = [Path(p) for p in images]
         target_out = out_dir
@@ -193,14 +233,9 @@ def blind_pack(
     if n < 2 or n > len(BLIND_SLOTS):
         raise ValueError(f"blind-pack supports 2 to {len(BLIND_SLOTS)} images, got {n}")
 
-    if labels is not None:
-        label_list = [str(lb).strip() for lb in labels]
-        if len(label_list) != n:
-            raise ValueError(f"Number of labels ({len(label_list)}) must match number of images ({n})")
-    elif n == 2:
-        label_list = [label_a, label_b]
-    else:
-        label_list = [f"candidate_{i + 1}" for i in range(n)]
+    if labels is None and (label_a or label_b):
+        labels = [label or path.stem for label, path in zip((label_a, label_b), img_list)]
+    label_list = version_names(img_list, labels)
 
     loaded: list[tuple[int, str, str, Image.Image]] = []
     for idx, p in enumerate(img_list):
@@ -212,6 +247,7 @@ def blind_pack(
     out_path = Path(target_out)
     out_path.mkdir(parents=True, exist_ok=True)
 
+    seed = fresh_seed(seed)
     rng = random.Random(seed)
     rng.shuffle(loaded)
 
@@ -301,17 +337,13 @@ def blind_pack(
     key_data = _build_blind_answer_key(
         [(orig_idx, code, lbl) for orig_idx, code, lbl, _ in loaded],
         seed=seed,
-        label_a=label_list[0] if n == 2 else None,
-        label_b=label_list[1] if n == 2 else None,
     )
-    key_path = out_path / "answer_key.json"
-    key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
+    key_path = write_answer_key(key_data, sheet_path, key_out)
 
     return {
         "ok": True,
         "blind_sheet": str(sheet_path),
         "answer_key": str(key_path),
-        "seed": seed,
         "count": n,
         "width": total_w,
         "height": total_h,
@@ -395,13 +427,44 @@ def _extract_ratio(
     return None
 
 
+# What only the verdict of an experiment has: many cases, or a case with more to it than a choice.
+_EXPERIMENT_KEYS = {"cases", "kind", "bleed_a", "bleed_b", "bleed_x", "bleed_y", "prefer_swapped", "swap_prefer"}
+
+
+def _open_choice(verdict: dict[str, Any], key: dict[str, Any]) -> dict[str, Any]:
+    """Name the version that was chosen on one blind sheet of two to six versions."""
+    entries = key["mapping"] if isinstance(key.get("mapping"), dict) else key
+    versions = {
+        slot: str(entries[slot]["label"] if isinstance(entries[slot], dict) else entries[slot])
+        for slot in BLIND_SLOTS
+        if slot in entries
+    }
+    if len(versions) < 2:
+        raise ValueError("This is not an answer key: it does not say which version X and Y are.")
+    choice = next((verdict[name] for name in ("prefer", "prefers", "winner") if verdict.get(name)), None)
+    if choice is None:
+        raise ValueError('The verdict names no choice. It needs "prefer", with a letter from the sheet or "tie".')
+    slot = str(choice).strip().upper()
+    if slot != "TIE" and slot not in versions:
+        raise ValueError(f"'{choice}' is not on this sheet. The choice is one of {', '.join(versions)} or tie.")
+    return {"ok": True, "chosen": "tie" if slot == "TIE" else slot, "name": versions.get(slot), "versions": versions}
+
+
 def grade_ab(
     verdict: dict[str, Any],
     key: dict[str, Any],
     metrics_a: dict[str, Any] | None = None,
     metrics_b: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Unseal a single-case or multi-case blind A/B verdict and compute KEEP/REVERT/TUNE."""
+    """Open the key. One choice gets the name of its version, an experiment with cases gets KEEP, REVERT or TUNE."""
+    if verdict.get("review_id") not in (None, key.get("review_id")):
+        owner = f" ({key['sheet']})" if key.get("sheet") else ""
+        raise ValueError(
+            f"This key belongs to another sheet{owner}. Use the one written with the sheet of this verdict."
+        )
+    if not (metrics_a or metrics_b or _EXPERIMENT_KEYS & verdict.keys()):
+        return _open_choice(verdict, key)
+
     default_la = str(key.get("label_a", "specific"))
     default_lb = str(key.get("label_b", "generalized"))
 

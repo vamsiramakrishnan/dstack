@@ -2,34 +2,25 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
+import os
 import re
-from collections.abc import Sequence
+import sys
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageFont
+from PIL import Image, ImageFont, ImageOps
 
 _HEX_RE = re.compile(r"^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")
 
 
 # D65 reference white for CIE XYZ -> Lab
 _D65_XN = 0.95047
-
-
-_D65_XN = 0.95047
-_D65_YN = 1.00000
-
-
 _D65_YN = 1.00000
 _D65_ZN = 1.08883
-
-
-_D65_ZN = 1.08883
-_LAB_EPS = (6.0 / 29.0) ** 3
-
-
 _LAB_EPS = (6.0 / 29.0) ** 3
 _LAB_KAPPA_DIV = 3.0 * (6.0 / 29.0) ** 2
 
@@ -206,9 +197,17 @@ def _suggest_fg_hex(
     return _rgb_to_hex(chosen_rgb), chosen_ratio
 
 
+def open_upright(path: str | Path) -> Image.Image:
+    """The picture as a person sees it, turned the way its camera tag says, with its color profile."""
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image)
+
+
 def _to_rgb(img: Image.Image) -> Image.Image:
+    """A copy as a person sees the picture: turned the way its camera tag says, on an opaque ground."""
+    img = ImageOps.exif_transpose(img)
     if img.mode == "RGB":
-        return img.copy()
+        return img
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         rgba = img.convert("RGBA")
         bg = Image.new("RGBA", rgba.size, (245, 244, 240, 255))
@@ -239,7 +238,33 @@ def _load_json_file(path: str | Path) -> Any:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def emit(result: dict[str, Any], *, gate: bool = True) -> int:
-    """Print a command result as JSON and return its exit code (1 when a gate fails)."""
-    print(json.dumps(result, indent=2))
+_results: Any = None  # the real stdout while a command runs
+
+
+@contextlib.contextmanager
+def results_only() -> Iterator[None]:
+    """Keep stdout for the one JSON result of ``emit``. Whatever else a command prints is progress, for stderr."""
+    global _results
+    _results = sys.stdout
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield
+    finally:
+        _results = None
+
+
+def emit(result: dict[str, Any], *, gate: bool = True, saved: tuple[str, ...] = ()) -> int:
+    """Print a command result as JSON and return its exit code (1 when a gate fails).
+
+    ``saved`` names the fields that are already in a file the command wrote. They are counted, not repeated,
+    because an agent pays for every byte that a command prints.
+    """
+    shown = {key: value for key, value in result.items() if key not in saved}
+    if saved:
+        shown["saved_only"] = {key: len(result[key]) for key in saved if result.get(key)}
+    out = _results or sys.stdout
+    try:
+        print(json.dumps(shown, indent=2), file=out, flush=True)
+    except BrokenPipeError:  # `| head` has seen enough, and that is no error of this command
+        os.dup2(os.open(os.devnull, os.O_WRONLY), out.fileno())
     return 0 if not gate or result.get("ok") else 1

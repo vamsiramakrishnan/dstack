@@ -1,4 +1,4 @@
-"""Checks: measurable gates on rendered pixels and layouts."""
+"""The ``checks`` commands."""
 
 from __future__ import annotations
 
@@ -14,14 +14,17 @@ from ..compare import pixel_diff
 from ..edit_study import edit_audit
 from ..fonts import inspect_font_file, inspect_html_fonts, suggest_open_fonts
 from ..framing import crop_cell, safe_zone
+from ..requirements import report
 from ..temporal import video_qa
 from ._registry import Command
+
+SUMMARY = "Measure the result"
 
 
 def _add_contrast(sub: Any) -> None:
     p_contrast = sub.add_parser(
         "contrast",
-        help="Compute WCAG 2.1 contrast ratio, CIE76 Lab ΔE, pass flags, and suggested fg hex.",
+        help="Check the contrast of two colors and suggest one that passes",
     )
     p_contrast.add_argument("fg_hex", help="Foreground color hex (e.g. #1B1A17).")
     p_contrast.add_argument("bg_hex", help="Background color hex (e.g. #F4F1EA).")
@@ -40,7 +43,7 @@ def _run_contrast(args: argparse.Namespace) -> int | None:
 def _add_pixel_audit(sub: Any) -> None:
     p_audit = sub.add_parser(
         "pixel-audit",
-        help="Measure perceptual image stats (luma, grain, palette, calm ground, accent, hue clusters, ΔE, entropy).",
+        help="Measure the brightness, palette, empty space and accent of an image",
     )
     p_audit.add_argument("image", help="Path to PNG/JPG/WebP image to audit.")
     p_audit.add_argument(
@@ -97,7 +100,7 @@ def _run_pixel_audit(args: argparse.Namespace) -> int | None:
 def _add_pixel_diff(sub: Any) -> None:
     p_diff = sub.add_parser(
         "pixel-diff",
-        help="Compute CIE76 Lab perceptual diff, changed_box_2d, parity gates, and optional heatmap PNG.",
+        help="Show what changed between two images, and by how much",
     )
     p_diff.add_argument("before", help="Path to baseline/before image.")
     p_diff.add_argument("after", help="Path to candidate/after image.")
@@ -144,7 +147,7 @@ def _run_pixel_diff(args: argparse.Namespace) -> int | None:
 def _add_safe_zone(sub: Any) -> None:
     p_safe = sub.add_parser(
         "safe-zone",
-        help="Verify exact aspect ratio and optionally render deterministic safe-zone overlay PNG.",
+        help="Check the shape of an image and draw its safe margins",
     )
     p_safe.add_argument("image", help="Path to rendered image.")
     p_safe.add_argument(
@@ -198,7 +201,7 @@ def _run_safe_zone(args: argparse.Namespace) -> int | None:
 def _add_crop_cell(sub: Any) -> None:
     p_crop = sub.add_parser(
         "crop-cell",
-        help="Extract a single clean visual-truth cell or split all cells from a contact sheet.",
+        help="Cut one cell, or all of them, out of a contact sheet",
     )
     p_crop.add_argument("sheet", help="Path to MxN contact sheet image.")
     p_crop.add_argument("--rows", type=int, default=3, help="Grid rows (default: 3).")
@@ -255,25 +258,31 @@ def _run_crop_cell(args: argparse.Namespace) -> int | None:
 def _add_dom_audit(sub: Any) -> None:
     p_dom = sub.add_parser(
         "dom-audit",
-        help="Audit HTML/SVG render in Playwright for console errors, overflow, rbush text overlaps, responsive widths, and a11y.",
+        help="Open a page at three widths and report what breaks",
     )
     p_dom.add_argument("html", help="Path to HTML file.")
-    p_dom.add_argument("--viewport", default="1200x1600", help="Viewport WxH (default: 1200x1600).")
-    p_dom.add_argument("--out-png", default=None, help="Optional screenshot PNG output path.")
+    p_dom.add_argument(
+        "--viewport", default="1200x1600", help="Canvas WxH that the page must fit (default: 1200x1600)."
+    )
+    p_dom.add_argument(
+        "--out-png",
+        default=None,
+        help="Keep the screenshot here (default: the system's temporary folder, so your project stays clean).",
+    )
     p_dom.add_argument(
         "--responsive",
         action="store_true",
-        help="Sweep 3 standard widths (1440x900, 768x1024, 390x844) verifying 0 horizontal overflow & 0 text overlaps.",
+        help="Check 1440x900, 768x1024 and 390x844 instead of --viewport, and let the page scroll down.",
     )
     p_dom.add_argument(
         "--a11y",
         action="store_true",
-        help="Run automated DOM accessibility checks (img alt, control labels, tap target size, body font floor, reduced motion).",
+        help="Also check image alt text, control names, tap target size and small text.",
     )
     p_dom.add_argument(
         "--craft",
         action="store_true",
-        help="Run deterministic Design Sensibilities checks (Bringhurst measure/leading/tabular-nums, Kowalski motion hygiene, Refactoring UI border depth, Norman/Linear focus & semantics, Albers/WCAG computed contrast).",
+        help="Also check contrast, line length, leading, tabular numbers, motion, focus, borders and click targets.",
     )
 
 
@@ -296,7 +305,7 @@ def _run_dom_audit(args: argparse.Namespace) -> int | None:
 def _add_video_qa(sub: Any) -> None:
     p_vqa = sub.add_parser(
         "video-qa",
-        help="Inspect MP4 Rec.709 H.264 VUI colorimetry, grain-immune tempo (center vs periphery), flash/cadence, and audio cue sync.",
+        help="Check the color tags, pacing, flashes and sound sync of a video",
     )
     p_vqa.add_argument("video", help="Path to exported MP4/video file.")
     p_vqa.add_argument(
@@ -358,7 +367,7 @@ def _run_video_qa(args: argparse.Namespace) -> int | None:
 def _add_edit_audit(sub: Any) -> None:
     p = sub.add_parser(
         "edit-audit",
-        help="Audit an .srt script, edit.json beat map, or video clip against a compiled editing playbook for pacing, pauses, and cut-seam pulls.",
+        help="Check a script or a cut for rushed pauses and weak cuts",
     )
     p.add_argument("target", help="Path to .srt subtitle script, edit.json beat map, or video clip (.mp4/.webm/.mov).")
     p.add_argument(
@@ -389,7 +398,7 @@ def _run_edit_audit(args: argparse.Namespace) -> int | None:
 def _add_font_audit(sub: Any) -> None:
     p = sub.add_parser(
         "font-audit",
-        help="Verify SFNT TTF/OTF/TTC glyph coverage (zero-dep cmap/fvar), live HTML font fallback, or 8-language open-font pairings.",
+        help="Check that a page loads its fonts, or that a font covers a text",
     )
     p.add_argument(
         "target", nargs="?", default=None, help="Path to font file (.ttf/.otf/.ttc) or live .html/.svg file."
@@ -432,14 +441,31 @@ def _run_font_audit(args: argparse.Namespace) -> int | None:
     )
 
 
+def _add_doctor(sub: Any) -> None:
+    sub.add_parser("doctor", help="Say which optional tools are installed and what each one unlocks")
+
+
+def _run_doctor(args: argparse.Namespace) -> int | None:
+    from . import describe
+
+    return emit(report([command for group in describe() for command in group["commands"]]), gate=False)
+
+
 COMMANDS: tuple[Command, ...] = (
-    Command(("contrast",), _add_contrast, _run_contrast),
-    Command(("pixel-audit",), _add_pixel_audit, _run_pixel_audit),
-    Command(("pixel-diff",), _add_pixel_diff, _run_pixel_diff),
-    Command(("safe-zone",), _add_safe_zone, _run_safe_zone),
-    Command(("crop-cell",), _add_crop_cell, _run_crop_cell),
-    Command(("dom-audit",), _add_dom_audit, _run_dom_audit),
-    Command(("video-qa",), _add_video_qa, _run_video_qa),
-    Command(("edit-audit",), _add_edit_audit, _run_edit_audit),
-    Command(("font-audit",), _add_font_audit, _run_font_audit),
+    Command(("contrast",), _add_contrast, _run_contrast, 'contrast "#0E44B8" "#F4F0E8"'),
+    Command(("pixel-audit",), _add_pixel_audit, _run_pixel_audit, "pixel-audit poster.png --preset editorial"),
+    Command(
+        ("pixel-diff",), _add_pixel_diff, _run_pixel_diff, "pixel-diff before.png after.png --out-heatmap changes.png"
+    ),
+    Command(
+        ("safe-zone",), _add_safe_zone, _run_safe_zone, "safe-zone poster.png --ratio 3:4 --out-overlay margins.png"
+    ),
+    Command(("crop-cell",), _add_crop_cell, _run_crop_cell, "crop-cell contact-sheet.png --cell 5 --out pick.png"),
+    Command(
+        ("dom-audit",), _add_dom_audit, _run_dom_audit, "dom-audit page.html --responsive --a11y --craft", ("browser",)
+    ),
+    Command(("video-qa",), _add_video_qa, _run_video_qa, "video-qa cut.mp4", ("ffmpeg",)),
+    Command(("edit-audit",), _add_edit_audit, _run_edit_audit, "edit-audit script.srt"),
+    Command(("font-audit",), _add_font_audit, _run_font_audit, "font-audit page.html", ("browser",)),
+    Command(("doctor",), _add_doctor, _run_doctor, "doctor"),
 )

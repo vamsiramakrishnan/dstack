@@ -13,6 +13,7 @@ Checks, per skill:
               declared glob still matches a file
 - budget      SKILL.md and every document it reaches stay within [budget]
 - commands    every documented subcommand of a declared CLI exists in that CLI's source
+- agents      no step relies on a tool or folder that only one coding agent has
 - provenance  every media file has a [[provenance]] entry; unknown or unverified entries warn
 - examples    fenced blocks tagged ``skill-audit:run`` run successfully from a scratch copy of the
               skill directory (with --run-examples)
@@ -92,6 +93,8 @@ INTERNAL_DIRS = {
 }
 PROJECT_PREFIX = "<project>/"
 RUN_TAG = "skill-audit:run"
+# Tools and folders that only Antigravity has. A step that relies on one fails in every other agent.
+ONE_AGENT = re.compile(r"view_file|get_skill_resources|(?:define|invoke)_subagent|\.gemini/config")
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
 SPAN_RE = re.compile(r"`([^`\n]+)`")
@@ -156,6 +159,7 @@ class SkillAudit:
         self.skills_dir = skills_dir
         self.manifests = manifests
         self.run_examples = run_examples
+        self.examples_run = 0
         self.findings: list[Finding] = []
         self.stats: dict[str, dict] = {}
         self._slug_cache: dict[Path, set[str]] = {}
@@ -281,6 +285,7 @@ class SkillAudit:
             self.check_budget(skill, reached)
             self.check_provenance(skill)
             self.check_commands(skill, commands)
+            self.check_agents(skill)
             if self.run_examples:
                 self.check_examples(skill)
 
@@ -514,6 +519,16 @@ class SkillAudit:
                                     f"{cli_name} has no command {word!r} (defined in {owner})",
                                 )
 
+    def check_agents(self, skill: str) -> None:
+        for doc in (f for f in self.files(skill) if f.suffix == ".md"):
+            for n, line in enumerate(doc.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                found = ONE_AGENT.search(line)
+                if found and "Antigravity" not in line:
+                    hint = "say what to do in any agent, or name Antigravity on this line"
+                    self.add(
+                        "error", "agents", skill, self.rel(skill, doc), n, f"only Antigravity has {found[0]}: {hint}"
+                    )
+
     def check_examples(self, skill: str) -> None:
         """Run tagged blocks in a scratch copy of the skill, so they work as written for an installed skill."""
         root = (self.skills_dir / skill).resolve()
@@ -524,7 +539,10 @@ class SkillAudit:
                 with tempfile.TemporaryDirectory() as tmp:
                     copy = Path(tmp) / skill
                     shutil.copytree(root, copy, ignore=shutil.ignore_patterns(*SKIP_PARTS, "*.pyc"))
-                    env = {**os.environ, "SKILLS": str(root.parent)}
+                    # The example's python3 is the Python that runs the audit, with the same packages.
+                    path = f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"
+                    env = {**os.environ, "SKILLS": str(root.parent), "PATH": path, "TMPDIR": tmp}
+                    self.examples_run += 1
                     try:
                         proc = subprocess.run(
                             ["bash", "-euo", "pipefail", "-c", body],
@@ -557,7 +575,8 @@ def render_text(audit: SkillAudit) -> str:
         out.append(f"{f.severity:7s} {f.rule:11s} {loc}: {f.message}")
     errors = sum(f.severity == "error" for f in audit.findings)
     warnings = len(audit.findings) - errors
-    out.append(f"\n{len(audit.manifests)} skills audited: {errors} error(s), {warnings} warning(s)")
+    ran = f", {audit.examples_run} example(s) run" if audit.run_examples else ""
+    out.append(f"\n{len(audit.manifests)} skills audited: {errors} error(s), {warnings} warning(s){ran}")
     return "\n".join(out)
 
 
@@ -622,6 +641,9 @@ def main(argv: list[str] | None = None) -> int:
         with summary.open("a", encoding="utf-8") as fh:
             fh.write(render_markdown(audit))
 
+    if args.run_examples and not audit.examples_run:
+        print(f"error   examples    no code block is tagged {RUN_TAG}, so no example ran", file=sys.stderr)
+        return 1
     failing = {"error", "warning"} if args.strict else {"error"}
     return 1 if any(f.severity in failing for f in audit.findings) else 0
 

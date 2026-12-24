@@ -51,7 +51,8 @@ Query real historical plates, scientific photography, blueprints, astronomical s
 | **Optional Env-Key (4)** | **`nypl`** | New York Public Library Digital Collections (stereographs, city atlases, botanical & type specimens) | `NYPL_API_TOKEN` |
 
 ```bash
-VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
+# <skills> is the folder that holds this skill
+VSTUDIO="<skills>/visual-essay-studio/bin/vstudio"
 python3 -B "$VSTUDIO" archives sources                                       # inspect all 10 providers & key status
 python3 -B "$VSTUDIO" archives search "solar eclipse" --sources nasa,loc,wikimedia --limit 12 > /tmp/items.json
 python3 -B "$VSTUDIO" archives fetch /tmp/items.json assets/archives/        # downloads plates + writes manifest.json provenance
@@ -74,7 +75,7 @@ Derive substrate physics first from the **Wave 0 Subject Epistemology Probe** (e
 
 ## 3. Stage 1 · `Gemini Omni` Perceptual Reader (`photo_reading.json`)
 
-Never fire a static hardcoded prompt at arbitrary photos. **`Gemini Omni`** inspects the real image via `view_file` (paired with `bin/vstudio overlay inspect` measurements) and emits a structured **`photo_reading.json`** BEFORE calling `Nano Banana` or `bin/vstudio match-cut`:
+Never fire a static hardcoded prompt at arbitrary photos. Open the real image and look at it (paired with `bin/vstudio overlay inspect` measurements), then write a structured **`photo_reading.json`** BEFORE calling `Nano Banana` or `bin/vstudio match-cut`:
 
 ### 3.1 Candidate Suitability Triage (Score `1–5` each; reject `< 18/25` or any `<= 2`)
 1. `lighting_clarity` — Clear directional light (golden hour, crisp shadow projection, stage key, studio key) vs. flat muddy exposure.
@@ -147,7 +148,8 @@ For **`archival-match-cut`** (and cross-operator hybrids like `archival-pd` + `g
 - **`bbox`** — Normalized specimen envelope `(x0, y0, x1, y1)` for comparative plates, typographic punches, tools, and manuscript folios.
 
 ```bash
-VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
+# <skills> is the folder that holds this skill
+VSTUDIO="<skills>/visual-essay-studio/bin/vstudio"
 python3 -B "$VSTUDIO" match-cut detect assets/archives/plate_00.jpg --mode circle
 python3 -B "$VSTUDIO" match-cut register assets/archives/*.jpg --mode circle --curve accelerate --duration 5.0 --out assets/match_cut/
 ```
@@ -187,7 +189,7 @@ Prose prompts leak clutter, invent buildings, and blow up miniatures to 70% of t
 
 ## 7. Stage 4 · Closed-Loop `Gemini Omni` Parity Gate (`G_OVERLAY_PARITY`) & Living Essay Escalation
 
-Every generated overlay or registered archival sequence MUST pass deterministic (`bin/vstudio overlay audit` / `bin/vstudio match-cut register` `max_jitter_px <= 2.0` + `dstack_cli.py contrast` / `pixel-audit`) and multimodal (`Gemini Omni` side-by-side `view_file`) checks before entering `dist/` or MP4 export:
+Every generated overlay or registered archival sequence MUST pass deterministic (`bin/vstudio overlay audit` / `bin/vstudio match-cut register` `max_jitter_px <= 2.0` + `dstack_cli.py contrast` / `pixel-audit`) and visual checks (both pictures side by side) before entering `dist/` or MP4 export:
 
 | Gate | Tier | Check | Pass Criterion |
 |---|---|---|---|
@@ -202,4 +204,4 @@ Every generated overlay or registered archival sequence MUST pass deterministic 
 Never stop at a frozen PNG gallery! Wire Mode C overlays and archival match-cuts into `sdk/js/bus-runtime.js` (`window.renderAt(t)` + `createElementBus`):
 1. **Cross-Register Anchor Linking**: Hovering or scrubbing an anchor (`box_2d` from `photo_reading.json`) highlights its distilled silhouette or field-grid cluster via a hairline `1px` `var(--ink)` bracket + quiet field note (`0` opaque modal boxes).
 2. **Scroll-Driven Peel, Grid Sweep, or Rhythmic Match-Cut**: Scrub `p ∈ [0..1]` to peel photography into model (`holographic-depth-transition.html`), quantize into iso-contours (`procedural-field-grid.html`), or fire beat-locked geometric match-cuts (`archival-match-cut.html`).
-3. **Deterministic Director's Cut MP4 Export**: Drive optical focus pulls, match-cut beats, and quiet `Lyria` ambient stems (`-20 LUFS`) through `window.renderAt(sec)` (`bin/vstudio render-mp4`) and watch end-to-end via `view_file`.
+3. **Deterministic Director's Cut MP4 Export**: Drive optical focus pulls, match-cut beats, and quiet `Lyria` ambient stems (`-20 LUFS`) through `window.renderAt(sec)` (`bin/vstudio render-mp4`) and watch it from start to end.

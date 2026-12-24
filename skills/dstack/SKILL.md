@@ -1,71 +1,95 @@
 ---
 name: dstack
-description: 'Use when directing a visual essay, editorial poster, interactive 3D stage, product UI, pure-code illustration, scientific figure, launch video edit, or generative media piece in Antigravity. Combines visual-first exemplars, computational spatial/IK/light-guide solving, atomic code blocks, Live Director Workbench, Nano Banana 3, Gemini Omni 1.2 Flash, Three.js 0.187.0, and anti-gaming blind review. Do not use for pure backend implementation or bug fixes without a visual deliverable (use pstack).'
+description: 'Use when making, comparing or checking visual work: a web page, product screen, poster, chart, diagram, illustration, 3D scene, slide deck, video edit, or images and video from Google models. Also use when a design looks generic, cluttered or AI-made, when versions need a blind comparison, or to check contrast, font coverage, a layout on phones or what changed between two screenshots. Do not use for backend code or bug fixes with nothing to look at.'
 metadata:
     author: visual-essay-studio
     version: 9.0.0
 license: MIT
-compatibility: "Python >=3.12 and Pillow. WebGL capture and DOM/HTML font audits use Playwright + Chromium. Offline Three.js 0.187.0 + add-ons bundling uses Node >=20 (install via ./install.sh --with-runtime). Live 1P Google model calls (--backend gemini) require GEMINI_API_KEY."
+compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright with Chromium, Node 18 or newer, FFmpeg or a Gemini API key. The doctor command says what is missing."
 ---
 
-# dstack v9.0 — Computational & Visual-First Evolutionary Studio
+# dstack
 
-Never start from prose checklists or blank boilerplate. Read first, reconstruct the brief before proposing visuals, calibrate your eye on [the Exemplar Shelf](exemplars/INDEX.jpg), anchor UI/editorial craft in the [24-Lineage Design Sensibilities Canon](references/design-sensibilities.md), pure-code geometry/light/workbench in [Computational Craft](references/computational-craft.md), and time-based cuts in [Editing Craft](references/editing-craft.md). Borrow orthogonal blocks, dispatch parallel mutations, and ship only what passes deterministic gates and fresh blind acceptance.
+Show the hardest part first. Build two real versions of it, hide their names, and let someone who has not seen the work choose. Then measure the result, fix what fails and prove each fix.
 
-## 1. Visual-First Calibration & Craft Routing (Turn 1)
+## Start here
 
-Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) with `view_file` before writing code or prompts. State your **Craft Tuple** (`Archetype × Dial/Chord × Motion Craft` from [Craft Grammar](references/craft-grammar.md)) in one line, then borrow **2 to 3 orthogonal blocks** from `exemplars/blocks/`:
+1. **Read the brief.** Write down the facts, wording and decisions that must not change, and what is still open.
+2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. It shows the finish to aim for.
+3. **Find your row below** and open its reference before you write code or a prompt.
+4. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It lists what is ready and how to install the rest.
 
-| Exemplar / Craft Block | Lineage / Proof | Borrowable atomic block |
+`scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. In the references, `<project>` and `<out>` are folders of the user.
+
+**A small change does not need the loop.** Make it, look at it, and run the checks in your row. The loop is for a choice that is still open.
+
+## What are you making?
+
+| Deliverable | Show this first | Open | Then check with |
+|---|---|---|---|
+| Product screen, form, dashboard or status page | The answer people come for, and what they see when something fails | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft` |
+| Article, documentation or landing page | The main claim beside its evidence, at phone width | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft`, `font-audit` |
+| Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast`, `pixel-audit` |
+| Poster, cover or illustration | The image or headline that carries it, at final size | [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
+| Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
+| Photo, texture or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
+| Video edit or launch film | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
+| Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
+
+Every check, with its options and limits: [Checks and stage](references/checks-and-stage.md).
+
+## The loop
+
+1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
+2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
+3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
+4. **Fix what the reviewer saw.** Record each problem with `review-ledger`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
+5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
+6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
+
+[Evolution loop](references/evolution-loop.md) has the details and one complete run to paste.
+
+## The shelf
+
+Look at the picture, then borrow the code.
+
+| Effect | Picture | Block |
 |---|---|---|
-| 01 Reeded Glass Monolith | [01_reeded_monolith.jpg](exemplars/01_reeded_monolith.jpg) | [reeded-glass-pom.glsl.js](exemplars/blocks/reeded-glass-pom.glsl.js) |
-| 02 Omni Loop + Rain Relight | [02_nocturne_rain.jpg](exemplars/02_nocturne_rain.jpg) | [omni-video-relief.js](exemplars/blocks/omni-video-relief.js) |
-| 03 Normal-Wrapped Caustics | [03_submerged_caustics.jpg](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
-| 04 Kintsugi Metallic Fresnel | [04_kintsugi_fresnel.jpg](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
-| 05 SVG-Layer 3D Extrude | [05_svg_extrude_studio.jpg](exemplars/05_svg_extrude_studio.jpg) | [svg-extrude-3d.js](exemplars/blocks/svg-extrude-3d.js) |
-| 06 35mm Optical Rig | [06_deadpan_35mm.jpg](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
-| 07 Tactile Investigative Atlas | [07_tactile_atlas.jpg](exemplars/07_tactile_atlas.jpg) | [tactile-atlas-stage.js](exemplars/blocks/tactile-atlas-stage.js) |
-| 08 Archival 35mm Cinema | [08_archival_cinema.jpg](exemplars/08_archival_cinema.jpg) | [motion-craft-timing.js](exemplars/blocks/motion-craft-timing.js) |
-| 09 Swiss Grid & Relational Chords | Müller-Brockmann · Bringhurst · Albers · Wada · Rams · SBB · Hara | [swiss-typographic-tokens.css](exemplars/blocks/swiss-typographic-tokens.css) |
-| 10 Fluid UI Physics & Motion | WWDC 2018 Fluid Interfaces · Emil Kowalski | [fluid-ui-motion.js](exemplars/blocks/fluid-ui-motion.js) |
-| 11 Keyboard & Direct Surface | Linear · Apple HIG · Norman · Krug · Bret Victor · TE | [keyboard-command-surface.js](exemplars/blocks/keyboard-command-surface.js) |
-| 12 Tufte Data & Scientific Fig | Tufte · Vignelli · Bloomberg · Nature/Science | [tufte-data-micro.js](exemplars/blocks/tufte-data-micro.js) · [scientific-tufte-figure.js](exemplars/blocks/scientific-tufte-figure.js) |
-| 13 Pure-Code Light, Pigment & Print | 2D Light Guides · Wet Wash · Spot-Ink Plates · Parametric DAG | [light-guide-2d.js](exemplars/blocks/light-guide-2d.js) · [wet-pigment-wash.js](exemplars/blocks/wet-pigment-wash.js) · [print-separation-plate.js](exemplars/blocks/print-separation-plate.js) · [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
+| Ribbed glass over an image | [01](exemplars/01_reeded_monolith.jpg) | [reeded-glass-pom.glsl.js](exemplars/blocks/reeded-glass-pom.glsl.js) |
+| A looping clip with relief, relit in 3D | [02](exemplars/02_nocturne_rain.jpg) | [omni-video-relief.js](exemplars/blocks/omni-video-relief.js) |
+| Light under water, bright edges | [03](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
+| Studio lights, metal and fine lines | [04](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
+| A drawing made solid | [05](exemplars/05_svg_extrude_studio.jpg) | [svg-extrude-3d.js](exemplars/blocks/svg-extrude-3d.js) |
+| A photograph from a real lens and film | [06](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
+| A map table with evidence on it | [07](exemplars/07_tactile_atlas.jpg) | [tactile-atlas-stage.js](exemplars/blocks/tactile-atlas-stage.js) |
+| Film and paper timing | [08](exemplars/08_archival_cinema.jpg) | [motion-craft-timing.js](exemplars/blocks/motion-craft-timing.js) |
+| Type, grid and tested color chords | | [swiss-typographic-tokens.css](exemplars/blocks/swiss-typographic-tokens.css) |
+| Menus and drags that feel direct | | [fluid-ui-motion.js](exemplars/blocks/fluid-ui-motion.js) |
+| Keyboard control and a command menu | | [keyboard-command-surface.js](exemplars/blocks/keyboard-command-surface.js) |
+| Small charts and scientific figures | | [tufte-data-micro.js](exemplars/blocks/tufte-data-micro.js), [scientific-tufte-figure.js](exemplars/blocks/scientific-tufte-figure.js) |
+| Light, watercolor and print in plain code | | [light-guide-2d.js](exemplars/blocks/light-guide-2d.js), [wet-pigment-wash.js](exemplars/blocks/wet-pigment-wash.js), [print-separation-plate.js](exemplars/blocks/print-separation-plate.js) |
+| Settings that a person can change later | | [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
+| Transitions, type and sound that move together | | [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js), [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js) |
 
-## 2. Evolutionary Loop & Anti-Gaming Governance
+Keep type, grids, controls, charts and geometry in code, so that they stay sharp and editable. Use a model for photographs, textures, sound and movement that code cannot make well.
 
-Execute the loop directly in Antigravity (`view_file`, `invoke_subagent` / `/swarm`, `git`) with deterministic gates ([Evolution Loop](references/evolution-loop.md)):
+## Commands
 
-1. **Borrow, Solve & Route:** Commit to a Craft Tuple and open `review-ledger init`. For spatial scenes (even 2D art or NB3 shoots), run `dstack_cli.py solve` first for 6-viewpoint visibility scoring, IK, SAT clearance, COM stability, and pixel-aligned 2D light/shadow/part-ID guides.
-2. **Parallel Dispatch + Mandatory Wildcard:** Dispatch 2–3 structurally distinct candidates concurrently, including at least one **Wildcard** rejecting dark-void rounded-card defaults. Observe every returned render before authoring diagnoses or dependent edits.
-3. **Blind Anti-Slop Select & Impact Ledger:** Pack full renders (`blind-pack`) and 1:1 matched-scale crops (`review-sheet --blind --diff-strip --view-code`) for a fresh-context `research` subagent. Enforce the **Tier-1 Anti-Slop Auto-Veto**, `lint-critique --unslop`, and log findings in `review-ledger add` as `required` (blocks ship) vs. `refinement` (capped at 1 solo attempt).
-4. **Structural Redesign, Fresh Acceptance & Workbench:** Validate open-ended Gen-2 redesigns via `review-ledger revise --structural-redesign` (rejects qualifier-only tuning), verify Tier-0 gates (`contrast`, `font-audit`, `dom-audit --responsive --a11y --craft`, `pixel-audit`, `pixel-diff`), and run `review-ledger accept-pack` for a separate fresh acceptance check. Only *after* final selection, optionally open `workbench` for human parameter/layer editing and spatial pin handoffs.
+Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, and 2 for bad input or a missing tool. `<command> --help` shows an example that runs.
 
-## 3. Five-Engine Interplay & Craft Matrix
-
-Keep typography, grids, controls, geometry, physics, and shaders **editable in code**; invoke generative models strictly for physical surfaces, optical stills, layered vectors, sound-on reference study, and coherent motion:
-
-- **Computational Geometry, DAG & Workbench (`stage`):** `solve` (2-bone/FABRIK IK, SAT clearance, COM stability, 6-viewpoint scorer, 2D light/shadow/part-ID/SVG guides), `dag` (multi-backend SHA-256 cached runner + `evidence.json`/`RERUN.md`), `workbench` (live loopback + standalone HTML studio, JSON-Pointer bindings + WCAG badges, spatial pins). See [Computational Craft](references/computational-craft.md).
-- **Nano Banana 3 (`darkroom`):** `shoot`, `refine`, `perceive`, `decompose`, `svg-layer --extrude-ready`, `film-finish`, `finish-audit`. See [Darkroom & Omni](references/darkroom-and-omni.md).
-- **Gemini Omni 1.2 Flash & Three.js `0.187.0` (`stage`):** `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`/`bundle`/`qa`, `audio-flex` ([audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js), [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js)). See [Three.js Interplay](references/threejs-interplay.md).
-- **Deterministic Gates & Review Rooms (`checks`/`review`):** `contrast`, `font-audit`, `pixel-audit`, `pixel-diff`, `dom-audit --responsive --a11y --craft`, `video-qa`, `edit-audit`, `review-sheet`, `review-ledger`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`. See [Checks & Stage](references/checks-and-stage.md).
-- **Multimodal AestheticsDB (`aesthetics`):** LanceDB style search (`--craft-mode all|code|hybrid|optical` with `Use when / Fix / Judge` pure-code recipes), `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-sync`.
-
-## 4. Lean CLI Surface (52 Deterministic Primitives)
-
-Run `python3 scripts/dstack_cli.py --help`. Every command prints JSON and exits `0` on pass, `1` on check fail, `2` on usage error.
-
+<!-- gen:commands -->
 | Group | Commands |
-|---|---|
-| Darkroom (12) | `shoot`, `refine`, `dna`, `perceive`, `decompose`, `svg-layer`, `rebake`, `film-finish`, `finish-audit`, `matte`, `relief`, `sandwich` |
-| Stage (11) | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
-| Checks (9) | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit` |
-| Review (11) | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
-| Aesthetics (9) | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
+| --- | --- |
+| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
+| **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
+| **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
+| **Review**: compare versions and record decisions | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
+| **Aesthetics**: find and reuse a visual style | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
+<!-- /gen:commands -->
 
-## 5. Sibling Skills & Gotchas
+## Always
 
-- **3D Essay / Film Exports:** `visual-essay` (specs) and `visual-essay-studio` (`window.renderAt(t)` / `window.__essay`).
-- **WebGL & Motion Ergonomics:** Pause `requestAnimationFrame` when settled; never animate frequent keyboard actions (`>100x/day`); keep UI transitions `<300ms` custom `ease-out`, never `scale(0)`, respect `prefers-reduced-motion`.
-- **Spend & Tier 0:** `--backend` defaults to `local`. Never ship console/WebGL errors, horizontal overflow, overlapping text (`dom-audit`), missing glyphs (`font-audit`), stripped `:focus-visible`, or contrast `< 4.5:1`.
-
+- **Do not deliver** a page with console errors, sideways scroll, overlapping or cut-off text, missing glyphs, no visible focus ring, or text below 4.5:1 contrast.
+- **Keep the user's facts.** Do not invent numbers, quotes or results to fill a layout. Mark a placeholder as one.
+- **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used.
+- **Keep motion quick and optional.** Use `ease-out` up to 300ms and never start from `scale(0)`. Do not animate what people do all day, such as keyboard moves. Respect `prefers-reduced-motion`, and stop drawing when nothing moves.

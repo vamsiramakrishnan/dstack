@@ -246,7 +246,7 @@ def render_frames(
     try:
         with _serve_html(abs_html) as served_url:
             with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True, args=_CHROMIUM_ARGS)
+                browser = p.chromium.launch(channel="chromium", args=_CHROMIUM_ARGS)
                 try:
                     page = browser.new_page(viewport={"width": width, "height": height})
                     cdp = page.context.new_cdp_session(page)

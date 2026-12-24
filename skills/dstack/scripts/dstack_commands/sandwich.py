@@ -576,7 +576,7 @@ def build_hybrid_sandwich(
     }}
     .tb-label {{
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--panel-muted);
@@ -589,7 +589,7 @@ def build_hybrid_sandwich(
       border-radius: 5px;
       padding: 5px 8px;
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 12px;
       outline: none;
     }}
     .tb-input:focus, .tb-select:focus {{ border-color: #7D8496; }}
@@ -602,7 +602,7 @@ def build_hybrid_sandwich(
     }}
     .tb-val {{
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       min-width: 36px;
       text-align: right;
@@ -614,7 +614,7 @@ def build_hybrid_sandwich(
       background: #0F1013;
       color: var(--panel-ink);
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       padding: 5px 9px;
       border-radius: 5px;
@@ -628,12 +628,21 @@ def build_hybrid_sandwich(
     }}
     .plane-btn {{
       padding: 4px 7px;
-      font-size: 10px;
+      font-size: 12px;
       letter-spacing: 0.04em;
     }}
     .plane-btn.off {{
       opacity: 0.38;
       text-decoration: line-through;
+    }}
+    .tb-btn, .tb-input, .tb-select, .tb-range {{ min-block-size: 28px; }}
+    .tb-btn {{ min-inline-size: 28px; }}
+    /* On a touch screen the controls grow and stay in one row that scrolls sideways. */
+    @media (pointer: coarse), (max-width: 1023px) {{
+      .toolbar {{ flex-wrap: nowrap; overflow-x: auto; }}
+      .toolbar > * {{ flex: none; }}
+      .tb-btn, .tb-input, .tb-select, .tb-range {{ min-block-size: 44px; }}
+      .tb-btn {{ min-inline-size: 44px; }}
     }}
     .wcag-badge {{
       margin-left: auto;
@@ -643,7 +652,7 @@ def build_hybrid_sandwich(
       padding: 4px 9px;
       border-radius: 999px;
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.05em;
       border: 1px solid var(--panel-border);
@@ -716,7 +725,7 @@ def build_hybrid_sandwich(
       background: rgba(17, 18, 20, 0.88);
       color: #F2F0EA;
       font-family: var(--mono);
-      font-size: 9.5px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.06em;
       pointer-events: none;
@@ -818,6 +827,10 @@ def build_hybrid_sandwich(
       white-space: nowrap;
       text-align: center;
     }}
+    /* The capitals touch the top edge in every font. The line height above gets that right only for Didot's. */
+    @supports (text-box: trim-start cap alphabetic) {{
+      .layout-didone-bleed .z2-title {{ text-box: trim-start cap alphabetic; margin-top: 0; }}
+    }}
     .layout-stacked-column {{
       align-items: stretch;
       justify-content: flex-start;
@@ -896,14 +909,15 @@ def build_hybrid_sandwich(
     }}
 
     /* Z4: Front-Interleave Vector Rule + Razor-Sharp Micro-Colophon */
-    .plane-z4 {{ pointer-events: none; overflow: hidden; }}
+    /* On a small poster the captions give up their letter spacing before they wrap. */
+    .plane-z4 {{ pointer-events: none; overflow: hidden; --track: clamp(0px, 1cqw - 3.5px, 0.13em); }}
     .z4-layer {{ position: relative; width: 100%; height: 100%; }}
     .z4-svg {{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }}
     .z4-caption {{
       font-family: var(--mono);
-      font-size: clamp(9px, 2.05cqw, 12px);
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: var(--track);
       text-transform: uppercase;
     }}
     .z4-specimen-meta {{
@@ -916,8 +930,8 @@ def build_hybrid_sandwich(
       justify-content: space-between;
       gap: 10px;
       font-family: var(--mono);
-      font-size: clamp(8.5px, 1.9cqw, 11px);
-      letter-spacing: 0.12em;
+      font-size: 12px;
+      letter-spacing: var(--track);
     }}
     .z4-serial {{ opacity: 0.72; }}
     .z4-top-bar {{
@@ -930,8 +944,8 @@ def build_hybrid_sandwich(
       display: flex;
       justify-content: space-between;
       font-family: var(--mono);
-      font-size: clamp(8.5px, 1.85cqw, 10.5px);
-      letter-spacing: 0.14em;
+      font-size: 12px;
+      letter-spacing: var(--track);
     }}
     .z4-cross-rule {{
       position: absolute;
@@ -953,8 +967,8 @@ def build_hybrid_sandwich(
       align-items: baseline;
       gap: 10px;
       font-family: var(--mono);
-      font-size: clamp(8.5px, 1.85cqw, 10.5px);
-      letter-spacing: 0.12em;
+      font-size: 12px;
+      letter-spacing: var(--track);
     }}
     .z4-tag {{ opacity: 0.72; }}
     .z4-spec-bar {{
@@ -966,8 +980,8 @@ def build_hybrid_sandwich(
       justify-content: space-between;
       align-items: center;
       font-family: var(--mono);
-      font-size: clamp(8.5px, 1.85cqw, 10.5px);
-      letter-spacing: 0.12em;
+      font-size: 12px;
+      letter-spacing: var(--track);
     }}
     .z4-min-rule {{
       position: absolute;

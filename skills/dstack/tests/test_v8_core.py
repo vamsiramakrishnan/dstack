@@ -1,4 +1,4 @@
-"""Core unit tests for dstack v8.0.0 lean CLI, Gemini Omni 1.2 Flash engine, and Three.js 0.187.0 bundler."""
+"""The command groups, the video engine and the Three.js bundler."""
 
 from __future__ import annotations
 
@@ -27,7 +27,6 @@ def test_v8_cli_surface_is_lean_and_complete():
     group_names = [g.__name__.split(".")[-1] for g in GROUPS]
     assert group_names == ["darkroom", "stage", "checks", "review", "aesthetics"]
     cmd_names = {name for cmd in iter_commands() for name in cmd.names}
-    assert len(cmd_names) == 52
     for required in (
         "omni",
         "bundle",

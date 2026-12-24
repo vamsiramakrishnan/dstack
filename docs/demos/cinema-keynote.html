@@ -3,8 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <link rel="icon" href="data:," />
-  <title>Optical Cinema Keynote — dstack Cinema Keynote</title>
+    <!-- gen:head -->
+<title>Quiet Physics, a five-slide deck · dstack</title>
+<meta name="description" content="A talk in one HTML file, with a title that stands behind real silk.">
+<link rel="canonical" href="https://vamsiramakrishnan.github.io/dstack/demos/cinema-keynote.html">
+<link rel="icon" href="../assets/site/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Quiet Physics, a five-slide deck · dstack">
+<meta property="og:description" content="A talk in one HTML file, with a title that stands behind real silk.">
+<meta property="og:image" content="https://vamsiramakrishnan.github.io/dstack/assets/demos/cinema-keynote.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /gen:head -->
+<style>
+  .demo-back { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; flex:none; min-height:32px; margin:0; padding:0 14px;
+    border:1px solid #767676; border-radius:999px; background:#fff; color:#111; font:600 13px/1 system-ui,sans-serif;
+    letter-spacing:normal; text-transform:none; text-decoration:none; white-space:nowrap; }
+  .demo-back:focus-visible { outline:3px solid #2b5cff; outline-offset:2px; }
+  @media (pointer:coarse) { .demo-back { min-height:44px; } }
+</style>
   <style>
     :root {
       --shell: #101216;
@@ -45,24 +60,28 @@
       background: #171A20;
       color: #F2F0EA;
       border-bottom: 1px solid #2A2E38;
-      font-family: var(--mono);
-      font-size: 11px;
+      font-family: system-ui, sans-serif;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
       z-index: 30;
     }
-    .deck-bar-title { font-weight: 700; letter-spacing: 0.08em; margin-right: auto; }
+    .deck-bar-title { font-size: 15px; font-weight: 700; margin-right: auto; }
     .d-btn {
       appearance: none;
       background: #0D0F13;
       color: #F2F0EA;
       border: 1px solid #303542;
       border-radius: 5px;
-      padding: 4px 9px;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
+      min-height: 32px;
+      padding: 4px 11px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .d-btn.active { background: #F2F0EA; color: #101216; border-color: #F2F0EA; }
+    kbd { margin-left: 5px; font: inherit; opacity: 0.7; }
+    @media (pointer: coarse) { kbd { display: none; } }
+    .d-btn[aria-pressed="true"] { background: #F2F0EA; color: #101216; border-color: #F2F0EA; }
     .stage-host {
       flex: 1;
       min-width: 0;
@@ -129,6 +148,14 @@
       container-type: inline-size;
     }
     .deck-viewport.wall-mode .slide.active { border-color: var(--accent); }
+
+    /* Optical off: the title is pasted flat on top of the silk. */
+    .deck-viewport:not(.optical-pass) .hero-z2 { z-index: 3; }
+    .d-btn:disabled { opacity: 0.4; cursor: default; }
+    .deck-viewport:focus { outline: none; }
+    .wall-pick { display: none; position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: transparent; cursor: pointer; }
+    .wall-pick:focus-visible { outline: 4px solid var(--accent); outline-offset: -4px; }
+    .deck-viewport.wall-mode .wall-pick { display: block; }
 
     /* Z5 unifying grain across deck */
     .deck-z5 {
@@ -203,9 +230,11 @@
       padding-top: 1.1cqw;
       z-index: 6;
     }
+    .deck-viewport:not(.wall-mode) .hero-sub { font-size: clamp(12px, 1.45cqw, 19px); }
+    .deck-viewport:not(.wall-mode) .mono-tag { font-size: clamp(12px, 1cqw, 12.5px); }
     .hero-sub {
       margin: 0;
-      font-size: clamp(5.5px, 1.45cqw, 19px);
+      font-size: 1.45cqw;
       max-width: 56%;
       text-align: right;
       color: var(--ink);
@@ -362,12 +391,28 @@
         padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
       }
     }
+    /* A 16:9 frame is too small for text on a phone, so every slide but the first grows to fit. */
+    @media (max-width: 720px) {
+      .deck-viewport:not(.wall-mode):has(> .slide.active:not([data-arch="hero-optical"])) { aspect-ratio: auto; }
+      .deck-viewport:not(.wall-mode) > .slide.active:not([data-arch="hero-optical"]) {
+        position: relative;
+        .slide-grid-pad { height: auto; padding: 18px 16px; gap: 14px; }
+        .mono-tag, .ed-idx { font-size: 12px; }
+        .slide-h2 { font-size: 24px; }
+        .slide-lead { font-size: 15px; }
+        .case-comparison, .deck-evidence, .ed-card p { font-size: 15px; }
+        .ed-grid { grid-template-columns: 1fr; gap: 10px; }
+        .ed-card { padding: 12px 14px; }
+        /* The diagram keeps its size and scrolls sideways. */
+        .elk-frame { display: block; padding: 12px; overflow-x: auto; }
+        .elk-svg { width: 900px; height: auto; }
+      }
+    }
     @media (pointer: coarse), (max-width: 720px) {
       .d-btn {
         min-height: 44px;
         min-width: 44px;
         padding: 8px 11px;
-        font-size: 11px;
       }
       .case-comparison select {
         font-size: 16px;
@@ -386,19 +431,20 @@
   </svg>
 
   <header class="deck-bar">
-    <span class="deck-bar-title">Optical Cinema Keynote</span>
+    <a class="demo-back" href="../index.html#demos">← All demos</a>
+    <span class="deck-bar-title">Quiet Physics</span>
     <span id="slide-counter">01 / 05</span>
     <button id="btn-prev" class="d-btn" type="button">← Prev</button>
     <button id="btn-next" class="d-btn" type="button">Next →</button>
-    <button id="btn-wall" class="d-btn" type="button">[W] Wall</button>
-    <button id="btn-optical" class="d-btn active" type="button">[O] Optical</button>
-    <button id="btn-notan" class="d-btn" type="button">[G] Notan</button>
-    <button id="btn-notes" class="d-btn" type="button">[P] Notes</button>
+    <button id="btn-wall" class="d-btn" type="button" aria-pressed="false">All slides <kbd>W</kbd></button>
+    <button id="btn-optical" class="d-btn" type="button" aria-pressed="true">Behind the silk <kbd>O</kbd></button>
+    <button id="btn-notan" class="d-btn" type="button" aria-pressed="false">Gray <kbd>G</kbd></button>
+    <button id="btn-notes" class="d-btn" type="button" aria-pressed="false">Notes <kbd>P</kbd></button>
   </header>
 
   <main class="stage-host">
-    <div id="deck-vp" class="deck-viewport optical-pass">
-      <section class="slide active" data-idx="0" data-arch="hero-optical" data-notes="Opening hero slide: live display typography sits behind a real NB3 decomposed silk veil with normal-map refraction and Z5 film grain.">
+    <div id="deck-vp" class="deck-viewport optical-pass" tabindex="-1">
+      <section class="slide active" data-idx="0" data-arch="hero-optical" data-notes="The title is live text and the silk is a separate image layer in front of it. Press O to paste the title on top and compare.">
               <div class="slide-hero">
                 <img class="hero-bg" src="data:image/webp;base64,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" alt="" />
                 <div class="hero-z2">
@@ -423,35 +469,35 @@
 
               </div>
             </section>
-<section class="slide" data-idx="2" data-arch="evidence" data-notes="Source: dstack README, optical-pass and round-trip rebake showcase. The cohesion values are model scores for one example.">
+<section class="slide" data-idx="2" data-arch="evidence" data-notes="Source: the dstack example that moves a sphere and redraws its light. The score is a model’s answer to one question: does this look like one photo?">
               <div class="slide-grid-pad">
                 <div class="slide-head">
                   <span class="mono-tag">03 / 05</span>
-                  <h2 class="slide-h2">What one rebake preserved</h2>
-                  <p class="slide-lead">One reported demo moved a chrome sphere 155 pixels to the right.</p>
+                  <h2 class="slide-h2">What one redraw kept</h2>
+                  <p class="slide-lead">In one example, a chrome sphere moved 155 pixels to the right.</p>
                 </div>
                 <div class="slide-evidence">
 
-                  <table class="deck-evidence"><thead><tr><th scope="col">Measurement</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Pixels within the lock threshold</td><td>86.5%</td></tr><tr><td>Optical cohesion before the rebake</td><td>0.441</td></tr><tr><td>Optical cohesion after the rebake</td><td>0.607</td></tr></tbody></table>
+                  <table class="deck-evidence"><thead><tr><th scope="col">Measurement</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Pixels that stayed the same</td><td>86.5%</td></tr><tr><td>Score before the light was redrawn</td><td>0.441</td></tr><tr><td>Score after</td><td>0.607</td></tr></tbody></table>
 
                 </div>
               </div>
             </section>
-<section class="slide" data-idx="3" data-arch="counterfactual" data-notes="Source: dstack optical-pass and round-trip rebake showcase.">
+<section class="slide" data-idx="3" data-arch="counterfactual" data-notes="Source: the same sphere example.">
               <div class="slide-grid-pad">
                 <div class="slide-head">
                   <span class="mono-tag">04 / 05</span>
-                  <h2 class="slide-h2">Compare the two passes</h2>
-                  <p class="slide-lead">The authored cases describe the same sphere edit.</p>
+                  <h2 class="slide-h2">Compare the two versions</h2>
+                  <p class="slide-lead">Both show the same edit, before and after the light was redrawn.</p>
                 </div>
                 <div class="slide-evidence">
 
-                  <div class="case-comparison"><label for="case-3">Which pass are you inspecting?</label><select id="case-3"><option value="0">Moved composite</option><option value="1">Rebaked composite</option></select><div aria-live="polite"><dl data-case="0"><dt>Changed</dt><dd>The sphere moved. Shadows and reflections still describe the previous placement.</dd><dt>Model cohesion score</dt><dd>0.441</dd></dl><dl data-case="1" hidden><dt>Changed</dt><dd>Contact shadow, reflection and bounce light follow the new placement.</dd><dt>Model cohesion score</dt><dd>0.607</dd></dl></div></div>
+                  <div class="case-comparison"><label for="case-3">Which version?</label><select id="case-3"><option value="0">Moved only</option><option value="1">Light redrawn</option></select><div aria-live="polite"><dl data-case="0"><dt>Changed</dt><dd>The sphere moved. Shadows and reflections still describe the previous placement.</dd><dt>Score</dt><dd>0.441</dd></dl><dl data-case="1" hidden><dt>Changed</dt><dd>Contact shadow, reflection and bounce light follow the new placement.</dd><dt>Score</dt><dd>0.607</dd></dl></div></div>
 
                 </div>
               </div>
             </section>
-<section class="slide" data-idx="4" data-arch="split-editorial" data-notes="Slide 5: Review the artifact">
+<section class="slide" data-idx="4" data-arch="split-editorial" data-notes="Three checks to make before you accept the change.">
               <div class="slide-grid-pad">
                 <div class="slide-head">
                   <span class="mono-tag">05 / 05</span>
@@ -491,7 +537,10 @@
         curIdx = Math.max(0, Math.min(slides.length - 1, Number(idx) || 0));
         slides.forEach((el, i) => el.classList.toggle("active", i === curIdx));
         counter.textContent = `${String(curIdx + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
-        notesDrawer.textContent = "NOTES: " + (slides[curIdx]?.dataset.notes || "");
+        notesDrawer.textContent = (slides[curIdx]?.dataset.notes || "");
+        // Only the first slide has a layer for the optical switch to change.
+        btnOptical.disabled = curIdx !== 0 && !vp.classList.contains("wall-mode");
+        btnOptical.title = btnOptical.disabled ? "Changes slide 1 only" : "";
       }
 
       window.goToSlide = goToSlide;
@@ -508,31 +557,42 @@
 
       btnPrev.addEventListener("click", () => goToSlide(curIdx - 1));
       btnNext.addEventListener("click", () => goToSlide(curIdx + 1));
+      function setWall(on) {
+        vp.classList.toggle("wall-mode", on);
+        btnWall.setAttribute("aria-pressed", on);
+        // In the wall, each slide is one button: its own controls are off.
+        slides.forEach((sl) => sl.querySelectorAll(":scope > :not(.wall-pick)").forEach((el) => { el.inert = on; }));
+        goToSlide(curIdx);
+      }
       btnWall.addEventListener("click", () => {
-        const on = vp.classList.toggle("wall-mode");
-        btnWall.classList.toggle("active", on);
+        const on = !vp.classList.contains("wall-mode");
+        setWall(on);
+        if (on) slides[curIdx].querySelector(".wall-pick").focus();
       });
       btnOptical.addEventListener("click", () => {
         const on = vp.classList.toggle("optical-pass");
-        btnOptical.classList.toggle("active", on);
+        btnOptical.setAttribute("aria-pressed", on);
       });
       btnNotan.addEventListener("click", () => {
         const on = vp.classList.toggle("notan");
-        btnNotan.classList.toggle("active", on);
+        btnNotan.setAttribute("aria-pressed", on);
       });
       btnNotes.addEventListener("click", () => {
         const on = notesDrawer.classList.toggle("open");
-        btnNotes.classList.toggle("active", on);
+        btnNotes.setAttribute("aria-pressed", on);
       });
 
       slides.forEach((sl, i) => {
-        sl.addEventListener("click", () => {
-          if (vp.classList.contains("wall-mode")) {
-            vp.classList.remove("wall-mode");
-            btnWall.classList.remove("active");
-            goToSlide(i);
-          }
+        const pick = document.createElement("button");
+        pick.type = "button";
+        pick.className = "wall-pick";
+        pick.setAttribute("aria-label", `Open slide ${i + 1}: ${sl.querySelector("h1, h2").textContent}`);
+        pick.addEventListener("click", () => {
+          curIdx = i;
+          setWall(false);
+          vp.focus();
         });
+        sl.appendChild(pick);
       });
 
       document.querySelectorAll(".case-comparison select").forEach((select) => {
@@ -544,7 +604,9 @@
       });
 
       document.addEventListener("keydown", (e) => {
-        if (e.target.closest("select, input, button, textarea")) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("select, input, textarea")) return;
+        // Space and Enter belong to a focused button or link. Other keys still drive the deck.
+        if ((e.key === " " || e.key === "Enter") && e.target.closest("button, a")) return;
         if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goToSlide(curIdx + 1); }
         else if (e.key === "ArrowLeft") { e.preventDefault(); goToSlide(curIdx - 1); }
         else if (e.key.toLowerCase() === "w") btnWall.click();
@@ -557,37 +619,5 @@
     })();
   </script>
 
-<style>
-  .dstack-return-pill {
-    position: fixed;
-    right: max(14px, env(safe-area-inset-right, 0px));
-    bottom: max(14px, env(safe-area-inset-bottom, 0px));
-    z-index: 9999;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 6px 12px;
-    border-radius: 3px;
-    border: 1px solid #3A404B;
-    background: rgba(17, 19, 23, 0.92);
-    color: #F4F0E8;
-    font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    text-decoration: none;
-    backdrop-filter: blur(6px);
-  }
-  .dstack-return-pill:hover {
-    border-color: #6BA3FF;
-    color: #FFFFFF;
-  }
-  .dstack-return-pill:focus-visible {
-    outline: 3px solid #6BA3FF;
-    outline-offset: 2px;
-  }
-  @media (pointer: coarse), (max-width: 720px) {
-    .dstack-return-pill { min-height: 44px; padding: 8px 14px; }
-  }
-</style>
-<a href="../index.html#showcases" class="dstack-return-pill">&larr; dstack studio</a>
 </body>
 </html>

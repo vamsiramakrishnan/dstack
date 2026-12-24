@@ -2242,7 +2242,7 @@ def run_auto_balance(
     vis_by_fam = st_before.get("visual_by_family") or {}
     deficits = {
         fam: max(0, target_visual_per_family - int(vis_by_fam.get(fam, 0)))
-        for fam in da.STYLE_FAMILIES
+        for fam in da.AESTHETIC_FAMILIES
         if int(vis_by_fam.get(fam, 0)) < target_visual_per_family
     }
     starved = sorted(deficits.keys(), key=lambda f: -deficits[f])
@@ -2273,7 +2273,7 @@ def run_auto_balance(
             )
 
     proof_rep = None
-    if proof_limit > 0:
+    if proof_limit > 0 and backend != "local":  # the local backend has no model that could draw a style
         proof_rep = render_missing_proofs(
             db_path=db_path,
             limit=proof_limit,

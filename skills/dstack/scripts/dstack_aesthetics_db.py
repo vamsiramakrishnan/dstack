@@ -23,6 +23,7 @@ import json
 import math
 import os
 import re
+import shlex
 import statistics
 import sys
 from collections import Counter
@@ -31,15 +32,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-import lancedb
-import pyarrow as pa
-from PIL import Image, ImageDraw, ImageStat
+os.environ.setdefault("LANCEDB_LOG", "error")  # it is read on import, and else warns about every new library
+import lancedb  # noqa: E402
+import pyarrow as pa  # noqa: E402
+from PIL import Image, ImageDraw, ImageStat  # noqa: E402
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import dstack_aesthetics as da  # noqa: E402
+from dstack_media import PLACEHOLDER  # noqa: E402
 
 TABLE_NAME = "styles"
 DEFAULT_DB_PATH = Path.home() / ".dstack" / "aesthetics.lance"
@@ -238,6 +241,25 @@ def _pad_vec(vec: Sequence[float] | None, dim: int) -> list[float]:
     if len(v) < dim:
         v.extend([0.0] * (dim - len(v)))
     return v
+
+
+VOTES = ("elo_rating", "elo_wins", "elo_losses")
+
+
+def keep_votes(tbl: Any, rows: list[dict[str, Any]]) -> None:
+    """Give the rows that replace stored styles the votes of those styles."""
+    voted = tbl.search().where("elo_wins + elo_losses > 0").select(["id", *VOTES]).limit(tbl.count_rows() or 1)
+    votes = {row["id"]: {name: row[name] for name in VOTES} for row in voted.to_list()}
+    for row in rows:
+        if not row["elo_wins"] and not row["elo_losses"]:
+            row.update(votes.get(row["id"], {}))
+
+
+def are_full(vectors: pa.ChunkedArray) -> Any:
+    """Which vectors SigLIP or Gemini made, as far as one can see. A local one leaves the places after 128 empty."""
+    vectors = vectors.drop_null()
+    rows = vectors.combine_chunks().flatten().to_numpy().reshape(len(vectors), vectors.type.list_size)
+    return rows[rows.any(axis=1), da.LOCAL_EMBED_DIM :].any(axis=1)
 
 
 def _infer_hexes_from_text(text: str) -> list[str]:
@@ -503,8 +525,9 @@ def distill_raw_prompt(
     """Parse any raw Nano Banana prompt into a typed Blueprint with slots, branch_rules, and 6-slot Text-SREF."""
     if backend == "local":
         slug = re.sub(r"[^a-z0-9]+", "-", raw_prompt.lower()[:42]).strip("-") or "custom-style"
+        digest = hashlib.sha256(raw_prompt.strip().encode()).hexdigest()[:8]  # prompts from one template start alike
         return {
-            "id": f"blueprint/{slug}",
+            "id": f"blueprint/{slug}-{digest}",
             "kind": "blueprint",
             "title": slug.replace("-", " ").title(),
             "summary": raw_prompt.strip()[:160],
@@ -898,10 +921,42 @@ class AestheticsDB:
 
     def open_table(self) -> Any:
         if not self.has_table():
-            raise FileNotFoundError(f"Aesthetics DB table '{TABLE_NAME}' not initialized at {self.db_path}")
+            raise FileNotFoundError(
+                f"There is no style library at {self.db_path} yet. "
+                f"Start one with aesthetics-harvest --mode stream --db {shlex.quote(str(self.db_path))} and the --backend "
+                "that you want to use, or download one with aesthetics-sync pull."
+            )
         tbl = self.db.open_table(TABLE_NAME)
         self._migrate_schema(tbl)
         return tbl
+
+    def comparable(self, backend: str, column: str = "text_vec") -> bool:
+        """Whether this backend embedded every stored style. The distance between vectors of two backends means nothing."""
+        if not self.has_table() or self.dim <= da.LOCAL_EMBED_DIM:
+            return True
+        tbl = self.open_table()
+        full = are_full(tbl.search().select([column]).limit(tbl.count_rows() or 1).to_arrow()[column])
+        return not full.any() if backend == "local" else bool(full.all())
+
+    def mismatch(self, backend: str, column: str = "text_vec") -> str:
+        """Why the vectors of this backend mean nothing in this library, and what to do. An empty text if they fit."""
+        if self.comparable(backend, column):
+            return ""
+        library = shlex.quote(str(self.db_path))
+        fix = {
+            "local": "Use the backend that did: --backend siglip, as for a library from aesthetics-sync, or --backend gemini.",
+            "siglip": f"Convert the library once with: aesthetics-harvest --mode reembed-siglip --db {library}",
+            "gemini": "Leave out --backend, or start another library with: "
+            "aesthetics-harvest --mode stream --backend gemini --db NEW_PATH",
+        }[backend]
+        return (
+            f"Not all styles in {library} were embedded with --backend {backend}, "
+            f"and vectors of two backends cannot be compared. {fix}"
+        )
+
+    def require_comparable(self, backend: str, column: str = "text_vec") -> None:
+        if reason := self.mismatch(backend, column):
+            raise ValueError(reason)
 
     def create_or_overwrite(self, records: Sequence[dict[str, Any]]) -> dict[str, Any]:
         rows = [normalize_record(r, dim=self.dim) for r in records]
@@ -915,8 +970,9 @@ class AestheticsDB:
         if not rows:
             return {"ok": True, "upserted": 0}
         if not self.has_table():
-            return self.create_or_overwrite(rows)
+            return self.create_or_overwrite(records)
         tbl = self.open_table()
+        keep_votes(tbl, rows)
         # Native atomic merge_insert avoids SQL IN(...) size limits at 10k-50k+ rows
         (
             tbl.merge_insert("id")
@@ -1203,10 +1259,17 @@ class AestheticsDB:
         backend: str = "gemini",
         sheet_out: str | Path | None = None,
     ) -> dict[str, Any]:
-        """Hybrid RRF search (BM25 + vector ANN) with Lab harmony, competitive repulsion, Elo weighting, and anti-slop MMR."""
+        """Hybrid RRF search (BM25 + vector ANN) with Lab harmony, competitive repulsion, Elo weighting, and anti-slop MMR.
+
+        If the library was embedded with another backend, a query is only compared by its words, and a note says so.
+        """
         tbl = self.open_table()
         image_mode = image_path is not None
         need_img_vec = image_mode or (away_from_image is not None)
+        if need_img_vec:
+            self.require_comparable(backend, "image_vec")
+        words_only = "" if image_mode or not (query and query.strip()) else self.mismatch(backend)
+        note = {"note": f"Ranked by words only. {words_only}"} if words_only else {}
         where_sql = self._build_where(
             kind=kind,
             family=family,
@@ -1235,14 +1298,15 @@ class AestheticsDB:
                 rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (1.0 / (40.0 + rank)) + 0.02 * sim
         elif query and query.strip():
             # 1. Dense text_vec ANN search
-            q_vec = _pad_vec(da.embed_style_text(query.strip(), backend=backend, dim=self.dim, task_type="RETRIEVAL_QUERY"), self.dim)
-            v_builder = tbl.search(q_vec, vector_column_name="text_vec").metric("cosine").select(cols + ["_distance"]).limit(pool_limit)
-            if where_sql:
-                v_builder = v_builder.where(where_sql, prefilter=True)
-            vec_hits = v_builder.to_list()
-            for rank, r in enumerate(vec_hits, 1):
-                rows_by_id[r["id"]] = r
-                rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (1.0 / (40.0 + rank))
+            if not words_only:
+                q_vec = _pad_vec(da.embed_style_text(query.strip(), backend=backend, dim=self.dim, task_type="RETRIEVAL_QUERY"), self.dim)
+                v_builder = tbl.search(q_vec, vector_column_name="text_vec").metric("cosine").select(cols + ["_distance"]).limit(pool_limit)
+                if where_sql:
+                    v_builder = v_builder.where(where_sql, prefilter=True)
+                vec_hits = v_builder.to_list()
+                for rank, r in enumerate(vec_hits, 1):
+                    rows_by_id[r["id"]] = r
+                    rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (1.0 / (40.0 + rank))
 
             # 2. Native LanceDB BM25 Full-Text Search
             try:
@@ -1253,8 +1317,9 @@ class AestheticsDB:
                 for rank, r in enumerate(fts_hits, 1):
                     rows_by_id[r["id"]] = r
                     rrf_scores[r["id"]] = rrf_scores.get(r["id"], 0.0) + (0.85 / (40.0 + rank))
-            except Exception:
-                pass
+            except Exception:  # such as a library without an index of its words
+                if words_only:
+                    raise ValueError(words_only) from None
         else:
             # Facet/color browse without text/image query
             b_builder = tbl.search().select(cols).limit(max(240, pool_limit))
@@ -1332,6 +1397,7 @@ class AestheticsDB:
                 "count": 0,
                 "vendi_score": 0.0,
                 "unique_families": 0,
+                **note,
                 "hits": [],
             }
 
@@ -1411,12 +1477,13 @@ class AestheticsDB:
             "collection": collection,
             "harmony": harmony if near_hex else None,
             "avoid_hex": avoid_list or None,
-            "modality": "image_vec" if image_mode else "text_vec+bm25_rrf",
+            "modality": "image_vec" if image_mode else "bm25" if words_only else "text_vec+bm25_rrf",
             "candidate_pool": len(candidates),
             "count": len(selected),
             "vendi_score": vendi,
             "unique_families": len({r.get("predicted_family") or r.get("family") for r in selected}),
             "sheet": sheet_saved,
+            **note,
             "hits": [_row_to_public_handle(r, score=rrf_scores.get(r["id"], 0.0) / max_rrf) for r in selected],
         }
 
@@ -1776,7 +1843,7 @@ class AestheticsDB:
         v0, v1 = results[0]["image_vec"], results[1]["image_vec"]
         cross_sim = da.cosine_sim(v0, v1)
         anchor_sim: float | None = None
-        if row.get("has_image_vec"):
+        if row.get("has_image_vec") and self.comparable(backend):
             anchor_sim = 0.5 * (da.cosine_sim(v0, row["image_vec"]) + da.cosine_sim(v1, row["image_vec"]))
 
         consistency_raw = (0.5 * cross_sim + 0.5 * anchor_sim) if anchor_sim is not None else cross_sim
@@ -1792,8 +1859,9 @@ class AestheticsDB:
             4,
         )
 
-        # Persist verified transfer_fidelity in LanceDB
-        tbl.update(where=f"id = '{esc}'", values={"transfer_fidelity": float(transfer_fidelity)})
+        # Offline probes are stand-ins, so their score says nothing about the style and must not rank it.
+        if backend != "local":
+            tbl.update(where=f"id = '{esc}'", values={"transfer_fidelity": float(transfer_fidelity)})
 
         sheet_path = None
         if proof_sheet:
@@ -1821,8 +1889,9 @@ class AestheticsDB:
             "ok": True,
             "style_id": rec["id"],
             "title": rec["title"],
-            "model": model,
+            "model": model if backend != "local" else None,
             "backend": backend,
+            **(PLACEHOLDER if backend == "local" else {}),
             "transfer_fidelity": transfer_fidelity,
             "cross_probe_sim": round(cross_sim, 4),
             "anchor_sim": round(anchor_sim, 4) if anchor_sim is not None else None,
@@ -1906,6 +1975,13 @@ class AestheticsDB:
             }
         return {"is_duplicate": False, "closest_id": top["id"], "cosine": round(sim, 4)}
 
+    def _holds(self, style: dict[str, Any]) -> bool:
+        if not self.has_table():
+            return False
+        where = f"id = '{style['id'].replace(chr(39), chr(39) * 2)}'"
+        stored = self.open_table().search().where(where).select(["prompt_text", "collection"]).limit(1).to_list()
+        return any(row["prompt_text"] == style["prompt_text"] and row["collection"] == style["collection"] for row in stored)
+
     def ingest_prompt(
         self,
         raw_prompt: str,
@@ -1922,9 +1998,14 @@ class AestheticsDB:
         gray_zone_low: float = 0.81,
     ) -> dict[str, Any]:
         """Distill (via Gemini 4 Helium by default), anti-slop gate, deduplicate, and commit a raw prompt into LanceDB."""
-        bp = distill_raw_prompt(raw_prompt, backend=backend, model=distill_model, thinking_level=thinking_level)
+        self.require_comparable(backend)
+        # SigLIP only compares. Without a key for the model that describes a prompt, it is taken as it is.
+        parser = "local" if backend == "siglip" and not os.environ.get("GEMINI_API_KEY") else backend
+        bp = distill_raw_prompt(raw_prompt, backend=parser, model=distill_model, thinking_level=thinking_level)
         bp["source"] = source
         bp["collection"] = collection
+        if self._holds(bp):  # writing it again would drop its votes and its picture
+            return {"ok": True, "accepted": True, "id": bp["id"], "collection": collection, "stage": "unchanged"}
         ev = da.evaluate_style_text(bp, backend=backend, embed_dim=self.dim)
         bp["scores"] = ev["scores"]
         bp["text_vec"] = ev["text_vec"]
@@ -1958,6 +2039,7 @@ class AestheticsDB:
         root = Path(inbox_dir).expanduser()
         if not root.is_dir():
             raise FileNotFoundError(f"Inbox directory not found: {root}")
+        self.require_comparable(backend)
 
         items: list[dict[str, Any]] = []
         accepted = 0

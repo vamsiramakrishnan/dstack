@@ -12,7 +12,8 @@ Use **only** when the user provides a live, open `200 OK` reference URL to analy
 Run a single multi-viewport Playwright capture + slop audit, inspect the contact sheet and color/zone metrics, and emit objective `R1..R7` observations for `design.md` / `aesthetics.md`:
 
 ```bash
-VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
+# <skills> is the folder that holds this skill and visual-essay-studio
+VSTUDIO="<skills>/visual-essay-studio/bin/vstudio"
 
 # 1. Capture desktop (1280x720 across scroll stops) + mobile (390x844), slop audit, and contact_sheet.jpg
 python3 -B "$VSTUDIO" qa "<https://open-site.example>" ./ref_audit --scroll 0,0.35,0.7
@@ -40,6 +41,6 @@ plate_metrics = overlays.inspect_photo("./ref_audit/desktop_000.png")
 
 ## 3. Audit Outputs Written to `./ref_audit/`
 
-- `contact_sheet.jpg`: Tiled visual strip across captured desktop scroll stops and mobile `0.0` (inspect with `view_file`).
+- `contact_sheet.jpg`: Tiled visual strip across captured desktop scroll stops and mobile `0.0` (open it and look).
 - `qa_report.json`: Console/page errors, failed requests, `overflow_px`, `gesture_probe`, cross-scroll slop flags, and per-shot `luma` / layout measurements.
 - `desktop_*.png` & `mobile_000.png`: Clean viewport captures ready for `overlay inspect` and `essay observe`.

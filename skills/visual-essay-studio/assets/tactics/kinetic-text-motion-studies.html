@@ -33,11 +33,11 @@
     /* Crisp Hairline Editorial Top Telemetry */
     .hud-top {
       position: relative; z-index: 10;
-      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 1rem;
       padding: clamp(14px, 2.2vh, 22px) clamp(18px, 3vw, 40px);
       border-bottom: 1px solid rgba(12, 11, 14, 0.14);
       font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
       background: rgba(241, 239, 236, 0.86); backdrop-filter: blur(8px);
     }
     .hud-tag { color: #3c3a42; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -57,7 +57,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 2px;
       font-family: 'Georgia', 'Times New Roman', serif;
-      font-size: clamp(11px, 1.38vw, 16px);
+      font-size: clamp(12px, 1.38vw, 16px);
       line-height: 1.24; letter-spacing: -0.015em; color: #121116;
       user-select: none;
     }
@@ -87,7 +87,7 @@
     }
     .dossier-meta {
       display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 18px;
-      font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+      font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
       color: #55525c; padding-bottom: 12px; padding-right: 170px; margin-bottom: 16px;
       border-bottom: 1.5px solid #121116;
     }
@@ -113,7 +113,7 @@
       background: #fde047; color: #0c0b0e; font-weight: 700;
     }
     .redact-hint {
-      margin-top: 16px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+      margin-top: 16px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
       color: #625f6a; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
     }
 
@@ -124,7 +124,7 @@
       padding: 10px 18px;
       border-top: 1px solid rgba(12, 11, 14, 0.14);
       background: rgba(241, 239, 236, 0.92); backdrop-filter: blur(10px);
-      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 11px;
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 12px;
     }
     .dock label { display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.1em; }
     .dock input[type="range"] { width: clamp(95px, 15vw, 165px); accent-color: #0c0b0e; cursor: pointer; }
@@ -135,11 +135,16 @@
     }
     .pill.active { background: #0c0b0e; color: #f7f5f2; border-color: #0c0b0e; font-weight: 700; }
 
+    @media (max-width: 900px) { .hide-sm { display: none; } }
     @media (max-width: 720px) {
-      .hide-sm { display: none; }
-      .prose-field { font-size: 10.5px; line-height: 1.28; }
+      .prose-field { font-size: 12px; line-height: 1.28; }
       .stamp { top: 8px; right: 10px; font-size: 12px; }
       .dossier-sheet { padding: 16px; }
+    }
+    /* Large enough to hit: 24px with a mouse, 44px with a finger */
+    button, input[type="range"] { min-width: 24px; min-height: 24px; }
+    @media (max-width: 480px), (pointer: coarse) {
+      button, input[type="range"] { min-width: 44px; min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .redact, svg#chart-bg, .dossier-field { transition: none !important; }

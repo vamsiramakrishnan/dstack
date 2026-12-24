@@ -14,7 +14,8 @@ Pure procedural `BoxGeometry` / `ExtrudeGeometry` with flat colors looks like bl
    Prompt **flat, shadow-free, straight-down orthographic macro photography** of the subject's authentic materials (e.g., etched patina brass, basalt lava crust, frosted glass, archival cotton rag, ceramic stoneware, brushed anodized aluminum, carved cedar, wool felt).
 2. **Synthesize Seamless Albedo + Sobel Normal + Roughness Maps (`bin/vstudio materials`)**:
    ```bash
-   VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
+   # <skills> is the folder that holds this skill and visual-essay-studio
+   VSTUDIO="<skills>/visual-essay-studio/bin/vstudio"
    python3 -B "$VSTUDIO" materials assets/swatches/*.png --out assets/pbr/ --size 512 --strength 2.6 --format webp
    ```
    Or batch-build from Python using `visual_essay_sdk`:
@@ -48,7 +49,8 @@ Pure procedural `BoxGeometry` / `ExtrudeGeometry` with flat colors looks like bl
 Source authentic primary-source artifacts across **10 public-domain archives** via `bin/vstudio archives` (**6 keyless**: `wikimedia`, `met`, `loc`, `nasa`, `internet-archive`, `nga`; **4 optional env-key**: `smithsonian` [`SMITHSONIAN_API_KEY`], `rijksmuseum` [`RIJKSMUSEUM_API_KEY`], `europeana` [`EUROPEANA_API_KEY`], `nypl` [`NYPL_API_TOKEN`]) and register sequences for the 7th Mode C archetype **`archival-match-cut`** via `bin/vstudio match-cut` (`circle`, `horizon`, `axis`, or `bbox` anchor):
 
 ```bash
-VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"
+# <skills> is the folder that holds this skill and visual-essay-studio
+VSTUDIO="<skills>/visual-essay-studio/bin/vstudio"
 
 # 1. Discover & fetch verified public-domain plates (auto-logs provenance in assets/manifest.json)
 python3 -B "$VSTUDIO" archives sources
@@ -95,7 +97,7 @@ parity = overlays.audit_overlay(
 ```
 
 1. **Decouple identity from composition**: Keep `preserve_subject: true` and `preserve_recognizable_landmarks: true`; set `preserve_original_composition: false` for restaged `diptych-distillation` / `optical-cutout-plate`, or `true` for 1:1 `reality-to-model-peel` / `z-depth-sandwich` / `archival-match-cut` layers.
-2. **Closed-loop `G_OVERLAY_PARITY` (`O1–O6`) & Tier 0/1 Governance**: Verify Tier 0 physics (`>= 4.5:1` contrast via `dstack_cli.py contrast`, `<= 2px` registration, verified `<project>/assets/manifest.json` provenance) and Tier 1 defaults (or declared `taste.md` `override:` via `dstack_cli.py pixel-audit --override ...`) alongside `Gemini Omni` `view_file` inspection.
+2. **Closed-loop `G_OVERLAY_PARITY` (`O1–O6`) & Tier 0/1 Governance**: Verify Tier 0 physics (`>= 4.5:1` contrast via `dstack_cli.py contrast`, `<= 2px` registration, verified `<project>/assets/manifest.json` provenance) and Tier 1 defaults (or declared `taste.md` `override:` via `dstack_cli.py pixel-audit --override ...`) and look at the pictures side by side.
 
 ## 5. Anti-Pattern Guard (Hard Refusal)
 

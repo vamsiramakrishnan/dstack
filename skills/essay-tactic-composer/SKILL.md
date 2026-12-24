@@ -13,7 +13,7 @@ Start with the one piece of behavior the reader should observe. Select one refer
 
 ## Bundled tactics and commands
 
-Project and custom installs can set `DSTACK_SKILLS_DIR` to the directory containing the installed skills. Set `VSTUDIO="${DSTACK_SKILLS_DIR:-$HOME/.gemini/config/skills}/visual-essay-studio/bin/vstudio"`:
+`<skills>` is the folder that holds this skill and `visual-essay-studio`. Set `VSTUDIO="<skills>/visual-essay-studio/bin/vstudio"`:
 
 ```bash
 # 12 verified interactive HTML tactics (8 atomic incl. archival-match-cut.html + 4 exemplars) & 4 kits
@@ -43,7 +43,7 @@ python3 -B "$VSTUDIO" essay observe ./ref_audit/desktop_000.png --label R1
 - **Unify every grafted lens onto `bus-runtime.js`**: Wire every imported HTML tactic or `visual-essay` recipe to `createStudioBus()` / `window.renderAt(t)` and `createElementBus()` so `?p=`, `seek-gate` and `render-mp4` stay deterministic.
 - **Never bypass anti-bot or login walls**: Inspect external URLs with `qa` or `capture_and_audit` only on open pages that return `200 OK`. Stop immediately on `401`/`403`/`429`, CAPTCHAs, or Cloudflare Turnstile gates.
 
-## Subskills (load with `get_skill_resources`)
+## Subskills (open one when you need it)
 
 | Task | Sub-Skill (`subskills/...`) | When to Load |
 |---|---|---|

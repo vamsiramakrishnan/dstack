@@ -35,7 +35,8 @@ def make_skill(skills: Path, name: str, body: str = "", manifest: str = "", requ
     deps = ", ".join(f'"{d}"' for d in requires)
     write(
         root / "skill.toml",
-        f'[skill]\nname = "{name}"\n\n[dependencies]\nrequires = [{deps}]\n\n' + textwrap.dedent(manifest),
+        f'[skill]\nname = "{name}"\nsummary = "Does a thing."\n\n[dependencies]\nrequires = [{deps}]\n\n'
+        + textwrap.dedent(manifest),
     )
     return root
 
@@ -57,6 +58,19 @@ def test_a_well_formed_skill_has_no_findings(tmp_path):
     write(root / "references/guide.md", "# Guide\n\n## Setup\n\nText.\n")
     write(root / "references/notes.md", "# Notes\n")
     assert audit(tmp_path) == []
+
+
+def test_a_step_must_work_in_every_agent(tmp_path):
+    make_skill(
+        tmp_path,
+        "alpha",
+        """
+        Open the picture with `view_file`.
+        In Antigravity, open it with `view_file`.
+        """,
+    )
+    (found,) = messages(audit(tmp_path), "agents", "error")
+    assert found.startswith("only Antigravity has view_file")
 
 
 def test_links_must_resolve_and_anchors_must_exist(tmp_path):
@@ -241,11 +255,12 @@ def test_frontmatter_needs_name_and_routing_description(tmp_path):
 @pytest.mark.parametrize(
     ("manifest", "error"),
     [
-        ('[skill]\nname = "alpha"\n[extras]\nx = 1\n', "extras"),
-        ('[skill]\nname = "alpha"\n[budget]\nsize = 1\n', "size"),
-        ('[skill]\nname = "wrong"\n', "wrong"),
-        ('[skill]\nname = "alpha"\n[dependencies]\nrequires = ["ghost"]\n', "ghost"),
-        ('[skill]\nname = "alpha"\n[dependencies]\nrequires = ["alpha"]\n', "alpha"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[extras]\nx = 1\n', "extras"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[budget]\nsize = 1\n', "size"),
+        ('[skill]\nname = "wrong"\nsummary = "x"\n', "wrong"),
+        ('[skill]\nname = "alpha"\n', "summary"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[dependencies]\nrequires = ["ghost"]\n', "ghost"),
+        ('[skill]\nname = "alpha"\nsummary = "x"\n[dependencies]\nrequires = ["alpha"]\n', "alpha"),
     ],
 )
 def test_invalid_manifests_are_rejected(tmp_path, manifest, error):
@@ -293,7 +308,16 @@ def test_installer_follows_manifest_dependencies_and_excludes(tmp_path):
     assert shipped == ["SKILL.md", "scripts/run.py", "skill.toml"]
 
 
+def test_an_audit_that_ran_no_example_does_not_pass(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)  # this report is not the one for the job
+    make_skill(tmp_path, "alpha", "```bash\nexit 0\n```\n")
+    assert skill_audit.main(["--skills", str(tmp_path)]) == 0
+    assert skill_audit.main(["--skills", str(tmp_path), "--run-examples"]) == 1
+    assert "no example ran" in capsys.readouterr().err
+
+
 def test_the_repository_skills_pass_the_audit():
+    """Runs the tagged examples too, such as the complete run in dstack's evolution-loop.md."""
     skills = ROOT / "skills"
-    errors = [f for f in audit(skills) if f.severity == "error"]
+    errors = [f for f in audit(skills, run_examples=True) if f.severity == "error"]
     assert errors == [], "\n".join(f"{f.skill}/{f.file}:{f.line}: {f.message}" for f in errors)

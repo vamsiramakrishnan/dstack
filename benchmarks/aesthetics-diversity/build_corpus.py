@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-OUT_JSON = Path(__file__).resolve().parent / "style_corpus_100.json"
+OUT_JSON = Path(__file__).resolve().parents[2] / "skills/dstack/scripts/style_corpus_100.json"
 
 
 def _entry(

@@ -23,6 +23,7 @@
       --muted: #6e5c52;
       --hairline: rgba(36, 25, 20, 0.14);
       --spectral: #2d8a68;
+      --spectral-ink: color-mix(in oklab, var(--spectral) 40%, var(--ink)); /* the same hue, dark enough to read */
       --serif: 'Playfair Display', Georgia, serif;
       --mono: 'IBM Plex Mono', ui-monospace, monospace;
     }
@@ -31,7 +32,7 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
       padding: 0.85rem clamp(1rem, 4vw, 3rem);
       border-bottom: 1px solid var(--hairline);
-      font-family: var(--mono); font-size: 0.73rem;
+      font-family: var(--mono); font-size: 0.75rem;
     }
     .top-bar button {
       font: inherit; color: var(--muted); background: transparent;
@@ -41,9 +42,9 @@
 
     main { max-width: 1280px; margin: 0 auto; padding: clamp(2rem, 5vw, 3.8rem) clamp(1rem, 3.5vw, 2.5rem) 4rem; }
     .hero-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem; align-items: end; margin-bottom: 2.2rem; }
-    .eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--spectral); display: block; margin-bottom: 0.65rem; }
+    .eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--spectral-ink); display: block; margin-bottom: 0.65rem; }
     h1 { font-family: var(--serif); font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1.02; margin: 0; font-weight: 500; }
-    .hero-sub { font-size: 1.04rem; line-height: 1.62; color: var(--muted); margin: 0; }
+    .hero-sub { max-width: 75ch; font-size: 1.04rem; line-height: 1.62; color: var(--muted); margin: 0; }
 
     /* Architectural 1px Hairline Bento Mosaic — 4 Orthogonal Planes on 1 Bus */
     .bento {
@@ -59,16 +60,16 @@
     .cell-metric { grid-column: span 1; min-height: 195px; }
     .cell-bus { grid-column: span 1; min-height: 195px; background: var(--surface); }
 
-    .plane-tag { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; display: flex; justify-content: space-between; }
+    .plane-tag { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; display: flex; justify-content: space-between; }
     canvas#prism-canvas { width: 100%; height: 295px; display: block; border-radius: 6px; background: #f3ece1; }
     svg#wave-svg { width: 100%; height: 112px; display: block; }
 
-    .big-num { font-family: var(--serif); font-size: clamp(2.3rem, 3.6vw, 3.2rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--spectral); margin: 0.35rem 0; }
+    .big-num { font-family: var(--serif); font-size: clamp(2.3rem, 3.6vw, 3.2rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--spectral-ink); margin: 0.35rem 0; }
     .sub-metrics { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); line-height: 1.65; font-variant-numeric: tabular-nums; }
 
-    .bus-ctrl label { display: block; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 0.45rem; }
+    .bus-ctrl label { display: block; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-bottom: 0.45rem; }
     .bus-ctrl input[type="range"] { width: 100%; accent-color: var(--spectral); cursor: pointer; }
-    .bus-code { font-family: var(--mono); font-size: 0.7rem; color: var(--ink); background: rgba(250, 246, 241, 0.75); border: 1px solid var(--hairline); border-radius: 5px; padding: 0.55rem 0.65rem; margin-top: 0.8rem; line-height: 1.5; }
+    .bus-code { font-family: var(--mono); font-size: 0.75rem; color: var(--ink); background: rgba(250, 246, 241, 0.75); border: 1px solid var(--hairline); border-radius: 5px; padding: 0.55rem 0.65rem; margin-top: 0.8rem; line-height: 1.5; }
 
     body.plain-text-mode .bento { display: none !important; }
     @media (max-width: 900px) {
@@ -80,6 +81,11 @@
     @media (max-width: 540px) {
       .bento { grid-template-columns: 1fr; }
       .cell-stage, .cell-wave, .cell-metric, .cell-bus { grid-column: span 1; }
+    }
+    /* Large enough to hit: 24px with a mouse, 44px with a finger */
+    button, input[type="range"] { min-width: 24px; min-height: 24px; }
+    @media (max-width: 480px), (pointer: coarse) {
+      button, input[type="range"] { min-width: 44px; min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }

@@ -221,10 +221,7 @@ class SigLIP2Embedder:
         if not self.tok_path.is_file():
             raise FileNotFoundError(f"Gemma tokenizer missing at {self.tok_path}")
 
-        try:
-            import sentencepiece as spm
-        except ImportError as exc:
-            raise RuntimeError("Install sentencepiece (`pip install sentencepiece`) for --backend siglip.") from exc
+        import sentencepiece as spm
 
         self.sp = spm.SentencePieceProcessor(model_file=str(self.tok_path))
         self.pad_id = int(self.sp.pad_id())
