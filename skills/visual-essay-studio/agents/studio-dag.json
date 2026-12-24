@@ -135,7 +135,7 @@
       "nodes": [
         {
           "id": "lead_producer",
-          "role": "Deterministic window.renderAt(t) MP4 Renderer, Motion/Audio Gates & Full view_file Watch",
+          "role": "Deterministic window.renderAt(t) MP4 Renderer, Motion/Audio Gates & Full Watch",
           "model_hint": "inherit",
           "ctx_tier": "standard"
         }

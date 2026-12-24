@@ -65,12 +65,20 @@ def test_a_step_must_work_in_every_agent(tmp_path):
         tmp_path,
         "alpha",
         """
-        Open the picture with `view_file`.
-        In Antigravity, open it with `view_file`.
+        Start a reader with `invoke_subagent`.
+        In Antigravity, start a reader with `invoke_subagent`.
         """,
     )
     (found,) = messages(audit(tmp_path), "agents", "error")
-    assert found.startswith("only Antigravity has view_file")
+    assert found.startswith("only Antigravity has invoke_subagent")
+
+
+def test_a_tool_that_antigravity_dropped_needs_its_new_name_beside_it(tmp_path):
+    root = make_skill(tmp_path, "alpha", "In Antigravity, open the picture with `view_file`.\n")
+    write(root / "resources/hooks.json", '{"matcher": "write_to_file|replace_file_content"}\n')
+    write(root / "resources/good.json", '{"matcher": "write_file|edit_file|write_to_file"}\n')
+    found = [m for m in messages(audit(tmp_path), "agents", "error") if "no agent has" in m]
+    assert [m.split(":")[0] for m in found] == ["no agent has view_file now", "no agent has write_to_file now"]
 
 
 def test_links_must_resolve_and_anchors_must_exist(tmp_path):

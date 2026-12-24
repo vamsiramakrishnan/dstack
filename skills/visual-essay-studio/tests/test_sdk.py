@@ -335,7 +335,7 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
             self.assertLessEqual(peak_db, -1.5)
 
     def test_e_agents_sdk(self) -> None:
-        """Verify list_agents, compile_subagents exact 6 keys, and export_ctx_route for Modes A, B, C."""
+        """Verify list_agents, the arguments that define_subagent accepts, and export_ctx_route for Modes A, B, C."""
         listed = agents.list_agents()
         self.assertTrue(listed["ok"])
         self.assertGreaterEqual(listed["count"], 10)
@@ -346,19 +346,23 @@ class TestVisualEssayStudioSDK(unittest.TestCase):
         self.assertTrue(compiled["ok"])
         self.assertEqual(compiled["count"], listed["count"])
         expected_keys = {
-            "name",
-            "description",
-            "system_prompt",
-            "enable_write_tools",
-            "enable_mcp_tools",
-            "enable_subagent_tools",
+            "Name",
+            "Description",
+            "SystemPrompt",
+            "EnableWriteTools",
+            "EnableMCPTools",
+            "EnableSubagentTools",
         }
         for sub in compiled["subagents"]:
             self.assertEqual(set(sub.keys()), expected_keys)
-            self.assertIsInstance(sub["enable_write_tools"], bool)
-            self.assertIsInstance(sub["enable_mcp_tools"], bool)
-            self.assertIsInstance(sub["enable_subagent_tools"], bool)
-            self.assertTrue(len(sub["system_prompt"]) > 20)
+            self.assertIsInstance(sub["EnableWriteTools"], bool)
+            self.assertIsInstance(sub["EnableMCPTools"], bool)
+            self.assertIsInstance(sub["EnableSubagentTools"], bool)
+            self.assertTrue(len(sub["SystemPrompt"]) > 20)
+            self.assertNotIn("get_skill_resources", sub["SystemPrompt"])
+            reading = next(ln for ln in sub["SystemPrompt"].splitlines() if ln.startswith("- **Read before you start**"))
+            for path in reading.split("`")[1::2]:
+                self.assertTrue(os.path.isfile(path), f"{sub['Name']} is told to read a missing file: {path}")
 
         for mode in ("A", "B", "C"):
             route = agents.export_ctx_route(mode=mode, goal=f"Verify Mode {mode}")

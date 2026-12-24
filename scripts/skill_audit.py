@@ -94,7 +94,10 @@ INTERNAL_DIRS = {
 PROJECT_PREFIX = "<project>/"
 RUN_TAG = "skill-audit:run"
 # Tools and folders that only Antigravity has. A step that relies on one fails in every other agent.
-ONE_AGENT = re.compile(r"view_file|get_skill_resources|(?:define|invoke)_subagent|\.gemini/config")
+ONE_AGENT = re.compile(r"(?:define|invoke)_subagent|image-generator|generate_image|\.gemini/config")
+# Tools that Antigravity has dropped. A hook or a step that names only these does nothing there, and says nothing.
+RETIRED = re.compile(r"view_file|get_skill_resources|write_to_file|replace_file_content")
+CURRENT = re.compile(r"\b(?:read|write|edit)_file\b")
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
 SPAN_RE = re.compile(r"`([^`\n]+)`")
@@ -286,6 +289,7 @@ class SkillAudit:
             self.check_provenance(skill)
             self.check_commands(skill, commands)
             self.check_agents(skill)
+            self.check_retired_tools(skill)
             if self.run_examples:
                 self.check_examples(skill)
 
@@ -528,6 +532,18 @@ class SkillAudit:
                     self.add(
                         "error", "agents", skill, self.rel(skill, doc), n, f"only Antigravity has {found[0]}: {hint}"
                     )
+
+    def check_retired_tools(self, skill: str) -> None:
+        for doc in self.files(skill):
+            if doc.suffix not in {".md", ".json", ".py"} or "tests" in doc.relative_to(self.skills_dir / skill).parts:
+                continue
+            for n, line in enumerate(doc.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                found = RETIRED.search(line)
+                if found and not CURRENT.search(line):
+                    hint = (
+                        "name read_file, write_file or edit_file (the old name may stay beside it for older versions)"
+                    )
+                    self.add("error", "agents", skill, self.rel(skill, doc), n, f"no agent has {found[0]} now: {hint}")
 
     def check_examples(self, skill: str) -> None:
         """Run tagged blocks in a scratch copy of the skill, so they work as written for an installed skill."""

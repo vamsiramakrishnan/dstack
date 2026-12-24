@@ -169,6 +169,12 @@ def list_agents() -> dict[str, Any]:
     }
 
 
+def _on_disk(item: str) -> str:
+    """The full path of ``skill:file``. A new agent has no other way to find a skill's files."""
+    skill, colon, file = item.partition(":")
+    return os.path.join(os.path.dirname(SKILL_ROOT), skill, *file.split("/")) if colon else item
+
+
 def _build_system_prompt(meta: dict[str, Any], body: str) -> str:
     owned = list(meta.get("owned_paths", []))
     gates = list(meta.get("gates", []))
@@ -189,20 +195,17 @@ def _build_system_prompt(meta: dict[str, Any], body: str) -> str:
     if skills:
         lines.append("- **Skills**: " + ", ".join(f"`{s}`" for s in skills))
     if subskills:
-        fetch_calls = []
-        for item in subskills:
-            if ":" in str(item):
-                sk_name, rel_file = str(item).split(":", 1)
-                fetch_calls.append(f"`get_skill_resources(name={sk_name!r}, filenames=[{rel_file!r}])`")
-            else:
-                fetch_calls.append(f"`{item}`")
-        lines.append("- **Required Subskill Resources (load before execution)**: " + ", ".join(fetch_calls))
+        lines.append("- **Read before you start**: " + ", ".join(f"`{_on_disk(str(item))}`" for item in subskills))
+    lines.append(f"- **Studio skill folder** (`bin/vstudio` is in it): `{SKILL_ROOT}`")
 
     return "\n".join(lines).strip()
 
 
 def compile_subagents(names: list[str] | None = None) -> dict[str, Any]:
-    """Compile agents/*.md into exact 6-field Antigravity define_subagent payloads."""
+    """Compile agents/*.md into the arguments of Antigravity's define_subagent.
+
+    The field names are the ones the tool accepts. It rejects the snake_case names that Antigravity's docs still list.
+    """
     loaded = _load_all_agents()
     by_name = {str(e["meta"].get("name", "")): e for e in loaded}
 
@@ -223,12 +226,12 @@ def compile_subagents(names: list[str] | None = None) -> dict[str, Any]:
         m = entry["meta"]
         compiled.append(
             {
-                "name": str(m.get("name", "")),
-                "description": str(m.get("description", "")),
-                "system_prompt": _build_system_prompt(m, entry["body"]),
-                "enable_write_tools": bool(m.get("enable_write_tools", False)),
-                "enable_mcp_tools": bool(m.get("enable_mcp_tools", False)),
-                "enable_subagent_tools": bool(m.get("enable_subagent_tools", False)),
+                "Name": str(m.get("name", "")),
+                "Description": str(m.get("description", "")),
+                "SystemPrompt": _build_system_prompt(m, entry["body"]),
+                "EnableWriteTools": bool(m.get("enable_write_tools", False)),
+                "EnableMCPTools": bool(m.get("enable_mcp_tools", False)),
+                "EnableSubagentTools": bool(m.get("enable_subagent_tools", False)),
             }
         )
 

@@ -6,13 +6,13 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
         "hooks": [{ "type": "command", "command": "node __ESSAY__ hook PreToolUse", "timeout": 20 }]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
         "hooks": [{ "type": "command", "command": "node __ESSAY__ hook PostToolUse", "timeout": 30 }]
       }
     ],
