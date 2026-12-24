@@ -282,6 +282,9 @@
       flex-wrap:wrap; justify-content:center;
       border-radius:18px; padding:6px 8px; gap:4px;
     }
+    /* Two rows: moving between scenes, then the controls of this scene. */
+    #world-dock::before { content:""; order:1; flex-basis:100%; }
+    .dock-spots, .dock-btn[data-act="reset"], .dock-btn[data-act="sound"] { order:2; }
     .dock-spots { border-left:0; border-right:0; padding:0 2px; }
     .scene-intervention { bottom:max(122px, calc(114px + env(safe-area-inset-bottom, 0px))); }
     .notes {

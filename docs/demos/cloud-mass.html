@@ -66,7 +66,8 @@ button:hover,button[aria-pressed=true]{color:var(--rust)}
 .stops button[aria-pressed=true]::before{display:none}
 @media(max-width:760px),(max-aspect-ratio:1/1){
   :root {--edge:6vw}
-  header{letter-spacing:.08em}
+  header{letter-spacing:.08em;white-space:nowrap}
+  header span{display:none}
   .sky{height:clamp(470px,69svh,810px)}
   .copy{width:auto;margin-top:15px}
   h1 {font-size:min(12vw,7svh);line-height:.98}

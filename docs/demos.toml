@@ -105,7 +105,7 @@ block = "omni-video-relief.js"
 
 [[exemplar]]
 image = "03_submerged_caustics.jpg"
-title = "Light under water"
+title = "Under water"
 block = "caustics-and-fresnel.glsl.js"
 
 [[exemplar]]
@@ -115,7 +115,7 @@ block = "studio-rect-lights-and-lines.js"
 
 [[exemplar]]
 image = "05_svg_extrude_studio.jpg"
-title = "Drawings made solid"
+title = "Solid drawings"
 block = "svg-extrude-3d.js"
 
 [[exemplar]]

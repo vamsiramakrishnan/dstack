@@ -114,7 +114,7 @@ def test_each_agent_gets_the_whole_install_command(visit):
         page.get_by_role("radio", name=host.label).check()
         page.locator(".setup .copy").click()
         assert page.evaluate("copied") == INSTALL + name
-        assert host.ask.format(skill="dstack") in page.locator(".start .after").inner_text()
+        assert host.ask.format(skill="dstack") in page.locator(".start").inner_text()
 
 
 @pytest.mark.browser

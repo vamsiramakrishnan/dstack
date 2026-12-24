@@ -26,18 +26,19 @@
     <li><a href="#demos">Demos</a></li>
     <li class="wide"><a href="#skills">Skills</a></li>
     <li><a href="commands.html">Commands</a></li>
-    <li><a href="#install">Install</a></li>
-    <li class="wide"><a href="https://github.com/vamsiramakrishnan/dstack">GitHub</a></li>
+    <li class="wide"><a href="#install">Install</a></li>
+    <li><a href="https://github.com/vamsiramakrishnan/dstack">GitHub</a></li>
   </ul></nav>
 </header>
 <main id="content" class="stage">
   <div class="say">
     <h1>Teach your coding agent to judge its own designs</h1>
-    <p>dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with the labels hidden, measures the page in a browser and fixes what fails before you see it.</p>
+    <p>dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with their names hidden, measures the page in a browser and fixes what fails.</p>
   </div>
   <div class="test" id="test">
-    <p>Here is the test your agent runs on its own work: two versions, no labels.</p>
+    <p>This is how your agent tests its own work: two versions, called only X and Y, so that the judge cannot tell which one it prefers.</p>
     <p class="ask" id="ask">A cloud doubles in volume. Which drawing shows it?</p>
+    <p class="how-to">Drag the slider to make the cloud grow, then choose.</p>
     <div class="pair" role="group" aria-labelledby="ask">
       <div class="half" data-kind="one"><b>X</b><div class="sky"><img class="first" src="assets/site/cloud.webp" width="773" height="402" alt=""><img class="second" src="assets/site/cloud.webp" width="773" height="402" alt=""></div><button type="button" data-pick="0">X shows it</button></div>
       <div class="half" data-kind="two"><b>Y</b><div class="sky"><img class="first" src="assets/site/cloud.webp" width="773" height="402" alt=""><img class="second" src="assets/site/cloud.webp" width="773" height="402" alt=""></div><button type="button" data-pick="1">Y shows it</button></div>
@@ -56,13 +57,14 @@
 <label><input type="radio" name="host" value="cursor" data-ask="say what you want to make. The agent picks up dstack when the request fits"><span>Cursor</span></label>
 <!-- /gen:host-picker -->
       </fieldset>
-      <div class="command"><pre tabindex="0"><code>git clone https://github.com/vamsiramakrishnan/dstack
+      <div class="command"><pre tabindex="0"><code>git clone https://github.com/<wbr>vamsiramakrishnan/dstack
 cd dstack
 ./install.sh --target <span data-host>claude</span></code></pre><button class="copy" type="button">Copy</button></div>
     </div>
     <!-- gen:host-start -->
 <p class="after">Start a new session and <span data-ask>type /dstack, then say what you want to make</span>.</p>
 <!-- /gen:host-start -->
+    <p class="after">It needs Git and Python 3.12 or newer. You can <a href="#install">update or remove it</a> at any time.</p>
   </div>
 </main>
 <div class="horizon"><img src="assets/site/hills.svg" width="1600" height="190" alt=""></div>
@@ -194,8 +196,8 @@ cd dstack
 
 <section id="skills" class="skills">
   <div class="lead">
-    <h2>Five skills. Most work needs one.</h2>
-    <p>A skill is a folder of instructions and tools that your agent reads when the job calls for it. Start with dstack. The others are for visual essays: pages that explain something by letting you change it.</p>
+    <h2>Five skills. Start with dstack.</h2>
+    <p>A skill is a folder of instructions and tools that your agent reads when the job calls for it. Most work needs only the first one. The others are for visual essays: pages that explain something by letting you change it.</p>
   </div>
   <!-- gen:skills -->
 <ul class="five">
@@ -206,14 +208,17 @@ cd dstack
 <li><h3><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/essay-tactic-composer/SKILL.md">essay-tactic-composer</a></h3><p>Borrow one interaction or effect from a reference and fit it into an essay.</p></li>
 </ul>
 <!-- /gen:skills -->
-  <h3 class="strip-title">Eight finished pictures to aim for, each linked to the code for its main effect</h3>
+  <div class="strip-title">
+    <h3>Eight pictures to aim for</h3>
+    <p>They come with dstack, and your agent looks at them before it starts. Each one links to the code for its main effect.</p>
+  </div>
   <!-- gen:exemplars -->
 <ul class="strip">
 <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/reeded-glass-pom.glsl.js"><img src="assets/exemplars/01_reeded_monolith.webp" width="480" height="640" loading="lazy" alt=""><span>Reeded glass</span></a></li>
 <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/omni-video-relief.js"><img src="assets/exemplars/02_nocturne_rain.webp" width="480" height="640" loading="lazy" alt=""><span>Night rain, relit</span></a></li>
-<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/caustics-and-fresnel.glsl.js"><img src="assets/exemplars/03_submerged_caustics.webp" width="480" height="640" loading="lazy" alt=""><span>Light under water</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/caustics-and-fresnel.glsl.js"><img src="assets/exemplars/03_submerged_caustics.webp" width="480" height="640" loading="lazy" alt=""><span>Under water</span></a></li>
 <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/studio-rect-lights-and-lines.js"><img src="assets/exemplars/04_kintsugi_fresnel.webp" width="480" height="640" loading="lazy" alt=""><span>Gold seams</span></a></li>
-<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/svg-extrude-3d.js"><img src="assets/exemplars/05_svg_extrude_studio.webp" width="480" height="640" loading="lazy" alt=""><span>Drawings made solid</span></a></li>
+<li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/svg-extrude-3d.js"><img src="assets/exemplars/05_svg_extrude_studio.webp" width="480" height="640" loading="lazy" alt=""><span>Solid drawings</span></a></li>
 <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/optical-rig-shoot.sh"><img src="assets/exemplars/06_deadpan_35mm.webp" width="480" height="640" loading="lazy" alt=""><span>A 35 mm still</span></a></li>
 <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/tactile-atlas-stage.js"><img src="assets/exemplars/07_tactile_atlas.webp" width="560" height="380" loading="lazy" alt=""><span>A map with evidence</span></a></li>
 <li><a href="https://github.com/vamsiramakrishnan/dstack/blob/main/skills/dstack/exemplars/blocks/motion-craft-timing.js"><img src="assets/exemplars/08_archival_cinema.webp" width="560" height="380" loading="lazy" alt=""><span>Film timing</span></a></li>
@@ -224,7 +229,7 @@ cd dstack
 <section id="commands" class="commands">
   <div class="lead">
     <h2>The commands behind it</h2>
-    <p>Your agent runs these while it works. They are ordinary command-line tools, so you can run them too. Each one prints JSON, and a check that fails says what to fix.</p>
+    <p>Your agent runs these while it works. They are ordinary command-line tools, so you can run them too. Each one prints JSON, and a check that fails says what to fix. <a href="commands.html">All commands, with an example for each</a></p>
   </div>
   <!-- gen:command-index -->
 <div class="groups">
@@ -279,7 +284,7 @@ cd dstack
 <!-- /gen:needs -->
     <div>
       <h3>Does my work leave my computer?</h3>
-      <p>The commands work on your machine. They send images or text to Google only when you ask for it with <code>--backend gemini</code> or <code>auto</code>, or run a command that is marked “Gemini key”. The style library fetches from public archives when you ask it to. Your coding agent talks to its own provider as it always does.</p>
+      <p>The commands work on your machine. They send images or text to Google only when you ask for it with <code>--backend gemini</code> or <code>auto</code>, or run a command that is marked “Gemini key”. The style library fetches from public archives when you ask it to, and <code>--backend siglip</code> downloads a model from Google once. Your coding agent talks to its own provider as it always does.</p>
       <h3>What does it cost?</h3>
       <p>dstack is free under the MIT license. Google bills the live image, video and sound commands to your own account. Everything else runs without a key.</p>
       <h3>Can I use it without an agent?</h3>
