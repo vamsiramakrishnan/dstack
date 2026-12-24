@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -305,3 +306,12 @@ def test_shoot_does_not_judge_a_crowded_colorful_picture_like_a_poster(tmp_path)
     assert dstack_cli.pixel_audit(tmp_path / "street.png", preset="atelier-world")["tier1_pass"] is False
     verdict = dstack_darkroom.calibrate_jury(tmp_path / "street.png", preset=default, backend="local")
     assert verdict["tier1_pass"], verdict
+
+
+def test_the_picture_guide_shows_references_the_way_shoot_reads_them(tmp_path):
+    """The guide said role=path, which shoot takes for the name of a file."""
+    guide = (SCRIPTS_DIR.parent / "references" / "pictures.md").read_text(encoding="utf-8")
+    shown = re.findall(r"--ref (\S+?)<", guide)
+    assert shown
+    for role in shown:
+        assert dstack_studio._parse_ref_spec(f"{role}{tmp_path / 'a.png'}")[0] == role.rstrip(":=") in dstack_studio._ROLE_GUIDES
