@@ -70,6 +70,7 @@ def play(
     old=(HERO, SECOND),
     better="new",
     friend=("yes", "yes"),
+    share=90,
     story=None,
     closer=None,
     **ask,
@@ -86,6 +87,7 @@ def play(
             looks = [[f"{side}_1", *point] for point in {"new": new, "old": old}[which]]
             answer[side] = {"looks": looks, "tells": "A story", "friend": friend[which == "old"], **lists}
         answers += [answer] * 2
+    answers += [{"packet": "idea", "beside": ["Text"], "share_beside": f"{100 - share}%", "missing": ["Ice"]}] * 2
     path = piece.parent / f"answers-{number}.json"
     path.write_text(json.dumps(answers))
     return goldfish.judge(piece, path, story=story, closer=closer)
@@ -308,7 +310,7 @@ def test_a_cut_is_judged_alone_and_stays_unless_it_is_missed(piece):
     with pytest.raises(ValueError, match="name what you took out"):
         goldfish.ask_goldfish(piece, piece.parent / "nameless", cut=True)
     result = play(piece, better="old", cut=True, why="The second chart", missing=["The price"])
-    packets = sorted(file.name for file in (piece.parent / "packet-2").rglob("*.*"))
+    packets = sorted(file.name for file in (piece.parent / "packet-2/1").iterdir())
     assert packets == ["A_1.png", "NOTE.txt"] and "did not find" in (piece.parent / "packet-2/1/NOTE.txt").read_text()
     assert result["kept"] and result["looked_for_and_did_not_find"] == ["The price"] * 2
     assert result["readers_tell"]["old"] and "--story misses" in result["and"]
@@ -440,17 +442,58 @@ def test_a_few_who_love_an_idea_are_enough_but_it_has_to_do_its_job(tmp_path):
     def fill(**more):
         file.write_text(json.dumps(json.loads(file.read_text()) | more))
 
-    def row(number, friend, job):
-        return {"number": number, "seen": "often", "friend": friend, "job": job, "against": "Odd"}
+    def row(number, friend, job, costume="no"):
+        said = {"seen": "often", "friend": friend, "job": job, "costume": costume, "against": "Odd"}
+        return {"number": number, **said}
 
     assert "Do not make it" in dare.dare(file, *ask)["note"]
     fill(taken=["A heatmap"])
     assert "- A heatmap" in dare.dare(file, *ask)["note"]
-    fill(ideas=[{"idea": name, "breaks": "A rule"} for name in ("safe", "loved", "useless")])
+    fill(ideas=[{"idea": name, "breaks": "A rule"} for name in ("safe", "loved", "useless", "receipt")])
     assert "2. loved" in dare.dare(file, *ask)["note"]
     loves = ("yes", "no", "no", "no")
-    fill(ratings=[[row(1, "no", "yes"), row(2, love, "yes"), row(3, "yes", "no")] for love in loves])
+    fill(
+        ratings=[
+            [row(1, "no", "yes"), row(2, love, "yes"), row(3, "yes", "no"), row(4, "yes", "yes", "yes")]
+            for love in loves
+        ]
+    )
     best = dare.dare(file, *ask)["worth_the_risk"]
     assert [idea["idea"] for idea in best] == ["loved"] and best[0]["against"] == ["Odd", "Odd"]
     with pytest.raises(ValueError, match="another request"):
         dare.dare(file, "chart", "Something else")
+
+
+def test_an_idea_in_a_panel_has_to_grow_before_anything_is_repaired(piece):
+    """In a live run nine pegs were the idea of six slides, and ended as a row of dots in the footer."""
+    fault = {"at": [1, *SECOND], "what": "The label is cut off"}
+    result = play(piece, share=35, faults=[fault], spare=[fault])
+    assert "grow to the edge" in result["next"]["do"] and result["next"]["promised_and_missing"] == ["Ice", "Ice"]
+    assert result["idea_fills"]["percent"] == 35 and "Text" in result["next"]["because"]
+    again = goldfish.judge(piece, piece.parent / "answers-1.json", story="fits")
+    assert "grow to the edge" in again["next"]["do"]  # asking twice about one round is not a second attempt
+
+    change(piece, "crowd", "red")
+    result = play(piece, better="old", share=90, changed="all", why="The idea alone")
+    assert result["kept"] and "fills 90 percent" in result["reason"]
+    change(piece, "crowd", "gray")
+    assert not play(piece, better="new", share=40, changed="all", why="Tidy, with a text column")["kept"]
+
+
+def test_after_two_attempts_the_loop_goes_on_with_a_small_idea(piece):
+    for number, color in enumerate(("white", "red", "gray")):
+        ask = {"changed": "all", "why": "Bigger"} if number else {}
+        if number:
+            change(piece, "crowd", color)
+        step = play(piece, share=35, **ask)["next"]
+        assert ("grow to the edge" in str(step)) == (number < 2)
+
+
+def test_critics_who_know_the_idea_are_not_asked_what_it_tells(piece):
+    goldfish.ask_goldfish(piece, piece.parent / "packet")
+    note = (piece.parent / "packet/idea/NOTE.txt").read_text()
+    assert "loses the hero" in note and "loses the hero" not in (piece.parent / "packet/1/NOTE.txt").read_text()
+    look = {"looks": [[1, *HERO]], "tells": "A story"}
+    (piece.parent / "answers.json").write_text(json.dumps([{"packet": 1, "A": look}]))
+    with pytest.raises(ValueError, match="packet 'idea'"):
+        goldfish.judge(piece, piece.parent / "answers.json")

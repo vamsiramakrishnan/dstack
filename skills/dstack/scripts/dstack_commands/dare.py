@@ -3,7 +3,7 @@
 Critics can only repair the idea that a piece has. In a test, 48 of 48 answers to the first ideas of a model said "seen
 often", and none would tell a friend about it. When those ideas were ruled out, and the form had to do what the subject
 does, 19 of 96 would. Each idea that somebody loved also had a strong reason against it. So a majority never finds one:
-here a few who love it are enough, and the only veto is that it no longer does its job.
+here a few who love it are enough. There are two vetoes: it no longer does its job, or it is only a costume.
 """
 
 from __future__ import annotations
@@ -39,10 +39,13 @@ def _dare_note(brief: str, taken: Sequence[str]) -> str:
         "idea the message is gone when the form is gone.\nEach one also\n"
         "- breaks one rule that every careful maker of such a thing keeps, because the idea needs it: not a rule of "
         'decoration, but one that would make a colleague say "you cannot do that";\n'
+        "- fills every view from edge to edge, and tells every fact itself. A headline, a text column, a panel or a "
+        "footer beside it means that it is too small. If it can tell only one of the facts, throw it away;\n"
         "- decides all the rest, so that a maker could derive color, lettering, words and order from it;\n"
         "- still gives the people it is for what they need, with every fact true and readable, and can be made with "
-        "what was asked for.\nSay what one sees and what happens, in at most 45 words each, in plain words."
-        f'{_JSON}{{"ideas": [{{"idea": "...", "breaks": "..."}}]}}'
+        "what was asked for.\nSay what one sees and what happens, in at most 45 words each, in plain words. Then say how the "
+        "form tells each fact or step that was given, one by one, in at most 60 words."
+        f'{_JSON}{{"ideas": [{{"idea": "...", "carries": "...", "breaks": "..."}}]}}'
     )
 
 
@@ -53,9 +56,12 @@ def _rate_note(brief: str, ideas: Sequence[tuple[int, str]]) -> str:
         + "\n".join(f"{number}. {idea}" for number, idea in ideas)
         + "\nseen: never, a few times or often. How often you have seen this idea.\n"
         "friend: yes or no. Would you describe it to a friend tomorrow?\n"
-        "job: yes or no. Does it still give people what was asked for?\n"
+        "job: yes or no. Does it still give people what was asked for? Say no if it would need ordinary panels or text "
+        "beside it to tell the facts.\n"
+        "costume: yes or no. Does it only dress ordinary content up as another thing, such as a receipt, a terminal, a "
+        "card index or a ledger, so that the same words would say the same without it?\n"
         "against: the strongest reason not to make it."
-        f'{_JSON}{{"ratings": [{{"number": 1, "seen": "...", "friend": "...", "job": "...", "against": "..."}}]}}'
+        f'{_JSON}{{"ratings": [{{"number": 1, "seen": "...", "friend": "...", "job": "...", "costume": "...", "against": "..."}}]}}'
     )
 
 
@@ -72,10 +78,12 @@ def _weigh(plan: dict[str, Any]) -> list[dict[str, Any]]:
     found = []
     for number, idea in enumerate(plan["ideas"], start=1):
         rows = said.get(number, [])
-        if rows and sum(_yes(row.get("job")) for row in rows) > len(rows) / 2:
+        useful = sum(_yes(row.get("job")) for row in rows) > len(rows) / 2
+        if useful and sum(_yes(row.get("costume")) for row in rows) <= len(rows) / 2:
             found.append(
                 {
                     "idea": idea["idea"],
+                    "carries": idea.get("carries", ""),
                     "breaks": idea.get("breaks", ""),
                     "would_tell_a_friend": sum(_yes(row.get("friend")) for row in rows),
                     "never_seen": sum(str(row.get("seen", "")).strip().lower() == "never" for row in rows),
@@ -112,7 +120,13 @@ def dare(
                 answer for some in pool.map(lambda note: _ask_gemini([([], note)], 1, model), notes) for answer in some
             ]
 
-    order = list(enumerate((str(idea["idea"]) for idea in plan["ideas"]), start=1))
+    def numbered() -> list[tuple[int, str]]:
+        return [
+            (number, " ".join(str(idea.get(key) or "") for key in ("idea", "carries")).strip())
+            for number, idea in enumerate(plan["ideas"], start=1)
+        ]
+
+    order = numbered()
     if backend == "gemini":
         if not plan["taken"]:
             plan["taken"] = [
@@ -123,7 +137,7 @@ def dare(
             found = ask([_dare_note(plan["brief"], plan["taken"])] * 3)
             plan["ideas"] = [idea for answer in found for idea in answer.get("ideas") or () if idea.get("idea")]
             save()
-            order = list(enumerate((str(idea["idea"]) for idea in plan["ideas"]), start=1))
+            order = numbered()
         if not plan["ratings"]:  # each critic reads them in another order, because the first ones look better
             notes = [_rate_note(plan["brief"], random.sample(order, len(order))) for _ in range(4)]
             plan["ratings"] = [answer["ratings"] for answer in ask(notes) if answer.get("ratings")]
@@ -155,5 +169,6 @@ def dare(
         )
         + "If the user is there, show them these and let them choose. Otherwise take the one that you would be sorry to "
         "lose, not the one with the weakest reason against it. That reason is its price: answer it by how you make the "
-        "piece, and never by making the idea smaller. Write it into the plan as 'idea', and its rule as 'breaks'.",
+        "piece, and never by making the idea smaller. Write it into the plan as 'idea', and its rule as 'breaks'. Build "
+        "it bare: it fills every view and tells every fact as 'carries' says, with nothing beside it.",
     }

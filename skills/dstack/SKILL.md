@@ -41,9 +41,9 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Dare before you build.** Your first idea is everybody's. `ways dare` rules it out and finds one where the form does what the subject does: the shutter of a closing shop pushes the film's own picture flat. Name the rule that it breaks. Any rule of taste may go. Facts, use and access may not. A form or a status page does not need this.
+1. **Dare before you build.** Your first idea is everybody's. `ways dare` rules it out and finds one where the form does what the subject does: the page about a flood rises over its own words. Name the rule that it breaks. Any rule of taste may go. Facts, use and access may not. A form does not need this.
 2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. Every part follows from the one idea, or it goes. Two looks come by themselves, both wrong until you have a reason: the dark page with rounded cards, and pale paper with one accent and small labels in capitals.
-3. **Finish it once, from parts**, and save it where the user wants it. Render all of it, open it, and only then improve it. Now there is always something to hand over.
+3. **Build it bare, and finish it once.** The idea fills every view to the edge and tells every fact itself, without a text column, panel or footer beside it. Save it where the user wants it. Add only what critics miss.
 4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names the one part to change.
 5. **Take away before you add.** Take out all that `loop judge` lists as not missed, and ask again with `--cut`. Then change one part and ask new critics. Keep the risk, although some dislike it: what a few would tell a friend about beats what most find nice. Two or three rounds are enough.
 6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.

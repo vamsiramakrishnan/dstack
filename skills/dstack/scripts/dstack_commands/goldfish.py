@@ -36,8 +36,8 @@ QUESTIONS: dict[str, str] = {
     "turn": "What does everybody expect here, and what is there instead? If people are in it: whom do we stay with, and what "
     "do we learn about them that the first view did not promise? Bags packed, door locked, car gone is a list, not a story. "
     "The dog that still waits at the window is a turn. Only a page that people use may leave this empty.",
-    "idea": "Which one idea does everything follow from? The form does what the subject does: the page freezes from the top, "
-    "and the talk stays locked until Sunday. If the message is the same without the form, it is a costume, not an idea. "
+    "idea": "Which one idea does everything follow from? The form does what the subject does: the page about a flood "
+    "rises over its own words. If the message is the same without the form, it is a costume, not an idea. "
     "'ways dare' finds one that others would not make.",
     "breaks": "Which rule of good work does the idea break, that a careful maker would keep? If there is none, it is not a "
     "risk yet. Never break these: the facts are true, people get what they came for, and everybody can read and use it.",
@@ -186,14 +186,50 @@ def _best(plan: dict[str, Any]) -> dict[str, Any] | None:
     return next((entry for entry in reversed(plan["rounds"]) if entry.get("kept")), None)
 
 
-def _note(medium: str, packet: int, versions: Sequence[str], views: int, cut: bool = False) -> str:
+def _idea_note(idea: str, views: int) -> str:
+    """For other critics than the ones who have to say what it tells, because these know what was meant."""
+    return (
+        "You see one thing, called A. The files are named after the view: A_1 is view 1."
+        f"{f' There are {views} views, in order.' if views > 1 else ''}\n"
+        f'Its maker says that everything in it follows from this idea: "{idea}"\n'
+        "Do not judge whether the idea is good. Look at what is there, and be strict.\n\n"
+        "beside: what stands next to the idea and could stand in any other piece on this subject: a column of text, a "
+        "headline with a paragraph, an ordinary chart or card, buttons, a footer. What the idea needs in order to be "
+        "read, such as its own labels, is not beside it.\n"
+        "share_beside: 0 to 100. How much of the area of all views, together, does that take?\n"
+        "missing: up to three things that the idea promises and the views do not do.\n\n"
+        "Answer with this JSON and nothing else:\n"
+        '{"packet": "idea", "beside": ["..."], "share_beside": 0, "missing": ["..."]}\n'
+    )
+
+
+def _filled(answers: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Whether the idea is the piece, or a panel in it.
+
+    Critics do not agree on how much an idea takes, but they do on what stands beside it. Eight of them for each piece
+    gave a film 0, a chart 16 to 22, a page with a text column 42 to 48, and slides with the idea in the footer 55 to 65.
+    """
+    found = [re.search(r"\d+(?:\.\d+)?", str(answer.get("share_beside", ""))) for answer in answers]
+    shares = [float(number[0]) for number in found if number]
+    if not shares:
+        raise ValueError("The answers to the packet 'idea' have no number under 'share_beside'.")
+    beside = round(sum(shares) / len(shares))
+    return {
+        "percent": 100 - beside,
+        "whole": beside <= 33,
+        "beside_it": [str(what) for answer in answers for what in answer.get("beside") or ()],
+        "promised_and_missing": [str(what) for answer in answers for what in answer.get("missing") or ()],
+    }
+
+
+def _note(medium: str, packet: int, versions: Sequence[str], views: int, seek: bool = False) -> str:
     several = len(versions) > 1
     look = (
         '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", '
         '"friend": "yes or no", "spare": [{"at": [view, x, y], "what": "..."}], '
         '"ordinary": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
     )
-    if cut:
+    if seek:
         look = f'{look[:-1]}, "missing": ["..."]}}'
     shape = ", ".join(f'"{version}": {look}' for version in versions)
     choice = ', "better": "A, B or same", "because": "..."' if several else ""
@@ -215,7 +251,7 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int, cut: bo
         "if nothing does.\n"
         + (
             "missing: up to three things that you looked for and did not find. Leave the list empty if nothing is.\n"
-            if cut
+            if seek
             else ""
         )
         + (
@@ -308,12 +344,23 @@ def ask_goldfish(
                 picture = packet / f"{side}_{index}{Path(view).suffix.lower()}"
                 shutil.copyfile(_store(source) / str(at) / view, picture)
                 pictures.append(picture)
-        note = _note(plan["medium"], name, list(versions), len(plan["views"]), cut)
+        note = _note(plan["medium"], name, list(versions), len(plan["views"]), cut or not best)
         (packet / "NOTE.txt").write_text(note, encoding="utf-8")
         packets.append((pictures, note))
     entry = {"round": number, "changed": changed, "why": why.strip(), "sides": sides, "boxes": _boxes(plan)}
     if cut:
         entry["cut"] = True
+    idea_packet: tuple[list[Path], str] | None = None
+    if plan.get("idea"):
+        packet = out / "idea"
+        packet.mkdir()
+        shown = []
+        for index, view in enumerate(plan["views"], start=1):
+            shown.append(packet / f"A_{index}{Path(view).suffix.lower()}")
+            shutil.copyfile(folder / view, shown[-1])
+        idea_packet = (shown, _idea_note(plan["idea"], len(shown)))
+        (packet / "NOTE.txt").write_text(idea_packet[1], encoding="utf-8")
+        entry["asks_about_idea"] = True
     plan["rounds"].append(entry)
     result: dict[str, Any] = {
         "ok": True,
@@ -325,7 +372,11 @@ def ask_goldfish(
     if backend == "gemini":
         answers = _store(source) / str(number) / "answers.json"
         try:
-            found = _ask_gemini(packets, readers // len(sides), model)
+            with ThreadPoolExecutor(1) as pool:
+                about = pool.submit(_ask_gemini, [idea_packet], 2, model) if idea_packet else None
+                found = _ask_gemini(packets, readers // len(sides), model)
+                if about:
+                    found += [answer | {"packet": "idea"} for answer in about.result()]
         except Exception:
             shutil.rmtree(out)  # it was empty before, and the next try needs it to be
             raise
@@ -334,6 +385,8 @@ def ask_goldfish(
         result["next"] = f"loop judge {path} --answers {answers}"
     else:
         who = "Start two agents for each packet" if len(sides) > 1 else "Start four agents"
+        if idea_packet:
+            who += ", and two for the packet 'idea',"
         result["next"] = (
             f"{who} that have not seen the work, and give each one its packet and nothing else. Put all their answers "
             f"in one JSON list outside {out}, and run 'loop judge {path} --answers <list>'."
@@ -556,7 +609,14 @@ def judge(
     if before is not None and story is closer is None:
         raise ValueError("This round is judged. Add --story or --closer, or change a part and run 'loop ask'.")
     closer = entry["closer"] = closer or entry.get("closer")
-    answers, number = _sorted_out(entry, _load_json_file(answers_file), answers_file), entry["round"]
+    given = _load_json_file(answers_file)
+    given = given if isinstance(given, list) else [given]
+    about = [answer for answer in given if isinstance(answer, dict) and answer.get("packet") == "idea"]
+    answers = _sorted_out(entry, [answer for answer in given if answer not in about], answers_file)
+    if entry.get("asks_about_idea") and not about:
+        raise ValueError("Nobody has answered the packet 'idea'. Give it to two agents who get no other packet.")
+    number, earlier = entry["round"], plan["rounds"][:-1]
+    fill = entry["fill"] = _filled(about) if about else None
     rivals = {which: at for at in entry["sides"][0].values() for which in [("old", "new")[at == number]]}
     seen = {at: _seen(plan, answers, which, at) for which, at in rivals.items()}
     for at, found in seen.items():
@@ -591,11 +651,19 @@ def judge(
         # What two more would tell a friend about beats what most find nicer. Votes alone always end at the safe one.
         if abs(more := new["friend"] - old["friend"]) > 1 or (more and votes["new"] == votes["old"]):
             liked = more > 0
+        # A tidy piece with the idea in a panel is what critics are used to, so they vote for it.
+        filled_before = (_best(plan) or {}).get("fill")
+        if fill and filled_before and abs(fill["percent"] - filled_before["percent"]) >= 15:
+            liked = fill["percent"] > filled_before["percent"]
         # Critics like the cleaner version. If that alone decided, every round would polish the meaning away.
         kept = not fell and (closer == "new" or (liked and closer != "old"))
         reason = f"{votes['new']} of {len(answers)} prefer the new version, and {votes['old']} the old one." + (
             " Fewer of them look at the right thing first." if fell else ""
         )
+        if fill and filled_before:
+            reason += (
+                f" The idea fills {fill['percent']} percent of the new one, and {filled_before['percent']} of the old."
+            )
         if new["friend"] != old["friend"]:
             reason += f" {new['friend']} would tell a friend about the new one, and {old['friend']} about the old one."
         if len({answer["took"] for answer in answers}) == 1 and votes["new"] == votes["old"]:
@@ -625,12 +693,20 @@ def judge(
             "because": "The eyes go where they should, but the readers tell another story.",
             "do": "Find the one thing that makes them tell it, and change only the part that it belongs to.",
         }
-    if (
-        work is None
-        and plan.get("idea")
-        and not now["friend"]
-        and not any(past.get("pushed") for past in plan["rounds"])
-    ):
+    filled = _best(plan).get("fill")
+    if filled and not filled["whole"] and sum(bool(past.get("grow")) for past in earlier) < 2:
+        entry["grow"] = True
+        work = {
+            "part": "all",
+            "because": f"The idea fills only {filled['percent']} percent. Beside it stand: "
+            + " / ".join(filled["beside_it"]),
+            "promised_and_missing": filled["promised_and_missing"],
+            "do": "Repair nothing yet. Let the idea grow to the edge of every view. Each headline, text column, panel and "
+            "footer beside it says something: let the idea itself say that, or drop it. If it cannot carry the facts, it "
+            "is the wrong idea: take the next one from 'ways dare'. Ask with --changed all.",
+        }
+    told = now["friend"] or any(past.get("pushed") for past in earlier)
+    if work is None and plan.get("idea") and not told:
         entry["pushed"] = True  # once is enough: critics are slow to love anything
         work = {
             "part": "all",
@@ -664,12 +740,13 @@ def judge(
         "reason": reason,
         **({"put_back": restored} if restored else {}),
         "would_tell_a_friend": now["friend"],
+        **({"idea_fills": filled} if filled else {}),
         "looked_first_at": now["first"],
         "meant": plan["say"],
         "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
         "faults": now["faults"],
         "would_not_miss": now["spare"],
-        **({"looked_for_and_did_not_find": new["missing"]} if entry.get("cut") else {}),
+        **({"looked_for_and_did_not_find": new["missing"]} if new["missing"] else {}),
         "seen_a_hundred_times": now["ordinary"],
         "done": done,
         "next": work

@@ -9,7 +9,8 @@ find an idea worth a risk → finish it once → ask critics who forget → chan
 ## 1. Say what it does, and where it comes from
 
 - **Dare first.** Critics can only repair the idea that a piece has, and your first idea is everybody's first idea: in a test, 48 of 48 critics had seen it often, and none would tell a friend. `ways dare dare.json --medium <medium> --brief "<the whole request, and what you found in the data>"` collects what everybody makes, rules it out, and looks for ideas that a few people love. With `--backend gemini` it takes about two minutes. Without it, it hands you one note after the other.
-- **The form does what the subject does.** A shop closes for good, and its shutter pushes the film's own picture down until one line is left. A page about ice stops moving in its upper half. If the message is the same without the form, it is a costume: a talk that looks like an index card.
+- **The form does what the subject does.** The page about a flood rises over its own words, and the film about a man who forgets loses its colors one by one. If the message is the same without the form, it is a costume: a talk that looks like an index card.
+- **The idea is the whole piece, not a panel in it.** Take only an idea that can tell every fact by itself: `carries` in `dare.json` says how. In a test, a talk was meant to be one object on a wall. The object could not tell the main number, so that got an ordinary slide, and the object ended as a row of dots in the footer.
 - **One idea decides everything**, and that makes a piece hold together. Every part says under `follows` how its form, color or words come from the idea. What does not follow belongs to another piece.
 - **Break a rule, and say which.** Write it under `breaks`, and set `"risk": true` on the part that carries it. A centered layout, an even rhythm, a visible title, a picture in every frame, and every rule of taste in these guides can go, if the idea needs it. If a check complains about that rule, the check loses. Three things you never break: the facts are true, people get what they came for, and everybody can read and use it.
 - Not everything needs this. A form, a status page and a small change are good when nobody notices them.
@@ -23,6 +24,8 @@ find an idea worth a risk → finish it once → ask critics who forget → chan
 ## 2. Finish it once, from parts
 
 **Finish the first version, and save it where the user wants it, before you improve anything.** Render the whole film, not only its frames. From then on there is always a piece to hand over, and every round leaves the better one in its place. `loop ask` asks for these files under `deliver`.
+
+**Build it bare.** The first version is the idea alone, from edge to edge in every view: no headline above it, no text column beside it, no panel, buttons or footer. The facts are told inside it. Then critics say what they looked for and did not find, and only what at least two of them miss is added, told by the idea itself. It is easier to add a line to a strong picture than to win back a view from ten panels.
 
 Give every part its own file, so that it can be changed, removed or put back alone. Files that several parts need, such as `page.html`, go into `shared`. Write into the plan where each part is: boxes of `[x, y, width, height]` from 0 to 1, for each view.
 
@@ -48,7 +51,9 @@ Never use a critic twice: after one round they remember. Never ask them for the 
 
 ## 4. Change one part, take it away, or try a rival
 
-`loop judge` chooses in this order: **what nobody would miss**, what steals the first look, what nobody finds, what most of them fault, and last what all of them have seen a hundred times.
+Two more critics get the packet `idea`. They are told your idea, and say what stands beside it that could stand in any other piece. If that is more than a third, `loop judge` says nothing about faults yet: **first the idea has to grow**, and a version that it fills beats a tidier one, whatever most critics prefer.
+
+After that, `loop judge` chooses in this order: **what nobody would miss**, what steals the first look, what nobody finds, what most of them fault, and last what all of them have seen a hundred times.
 
 - **Take away before you add.** `loop judge` lists under `take_out` what at least half of the critics would not miss, wherever it is. Take all of it out in one go, let what stays use the room, and run `loop ask --cut --why "<what went>"`. Critics then see this version alone, and say what they looked for and did not find. It stays out unless they tell less: then `--story misses` brings it back. Go on until nobody names the same thing any more. A source, a unit, a warning and a way out stay, because nobody misses them before they need them: add their place to `keep` in the plan.
 - **Never put a cut next to the fuller version.** In a test, 8 of 8 critics would not miss a table, and none of 8 missed it when it was gone. Next to the version that had it, 5 of 8 wanted it back. Side by side, more always looks better, and that is how a chart becomes a dashboard.
