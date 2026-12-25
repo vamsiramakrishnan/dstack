@@ -823,3 +823,30 @@ def test_a_part_that_was_cut_by_mistake_comes_back_with_its_file(piece):
     result = play(piece, cut=True, why="The second one", story="misses")
     assert not result["kept"] and (piece.parent / "second.css").read_text() == "second"
     assert [part["name"] for part in json.loads(piece.read_text())["parts"]] == ["hero", "second", "crowd"]
+
+
+def test_two_sketches_of_a_film_are_made_in_two_ways(piece):
+    """Two runs drew two films as flat shapes in code, and the user found the video made from them hardly impressive."""
+    rewrite(piece, medium="film")
+    with pytest.raises(ValueError, match="made: How is the main part made"):
+        play(piece, sketch=True)
+    rewrite(piece, made="painted")
+    with pytest.raises(ValueError, match="'painted' does not begin with one of drawn"):
+        play(piece, sketch=True)
+    rewrite(piece, made="Drawn: the line breaks")
+    assert "in another way" in play(piece, sketch=True)["next"]["do"]
+    change(piece, "crowd", "red")
+    with pytest.raises(ValueError, match="Both sketches are drawn"):
+        play(piece, sketch=True, changed="all", why="Another", number=2)
+    shutil.rmtree(piece.parent / "packet-2", ignore_errors=True)
+    rewrite(piece, made="lit, the shadow arrives before the hero")
+    assert not play(piece, sketch=True, changed="all", why="Another", better="old", friend=("no", "yes"))["kept"]
+    assert json.loads(piece.read_text())["made"].startswith("Drawn")
+
+
+def test_a_way_that_the_user_asked_for_stays(piece):
+    rewrite(piece, medium="film", made="drawn")
+    play(piece, sketch=True)
+    change(piece, "crowd", "red")
+    rewrite(piece, made="drawn, as asked")
+    assert play(piece, sketch=True, changed="all", why="Another")["kept"]
