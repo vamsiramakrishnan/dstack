@@ -428,6 +428,15 @@ def test_a_piece_without_a_fault_that_nobody_talks_about_goes_further_once(piece
     assert "take this idea further" not in str(play(piece, friend=("no", "no"), changed="all", why="Further")["next"])
 
 
+def test_nobody_would_tell_a_friend_comes_before_every_repair(piece):
+    """A film for a post became a montage. All critics said no, and the loop went on to repair its labels."""
+    wrong = {"mistakes": [{"at": [1, *SECOND], "what": "No label"}], "faults": [{"at": [1, *SECOND], "what": "Dull"}]}
+    step = play(piece, friend=("no", "no"), **wrong)["next"]
+    assert step["part"] == "all" and "Repair nothing yet" in step["do"] and "mistakes" not in step
+    change(piece, "crowd", "red")
+    assert "mistakes" in play(piece, friend=("no", "no"), changed="all", why="Further", **wrong)["next"]
+
+
 def test_a_risk_is_repaired_and_not_removed(piece):
     plan = json.loads(piece.read_text())
     plan["parts"][1]["risk"] = True

@@ -848,9 +848,25 @@ def judge(
             "footer beside it says something: let the idea itself say that, or drop it. If it cannot carry the facts, it "
             "is the wrong idea: take the next one from 'ways dare'. Ask with --changed all.",
         }
+    told = now["friend"] or any(past.get("pushed") for past in earlier)
+    if plan.get("idea") and not told and not any(entry.get(kind) for kind in ("sketch", "grow", "fix", "cut")):
+        entry["pushed"] = True  # once is enough: critics are slow to love anything
+        work = {
+            "part": "all",
+            "because": "Nobody would tell a friend about it.",
+            "do": "Repair nothing yet, because repairs do not change that. Read 'they_felt': who is in this, and what do "
+            "they lose or gain? If nobody is, or nobody cares, or it falls apart into things that have nothing to do with "
+            "each other, build the idea whose sketch lost, or another one from 'ways dare', and ask with --changed all. If "
+            "people did feel something, take this idea further, to where you would hesitate. If it fails, the old files "
+            "come back.",
+        }
     best = _best(plan)
     wrong = best.get("mistakes") or []
-    if wrong and not entry.get("grow") and not all(past.get("fix") for past in plan["rounds"][-2:]):
+    if (
+        wrong
+        and not any(entry.get(kind) for kind in ("grow", "pushed"))
+        and not all(past.get("fix") for past in plan["rounds"][-2:])
+    ):
         later = work
         work = {
             "part": "all",
@@ -862,17 +878,6 @@ def judge(
         }
     if entry.get("sketch"):
         work = _hand_over(source, plan) | _after_sketch(plan, now)
-    told = now["friend"] or any(past.get("pushed") for past in earlier)
-    if work is None and plan.get("idea") and not told:
-        entry["pushed"] = True  # once is enough: critics are slow to love anything
-        work = {
-            "part": "all",
-            "because": "Nothing is wrong with it, and nobody would tell a friend about it.",
-            "do": "Repairs do not change that. Read 'they_felt': who is in this, and what do they lose or gain? If nobody is, "
-            "or nobody cares, build the idea whose sketch lost, or another one from 'ways dare', and ask with --changed "
-            "all. If people did feel something, take this idea further, to where you would hesitate. If it fails, the old "
-            "files come back.",
-        }
     risky = [part["name"] for part in plan["parts"] if part.get("risk")]
     if work and (work["part"] in risky or any(thing["in"] in risky for thing in work.get("take_out", ()))):
         work["but"] = (
