@@ -12,8 +12,8 @@ from ..common import _load_json_file, _parse_csv_list, emit
 from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
-from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..dare import dare
+from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..goldfish import DEFAULT_CRITIC, ask_goldfish, judge, start_loop
 from ..review_ledger import (
     STRUCTURAL_AXES,
