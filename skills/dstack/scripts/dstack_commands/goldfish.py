@@ -33,6 +33,9 @@ from .ways import EFFECTS, MEDIA, suggest_ways
 
 QUESTIONS: dict[str, str] = {
     "say": "What should somebody have felt or understood when they look away? One sentence.",
+    "turn": "What does everybody expect here, and what is there instead? If people are in it: whom do we stay with, and what "
+    "do we learn about them that the first view did not promise? Bags packed, door locked, car gone is a list, not a story. "
+    "The dog that still waits at the window is a turn. Only a page that people use may leave this empty.",
     "does": f"What does the piece do to them? One of: {', '.join(EFFECTS)}.",
     "fades": "What is there but should not be noticed?",
     "look_from": "Which real thing in the world of this subject do the colors, the type and the material come from? "
@@ -48,10 +51,10 @@ LAST_QUESTION: dict[str, str] = {
     "picture": "Through whose eyes do we see this, what do they look at, and what do they feel in that second?",
     "page": "What is this page for, what would you press first, and what do you expect to happen?",
     "chart": "What is the answer, in one sentence with a number in it?",
-    "film": "The views are frames in their order. What is different at the end, and where would you stop watching?",
+    "film": "The views are frames in their order. Whom are you with, and what changes for them? Say how view 1 made you expect it to end, and whether it ends like that.",
     "scene": "What would you touch or turn first, and what do you expect to happen?",
     "slides": "The views are slides in their order. Say the whole talk in one line. Which slide would you drop?",
-    "story": "The views are steps in their order. What do you know at the end that you did not know at the start?",
+    "story": "The views are steps in their order. What did you expect after view 1, and what do you know at the end instead?",
 }
 DEFAULT_CRITIC = "gemini-flash-latest"  # an alias, so that the critic gets better without a change here
 _FAMILY = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -65,6 +68,7 @@ def start_loop(path: str | Path, medium: str) -> dict[str, Any]:
     plan = {
         "medium": medium,
         "say": "",
+        "turn": "",
         "does": "",
         "fades": "",
         "look_from": "",
@@ -89,7 +93,11 @@ def _box(value: Any) -> tuple[float, float, float, float]:
 def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
     """The plan, once it says enough to judge the piece by."""
     source, plan = Path(path), _load_json_file(path)
-    wrong = [f"{key}: {QUESTIONS[key]}" for key in QUESTIONS if not plan.get(key)]
+    wrong = [
+        f"{key}: {QUESTIONS[key]}"
+        for key in QUESTIONS
+        if not plan.get(key) and (key, plan.get("medium")) != ("turn", "page")
+    ]
     if plan.get("medium") not in MEDIA:
         wrong.append(f"medium: one of {', '.join(MEDIA)}.")
     if plan.get("does") and plan["does"] not in EFFECTS:

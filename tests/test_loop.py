@@ -34,6 +34,7 @@ def piece(tmp_path) -> Path:
         "fades": "The rest",
         "look_from": "The enamel sign at the stop",
         "deliver": ["view.png"],
+        "turn": "Everybody looks at the crowd, and the hero has left",
         "views": ["view.png"],
         "shared": ["frame.css"],
         "parts": [
@@ -307,3 +308,15 @@ def test_a_finished_file_exists_before_critics_and_the_better_one_stays_in_its_p
     film.write_text("second")
     play(piece, better="old", changed="crowd", why="Quieter")
     assert film.read_text() == "first"
+
+
+@pytest.mark.parametrize(("medium", "needed"), [("film", True), ("chart", True), ("picture", True), ("page", False)])
+def test_what_tells_something_needs_a_turn_and_what_people_use_does_not(piece, medium, needed):
+    """Eight of eight critics took a plain film with an unexpected end over a better drawn list of events."""
+    plan = json.loads(piece.read_text())
+    piece.write_text(json.dumps(plan | {"medium": medium, "turn": ""}))
+    if needed:
+        with pytest.raises(ValueError, match="what is there instead"):
+            goldfish.ask_goldfish(piece, piece.parent / "packet")
+    else:
+        assert goldfish.ask_goldfish(piece, piece.parent / "packet")["ok"]

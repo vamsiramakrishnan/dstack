@@ -10,6 +10,7 @@ say what it does → finish it once → ask critics who forget → change or rem
 
 - `ways suggest taste.jsonl --does <effect> --medium <medium> --brief "..."` offers three ways to do that to somebody. Sketch them in a line or two each, and build the one that tells most. Keep the wild card for step 4.
 - `loop start piece.json --medium <medium>` writes a plan with questions, in the folder where the user wants the result. Answer them before you build.
+- **Look for the turn.** What does everybody expect here, and what is there instead? In a chart it is the total that looks flat while one school runs away. In a film it is the person whom we stay with, and the last view that the first one did not promise. In a test, critics took a plainly drawn film with such an end over a better drawn one without it, eight to none.
 - **Take the look from the subject, not from a style.** A bus line has enamel signs, printed tickets and sodium light. A leaking school has meter glass and wet concrete. Name one such thing under `look_from`, and take the ground, the type and the material from it. Without that, everything comes out on cream paper with a serif title, a small label above it and one red accent. `loop ask` measures the ground, and says so when it sees that habit.
 - When place, pose or shadow carries the piece, let `solve <project>/scene.json --out-dir <out>/study` draw it in blocks first.
 
@@ -48,6 +49,7 @@ Never use a critic twice: after one round they remember. Never ask them for the 
 - **Try a rival** when the critics see the right thing and it leaves them cold, or when they tell another story. Build the wild card in place of the first version, and ask with `--changed all --why "<its idea>"`. It differs in what the viewer sees or does, not in color. It costs as much as the first version did, so start it only if you have twice that left.
 - After two failures with one part, it offers other ways. Do not turn the same thing up or down again. After three rounds in a row that were undone, show the user what you have.
 - **Meaning comes before polish.** Critics like the cleaner version, and if that alone decided, every round would polish the piece back to average. If the new version tells more of what you meant, say `--closer new`: it stays, and its flaws are the next thing to repair.
+- **If the critics foresaw the end, the story misses.** Change what happens, not how it is drawn.
 - Close the round with `--story fits` or `--story misses`, by what the critics say it tells.
 
 Two or three rounds are enough for most pieces. Do not start one that you may not be able to finish.

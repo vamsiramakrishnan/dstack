@@ -41,7 +41,7 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Say what it does to people**, in one line. `ways suggest` offers three ways for your medium: two that fit what this user kept before, and a wild card.
+1. **Say what it does to people**, in one line, and where it turns: what everybody expects, and what is there instead. `ways suggest` offers three ways for your medium: two that fit what this user kept before, and a wild card.
 2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. `loop start` asks for it. Two looks come by themselves, and both are wrong until you have a reason: the dark page with rounded cards, and cream paper with a serif title and one red accent.
 3. **Finish it once, from parts**, and save it where the user wants it. Render all of it, open it, and only then improve it. Now there is always something to hand over.
 4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names the one part to change.
