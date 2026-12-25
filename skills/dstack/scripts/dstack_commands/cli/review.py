@@ -154,7 +154,10 @@ _LOOP_ACTIONS: dict[str, Action] = {
     "start": Action(
         "Write an empty plan and show its questions",
         "loop start piece.json --medium page",
-        {"--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."}},
+        {
+            "--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."},
+            "--brief": {"default": "", "help": "The whole request with its facts, in the words of the user."},
+        },
     ),
     "ask": Action(
         "Keep this version and make a packet for critics who know nothing",
@@ -163,6 +166,15 @@ _LOOP_ACTIONS: dict[str, Action] = {
             "--out-dir": {"required": True, "help": "Folder to hand to the critics. It must be new or empty."},
             "--changed": {
                 "help": "From the second round: the one part that you changed, or 'all' for a new structure."
+            },
+            "--sketch": {
+                "action": "store_true",
+                "help": "It is rough, and the files under 'deliver' may not exist yet. Compare two ideas like this before you "
+                "finish one: the second time with --changed all.",
+            },
+            "--fix": {
+                "action": "store_true",
+                "help": "You only repaired mistakes, in any part. Nobody votes on that, so critics see this version alone.",
             },
             "--cut": {
                 "action": "store_true",
@@ -204,12 +216,13 @@ def _add_loop(sub: Any) -> None:
 
 def _run_loop(args: argparse.Namespace) -> int | None:
     if args.action == "start":
-        return emit_action(args, start_loop(args.file, args.medium))
+        return emit_action(args, start_loop(args.file, args.medium, args.brief))
     if args.action == "judge":
         return emit_action(args, judge(args.file, args.answers, story=args.story, closer=args.closer))
     if not 1 <= args.readers <= 12:
         raise ValueError("--readers takes a number from 1 to 12.")
-    options = {name: getattr(args, name) for name in ("changed", "cut", "why", "backend", "readers", "model")}
+    names = ("changed", "cut", "fix", "sketch", "why", "backend", "readers", "model")
+    options = {name: getattr(args, name) for name in names}
     return emit_action(args, ask_goldfish(args.file, args.out_dir, **options))
 
 

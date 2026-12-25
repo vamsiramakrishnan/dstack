@@ -41,11 +41,11 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Dare before you build.** Your first idea is everybody's. `ways dare` rules it out and finds one where the form does what the subject does: the page about a flood rises over its own words. Name the rule that it breaks. Any rule of taste may go. Facts, use and access may not. A form does not need this.
+1. **Dare, then sketch two.** Your first idea is everybody's. `ways dare` rules it out and looks from three sides: a person and what they lose or gain, what the reader can do with it, and what the subject itself does. Sketch two roughly, and let critics choose with `loop ask --sketch`. Any rule of taste may be broken. Facts, use and access may not. A form does not need this.
 2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. Every part follows from the one idea, or it goes. Two looks come by themselves, both wrong until you have a reason: the dark page with rounded cards, and pale paper with one accent and small labels in capitals.
-3. **Build it bare, and finish it once.** The idea fills every view to the edge and tells every fact itself, without a text column, panel or footer beside it. Save it where the user wants it. Add only what critics miss.
-4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names the one part to change.
-5. **Take away before you add.** Take out all that `loop judge` lists as not missed, and ask again with `--cut`. Then change one part and ask new critics. Keep the risk, although some dislike it: what a few would tell a friend about beats what most find nice. Two or three rounds are enough.
+3. **Finish the one that stayed, bare.** The idea is the whole piece and tells every fact itself, without a text column, panel or footer beside it. Save it where the user wants it. Add only what critics miss.
+4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names what to do next.
+5. **Repair plain mistakes, take away, then change one part.** Mistakes go first, with `--fix`. Then take out what nobody misses, with `--cut`. Keep the risk, although some dislike it. Two or three rounds are enough.
 6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.
 
 [Evolution loop](references/evolution-loop.md) has the details. A team that needs written proof uses the [Review ledger](references/review-ledger.md).

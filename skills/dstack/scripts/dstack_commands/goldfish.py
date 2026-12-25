@@ -32,6 +32,7 @@ from .looks import compare_look
 from .ways import EFFECTS, MEDIA, suggest_ways
 
 QUESTIONS: dict[str, str] = {
+    "brief": "What did the user ask for? The whole request with its facts, in their words. Only the proofreaders get it.",
     "say": "What should somebody have felt or understood when they look away? One sentence.",
     "turn": "What does everybody expect here, and what is there instead? If people are in it: whom do we stay with, and what "
     "do we learn about them that the first view did not promise? Bags packed, door locked, car gone is a list, not a story. "
@@ -66,13 +67,14 @@ DEFAULT_CRITIC = "gemini-flash-latest"  # an alias, so that the critic gets bett
 _FAMILY = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
-def start_loop(path: str | Path, medium: str) -> dict[str, Any]:
+def start_loop(path: str | Path, medium: str, brief: str = "") -> dict[str, Any]:
     target = Path(path)
     if target.exists():
         raise ValueError(f"{target} exists already. Go on with it, or choose another name.")
     part = {"name": "", "role": "first", "follows": "", "risk": False, "files": [], "boxes": {"1": [0, 0, 0, 0]}}
     plan = {
         "medium": medium,
+        "brief": brief.strip(),
         "say": "",
         "turn": "",
         "idea": "",
@@ -103,9 +105,11 @@ def _places(value: Any) -> list[tuple[float, float, float, float]]:
     return [_box(box) for box in (value if value and isinstance(value[0], (list, tuple)) else [value])]
 
 
-def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
-    """The plan, once it says enough to judge the piece by."""
+def _load(path: str | Path, sketch: bool | None = None) -> tuple[Path, dict[str, Any]]:
+    """The plan, once it says enough to judge the piece by. A sketch has no finished files yet."""
     source, plan = Path(path), _load_json_file(path)
+    if sketch is None:
+        sketch = bool(plan.get("rounds") and plan["rounds"][-1].get("sketch"))
     wrong = [
         f"{key}: {QUESTIONS[key]}"
         for key in QUESTIONS
@@ -128,7 +132,8 @@ def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
         for file in every
         if not (root / file).resolve().is_relative_to(root)
     ]
-    wrong += [f"{file} does not exist." for file in every if not (source.parent / file).is_file()]
+    later = set(plan.get("deliver") or ()) - set(views) if sketch else set()
+    wrong += [f"{file} does not exist." for file in every if file not in later and not (source.parent / file).is_file()]
     if len(set(names)) != len(names) or not all(names):
         wrong.append("parts: every part needs a name of its own.")
     for part in plan.get("parts") or []:
@@ -186,6 +191,37 @@ def _best(plan: dict[str, Any]) -> dict[str, Any] | None:
     return next((entry for entry in reversed(plan["rounds"]) if entry.get("kept")), None)
 
 
+_IDEA = ("say", "turn", "idea", "breaks", "fades", "look_from", "views", "shared", "parts")
+
+
+def _proof_note(brief: str, views: int, sketch: bool) -> str:
+    """For the last pair of eyes. In a test, critics praised a poster whose big cross was over the wrong half.
+
+    Asked for mistakes, none of three proofreaders saw it. Asked to look first as if they could not read, four of four did.
+    """
+    return (
+        f'Somebody asked for this: "{brief}"\n'
+        "You see what was made, called A. The files are named after the view: A_1 is view 1."
+        f"{f' There are {views} views, in order.' if views > 1 else ''} You are the last one who looks at it before it goes "
+        "out. Do not judge taste, style or the idea.\n"
+        "First pretend that you cannot read. What do the pictures, crosses, arrows, colors, sizes and directions alone say "
+        "about each thing: which is good, bad, gone, wanted, more, less? Then read the words, and compare.\n"
+        "Then list only plain mistakes that its maker would be ashamed of:\n"
+        "- a cross, arrow, color, size or picture that says something else about a thing than the words or the request do;\n"
+        "- a fact that differs from the request, or two that contradict each other;\n"
+        + (
+            "It is a rough sketch, so leave out everything that only lacks a finish.\n"
+            if sketch
+            else "- words or numbers that are cut off, covered, run over something else or cannot be read;\n"
+            "- something that is broken, empty or missing.\n"
+        )
+        + "at: the number of the view, then x and y from 0 to 1, measured from its top left corner.\n\n"
+        "Answer with this JSON and nothing else. The list is empty if there is none:\n"
+        '{"packet": "proof", "without_words": "what it says to somebody who cannot read, in two sentences", '
+        '"mistakes": [{"at": [view, x, y], "what": "what one sees, and why it is wrong"}]}\n'
+    )
+
+
 def _idea_note(idea: str, views: int) -> str:
     """For other critics than the ones who have to say what it tells, because these know what was meant."""
     return (
@@ -222,10 +258,12 @@ def _filled(answers: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _note(medium: str, packet: int, versions: Sequence[str], views: int, seek: bool = False) -> str:
+def _note(
+    medium: str, packet: int, versions: Sequence[str], views: int, seek: bool = False, sketch: bool = False
+) -> str:
     several = len(versions) > 1
     look = (
-        '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", '
+        '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", "felt": "...", '
         '"friend": "yes or no", "spare": [{"at": [view, x, y], "what": "..."}], '
         '"ordinary": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
     )
@@ -238,10 +276,15 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int, seek: b
         "and you know nothing about it.\n"
         "The files are named after the version and the view: A_1 is view 1 of A."
         f"{f' There are {views} views.' if views > 1 else ''}\n"
-        "It was made with a computer, so do not judge whether it looks real.\n\n"
-        "looks: where your eyes go first, next and last. Each is a point such as [1, 0.4, 0.6]: the number of the "
+        + (
+            "It is a rough sketch. Do not judge its finish, only what it says and what it does to you.\n\n"
+            if sketch
+            else "It was made with a computer, so do not judge whether it looks real.\n\n"
+        )
+        + "looks: where your eyes go first, next and last. Each is a point such as [1, 0.4, 0.6]: the number of the "
         "view, then x and y from 0 to 1, measured from its top left corner.\n"
         f"tells: what it leaves you with, in two sentences at most. {LAST_QUESTION[medium]}\n"
+        "felt: what you felt, and for whom. Say nothing if you only understood it.\n"
         "friend: would you describe this to a friend tomorrow, because you have not seen anything like it? You are hard "
         "to impress.\n"
         "spare: up to three things that you would not miss if they were gone. Leave the list empty if you need all.\n"
@@ -269,21 +312,29 @@ def ask_goldfish(
     *,
     changed: str | None = None,
     cut: bool = False,
+    fix: bool = False,
+    sketch: bool = False,
     why: str = "",
     backend: str = "local",
     readers: int = 4,
     model: str = DEFAULT_CRITIC,
 ) -> dict[str, Any]:
     """Keep a copy of this version, and make a packet for critics who know nothing about it."""
-    source, plan = _load(path)
+    source, plan = _load(path, sketch)
     best, folder = _best(plan), source.parent
     if plan["rounds"] and "kept" not in plan["rounds"][-1]:
         raise ValueError("The last packet has no answer yet. Run 'loop judge' with it first.")
     names = [part["name"] for part in plan["parts"]]
-    if cut and (not best or changed or not why.strip()):
+    if best and best.get("sketch") and not sketch:
+        best = None  # the first finished version stands alone. Next to it a sketch would only show how rough it is
+    elif best and sketch and not best.get("sketch"):
+        raise ValueError("There is a finished version already. Leave --sketch out, and use --changed all for a rival.")
+    alone = cut or fix
+    if alone and (cut and fix or not best or sketch or changed or not why.strip()):
+        flag = "--cut" if cut else "--fix"
         raise ValueError(
-            "--cut is for a version that critics have seen already, and it may touch several parts at once. So leave "
-            '--changed out, and name what you took out: --cut --why "...".'
+            f"{flag} is for a finished version that critics have seen already, and it may touch several parts at once. So "
+            f'leave --changed out, and name what you {"took out" if cut else "repaired"}: {flag} --why "...".'
         )
     if best:
         before = _store(source) / str(best["round"])
@@ -299,12 +350,12 @@ def ask_goldfish(
             not (before / file).is_file() or _digest(before / file) != _digest(folder / file) for file in _shared(plan)
         ):
             moved.append("a shared file")
-        if not cut and (changed not in (*names, "all") or not why.strip()):
+        if not alone and (changed not in (*names, "all") or not why.strip()):
             raise ValueError(
                 f'Say what you changed and what it should do: --changed <part> --why "...". The parts are {", ".join(names)}. '
                 "Use 'all' for a new structure."
             )
-        if not cut and changed != "all" and (others := [name for name in moved if name != changed]):
+        if not alone and changed != "all" and (others := [name for name in moved if name != changed]):
             raise ValueError(
                 f"Also changed: {', '.join(others)}. If two parts change at once, nobody can tell which one helped. "
                 "Put them back, or use --changed all."
@@ -321,13 +372,15 @@ def ask_goldfish(
             raise ValueError(f"{', '.join(stale)} still shows the version before this change. Render it again.")
     number = len(plan["rounds"]) + 1
     for file in _files(plan):
+        if not (folder / file).is_file():
+            continue  # a sketch has no finished files yet
         copy = _store(source) / str(number) / file
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / file, copy)
 
     # Critics often take the version that they see first. So half of them get the new one as A, and half as B.
     sides = [{"A": number}]
-    if best and not cut:  # what was taken out is judged alone, see judge()
+    if best and not alone:  # what was taken out is judged alone, see judge()
         sides = [{"A": number, "B": best["round"]}, {"A": best["round"], "B": number}]
         if backend == "gemini" and readers % 2:
             raise ValueError("--readers takes an even number, because each half sees the versions in another order.")
@@ -340,27 +393,32 @@ def ask_goldfish(
         packet.mkdir(parents=True, exist_ok=True)
         pictures = []
         for side, at in versions.items():
-            for index, view in enumerate(plan["views"], start=1):
+            has = plan if at == number else plan["rounds"][at - 1].get("plan", plan)
+            for index, view in enumerate(has["views"], start=1):
                 picture = packet / f"{side}_{index}{Path(view).suffix.lower()}"
                 shutil.copyfile(_store(source) / str(at) / view, picture)
                 pictures.append(picture)
-        note = _note(plan["medium"], name, list(versions), len(plan["views"]), cut or not best)
+        note = _note(plan["medium"], name, list(versions), len(plan["views"]), alone or not best, sketch)
         (packet / "NOTE.txt").write_text(note, encoding="utf-8")
         packets.append((pictures, note))
     entry = {"round": number, "changed": changed, "why": why.strip(), "sides": sides, "boxes": _boxes(plan)}
-    if cut:
-        entry["cut"] = True
-    idea_packet: tuple[list[Path], str] | None = None
+    entry |= {name: True for name, on in (("cut", cut), ("fix", fix), ("sketch", sketch)) if on}
+    # A rival has another idea and other parts. If it loses, the plan has to go back with the files.
+    entry["plan"] = json.loads(json.dumps({key: plan[key] for key in _IDEA if key in plan}))
+    others = {"proof": _proof_note(plan["brief"], len(plan["views"]), sketch)}
     if plan.get("idea"):
-        packet = out / "idea"
+        others["idea"] = _idea_note(plan["idea"], len(plan["views"]))
+    special: dict[str, tuple[list[Path], str]] = {}
+    for name, note in others.items():
+        packet = out / name
         packet.mkdir()
         shown = []
         for index, view in enumerate(plan["views"], start=1):
             shown.append(packet / f"A_{index}{Path(view).suffix.lower()}")
             shutil.copyfile(folder / view, shown[-1])
-        idea_packet = (shown, _idea_note(plan["idea"], len(shown)))
-        (packet / "NOTE.txt").write_text(idea_packet[1], encoding="utf-8")
-        entry["asks_about_idea"] = True
+        (packet / "NOTE.txt").write_text(note, encoding="utf-8")
+        special[name] = (shown, note)
+    entry["asks_also"] = list(special)
     plan["rounds"].append(entry)
     result: dict[str, Any] = {
         "ok": True,
@@ -372,11 +430,10 @@ def ask_goldfish(
     if backend == "gemini":
         answers = _store(source) / str(number) / "answers.json"
         try:
-            with ThreadPoolExecutor(1) as pool:
-                about = pool.submit(_ask_gemini, [idea_packet], 2, model) if idea_packet else None
+            with ThreadPoolExecutor(len(special)) as pool:
+                asked = {name: pool.submit(_ask_gemini, [packet], 2, model) for name, packet in special.items()}
                 found = _ask_gemini(packets, readers // len(sides), model)
-                if about:
-                    found += [answer | {"packet": "idea"} for answer in about.result()]
+                found += [answer | {"packet": name} for name, some in asked.items() for answer in some.result()]
         except Exception:
             shutil.rmtree(out)  # it was empty before, and the next try needs it to be
             raise
@@ -385,8 +442,7 @@ def ask_goldfish(
         result["next"] = f"loop judge {path} --answers {answers}"
     else:
         who = "Start two agents for each packet" if len(sides) > 1 else "Start four agents"
-        if idea_packet:
-            who += ", and two for the packet 'idea',"
+        who += "".join(f", two for the packet '{name}'" for name in special) + ","
         result["next"] = (
             f"{who} that have not seen the work, and give each one its packet and nothing else. Put all their answers "
             f"in one JSON list outside {out}, and run 'loop judge {path} --answers <list>'."
@@ -557,7 +613,7 @@ def _same_thing(
 
 def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, number: int) -> dict[str, Any]:
     boxes = plan["rounds"][number - 1]["boxes"]  # where the parts were in that version, not where they are now
-    role = {part["name"]: part["role"] for part in plan["parts"]}
+    role = {part["name"]: part["role"] for part in plan["rounds"][number - 1].get("plan", plan)["parts"]}
     first: Counter[str] = Counter()
     second, strays = 0, []
     at_first: dict[str, list[list[float]]] = {}
@@ -588,6 +644,7 @@ def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, n
         "at_first": at_first,
         "strays": strays,
         "tells": [str(answer[which].get("tells", "")) for answer in answers],
+        "felt": [str(answer[which].get("felt", "")) for answer in answers],
         "friend": sum(str(answer[which].get("friend", "")).strip().lower().startswith("yes") for answer in answers),
     }
 
@@ -611,12 +668,17 @@ def judge(
     closer = entry["closer"] = closer or entry.get("closer")
     given = _load_json_file(answers_file)
     given = given if isinstance(given, list) else [given]
-    about = [answer for answer in given if isinstance(answer, dict) and answer.get("packet") == "idea"]
-    answers = _sorted_out(entry, [answer for answer in given if answer not in about], answers_file)
-    if entry.get("asks_about_idea") and not about:
-        raise ValueError("Nobody has answered the packet 'idea'. Give it to two agents who get no other packet.")
+    about, proofs = (
+        [answer for answer in given if isinstance(answer, dict) and answer.get("packet") == name]
+        for name in ("idea", "proof")
+    )
+    answers = _sorted_out(entry, [answer for answer in given if answer not in about + proofs], answers_file)
+    for name, some in (("idea", about), ("proof", proofs)):
+        if name in entry.get("asks_also", ()) and not some:
+            raise ValueError(f"Nobody has answered the packet '{name}'. Give it to two agents who get no other packet.")
     number, earlier = entry["round"], plan["rounds"][:-1]
     fill = entry["fill"] = _filled(about) if about else None
+    entry["mistakes"] = _mistakes(proofs)
     rivals = {which: at for at in entry["sides"][0].values() for which in [("old", "new")[at == number]]}
     seen = {at: _seen(plan, answers, which, at) for which, at in rivals.items()}
     for at, found in seen.items():
@@ -638,6 +700,11 @@ def judge(
         entry.pop("needed", None)
         if not kept:
             entry["needed"] = [thing["at"] for thing in old["nobody_misses"]]
+    elif entry.get("fix"):  # a mistake is not a matter of taste, so nobody votes on it
+        last = _best(plan)
+        old = seen[last["round"]] = _load_json_file(_store(source) / str(last["round"]) / "seen.json")
+        kept = closer != "old" and not new["first_right"] <= 0.5 < old["first_right"]
+        reason = "The repair stays." if kept else "Since the repair, fewer of them look at the right thing first."
     elif "old" in rivals:
         old = seen[rivals["old"]]
         votes = Counter(answer["better"] for answer in answers)
@@ -674,6 +741,8 @@ def judge(
     restored = []
     if kept != (before is not False):  # the folder holds the other version. Do not touch newer work without a reason
         stored = _best(plan)
+        if entry.get("changed") == "all":
+            plan |= json.loads(json.dumps(stored.get("plan") or {}))
         for file in _files(plan):
             copy = _store(source) / str(stored["round"]) / file
             if copy.is_file() and _digest(copy) != _digest(source.parent / file):
@@ -694,7 +763,12 @@ def judge(
             "do": "Find the one thing that makes them tell it, and change only the part that it belongs to.",
         }
     filled = _best(plan).get("fill")
-    if filled and not filled["whole"] and sum(bool(past.get("grow")) for past in earlier) < 2:
+    if (
+        filled
+        and not filled["whole"]
+        and not entry.get("sketch")
+        and sum(bool(past.get("grow")) for past in earlier) < 2
+    ):
         entry["grow"] = True
         work = {
             "part": "all",
@@ -705,14 +779,30 @@ def judge(
             "footer beside it says something: let the idea itself say that, or drop it. If it cannot carry the facts, it "
             "is the wrong idea: take the next one from 'ways dare'. Ask with --changed all.",
         }
+    best = _best(plan)
+    wrong = best.get("mistakes") or []
+    if wrong and not entry.get("grow") and not all(past.get("fix") for past in plan["rounds"][-2:]):
+        later = work
+        work = {
+            "part": "all",
+            "because": f"There {'is a mistake' if len(wrong) == 1 else f'are {len(wrong)} mistakes'} that anybody can see.",
+            "mistakes": wrong,
+            "do": "Look at each place yourself, repair all of them in one go, change nothing else, and run 'loop ask' with "
+            "--fix. If the user wants one of them so, leave it. If nothing is left to repair, go on with 'after_that'.",
+            "after_that": later,
+        }
+    if entry.get("sketch"):
+        work = _after_sketch(plan, now)
     told = now["friend"] or any(past.get("pushed") for past in earlier)
     if work is None and plan.get("idea") and not told:
         entry["pushed"] = True  # once is enough: critics are slow to love anything
         work = {
             "part": "all",
             "because": "Nothing is wrong with it, and nobody would tell a friend about it.",
-            "do": "Repairs do not change that. Take the idea further: does the form do all of it, or only show it? Go "
-            "to where you would hesitate, and ask with --changed all. If it fails, the old files come back.",
+            "do": "Repairs do not change that. Read 'they_felt': who is in this, and what do they lose or gain? If nobody is, "
+            "or nobody cares, build the idea whose sketch lost, or another one from 'ways dare', and ask with --changed "
+            "all. If people did feel something, take this idea further, to where you would hesitate. If it fails, the old "
+            "files come back.",
         }
     risky = [part["name"] for part in plan["parts"] if part.get("risk")]
     if work and (work["part"] in risky or any(thing["in"] in risky for thing in work.get("take_out", ()))):
@@ -744,6 +834,7 @@ def judge(
         "looked_first_at": now["first"],
         "meant": plan["say"],
         "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
+        "they_felt": now.get("felt", []),
         "faults": now["faults"],
         "would_not_miss": now["spare"],
         **({"looked_for_and_did_not_find": new["missing"]} if new["missing"] else {}),
@@ -757,6 +848,53 @@ def judge(
         ),
         **({"and": advice} if advice else {}),
     }
+
+
+def _after_sketch(plan: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any]:
+    """A sketch costs little, so there are two of them before one is finished."""
+    best, sketches = _best(plan) or {}, sum(bool(entry.get("sketch")) for entry in plan["rounds"])
+    work: dict[str, Any] = {"part": "all"}
+    if sketches < 2 or (sketches < 4 and not seen["friend"]):
+        work["because"] = (
+            "One idea is no choice." if sketches < 2 else "Nobody would tell a friend about any of the sketches so far."
+        )
+        work["do"] = (
+            "Sketch another idea from 'ways dare', one in which something else happens. Write it into the plan in place of "
+            "this one, with its own parts and in the same views, and run 'loop ask --sketch --changed all --why \"<the "
+            "idea>\"'. If it loses, this one comes back, plan and files."
+        )
+    else:
+        work["because"] = f"'{plan.get('idea') or plan['say']}' is the sketch that stayed."
+        work["do"] = (
+            "Finish it: every view, every fact and the files under 'deliver'. Keep what the sketch does to people, and keep "
+            "it the whole piece. What you add for the finish is where ideas shrink. Then run 'loop ask' without --sketch."
+        )
+    fill = best.get("fill") or {}
+    more = {"mistakes": best.get("mistakes"), "beside_it": fill.get("beside_it"), "they_missed": seen.get("missing")}
+    return work | {key: value for key, value in more.items() if value}
+
+
+def _mistakes(proofs: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What proofreaders found. Two who point at the same place mean the same thing."""
+    found: list[dict[str, Any]] = []
+    for reader, proof in enumerate(proofs):
+        for at, what in _named(proof, "mistakes"):
+            same = next(
+                (
+                    one
+                    for one in found
+                    if at
+                    and one["at"]
+                    and one["at"][0] == at[0]
+                    and all(abs(one["at"][i] - at[i]) <= NEAR for i in (1, 2))
+                ),
+                None,
+            )
+            if same:
+                same["readers"].add(reader)
+            else:
+                found.append({"at": list(at) if at else None, "what": what, "readers": {reader}})
+    return [{**one, "readers": len(one["readers"])} for one in sorted(found, key=lambda one: -len(one["readers"]))]
 
 
 def _advice(entry: dict[str, Any], story: str | None, closer: str | None, old: dict[str, Any] | None) -> str:

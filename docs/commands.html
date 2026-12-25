@@ -854,8 +854,11 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>start</code></dt><dd>Write an empty plan and show its questions</dd>
 <dt><code>start FILE</code></dt><dd>Path to the plan of the piece.</dd>
 <dt><code>start --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>start --brief BRIEF</code></dt><dd>The whole request with its facts, in the words of the user.</dd>
 <dt><code>start --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>start --changed UNUSED:--CHANGED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --sketch</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --fix</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>start --cut</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>start --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>start --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
@@ -868,12 +871,15 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>ask FILE</code></dt><dd>Path to the plan of the piece.</dd>
 <dt><code>ask --out-dir OUT_DIR</code></dt><dd>Required. Folder to hand to the critics. It must be new or empty.</dd>
 <dt><code>ask --changed CHANGED</code></dt><dd>From the second round: the one part that you changed, or 'all' for a new structure.</dd>
+<dt><code>ask --sketch</code></dt><dd>It is rough, and the files under 'deliver' may not exist yet. Compare two ideas like this before you finish one: the second time with --changed all.</dd>
+<dt><code>ask --fix</code></dt><dd>You only repaired mistakes, in any part. Nobody votes on that, so critics see this version alone.</dd>
 <dt><code>ask --cut</code></dt><dd>You only took things out, from any part. Critics then see this version alone, because next to a fuller one they want everything back.</dd>
 <dt><code>ask --why WHY</code></dt><dd>What the change should do, or what you took out.</dd>
 <dt><code>ask --backend {local,gemini}</code></dt><dd>Local only writes the packet. Gemini also asks the critics, and sends them the views.</dd>
 <dt><code>ask --readers READERS</code></dt><dd>With --backend gemini: how many critics (default: 4).</dd>
 <dt><code>ask --model MODEL</code></dt><dd>With --backend gemini (default: gemini-flash-latest).</dd>
 <dt><code>ask --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask --answers UNUSED:--ANSWERS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask --story UNUSED:--STORY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask --closer UNUSED:--CLOSER</code></dt><dd>==SUPPRESS==</dd>
@@ -883,8 +889,11 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>judge --story {fits,misses}</code></dt><dd>Whether the readers tell what the piece should say. It is not done until this fits.</dd>
 <dt><code>judge --closer {new,old,same}</code></dt><dd>Which version makes the readers tell more of what you meant. It outweighs which one they like.</dd>
 <dt><code>judge --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --changed UNUSED:--CHANGED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --sketch</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --fix</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --cut</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>

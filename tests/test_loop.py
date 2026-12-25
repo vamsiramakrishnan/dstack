@@ -29,6 +29,7 @@ def piece(tmp_path) -> Path:
     parts = [("hero", "first", [0.1, 0.1, 0.3, 0.3]), ("second", "then", [0.6, 0.6, 0.3, 0.3])]
     plan = {
         "medium": "page",
+        "brief": "Show which of them is wrong",
         "say": "One of them is wrong",
         "does": "one-left",
         "fades": "The rest",
@@ -71,6 +72,7 @@ def play(
     better="new",
     friend=("yes", "yes"),
     share=90,
+    mistakes=(),
     story=None,
     closer=None,
     **ask,
@@ -88,6 +90,7 @@ def play(
             answer[side] = {"looks": looks, "tells": "A story", "friend": friend[which == "old"], **lists}
         answers += [answer] * 2
     answers += [{"packet": "idea", "beside": ["Text"], "share_beside": f"{100 - share}%", "missing": ["Ice"]}] * 2
+    answers += [{"packet": "proof", "without_words": "One is gone", "mistakes": list(mistakes)}] * 2
     path = piece.parent / f"answers-{number}.json"
     path.write_text(json.dumps(answers))
     return goldfish.judge(piece, path, story=story, closer=closer)
@@ -415,9 +418,9 @@ def test_what_people_would_tell_a_friend_beats_what_most_find_nicer(piece):
 
 def test_a_piece_without_a_fault_that_nobody_talks_about_goes_further_once(piece):
     step = play(piece, friend=("no", "no"))["next"]
-    assert "Take the idea further" in step["do"]
+    assert "take this idea further" in step["do"]
     change(piece, "crowd", "red")
-    assert "Take the idea further" not in str(play(piece, friend=("no", "no"), changed="all", why="Further")["next"])
+    assert "take this idea further" not in str(play(piece, friend=("no", "no"), changed="all", why="Further")["next"])
 
 
 def test_a_risk_is_repaired_and_not_removed(piece):
@@ -448,7 +451,8 @@ def test_a_few_who_love_an_idea_are_enough_but_it_has_to_do_its_job(tmp_path):
 
     assert "Do not make it" in dare.dare(file, *ask)["note"]
     fill(taken=["A heatmap"])
-    assert "- A heatmap" in dare.dare(file, *ask)["note"]
+    notes = dare.dare(file, *ask)["notes"]
+    assert len(set(notes)) == 3 and all("- A heatmap" in note for note in notes)
     fill(ideas=[{"idea": name, "breaks": "A rule"} for name in ("safe", "loved", "useless", "receipt")])
     assert "2. loved" in dare.dare(file, *ask)["note"]
     loves = ("yes", "no", "no", "no")
@@ -497,3 +501,83 @@ def test_critics_who_know_the_idea_are_not_asked_what_it_tells(piece):
     (piece.parent / "answers.json").write_text(json.dumps([{"packet": 1, "A": look}]))
     with pytest.raises(ValueError, match="packet 'idea'"):
         goldfish.judge(piece, piece.parent / "answers.json")
+
+
+def rewrite(piece: Path, **more) -> None:
+    piece.write_text(json.dumps(json.loads(piece.read_text()) | more))
+
+
+def test_two_ideas_are_sketched_before_one_is_finished(piece):
+    """A losing rival takes its idea and its parts with it, or the next round judges the old files by the new plan."""
+    rewrite(piece, deliver=["film.mp4"])
+    with pytest.raises(ValueError, match=r"film\.mp4 does not exist"):
+        goldfish.ask_goldfish(piece, piece.parent / "packet")
+    result = play(piece, sketch=True, share=40, missing=["The price"])
+    assert "Sketch another idea" in result["next"]["do"] and result["next"]["they_missed"] == ["The price"] * 2
+    assert "rough sketch" in (piece.parent / "packet-1/1/NOTE.txt").read_text()
+
+    before = json.loads(piece.read_text())
+    rival = [{**before["parts"][0], "name": "door", "follows": "It opens"}]
+    rewrite(piece, idea="A door", parts=rival)
+    change(piece, "hero", "red")
+    result = play(piece, better="old", share=40, sketch=True, changed="all", why="A door")
+    after = json.loads(piece.read_text())
+    assert not result["kept"] and (after["idea"], after["parts"]) == (before["idea"], before["parts"])
+    assert (piece.parent / "hero.css").read_text() == "hero" and "Finish it" in result["next"]["do"]
+
+    (piece.parent / "film.mp4").write_text("film")
+    result = play(piece)  # the finished one is not put next to its sketch
+    assert result["kept"] and [len(entry["sides"]) for entry in after["rounds"]] == [1, 2]
+    assert len(json.loads(piece.read_text())["rounds"][-1]["sides"]) == 1
+    with pytest.raises(ValueError, match="finished version already"):
+        goldfish.ask_goldfish(piece, piece.parent / "late", sketch=True, changed="all", why="Late")
+
+
+def test_sketches_go_on_while_nobody_would_talk_about_one(piece):
+    play(piece, sketch=True, friend=("no", "no"))
+    change(piece, "hero", "red")
+    step = play(piece, sketch=True, friend=("no", "no"), changed="all", why="A door")["next"]
+    assert "Nobody would tell a friend" in step["because"] and "Sketch another idea" in step["do"]
+
+
+def test_plain_mistakes_are_repaired_before_anything_that_is_a_matter_of_taste(piece):
+    """In a live run a poster had a big cross over the bread that was sold, and two rounds of critics let it pass."""
+    cross = {"at": ["A_1", 0.5, 0.3], "what": "The cross is over the wrong half"}
+    spare = {"at": [1, *CROWD], "what": "The crowd"}
+    step = play(piece, mistakes=[cross], spare=[spare])["next"]
+    assert step["mistakes"] == [{"at": [1, 0.5, 0.3], "what": cross["what"], "readers": 2}]
+    assert "--fix" in step["do"] and step["after_that"]["take_out"]
+    note = (piece.parent / "packet-1/proof/NOTE.txt").read_text()
+    assert "Show which of them is wrong" in note and "cannot read" in note
+    assert "Show which of them is wrong" not in (piece.parent / "packet-1/1/NOTE.txt").read_text()
+
+    for color in ("red", "blue"):  # several parts may change, nobody votes, and a proofreader can be wrong
+        change(piece, "crowd", color)
+        change(piece, "hero", color)
+        result = play(piece, better="old", mistakes=[cross], spare=[spare], fix=True, why="The cross")
+        assert result["kept"]
+    assert "mistakes" not in result["next"] and result["next"]["take_out"]
+
+
+def test_a_repair_that_hides_the_main_thing_is_undone(piece):
+    play(piece)
+    change(piece, "hero", "red")
+    assert not play(piece, new=(CROWD, CROWD), fix=True, why="The label")["kept"]
+    assert (piece.parent / "hero.css").read_text() == "hero"
+
+
+def test_an_idea_that_stays_with_somebody_goes_before_one_that_is_only_talked_about(tmp_path):
+    file, ask = tmp_path / "dare.json", ("film", "A shop closes")
+    dare.dare(file, *ask)
+    yes = {"seen": "never", "job": "yes", "costume": "no", "against": ""}
+    rows = [
+        {"number": 1, "friend": "yes", "stays": "no", "cold": "yes", **yes},
+        {"number": 2, "friend": "no", "stays": "yes", "cold": "no", **yes},
+    ]
+    ideas = [{"idea": "The lock from inside"}, {"idea": "The kept newspaper", "who": "A regular"}]
+    file.write_text(json.dumps(json.loads(file.read_text()) | {"taken": ["x"], "ideas": ideas, "ratings": [rows] * 4}))
+    best = dare.dare(file, *ask)["worth_the_risk"]
+    assert [(idea["idea"], idea["stays_with"], idea["leaves_cold"]) for idea in best] == [
+        ("The kept newspaper", 4, 0),
+        ("The lock from inside", 0, 4),
+    ]

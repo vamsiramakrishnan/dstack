@@ -3,12 +3,15 @@
 A maker sees what they meant. Somebody who has never seen the work sees what is there. So this loop gives a piece to critics who know nothing, changes the one part that they stumble over, and keeps the change only if new critics prefer it. It is the same for a picture, a page, a chart, a film, a scene, slides and a story.
 
 ```text
-find an idea worth a risk → finish it once → ask critics who forget → change or remove one part, or try a rival → ask new ones
+find ideas worth a risk → sketch two → finish the one that stays → ask critics who forget → repair, remove or change → ask new ones
 ```
 
 ## 1. Say what it does, and where it comes from
 
 - **Dare first.** Critics can only repair the idea that a piece has, and your first idea is everybody's first idea: in a test, 48 of 48 critics had seen it often, and none would tell a friend. `ways dare dare.json --medium <medium> --brief "<the whole request, and what you found in the data>"` collects what everybody makes, rules it out, and looks for ideas that a few people love. With `--backend gemini` it takes about two minutes. Without it, it hands you one note after the other.
+- **It looks from three sides, because none of them suits everything.** A person, and what they lose or gain in one small moment. The reader, and what they can do with the thing. The subject, and what it does by itself. In a test, 18 ideas for a film came from the third side alone: all of them were close-ups of things, and all 24 votes for "clever, and leaves me cold" went to them. Every vote for "still with me tomorrow" went to ideas with a person. For a poster, what the reader can do with it won.
+- **Somebody should be in it, but not for pity.** The coach who still packs the smallest shirt is somebody. The poor widow is a first idea. A chart or a table need not move anybody: there it is enough that people see at once who did what.
+- **Sketch two before you finish one.** The files under `deliver` can wait, the finish too, but every view is there, and so is every fact. Run `loop ask --sketch`, write the second idea into the plan with its own parts, and ask again with `--sketch --changed all`. If it loses, the plan and the files of the first one come back. An idea that is wrong costs little here, and most of your money after the finish.
 - **The form does what the subject does.** The page about a flood rises over its own words, and the film about a man who forgets loses its colors one by one. If the message is the same without the form, it is a costume: a talk that looks like an index card.
 - **The idea is the whole piece, not a panel in it.** Take only an idea that can tell every fact by itself: `carries` in `dare.json` says how. In a test, a talk was meant to be one object on a wall. The object could not tell the main number, so that got an ordinary slide, and the object ended as a row of dots in the footer.
 - **One idea decides everything**, and that makes a piece hold together. Every part says under `follows` how its form, color or words come from the idea. What does not follow belongs to another piece.
@@ -51,7 +54,9 @@ Never use a critic twice: after one round they remember. Never ask them for the 
 
 ## 4. Change one part, take it away, or try a rival
 
-Two more critics get the packet `idea`. They are told your idea, and say what stands beside it that could stand in any other piece. If that is more than a third, `loop judge` says nothing about faults yet: **first the idea has to grow**, and a version that it fills beats a tidier one, whatever most critics prefer.
+Two more critics get the packet `idea`. They are told your idea, and say what stands beside it that could stand in any other piece. If that is more than a third, `loop judge` leaves the faults for later: **first the idea has to grow**, and a version that it fills beats a tidier one, whatever most critics prefer.
+
+Two others get the packet `proof`, with the user's request. They look first as if they could not read, and then list plain mistakes: a word that is cut off, text across a figure, a number that is wrong, a sign that says the opposite. In a test, critics let a poster pass that had a big cross over the wrong half. Asked for mistakes, none of three saw it. Asked to look without the words first, four of four did. **Look at each place, repair all of them in one go, and ask with `--fix`.** Nobody votes on a repair. Proofreaders can be wrong: what the user wants so, stays.
 
 After that, `loop judge` chooses in this order: **what nobody would miss**, what steals the first look, what nobody finds, what most of them fault, and last what all of them have seen a hundred times.
 
@@ -60,7 +65,7 @@ After that, `loop judge` chooses in this order: **what nobody would miss**, what
 - Change that part, render, and ask with `--changed "<part>" --why "<what it should do>"`. If they do not prefer the new version, the old files come back. A clean undo makes it cheap to try something bold.
 - **Try a rival** when the critics see the right thing and it leaves them cold, or when they tell another story. Build the wild card in place of the first version, and ask with `--changed all --why "<its idea>"`. It differs in what the viewer sees or does, not in color. It costs as much as the first version did, so start it only if you have twice that left.
 - **What critics have seen a hundred times** is named under `seen_a_hundred_times`. When you change a part anyway, make that thing from the subject instead. It is how a new habit shows, whatever the last warning was about.
-- **Love beats liking.** Critics also say whether they would tell a friend. Where two more would, the version stays, although most find the other one nicer. If nothing is wrong and nobody would tell a friend, go further with the idea, once.
+- **Love beats liking.** Critics also say whether they would tell a friend. Where two more would, the version stays, although most find the other one nicer. If nothing is wrong and nobody would tell a friend, read `they_felt`. If they felt nothing for anybody, try the idea whose sketch lost. If they did, go further with this one, once.
 - **Do not smooth the risk away.** Some have to dislike it, or it is none. When critics fault the part that carries it, repair how it is made, and keep the idea.
 - After two failures with one part, it offers other ways. Do not turn the same thing up or down again. After three rounds in a row that were undone, show the user what you have.
 - **Meaning comes before polish.** Critics like the cleaner version, and if that alone decided, every round would polish the piece back to average. If the new version tells more of what you meant, say `--closer new`: it stays, and its flaws are the next thing to repair.

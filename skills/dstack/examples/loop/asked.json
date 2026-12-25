@@ -1,5 +1,6 @@
 {
   "medium": "page",
+  "brief": "Show the accounts office why the invoice of Harbor Coffee is blocked, and let them ask the supplier to correct it.",
   "say": "This invoice is blocked because dark roast is billed too high, and I can ask the supplier to correct it.",
   "does": "one-left",
   "fades": "The greeting, and the lines that are in order",
