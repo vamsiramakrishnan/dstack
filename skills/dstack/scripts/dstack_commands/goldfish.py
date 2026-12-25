@@ -37,6 +37,8 @@ QUESTIONS: dict[str, str] = {
     "fades": "What is there but should not be noticed?",
     "look_from": "Which real thing in the world of this subject do the colors, the type and the material come from? "
     "Name the thing, not a style or a designer: the enamel sign at the stop, the tape on a removal box.",
+    "deliver": "The finished files that the user asked for, such as film.mp4, in the folder of this plan. They exist before "
+    "the first critic is asked, so that there is something to hand over whenever the time or the money runs out.",
     "views": "Pictures of the piece, in order: the picture, each screen size, the slides, or frames of the film.",
     "parts": "What it is built from. Each has a name, a role (first, then or quiet), its files, and its boxes: "
     "{view number: [x, y, width, height]}, from 0 to 1. Files that several parts need go into 'shared'.",
@@ -66,6 +68,7 @@ def start_loop(path: str | Path, medium: str) -> dict[str, Any]:
         "does": "",
         "fades": "",
         "look_from": "",
+        "deliver": [],
         "views": [],
         "parts": [part],
         "shared": [],
@@ -92,7 +95,12 @@ def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
     if plan.get("does") and plan["does"] not in EFFECTS:
         wrong.append(f"does: '{plan['does']}' is not one of {', '.join(EFFECTS)}.")
     views, names = plan.get("views") or [], [part.get("name") for part in plan.get("parts") or []]
-    every = [*views, *(file for part in plan.get("parts") or [] for file in part.get("files") or ()), *_shared(plan)]
+    every = [
+        *(plan.get("deliver") or ()),
+        *views,
+        *(file for part in plan.get("parts") or [] for file in part.get("files") or ()),
+        *_shared(plan),
+    ]
     root = source.parent.resolve()
     wrong += [
         f"{file} is outside the folder of the plan."
@@ -138,7 +146,12 @@ def _shared(plan: dict[str, Any]) -> list[str]:
 def _files(plan: dict[str, Any]) -> list[str]:
     return list(
         dict.fromkeys(
-            [*plan["views"], *(file for part in plan["parts"] for file in part.get("files", ())), *_shared(plan)]
+            [
+                *plan["deliver"],
+                *plan["views"],
+                *(file for part in plan["parts"] for file in part.get("files", ())),
+                *_shared(plan),
+            ]
         )
     )
 
@@ -218,6 +231,14 @@ def ask_goldfish(
             )
         if all(_digest(before / view) == _digest(folder / view) for view in plan["views"] if (before / view).is_file()):
             raise ValueError("The views are the same as in the version that you kept. Render them again.")
+        built_from = {*_shared(plan), *(file for part in plan["parts"] for file in part.get("files", ()))}
+        stale = [
+            file
+            for file in plan["deliver"]
+            if file not in built_from and (before / file).is_file() and _digest(before / file) == _digest(folder / file)
+        ]
+        if stale:
+            raise ValueError(f"{', '.join(stale)} still shows the version before this change. Render it again.")
     number = len(plan["rounds"]) + 1
     for file in _files(plan):
         copy = _store(source) / str(number) / file

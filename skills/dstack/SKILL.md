@@ -29,7 +29,7 @@ Show the hardest part first. Build two real versions, hide their names, and let 
 |---|---|---|---|
 | Product screen, form, dashboard or status page | The answer people come for, and what they see when something fails | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft` |
 | Article, documentation or landing page | The main claim beside its evidence, at phone width | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft`, `font-audit` |
-| Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast`, `pixel-audit` |
+| Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast` |
 | Poster or cover | The image or headline that carries it, at final size | [Pictures](references/pictures.md), [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
 | Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
 | Texture, plate or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
@@ -43,9 +43,9 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 1. **Say what it does to people**, in one line. `ways suggest` offers three ways for your medium: two that fit what this user kept before, and a wild card.
 2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. `loop start` asks for it. Two looks come by themselves, and both are wrong until you have a reason: the dark page with rounded cards, and cream paper with a serif title and one red accent.
-3. **Build it from parts**, then a rival from the wild card. Open each picture before you judge it.
+3. **Finish it once, from parts**, and save it where the user wants it. Render all of it, open it, and only then improve it. Now there is always something to hand over.
 4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names the one part to change.
-5. **Take away before you add.** Remove what critics would not miss. Then change one part and ask new critics. Two or three rounds are enough, so keep a third of the budget for them.
+5. **Take away before you add.** Remove what critics would not miss. Then change one part and ask new critics. If it leaves them cold, try the wild card as a rival. Two or three rounds are enough.
 6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.
 
 [Evolution loop](references/evolution-loop.md) has the details. A team that needs written proof uses the [Review ledger](references/review-ledger.md).

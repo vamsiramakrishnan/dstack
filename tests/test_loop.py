@@ -33,6 +33,7 @@ def piece(tmp_path) -> Path:
         "does": "one-left",
         "fades": "The rest",
         "look_from": "The enamel sign at the stop",
+        "deliver": ["view.png"],
         "views": ["view.png"],
         "shared": ["frame.css"],
         "parts": [
@@ -288,3 +289,21 @@ def test_the_look_that_comes_by_itself_is_named(tmp_path):
     assert "habit" not in look("three", "#1f5fa8", "#ffd400")
     assert "2 of the last 3" in look("four", "#1f5fa8", "#ffd400")["habit"]
     assert look("white", "#ffffff", "#ffffff") == {"ground": "white", "accent": "none"}
+
+
+def test_a_finished_file_exists_before_critics_and_the_better_one_stays_in_its_place(piece):
+    """Two live runs spent all their money on a second version, and left the user without a file."""
+    plan = json.loads(piece.read_text())
+    piece.write_text(json.dumps(plan | {"deliver": ["film.mp4"]}))
+    with pytest.raises(ValueError, match="film.mp4 does not exist"):
+        goldfish.ask_goldfish(piece, piece.parent / "early")
+
+    film = piece.parent / "film.mp4"
+    film.write_text("first")
+    play(piece)
+    change(piece, "crowd", "red")
+    with pytest.raises(ValueError, match=r"film.mp4 still shows the version before"):
+        goldfish.ask_goldfish(piece, piece.parent / "stale", changed="crowd", why="Quieter")
+    film.write_text("second")
+    play(piece, better="old", changed="crowd", why="Quieter")
+    assert film.read_text() == "first"

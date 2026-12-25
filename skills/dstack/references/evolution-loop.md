@@ -3,17 +3,19 @@
 A maker sees what they meant. Somebody who has never seen the work sees what is there. So this loop gives a piece to critics who know nothing, changes the one part that they stumble over, and keeps the change only if new critics prefer it. It is the same for a picture, a page, a chart, a film, a scene, slides and a story.
 
 ```text
-say what it does → build it from parts → build a rival → ask critics who forget → change or remove one part → ask new ones
+say what it does → finish it once → ask critics who forget → change or remove one part, or try a rival → ask new ones
 ```
 
 ## 1. Say what it does, and where it comes from
 
-- `ways suggest taste.jsonl --does <effect> --medium <medium> --brief "..."` offers three ways to do that to somebody. Build the likeliest, and the wild card as its rival. A rival differs in what the viewer sees or does, not in color.
-- `loop start piece.json --medium <medium>` writes a plan with questions. Answer them before you build.
+- `ways suggest taste.jsonl --does <effect> --medium <medium> --brief "..."` offers three ways to do that to somebody. Sketch them in a line or two each, and build the one that tells most. Keep the wild card for step 4.
+- `loop start piece.json --medium <medium>` writes a plan with questions, in the folder where the user wants the result. Answer them before you build.
 - **Take the look from the subject, not from a style.** A bus line has enamel signs, printed tickets and sodium light. A leaking school has meter glass and wet concrete. Name one such thing under `look_from`, and take the ground, the type and the material from it. Without that, everything comes out on cream paper with a serif title, a small label above it and one red accent. `loop ask` measures the ground, and says so when it sees that habit.
 - When place, pose or shadow carries the piece, let `solve <project>/scene.json --out-dir <out>/study` draw it in blocks first.
 
-## 2. Build it from parts
+## 2. Finish it once, from parts
+
+**Finish the first version, and save it where the user wants it, before you improve anything.** Render the whole film, not only its frames. From then on there is always a piece to hand over, and every round leaves the better one in its place. `loop ask` asks for these files under `deliver`.
 
 Give every part its own file, so that it can be changed, removed or put back alone. Files that several parts need, such as `page.html`, go into `shared`. Write into the plan where each part is: boxes of `[x, y, width, height]` from 0 to 1, for each view.
 
@@ -30,24 +32,25 @@ Sound and rhythm do not show in frames. Judge them with `listen-room`, `motion-p
 
 ## 3. Ask critics who forget
 
-1. `loop ask piece.json --out-dir ask-1` keeps a copy of this version and writes a packet. Render the views at the size at which people will see them, and open them yourself first.
+1. `loop ask piece.json --out-dir ask-1` keeps a copy of this version, so make no copies of your own, and writes a packet. Render the views at the size at which people will see them, and open them yourself first.
 2. Give the packet, and nothing else, to new agents who have not seen the work. Say nothing about the brief. `--backend gemini` asks the critics for you, sends them the views and costs money.
-3. Put the rival in place, render it, and run `loop ask piece.json --out-dir ask-2 --changed all --why "<its idea>"`. Now there are two packets with the same two versions in opposite order, because critics lean towards the one that they see first. Use as many critics for one as for the other.
-4. `loop judge piece.json --answers answers.json` keeps the version that they prefer, puts the files of the other one back, and names one part to work on.
+3. `loop judge piece.json --answers answers.json` names one part to work on. Judge before you build the next version.
+4. From the second round there are two packets, with the same two versions in opposite order, because critics lean towards the one that they see first. Use as many critics for one as for the other. `loop judge` then keeps the version that they prefer. If that is the old one, it puts the old files back.
 
 Never use a critic twice: after one round they remember. Never ask them for the repair: they see well and design badly.
 
-## 4. Change one part, or take it away
+## 4. Change one part, take it away, or try a rival
 
 `loop judge` chooses in this order: what steals the first look, what nobody finds, **what nobody would miss**, and last what most of them fault.
 
 - **Take away before you add.** If critics would not miss a part, delete it, close the gap, and ask again. A fault is often repaired by removing what it is about. An answer to every fault with one more label is how a chart becomes a dashboard.
 - Change that part, render, and ask with `--changed "<part>" --why "<what it should do>"`. If they do not prefer the new version, the old files come back. A clean undo makes it cheap to try something bold.
+- **Try a rival** when the critics see the right thing and it leaves them cold, or when they tell another story. Build the wild card in place of the first version, and ask with `--changed all --why "<its idea>"`. It differs in what the viewer sees or does, not in color. It costs as much as the first version did, so start it only if you have twice that left.
 - After two failures with one part, it offers other ways. Do not turn the same thing up or down again. After three rounds in a row that were undone, show the user what you have.
 - **Meaning comes before polish.** Critics like the cleaner version, and if that alone decided, every round would polish the piece back to average. If the new version tells more of what you meant, say `--closer new`: it stays, and its flaws are the next thing to repair.
 - Close the round with `--story fits` or `--story misses`, by what the critics say it tells.
 
-Two or three rounds are enough for most pieces. Keep a third of the budget for them: an unfinished rival is worth less than a second look.
+Two or three rounds are enough for most pieces. Do not start one that you may not be able to finish.
 
 ## 5. Measure, and let the user decide
 
