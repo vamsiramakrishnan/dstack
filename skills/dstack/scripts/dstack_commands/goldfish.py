@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import io
 import json
 import re
@@ -218,6 +219,8 @@ def _proof_note(brief: str, views: int, sketch: bool) -> str:
     """For the last pair of eyes. In a test, critics praised a poster whose big cross was over the wrong half.
 
     Asked for mistakes, none of three proofreaders saw it. Asked to look first as if they could not read, four of four did.
+    They also praised a sheet that says it folds into a bag, and cannot, and a chart that names a cause that nobody knew.
+    One of six proofreaders objected. Asked for just that, nine of nine did.
     """
     return (
         f'Somebody asked for this: "{brief}"\n'
@@ -229,6 +232,9 @@ def _proof_note(brief: str, views: int, sketch: bool) -> str:
         "Then list only plain mistakes that its maker would be ashamed of:\n"
         "- a cross, arrow, color, size or picture that says something else about a thing than the words or the request do;\n"
         "- a fact that differs from the request, or two that contradict each other;\n"
+        "- something that it tells people to do with it, such as fold, cut, scan, call or press, and that would not work. "
+        "Go through it step by step, with the sizes and places that you see;\n"
+        "- a cause or a guess that is told as if it were known.\n"
         + (
             "It is a rough sketch, so leave out everything that only lacks a finish.\n"
             if sketch
@@ -530,23 +536,30 @@ def _ask_gemini(packets: Sequence[tuple[list[Path], str]], each: int, model: str
             }
         )
 
+    lost: list[str] = []
+
     def read(turn: int) -> dict[str, Any] | None:
         request = urllib.request.Request(
             f"{_FAMILY}/{model}:generateContent",
             json.dumps(bodies[turn % len(bodies)]).encode(),
             {"Content-Type": "application/json", "x-goog-api-key": key},
         )
+        slow = 0
         for wait in (3, 10, 25, 0):
             try:
-                with urllib.request.urlopen(request, timeout=120) as response:
+                with urllib.request.urlopen(request, timeout=150) as response:
                     answer = json.load(response)
                 break
             except urllib.error.HTTPError as error:
-                if wait and error.code in (429, 500, 502, 503, 504):
-                    time.sleep(wait)
-                    continue
-                said = error.read().decode(errors="replace")[:300]
-                raise RuntimeError(f"Gemini answered {error.code}: {said}") from error
+                said = f"Gemini answered {error.code}: {error.read().decode(errors='replace')[:300]}"
+                if error.code not in (429, 500, 502, 503, 504):
+                    raise RuntimeError(said) from error
+            except (OSError, http.client.HTTPException, ValueError) as error:  # it takes too long, or breaks off
+                said, slow = f"Gemini did not finish its answer: {error}", slow + 1
+            if not wait or slow == 2:
+                lost.append(said)
+                return None  # the others have answered, and were paid for
+            time.sleep(wait)
         try:
             text = "".join(part.get("text", "") for part in answer["candidates"][0]["content"]["parts"])
             found = json.loads(re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M))
@@ -559,7 +572,8 @@ def _ask_gemini(packets: Sequence[tuple[list[Path], str]], each: int, model: str
     answered = [[answer for answer in answers if answer["packet"] == name + 1] for name in range(len(bodies))]
     even = min(map(len, answered))
     if not even:
-        raise RuntimeError("Too few readers answered with the JSON that the note asks for. Try again.")
+        why = f" {lost[-1]}" if lost else ""
+        raise RuntimeError(f"Too few readers answered with the JSON that the note asks for. Try again.{why}")
     return [answer for some in answered for answer in some[:even]]
 
 

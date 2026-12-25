@@ -60,6 +60,8 @@ Two more critics get the packet `idea`. They are told your idea, and say what st
 
 Two others get the packet `proof`, with the user's request. They look first as if they could not read, and then list plain mistakes: a word that is cut off, text across a figure, a number that is wrong, a sign that says the opposite. In a test, critics let a poster pass that had a big cross over the wrong half. Asked for mistakes, none of three saw it. Asked to look without the words first, four of four did.
 
+They also go through **what it tells people to do with it**, step by step, and look for **a cause that nobody knows**. A sheet that says "fold me into a boat" has to become a boat, and "late because of fog" is a guess if the table only holds times. Ideas like the first are among the best, and critics love them without trying them: do it once yourself, with paper and scissors or with the real link, before you finish the sketch. If it cannot work, make it work or stop promising it.
+
 Three more get the packet `numbers`, if the request has numbers in it. They go through every label, and say what it claims if somebody reads only that. "12 gone" is short and wrong if those guests are still there and only checked out. In a test, the usual proofreaders passed such a label three times out of three. This question finds it in two of three tries, so three critics are asked. They also stumble over figures of speech: leave one that everybody takes as it is meant.
 
 **Look at each place, repair all of them in one go, and ask with `--fix`.** Nobody votes on a repair. Proofreaders can be wrong: what the user wants so, stays.

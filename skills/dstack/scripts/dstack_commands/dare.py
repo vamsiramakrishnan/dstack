@@ -61,9 +61,12 @@ def _facts_note(brief: str, data: str) -> str:
         "Do not think of a form yet. First write down the main finding, in one sentence. Then look for facts that are in "
         "the data and that nobody asked about. Work each one out, with its numbers:\n"
         "- What is the main finding as large, as long or as many as, among the things in the data itself?\n"
+        "- How much is it more or less than one would expect, and which whole thing in the data is just that difference as "
+        "large as?\n"
         "- What is the same where one would expect a difference, or different where one would expect the same?\n"
         "- What is it for one person, one day or one piece?\n- Where does it turn round, begin or stop?\n"
         "- What should be there and is not?\n- What does it add up to, or take away from somebody else?\n"
+        "The data says how much, where and when. It does not say why, so do not name a cause.\n"
         "Check each one twice, and leave out what everybody would say first. Keep the 5 that surprise you most, each in at "
         f'most 30 words.{_JSON}{{"main": "...", "facts": ["..."]}}'
     )

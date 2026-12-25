@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import subprocess
+import urllib.error
+from concurrent.futures import ThreadPoolExecutor
+from email.message import Message
 from pathlib import Path
 
 import pytest
@@ -738,3 +742,52 @@ def test_a_rough_sketch_is_not_read_label_by_label(piece):
     rewrite(piece, brief="7 of 10 had not borrowed anything for a year")
     play(piece, sketch=True)
     assert not (piece.parent / "packet-1/numbers").exists()
+
+
+def answers_of_gemini(monkeypatch, *steps) -> list[int]:
+    """A Gemini that takes one step after the other for each call: an error, or an answer."""
+    calls: list[int] = []
+
+    def urlopen(request, timeout):
+        step = steps[min(len(calls), len(steps) - 1)]
+        calls.append(timeout)
+        if isinstance(step, Exception):
+            raise step
+        return io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [{"text": json.dumps(step)}]}}]}).encode())
+
+    monkeypatch.setenv("GEMINI_API_KEY", "none")
+    monkeypatch.setattr(goldfish.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(goldfish.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(goldfish, "ThreadPoolExecutor", lambda many: ThreadPoolExecutor(1))
+    return calls
+
+
+def test_one_slow_critic_does_not_lose_the_round(monkeypatch):
+    """A single answer took more than two minutes, and twice all the others were thrown away with it."""
+    slow = TimeoutError("The read operation timed out")
+    calls = answers_of_gemini(monkeypatch, slow, {"it_tells": "again"}, slow, slow, {"it_tells": "the third"})
+    found = goldfish._ask_gemini([([], "note")], 3, "critic")
+    assert [one["it_tells"] for one in found] == ["again", "the third"] and len(calls) == 5
+
+
+def test_nobody_answers_and_the_reason_is_told(monkeypatch):
+    calls = answers_of_gemini(monkeypatch, TimeoutError("The read operation timed out"))
+    with pytest.raises(RuntimeError, match="Too few readers .* timed out"):
+        goldfish._ask_gemini([([], "note")], 1, "critic")
+    assert len(calls) == 2
+
+
+def test_a_refused_key_is_not_tried_again(monkeypatch):
+    refused = urllib.error.HTTPError("https://example.com", 403, "no", Message(), io.BytesIO(b"the key is wrong"))
+    calls = answers_of_gemini(monkeypatch, refused)
+    with pytest.raises(RuntimeError, match="403: the key is wrong"):
+        goldfish._ask_gemini([([], "note")], 1, "critic")
+    assert len(calls) == 1
+
+
+def test_proofreaders_try_what_it_promises_and_nobody_guesses_a_cause(piece):
+    play(piece, sketch=True)
+    note = (piece.parent / "packet-1/proof/NOTE.txt").read_text()
+    assert "step by step" in note and "a cause or a guess" in note
+    facts = dare._facts_note("Show it", "a,b\n1,2")
+    assert "do not name a cause" in facts and "just that difference" in facts
