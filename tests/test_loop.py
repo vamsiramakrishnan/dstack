@@ -441,13 +441,13 @@ def test_every_part_says_how_it_follows_from_the_idea(piece):
 
 
 def test_a_few_who_love_an_idea_are_enough_but_it_has_to_do_its_job(tmp_path):
-    file, ask = tmp_path / "dare.json", ("chart", "Which school wastes water?")
+    file, ask = tmp_path / "dare.json", ("page", "Which school wastes water?")
 
     def fill(**more):
         file.write_text(json.dumps(json.loads(file.read_text()) | more))
 
     def row(number, friend, job, costume="no"):
-        said = {"seen": "often", "friend": friend, "job": job, "costume": costume, "against": "Odd"}
+        said = {"seen": "never", "twist": "A ghost", "friend": friend, "job": job, "costume": costume, "against": "Odd"}
         return {"number": number, **said}
 
     assert "Do not make it" in dare.dare(file, *ask)["note"]
@@ -466,7 +466,73 @@ def test_a_few_who_love_an_idea_are_enough_but_it_has_to_do_its_job(tmp_path):
     best = dare.dare(file, *ask)["worth_the_risk"]
     assert [idea["idea"] for idea in best] == ["loved"] and best[0]["against"] == ["Odd", "Odd"]
     with pytest.raises(ValueError, match="another request"):
-        dare.dare(file, "chart", "Something else")
+        dare.dare(file, "page", "Something else")
+
+
+def rated(seen, **more):
+    return {
+        "seen": seen,
+        "job": "yes",
+        "costume": "no",
+        "friend": "yes",
+        "stays": "yes",
+        "cold": "no",
+        "against": "",
+    } | more
+
+
+def test_the_best_of_ideas_that_everybody_knows_is_not_taken(tmp_path):
+    """All 18 ideas for a chart were ordinary. Critics still picked the best three, and none of 8 wanted the chart."""
+    table = tmp_path / "bus.csv"
+    table.write_text("stop,minutes late\nMill,4\nQuay,31\n")
+    file, ask = tmp_path / "dare.json", ("chart", "Which stop is late?")
+
+    def fill(**more):
+        file.write_text(json.dumps(json.loads(file.read_text()) | more))
+
+    with pytest.raises(ValueError, match="needs --data"):
+        dare.dare(file, *ask)
+    dare.dare(file, *ask, data=table)
+    fill(taken=["A bar chart"])
+    assert "Quay,31" in dare.dare(file, *ask, data=table)["note"]
+    fill(facts=["Quay waits as long as eight Mills"])
+    assert all("eight Mills" in note for note in dare.dare(file, *ask, data=table)["notes"])
+    ideas = [{"idea": "Stacked bars"}, {"idea": "A heat map"}]
+    fill(
+        ideas=ideas,
+        ratings=[
+            [{"number": n, **rated(seen)} for n in (1, 2)] for seen in ("a few times", "a few times", "never", "never")
+        ],
+    )
+    again = dare.dare(file, *ask, data=table)
+    assert "look once more" in again["next"] and all("- A heat map" in note for note in again["notes"])
+    fill(
+        ideas=[{"idea": "Eight stops named Quay"}],
+        ratings=[[{"number": 1, **rated("never", stays="no", twist="A stop named twice")}]] * 4,
+    )
+    result = dare.dare(file, *ask, data=table)
+    assert [idea["idea"] for idea in result["worth_the_risk"]] == ["Eight stops named Quay"]
+    assert "Work out each number" in result["next"]
+    fill(ratings=[[{"number": 1, **rated("never", stays="no")}]] * 4)
+    result = dare.dare(file, *ask, data=table)  # it looks twice, and then says so
+    assert "both new to them and one that stays" in result["next"] and len(result["worth_the_risk"]) == 3
+
+
+def test_a_film_is_not_made_from_facts_about_its_data(tmp_path):
+    """Asked for hidden facts, a model counted the frames of the film. The votes for its ideas went from 18 to 0."""
+    file = tmp_path / "dare.json"
+    dare.dare(file, "film", "A shop closes after 41 years")
+    file.write_text(json.dumps(json.loads(file.read_text()) | {"taken": ["x"]}))
+    assert "notes" in dare.dare(file, "film", "A shop closes after 41 years")
+
+
+@pytest.mark.parametrize(
+    "content, says", [(b"", "is empty"), (b"\xff\xfe\x00\xd8", "is not text"), (b"1\n" * 150_000, "Add it up")]
+)
+def test_a_table_that_nobody_can_read_is_refused(tmp_path, content, says):
+    (tmp_path / "x.csv").write_bytes(content)
+    with pytest.raises(ValueError, match=says):
+        dare.dare(tmp_path / "dare.json", "chart", "Which stop is late?", data=tmp_path / "x.csv")
 
 
 def test_an_idea_in_a_panel_has_to_grow_before_anything_is_repaired(piece):
@@ -570,7 +636,7 @@ def test_a_repair_that_hides_the_main_thing_is_undone(piece):
 def test_an_idea_that_stays_with_somebody_goes_before_one_that_is_only_talked_about(tmp_path):
     file, ask = tmp_path / "dare.json", ("film", "A shop closes")
     dare.dare(file, *ask)
-    yes = {"seen": "never", "job": "yes", "costume": "no", "against": ""}
+    yes = {"seen": "never", "twist": "A key", "job": "yes", "costume": "no", "against": ""}
     rows = [
         {"number": 1, "friend": "yes", "stays": "no", "cold": "yes", **yes},
         {"number": 2, "friend": "no", "stays": "yes", "cold": "no", **yes},
@@ -603,3 +669,72 @@ def test_a_new_plan_does_not_take_over_the_rounds_of_an_old_one(piece):
     goldfish.start_loop(piece, "chart", "Which school wastes water?")
     assert json.loads(piece.read_text())["brief"] == "Which school wastes water?"
     assert not (piece.parent / ".piece/rounds.json").exists()
+
+
+def test_the_sketch_that_leads_is_saved_until_the_piece_is_finished(piece):
+    """In a live run the time ended after the sketches, and nothing was there under the name that the user gave."""
+    out = piece.parent / "poster.jpg"
+    rewrite(piece, deliver=["poster.jpg", "film.mp4"])
+    first = play(piece, sketch=True)["next"]
+    assert "poster.jpg" in first["saved_for_now"] and "film.mp4" in first["before_anything_else"]
+    (piece.parent / "film.mp4").write_text("rough")
+    change(piece, "crowd", "red")
+    second = play(piece, sketch=True, changed="all", why="Red")["next"]
+    assert Image.open(out).getpixel((5, 5))[1] < 20 and "before_anything_else" not in second
+    change(piece, "crowd", "blue")
+    play(piece, better="old", sketch=True, changed="all", why="Blue")
+    red, green, _ = Image.open(out).getpixel((5, 5))
+    assert red > 200 and green < 20
+    with pytest.raises(ValueError, match="poster.jpg is still the sketch"):
+        goldfish.ask_goldfish(piece, piece.parent / "packet")
+    Image.new("RGB", (60, 40), "green").save(out)
+    assert play(piece, number=4)["kept"] and Image.open(out).getpixel((5, 5))[1] > 100
+
+
+def test_a_page_is_saved_from_its_sketch_and_the_file_of_the_loser_does_not_stay(piece):
+    rewrite(piece, deliver=["final.css", "talk.mp4"], shared=[])
+    for name in ("second", "crowd"):
+        (piece.parent / f"{name}.css").rename(piece.parent / f"{name}.js")
+    plan = json.loads(piece.read_text())
+    for part in plan["parts"][1:]:
+        part["files"] = [part["files"][0].replace("css", "js")]
+    rewrite(piece, parts=plan["parts"])
+    play(piece, sketch=True)
+    assert (piece.parent / "final.css").read_text() == "hero"
+    change(piece, "hero", "red")
+    (piece.parent / "talk.mp4").write_text("of the loser")
+    step = play(piece, better="old", sketch=True, changed="all", why="Red")["next"]
+    assert (piece.parent / "final.css").read_text() == "hero" and "talk.mp4" in step["before_anything_else"]
+
+
+def test_a_label_that_says_something_else_is_a_mistake(piece):
+    """ "7 of 10 absent a year" stood on a slide. They had come, but had not borrowed anything."""
+    rewrite(piece, brief="7 of 10 had not borrowed anything for a year")
+    with pytest.raises(ValueError, match="'numbers'. Give it to 3 agents"):
+        play(piece)
+    answers = json.loads((piece.parent / "answers-1.json").read_text())
+    assert "7 of 10 had not" in (piece.parent / "packet-1/numbers/NOTE.txt").read_text()
+    label = {
+        "at": [1, 0.4, 0.6],
+        "label": "7 of 10 absent",
+        "claims": "They were away.",
+        "request": "7 of 10",
+        "same": "no",
+    }
+    fine = {"at": [1, 0.8, 0.6], "label": "7 of 10", "same": "yes"}
+    answers += [
+        {"packet": "numbers", "numbers": [label, fine]},
+        {"packet": "numbers", "numbers": [fine]},
+        {"packet": "numbers"},
+    ]
+    (piece.parent / "answers-1.json").write_text(json.dumps(answers))
+    step = goldfish.judge(piece, piece.parent / "answers-1.json")["next"]
+    assert [one["at"] for one in step["mistakes"]] == [[1, 0.4, 0.6]] and "They were away" in step["mistakes"][0][
+        "what"
+    ]
+
+
+def test_a_rough_sketch_is_not_read_label_by_label(piece):
+    rewrite(piece, brief="7 of 10 had not borrowed anything for a year")
+    play(piece, sketch=True)
+    assert not (piece.parent / "packet-1/numbers").exists()

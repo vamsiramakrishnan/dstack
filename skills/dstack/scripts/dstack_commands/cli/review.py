@@ -243,12 +243,16 @@ _WAYS_ACTIONS: dict[str, Action] = {
     ),
     "dare": Action(
         "Find an idea that is worth a risk, before you build",
-        'ways dare dare.json --medium chart --brief "Show the school board which school wastes water"',
+        'ways dare dare.json --medium film --brief "Twelve seconds about the last bus of the night"',
         {
             "--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."},
             "--brief": {
                 "required": True,
                 "help": "The whole request with its facts, not a summary. With data, add what you found in it.",
+            },
+            "--data": {
+                "help": "The table behind it, as text such as CSV. A chart needs it: new ideas come from facts that nobody "
+                "asked about.",
             },
             "--backend": {
                 "choices": ("local", "gemini"),
@@ -286,7 +290,10 @@ def _run_ways(args: argparse.Namespace) -> int | None:
     if args.action == "suggest":
         return emit_action(args, suggest_ways(args.file, args.does, args.medium, args.brief))
     if args.action == "dare":
-        return emit_action(args, dare(args.file, args.medium, args.brief, backend=args.backend, model=args.model))
+        return emit_action(
+            args,
+            dare(args.file, args.medium, args.brief, data=args.data, backend=args.backend, model=args.model),
+        )
     over = _parse_csv_list(args.over)
     return emit_action(args, keep_way(args.file, args.way, over, args.why, by=args.by, brief=args.brief))
 

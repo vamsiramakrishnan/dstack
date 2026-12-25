@@ -41,8 +41,8 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Dare, then sketch two.** Your first idea is everybody's. `ways dare` rules it out and looks from three sides: a person and what they lose or gain, what the reader can do with it, and what the subject itself does. Sketch two roughly, and let critics choose with `loop ask --sketch`. Any rule of taste may be broken. Facts, use and access may not. A form does not need this.
-2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. Every part follows from the one idea, or it goes. Two looks come by themselves, both wrong until you have a reason: the dark page with rounded cards, and pale paper with one accent and small labels in capitals.
+1. **Dare, then sketch two.** Your first idea is everybody's. `ways dare` rules it out and looks from three sides: a person and what they lose or gain, what the reader can do, and what the subject itself does. For a chart, give it the table with `--data`. Sketch two, and let critics choose with `loop ask --sketch`. Any rule of taste may be broken. Facts, use and access may not. A form does not need this.
+2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. Every part follows from the one idea, or it goes. Two looks come by themselves, and need a reason: the dark page with rounded cards, and pale paper with one accent and small labels in capitals.
 3. **Finish the one that stayed, bare.** The idea is the whole piece and tells every fact itself, without a text column, panel or footer beside it. Save it where the user wants it. Add only what critics miss.
 4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names what to do next.
 5. **Repair plain mistakes, take away, then change one part.** Mistakes go first, with `--fix`. Then take out what nobody misses, with `--cut`. Keep the risk, although some dislike it. Two or three rounds are enough.

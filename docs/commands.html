@@ -911,6 +911,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>suggest --does {one-left,almost-same,missing,changed,too-much,found-late}</code></dt><dd>Required. What the viewer goes through. one-left: Of many things, only one is left. almost-same: Two things are nearly the same, and the small difference is what counts. missing: Something that should be there is not. changed: It is not what it was a moment ago. too-much: It is more than anyone can take in. found-late: What matters is seen second</dd>
 <dt><code>suggest --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
 <dt><code>suggest --brief BRIEF</code></dt><dd>Required. One line on what the piece is about.</dd>
+<dt><code>suggest --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>suggest --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>suggest --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>suggest --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
@@ -921,6 +922,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>dare FILE</code></dt><dd>Path to the record of choices, such as taste.jsonl in the project.</dd>
 <dt><code>dare --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
 <dt><code>dare --brief BRIEF</code></dt><dd>Required. The whole request with its facts, not a summary. With data, add what you found in it.</dd>
+<dt><code>dare --data DATA</code></dt><dd>The table behind it, as text such as CSV. A chart needs it: new ideas come from facts that nobody asked about.</dd>
 <dt><code>dare --backend {local,gemini}</code></dt><dd>local writes the note for your own agents, one step for each call. gemini asks for you, sends the request to Google and costs a few cents (default: local).</dd>
 <dt><code>dare --model MODEL</code></dt><dd>Gemini model (default: gemini-flash-latest).</dd>
 <dt><code>dare --does UNUSED:--DOES</code></dt><dd>==SUPPRESS==</dd>
@@ -937,6 +939,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>keep --brief BRIEF</code></dt><dd>What the piece was about.</dd>
 <dt><code>keep --does UNUSED:--DOES</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>keep --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>keep --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>keep --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>keep --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
 </dl></details>
