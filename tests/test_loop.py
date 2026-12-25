@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from dstack_commands import dare, goldfish, looks, ways
 from dstack_commands import expose as exposure
-from dstack_commands import goldfish, looks, ways
 
 HERO, SECOND, CROWD = (0.2, 0.2), (0.7, 0.7), (0.5, 0.05)
 
@@ -35,11 +35,22 @@ def piece(tmp_path) -> Path:
         "look_from": "The enamel sign at the stop",
         "deliver": ["view.png"],
         "turn": "Everybody looks at the crowd, and the hero has left",
+        "idea": "The page loses the hero while you look at the crowd",
+        "breaks": "The main thing is never in the middle.",
         "views": ["view.png"],
         "shared": ["frame.css"],
         "parts": [
-            *({"name": n, "role": r, "files": [f"{n}.css"], "boxes": {"1": box}} for n, r, box in parts),
-            {"name": "crowd", "role": "quiet", "files": ["crowd.css"], "boxes": {"1": [0, 0, 1, 1]}},
+            *(
+                {"name": n, "role": r, "follows": "It leaves", "files": [f"{n}.css"], "boxes": {"1": box}}
+                for n, r, box in parts
+            ),
+            {
+                "name": "crowd",
+                "role": "quiet",
+                "follows": "It stays",
+                "files": ["crowd.css"],
+                "boxes": {"1": [0, 0, 1, 1]},
+            },
         ],
         "rounds": [],
     }
@@ -52,7 +63,17 @@ def change(piece: Path, part: str, color: str) -> None:
     Image.new("RGB", (60, 40), color).save(piece.parent / "view.png")
 
 
-def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", story=None, closer=None, **ask):
+def play(
+    piece: Path,
+    *,
+    new=(HERO, SECOND),
+    old=(HERO, SECOND),
+    better="new",
+    friend=("yes", "yes"),
+    story=None,
+    closer=None,
+    **ask,
+):
     """One round with two critics for each packet. ``better`` is a version, or a letter if they only see the order."""
     lists = {key: list(ask.pop(key, ())) for key in ("faults", "spare", "ordinary", "missing")}
     number = len(json.loads(piece.read_text())["rounds"]) + 1
@@ -63,7 +84,7 @@ def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", s
         answer = {"packet": packet, "better": letter.get(better, better)}
         for which, side in letter.items():
             looks = [[f"{side}_1", *point] for point in {"new": new, "old": old}[which]]
-            answer[side] = {"looks": looks, "tells": "A story", **lists}
+            answer[side] = {"looks": looks, "tells": "A story", "friend": friend[which == "old"], **lists}
         answers += [answer] * 2
     path = piece.parent / f"answers-{number}.json"
     path.write_text(json.dumps(answers))
@@ -378,3 +399,58 @@ def test_a_source_can_be_kept_although_nobody_would_miss_it(piece):
     piece.write_text(json.dumps(plan | {"keep": [[1, *CROWD]]}))
     step = play(piece, spare=[{"at": [1, *CROWD], "what": "The source"}])["next"]
     assert not step or "take_out" not in step
+
+
+def test_what_people_would_tell_a_friend_beats_what_most_find_nicer(piece):
+    """Votes alone always end at the safe version."""
+    play(piece)
+    change(piece, "crowd", "red")
+    result = play(piece, better="old", friend=("yes", "no"), changed="all", why="Bolder")
+    assert result["kept"] and "4 would tell a friend" in result["reason"]
+    change(piece, "crowd", "gray")
+    assert not play(piece, better="new", friend=("no", "yes"), changed="all", why="Nicer")["kept"]
+
+
+def test_a_piece_without_a_fault_that_nobody_talks_about_goes_further_once(piece):
+    step = play(piece, friend=("no", "no"))["next"]
+    assert "Take the idea further" in step["do"]
+    change(piece, "crowd", "red")
+    assert "Take the idea further" not in str(play(piece, friend=("no", "no"), changed="all", why="Further")["next"])
+
+
+def test_a_risk_is_repaired_and_not_removed(piece):
+    plan = json.loads(piece.read_text())
+    plan["parts"][1]["risk"] = True
+    piece.write_text(json.dumps(plan))
+    step = play(piece, faults=[{"at": [1, *SECOND], "what": "This is odd"}])["next"]
+    assert step["part"] == "second" and "never in the middle" in step["but"]
+
+
+def test_every_part_says_how_it_follows_from_the_idea(piece):
+    plan = json.loads(piece.read_text())
+    plan["parts"][0]["follows"] = plan["breaks"] = ""
+    piece.write_text(json.dumps(plan))
+    with pytest.raises(ValueError, match="hero: 'follows' is empty"):
+        goldfish.ask_goldfish(piece, piece.parent / "packet")
+
+
+def test_a_few_who_love_an_idea_are_enough_but_it_has_to_do_its_job(tmp_path):
+    file, ask = tmp_path / "dare.json", ("chart", "Which school wastes water?")
+
+    def fill(**more):
+        file.write_text(json.dumps(json.loads(file.read_text()) | more))
+
+    def row(number, friend, job):
+        return {"number": number, "seen": "often", "friend": friend, "job": job, "against": "Odd"}
+
+    assert "Do not make it" in dare.dare(file, *ask)["note"]
+    fill(taken=["A heatmap"])
+    assert "- A heatmap" in dare.dare(file, *ask)["note"]
+    fill(ideas=[{"idea": name, "breaks": "A rule"} for name in ("safe", "loved", "useless")])
+    assert "2. loved" in dare.dare(file, *ask)["note"]
+    loves = ("yes", "no", "no", "no")
+    fill(ratings=[[row(1, "no", "yes"), row(2, love, "yes"), row(3, "yes", "no")] for love in loves])
+    best = dare.dare(file, *ask)["worth_the_risk"]
+    assert [idea["idea"] for idea in best] == ["loved"] and best[0]["against"] == ["Odd", "Odd"]
+    with pytest.raises(ValueError, match="another request"):
+        dare.dare(file, "chart", "Something else")

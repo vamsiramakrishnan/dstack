@@ -116,7 +116,7 @@ Most need only Python and Pillow: `python3 -m pip install Pillow`.
 | Node 18 or newer and the dstack JavaScript runtime | `bundle`, `portal-bundle`, `cinema-bundle` | `./install.sh --only dstack --with-runtime`. Run it in the dstack checkout. |
 | FFmpeg | `expose`, `omni`, `audio-flex`, `video-qa`, `motion-pair`, `listen-room` | `brew install ffmpeg`. On Debian or Ubuntu, use apt-get. |
 | LanceDB, PyArrow, DuckDB and NumPy | `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync` | `python3 -m pip install lancedb pyarrow duckdb numpy` |
-| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `loop`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
+| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `loop`, `ways`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
 <!-- /gen:needs -->
 
 ### Privacy and cost

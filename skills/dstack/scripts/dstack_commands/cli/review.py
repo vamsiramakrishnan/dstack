@@ -13,6 +13,7 @@ from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
+from ..dare import dare
 from ..goldfish import DEFAULT_CRITIC, ask_goldfish, judge, start_loop
 from ..review_ledger import (
     STRUCTURAL_AXES,
@@ -227,6 +228,24 @@ _WAYS_ACTIONS: dict[str, Action] = {
             "--brief": {"required": True, "help": "One line on what the piece is about."},
         },
     ),
+    "dare": Action(
+        "Find an idea that is worth a risk, before you build",
+        'ways dare dare.json --medium chart --brief "Show the school board which school wastes water"',
+        {
+            "--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."},
+            "--brief": {
+                "required": True,
+                "help": "The whole request with its facts, not a summary. With data, add what you found in it.",
+            },
+            "--backend": {
+                "choices": ("local", "gemini"),
+                "default": "local",
+                "help": "local writes the note for your own agents, one step for each call. gemini asks for you, sends the "
+                "request to Google and costs a few cents (default: local).",
+            },
+            "--model": {"default": DEFAULT_CRITIC, "help": f"Gemini model (default: {DEFAULT_CRITIC})."},
+        },
+    ),
     "keep": Action(
         "Write down which way was chosen, against which, and why",
         'ways keep taste.jsonl --way gray-but-one --over twins --why "I saw it at once"',
@@ -253,6 +272,8 @@ def _add_ways(sub: Any) -> None:
 def _run_ways(args: argparse.Namespace) -> int | None:
     if args.action == "suggest":
         return emit_action(args, suggest_ways(args.file, args.does, args.medium, args.brief))
+    if args.action == "dare":
+        return emit_action(args, dare(args.file, args.medium, args.brief, backend=args.backend, model=args.model))
     over = _parse_csv_list(args.over)
     return emit_action(args, keep_way(args.file, args.way, over, args.why, by=args.by, brief=args.brief))
 

@@ -36,6 +36,11 @@ QUESTIONS: dict[str, str] = {
     "turn": "What does everybody expect here, and what is there instead? If people are in it: whom do we stay with, and what "
     "do we learn about them that the first view did not promise? Bags packed, door locked, car gone is a list, not a story. "
     "The dog that still waits at the window is a turn. Only a page that people use may leave this empty.",
+    "idea": "Which one idea does everything follow from? The form does what the subject does: the page freezes from the top, "
+    "and the talk stays locked until Sunday. If the message is the same without the form, it is a costume, not an idea. "
+    "'ways dare' finds one that others would not make.",
+    "breaks": "Which rule of good work does the idea break, that a careful maker would keep? If there is none, it is not a "
+    "risk yet. Never break these: the facts are true, people get what they came for, and everybody can read and use it.",
     "does": f"What does the piece do to them? One of: {', '.join(EFFECTS)}.",
     "fades": "What is there but should not be noticed?",
     "look_from": "Which real thing in the world of this subject do the colors, the type and the material come from? "
@@ -43,7 +48,8 @@ QUESTIONS: dict[str, str] = {
     "deliver": "The finished files that the user asked for, such as film.mp4, in the folder of this plan. They exist before "
     "the first critic is asked, so that there is something to hand over whenever the time or the money runs out.",
     "views": "Pictures of the piece, in order: the picture, each screen size, the slides, or frames of the film.",
-    "parts": "What it is built from. Each has a name, a role (first, then or quiet), its files, and its boxes: "
+    "parts": "What it is built from. Each has a name, a role (first, then or quiet), its files, 'follows' (how its form, color "
+    "or words come from the idea), 'risk': true if it carries the broken rule, and its boxes: "
     "{view number: [x, y, width, height]}, from 0 to 1, and a list of boxes if it is in several places. Files that several parts need go into 'shared'.",
 }
 ROLES = ("first", "then", "quiet")
@@ -64,11 +70,13 @@ def start_loop(path: str | Path, medium: str) -> dict[str, Any]:
     target = Path(path)
     if target.exists():
         raise ValueError(f"{target} exists already. Go on with it, or choose another name.")
-    part = {"name": "", "role": "first", "files": [], "boxes": {"1": [0, 0, 0, 0]}}
+    part = {"name": "", "role": "first", "follows": "", "risk": False, "files": [], "boxes": {"1": [0, 0, 0, 0]}}
     plan = {
         "medium": medium,
         "say": "",
         "turn": "",
+        "idea": "",
+        "breaks": "",
         "does": "",
         "fades": "",
         "look_from": "",
@@ -101,7 +109,7 @@ def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
     wrong = [
         f"{key}: {QUESTIONS[key]}"
         for key in QUESTIONS
-        if not plan.get(key) and (key, plan.get("medium")) != ("turn", "page")
+        if not plan.get(key) and not (plan.get("medium") == "page" and key in ("turn", "idea", "breaks"))
     ]
     if plan.get("medium") not in MEDIA:
         wrong.append(f"medium: one of {', '.join(MEDIA)}.")
@@ -125,6 +133,11 @@ def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
         wrong.append("parts: every part needs a name of its own.")
     for part in plan.get("parts") or []:
         name = part.get("name") or "a part"
+        if plan.get("idea") and not part.get("follows"):
+            wrong.append(
+                f"{name}: 'follows' is empty. Say how it comes from the idea. What does not follow from it belongs to "
+                "another piece: change it until it does, or leave it out."
+            )
         if part.get("role") not in ROLES:
             wrong.append(f"{name}: its role is one of {', '.join(ROLES)}.")
         for view, box in (part.get("boxes") or {}).items():
@@ -177,7 +190,7 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int, cut: bo
     several = len(versions) > 1
     look = (
         '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", '
-        '"spare": [{"at": [view, x, y], "what": "..."}], '
+        '"friend": "yes or no", "spare": [{"at": [view, x, y], "what": "..."}], '
         '"ordinary": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
     )
     if cut:
@@ -193,6 +206,8 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int, cut: bo
         "looks: where your eyes go first, next and last. Each is a point such as [1, 0.4, 0.6]: the number of the "
         "view, then x and y from 0 to 1, measured from its top left corner.\n"
         f"tells: what it leaves you with, in two sentences at most. {LAST_QUESTION[medium]}\n"
+        "friend: would you describe this to a friend tomorrow, because you have not seen anything like it? You are hard "
+        "to impress.\n"
         "spare: up to three things that you would not miss if they were gone. Leave the list empty if you need all.\n"
         "ordinary: up to three things that you have seen a hundred times before, such as a layout, a color or a way to "
         "say it. Leave the list empty if it is all its own.\n"
@@ -520,6 +535,7 @@ def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, n
         "at_first": at_first,
         "strays": strays,
         "tells": [str(answer[which].get("tells", "")) for answer in answers],
+        "friend": sum(str(answer[which].get("friend", "")).strip().lower().startswith("yes") for answer in answers),
     }
 
 
@@ -572,11 +588,16 @@ def judge(
         liked = votes["new"] > votes["old"] or (
             votes["new"] == votes["old"] and new["first_right"] > old["first_right"]
         )
+        # What two more would tell a friend about beats what most find nicer. Votes alone always end at the safe one.
+        if abs(more := new["friend"] - old["friend"]) > 1 or (more and votes["new"] == votes["old"]):
+            liked = more > 0
         # Critics like the cleaner version. If that alone decided, every round would polish the meaning away.
         kept = not fell and (closer == "new" or (liked and closer != "old"))
         reason = f"{votes['new']} of {len(answers)} prefer the new version, and {votes['old']} the old one." + (
             " Fewer of them look at the right thing first." if fell else ""
         )
+        if new["friend"] != old["friend"]:
+            reason += f" {new['friend']} would tell a friend about the new one, and {old['friend']} about the old one."
         if len({answer["took"] for answer in answers}) == 1 and votes["new"] == votes["old"]:
             reason += " All of them took the version that they saw first, so they see no real difference."
         if closer in ("new", "old") and not fell:
@@ -604,6 +625,25 @@ def judge(
             "because": "The eyes go where they should, but the readers tell another story.",
             "do": "Find the one thing that makes them tell it, and change only the part that it belongs to.",
         }
+    if (
+        work is None
+        and plan.get("idea")
+        and not now["friend"]
+        and not any(past.get("pushed") for past in plan["rounds"])
+    ):
+        entry["pushed"] = True  # once is enough: critics are slow to love anything
+        work = {
+            "part": "all",
+            "because": "Nothing is wrong with it, and nobody would tell a friend about it.",
+            "do": "Repairs do not change that. Take the idea further: does the form do all of it, or only show it? Go "
+            "to where you would hesitate, and ask with --changed all. If it fails, the old files come back.",
+        }
+    risky = [part["name"] for part in plan["parts"] if part.get("risk")]
+    if work and (work["part"] in risky or any(thing["in"] in risky for thing in work.get("take_out", ()))):
+        work["but"] = (
+            f"This carries the risk that you chose: {plan.get('breaks')} Some have to dislike it, or it is none. Repair how "
+            "it is made, and keep the risk. Only if people no longer get what they came for, go back."
+        )
     if work and work["part"] != "all":
         tries = [past for past in plan["rounds"] if past.get("changed") == work["part"]]
         if len(tries) >= 2 and not any(past.get("kept") for past in tries[-2:]):
@@ -623,6 +663,7 @@ def judge(
         "kept": kept,
         "reason": reason,
         **({"put_back": restored} if restored else {}),
+        "would_tell_a_friend": now["friend"],
         "looked_first_at": now["first"],
         "meant": plan["say"],
         "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
