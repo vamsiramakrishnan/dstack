@@ -307,6 +307,23 @@ def test_the_help_gives_the_full_path_of_its_input_files():
     assert Path(example[2]).is_file()
 
 
+@pytest.mark.parametrize(
+    "error, rule",
+    [
+        ("Nano Banana generation failed: <urlopen error [Errno -3] Temporary failure in name resolution>", "read_url"),
+        ("[Errno 30] Read-only file system: 'camera.png'", "write_file"),
+    ],
+)
+def test_a_refusal_by_the_sandbox_of_antigravity_is_explained(error, rule, monkeypatch, capsys):
+    """Without this, the user of the agent only hears that the network or the disk is broken."""
+    monkeypatch.setenv("ANTIGRAVITY_AGENT", "1")
+    assert cli._failure(RuntimeError(error)) == 2
+    assert f"allow {rule}(" in json.loads(capsys.readouterr().err)["note"]
+    monkeypatch.delenv("ANTIGRAVITY_AGENT")
+    cli._failure(RuntimeError(error))
+    assert "note" not in json.loads(capsys.readouterr().err)
+
+
 def test_a_missing_field_is_named(tmp_path):
     spec = tmp_path / "arm.json"
     spec.write_text('{"root": [0, 0, 0], "target": [1, 1, 0], "lengths": [1, 1]}')

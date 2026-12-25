@@ -8,7 +8,8 @@ from typing import Any
 import dstack_darkroom
 
 from ..audit import AUDIT_PRESETS
-from ..common import emit
+from ..common import _parse_csv_list, emit
+from ..expose import expose
 from ..matte import extract_matte
 from ..sandwich import (
     _SANDWICH_BLENDS,
@@ -18,7 +19,9 @@ from ..sandwich import (
     _SANDWICH_TYPE_LAYOUTS,
     build_hybrid_sandwich,
 )
+from ..shots import check_shots, find_repeats, shot_prompt, start_shots
 from ._registry import Command, add_backend
+from .review import Action, add_actions, emit_action
 
 SUMMARY = "Prepare, generate and finish still images"
 
@@ -425,12 +428,73 @@ def _run_dna(args: argparse.Namespace) -> int | None:
         return emit(dstack_studio.list_srefs(sref_dir=args.sref_dir))
 
 
+_SHOT_ACTIONS: dict[str, Action] = {
+    "start": Action(
+        "Write an empty list, and show its questions and the user's taste",
+        "shot-list start shots.json --subjects pride,relief",
+        {"--subjects": {"required": True, "help": "Comma-separated subjects, one row for each."}},
+    ),
+    "check": Action("Find what was left to the model's habit", "shot-list check examples/shots.json", {}),
+    "repeats": Action(
+        "Find what a reader saw in too many pictures",
+        "shot-list repeats examples/seen.json --allow daylight",
+        {"--allow": {"action": "append", "default": [], "help": "A repeat that is the idea of the set (repeatable)."}},
+    ),
+}
+
+
+def _add_shot_list(sub: Any) -> None:
+    p = sub.add_parser("shot-list", help="Plan what each picture sees, and find what repeats")
+    add_actions(p, "file", "Path to the shot list, or for 'repeats' to the notes of a reader.", _SHOT_ACTIONS)
+
+
+def _run_shot_list(args: argparse.Namespace) -> int | None:
+    if args.action == "start":
+        return emit_action(args, start_shots(args.file, _parse_csv_list(args.subjects)))
+    if args.action == "check":
+        return emit_action(args, check_shots(args.file), gate=True)
+    return emit_action(args, find_repeats(args.file, args.allow), gate=True)
+
+
+def _add_expose(sub: Any) -> None:
+    p = sub.add_parser("expose", help="Add up the frames of a clip into one long exposure")
+    p.add_argument("clips", nargs="+", metavar="CLIP", help="One or more clips from the same locked camera.")
+    p.add_argument("--out", required=True, help="Output image path.")
+    p.add_argument(
+        "--skip", type=float, default=0.0, help="Seconds to leave out at the start of each clip (default: 0)."
+    )
+    p.add_argument("--still", help="The sharp picture that the clips were made from, also at a higher resolution.")
+    p.add_argument(
+        "--hold",
+        action="append",
+        default=[],
+        metavar="X,Y,W,H",
+        help="A place of --still that stays sharp, from 0 to 1. It runs out softly, like focus (repeatable).",
+    )
+    p.add_argument("--softness", type=float, default=0.25, help="How softly the held places run out (default: 0.25).")
+
+
+def _run_expose(args: argparse.Namespace) -> int | None:
+    hold = []
+    for value in args.hold:
+        numbers = [float(number) for number in value.split(",")]
+        if len(numbers) != 4 or min(numbers) < 0 or max(numbers) > 1:
+            raise ValueError(f"--hold takes x,y,width,height from 0 to 1, not '{value}'.")
+        hold.append(tuple(numbers))
+    result = expose(args.clips, args.out, skip=args.skip, still=args.still, hold=hold, softness=args.softness)
+    return emit(result, gate=False)
+
+
 def _add_shoot(sub: Any) -> None:
     p_shoot = sub.add_parser(
         "shoot",
         help="Generate a photograph from a prompt, references and camera settings",
     )
-    p_shoot.add_argument("--prompt", required=True, help="Subject and staging prompt.")
+    words = p_shoot.add_mutually_exclusive_group(required=True)
+    words.add_argument("--prompt", help="Subject and staging prompt.")
+    words.add_argument(
+        "--shot", help="Take the prompt from a shot list, as shots.json#name. The list has to pass 'shot-list check'."
+    )
     p_shoot.add_argument("--out", required=True, help="Output image path (.png, .jpg, or .webp).")
     p_shoot.add_argument("--dna", default=None, help="Optional World DNA JSON path from `dna extract`.")
     p_shoot.add_argument(
@@ -546,8 +610,8 @@ def _add_shoot(sub: Any) -> None:
     p_shoot.add_argument(
         "--preset",
         choices=sorted(AUDIT_PRESETS.keys()),
-        default="atelier-world",
-        help="Post-shoot audit preset (default: atelier-world).",
+        default="expressive-narrative",
+        help="Post-shoot audit preset (default: expressive-narrative).",
     )
     p_shoot.add_argument("--manifold", default=None, help="Optional Taste Manifold JSON for post-shoot scoring.")
     p_shoot.add_argument(
@@ -566,10 +630,11 @@ def _add_shoot(sub: Any) -> None:
 def _run_shoot(args: argparse.Namespace) -> int | None:
     import dstack_studio
 
+    prompt, guides = shot_prompt(args.shot) if args.shot else (args.prompt, [])
     result = dstack_studio.shoot_plate(
-        args.prompt,
+        prompt,
         args.out,
-        refs=args.ref,
+        refs=[*args.ref, *guides],
         dna_path=args.dna,
         srefs=args.sref,
         sref_mode=args.sref_mode,
@@ -695,8 +760,8 @@ def _add_refine(sub: Any) -> None:
     p_ref.add_argument(
         "--preset",
         choices=sorted(AUDIT_PRESETS.keys()),
-        default="atelier-world",
-        help="Post-stage audit preset (default: atelier-world).",
+        default="expressive-narrative",
+        help="Post-stage audit preset (default: expressive-narrative).",
     )
     p_ref.add_argument("--manifold", default=None, help="Optional Taste Manifold JSON for post-stage scoring.")
     p_ref.add_argument(
@@ -908,6 +973,8 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command(("rebake",), _add_rebake, _run_rebake, "rebake composite.png --out final.jpg", ("gemini",)),
     Command(("dna",), _add_dna, _run_dna, "dna extract ref-1.png ref-2.png --out style.json"),
+    Command(("shot-list",), _add_shot_list, _run_shot_list, "shot-list check examples/shots.json"),
+    Command(("expose",), _add_expose, _run_expose, "expose take-1.mp4 take-2.mp4 --out long-exposure.png", ("ffmpeg",)),
     Command(
         ("shoot",),
         _add_shoot,

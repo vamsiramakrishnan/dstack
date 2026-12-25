@@ -32,7 +32,7 @@ For product UIs, docs, data workbenches, checkout flows, and hardware-inspired c
 
 ### B. Five Cinematography Dials (For NB3 `shoot`, Omni `1080p`, and Three.js Rigs)
 
-Never write "cinematic lighting." Specify one physical optical rig:
+These are finishes for sets and plates. A picture that has to say something starts with [Pictures](pictures.md) instead. Never write "cinematic lighting." Specify one physical optical rig:
 
 1. **`deakins-naturalism`** — Single motivated practical or window key (`4:1–8:1` negative fill ratio), airborne dust/mist catching backlight, `32–40mm` eye-level framing, honest color temperature.
 2. **`lubezki-drift`** — `18–24mm` close-focus wide lens, continuous fluid Steadicam push-in, golden/blue-hour backlit silhouettes, organic optical flare.
@@ -55,11 +55,11 @@ Never write "cinematic lighting." Specify one physical optical rig:
 
 ## 2. Mandatory Wildcard Anti-Slop Dispatch
 
-When launching Generation 1 parallel variants (`2–3` candidates), **at least one variant MUST be a Wildcard** that explicitly rejects the obvious dark-void / rounded-card default (for example: high-key Sanzo Wada / Kenya Hara `swiss-editorial`, matte Rams `braun-instrument`, `tactile-atlas`, or `cut-paper-cinema` instead of a dark panel grid). Let blind visual selection choose strictly from rendered pixels.
+When launching Generation 1 parallel variants (`2–3` candidates), **at least one variant MUST be a Wildcard** that says it in another way (`ways suggest` offers one). It rejects both defaults: the dark page with rounded cards, and the pale page, cream or blue-gray, with one accent and small labels in capitals. Its look comes from a real thing in the subject's world, not from an archetype in this file. Let blind visual selection choose strictly from rendered pixels.
 
 ## 3. Tier-1 Anti-Slop Auto-Veto (Blind Review Kill Switches)
 
-Tier-0 gates (`contrast`, `dom-audit`, `pixel-diff`) catch broken layouts, **not taste-dead layouts**. Any of these defects rules a candidate out. Look for them yourself before you make the sheet, above all 3 and 4, which a still picture cannot show (`dom-audit --craft` finds the slow and linear motion). The blind reviewer gets the visible ones in plain words, in the note to paste from [Evolution loop](evolution-loop.md):
+Tier-0 gates (`contrast`, `dom-audit`, `pixel-diff`) catch broken layouts, **not taste-dead layouts**. Any of these defects rules a candidate out. Look for them yourself before you make the sheet, above all 3 and 4, which a still picture cannot show (`dom-audit --craft` finds the slow and linear motion). The blind reviewer gets the visible ones in plain words, in the note to paste from [Review ledger](review-ledger.md):
 
 1. **SaaS Dashboard & Border Soup Syndrome:** Rounded-rectangle stat cards (`border-radius` + thin gray/white borders) floating on a flat `#0b0e14` void, or card-inside-card nested border clutter instead of Refactoring UI box-less whitespace separation.
 2. **Sterile Flat Vector & Chartjunk:** Crisp uniform-stroke lines over untextured digital gradients with zero physical substrate, or detached chart legends and heavy grid boxes violating Tufte's data-ink ratio.

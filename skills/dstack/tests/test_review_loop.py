@@ -865,11 +865,12 @@ def test_status_and_packet_say_when_no_second_person_checked(tmp_path: Path, pai
 
 # --- 10. The written loop runs ------------------------------------------------------------------------------
 
-LOOP_DOC = SKILL / "references" / "evolution-loop.md"
+LOOP_DOCS = [SKILL / "references" / name for name in ("evolution-loop.md", "review-ledger.md")]
 
 
-def test_the_loop_names_only_real_commands_and_no_host_tools():
-    text = LOOP_DOC.read_text(encoding="utf-8")
+@pytest.mark.parametrize("doc", LOOP_DOCS, ids=lambda doc: doc.stem)
+def test_the_loop_names_only_real_commands_and_no_host_tools(doc):
+    text = doc.read_text(encoding="utf-8")
     commands = {command["name"] for group in cli.describe() for command in group["commands"]}
 
     assert len(text.encode()) < 25_000

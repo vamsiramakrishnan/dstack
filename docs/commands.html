@@ -48,10 +48,10 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <label class="find">Find a command<input type="search" id="find" autocomplete="off" spellcheck="false"></label>
 <p class="quiet" role="status" id="found"></p>
 <!-- gen:command-nav -->
-<div><a href="#darkroom">Darkroom</a><ul><li><a href="#matte">matte</a></li><li><a href="#relief">relief</a></li><li><a href="#sandwich">sandwich</a></li><li><a href="#decompose">decompose</a></li><li><a href="#svg-layer">svg-layer</a></li><li><a href="#rebake">rebake</a></li><li><a href="#dna">dna</a></li><li><a href="#shoot">shoot</a></li><li><a href="#refine">refine</a></li><li><a href="#perceive">perceive</a></li><li><a href="#film-finish">film-finish</a></li><li><a href="#finish-audit">finish-audit</a></li></ul></div>
+<div><a href="#darkroom">Darkroom</a><ul><li><a href="#matte">matte</a></li><li><a href="#relief">relief</a></li><li><a href="#sandwich">sandwich</a></li><li><a href="#decompose">decompose</a></li><li><a href="#svg-layer">svg-layer</a></li><li><a href="#rebake">rebake</a></li><li><a href="#dna">dna</a></li><li><a href="#shot-list">shot-list</a></li><li><a href="#expose">expose</a></li><li><a href="#shoot">shoot</a></li><li><a href="#refine">refine</a></li><li><a href="#perceive">perceive</a></li><li><a href="#film-finish">film-finish</a></li><li><a href="#finish-audit">finish-audit</a></li></ul></div>
 <div><a href="#stage">Stage</a><ul><li><a href="#omni">omni</a></li><li><a href="#bundle">bundle</a></li><li><a href="#world-media">world-media</a></li><li><a href="#portal-bundle">portal-bundle</a></li><li><a href="#cinema-scaffold">cinema-scaffold</a></li><li><a href="#cinema-bundle">cinema-bundle</a></li><li><a href="#cinema-qa">cinema-qa</a></li><li><a href="#audio-flex">audio-flex</a></li><li><a href="#solve">solve</a></li><li><a href="#dag">dag</a></li><li><a href="#workbench">workbench</a></li></ul></div>
 <div><a href="#checks">Checks</a><ul><li><a href="#contrast">contrast</a></li><li><a href="#pixel-audit">pixel-audit</a></li><li><a href="#pixel-diff">pixel-diff</a></li><li><a href="#safe-zone">safe-zone</a></li><li><a href="#crop-cell">crop-cell</a></li><li><a href="#dom-audit">dom-audit</a></li><li><a href="#video-qa">video-qa</a></li><li><a href="#edit-audit">edit-audit</a></li><li><a href="#font-audit">font-audit</a></li><li><a href="#doctor">doctor</a></li></ul></div>
-<div><a href="#review">Review</a><ul><li><a href="#comp-sheet">comp-sheet</a></li><li><a href="#blind-pack">blind-pack</a></li><li><a href="#grade-ab">grade-ab</a></li><li><a href="#lint-critique">lint-critique</a></li><li><a href="#diversity-check">diversity-check</a></li><li><a href="#script-rehearse">script-rehearse</a></li><li><a href="#motion-pair">motion-pair</a></li><li><a href="#listen-room">listen-room</a></li><li><a href="#edit-study">edit-study</a></li><li><a href="#review-sheet">review-sheet</a></li><li><a href="#review-ledger">review-ledger</a></li></ul></div>
+<div><a href="#review">Review</a><ul><li><a href="#loop">loop</a></li><li><a href="#ways">ways</a></li><li><a href="#comp-sheet">comp-sheet</a></li><li><a href="#blind-pack">blind-pack</a></li><li><a href="#grade-ab">grade-ab</a></li><li><a href="#lint-critique">lint-critique</a></li><li><a href="#diversity-check">diversity-check</a></li><li><a href="#script-rehearse">script-rehearse</a></li><li><a href="#motion-pair">motion-pair</a></li><li><a href="#listen-room">listen-room</a></li><li><a href="#edit-study">edit-study</a></li><li><a href="#review-sheet">review-sheet</a></li><li><a href="#review-ledger">review-ledger</a></li></ul></div>
 <div><a href="#aesthetics">Aesthetics</a><ul><li><a href="#aesthetics-search">aesthetics-search</a></li><li><a href="#aesthetics-compile">aesthetics-compile</a></li><li><a href="#aesthetics-vote">aesthetics-vote</a></li><li><a href="#aesthetics-verify">aesthetics-verify</a></li><li><a href="#aesthetics-inbox">aesthetics-inbox</a></li><li><a href="#aesthetics-harvest">aesthetics-harvest</a></li><li><a href="#aesthetics-atlas">aesthetics-atlas</a></li><li><a href="#aesthetics-sources">aesthetics-sources</a></li><li><a href="#aesthetics-sync">aesthetics-sync</a></li></ul></div>
 <!-- /gen:command-nav -->
 </nav>
@@ -181,12 +181,45 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>srefs --sref-dir SREF_DIR</code></dt><dd>Optional SREF library directory override (default: $DSTACK_SREF_DIR or ~/.dstack/srefs).</dd>
 </dl></details>
 </article>
+<article class="ref" id="shot-list">
+<h3><a href="#shot-list"><code>shot-list</code></a></h3>
+<p>Plan what each picture sees, and find what repeats.</p>
+<div class="command"><pre tabindex="0"><code>dstack shot-list check ~/.claude/<wbr>skills/<wbr>dstack/<wbr>examples/<wbr>shots.json</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>start</code></dt><dd>Write an empty list, and show its questions and the user's taste</dd>
+<dt><code>start FILE</code></dt><dd>Path to the shot list, or for 'repeats' to the notes of a reader.</dd>
+<dt><code>start --subjects SUBJECTS</code></dt><dd>Required. Comma-separated subjects, one row for each.</dd>
+<dt><code>start --allow UNUSED:--ALLOW</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>check</code></dt><dd>Find what was left to the model's habit</dd>
+<dt><code>check FILE</code></dt><dd>Path to the shot list, or for 'repeats' to the notes of a reader.</dd>
+<dt><code>check --subjects UNUSED:--SUBJECTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>check --allow UNUSED:--ALLOW</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>repeats</code></dt><dd>Find what a reader saw in too many pictures</dd>
+<dt><code>repeats FILE</code></dt><dd>Path to the shot list, or for 'repeats' to the notes of a reader.</dd>
+<dt><code>repeats --allow ALLOW</code></dt><dd>A repeat that is the idea of the set (repeatable).</dd>
+<dt><code>repeats --subjects UNUSED:--SUBJECTS</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
+<article class="ref" id="expose">
+<h3><a href="#expose"><code>expose</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
+<p>Add up the frames of a clip into one long exposure.</p>
+<div class="command"><pre tabindex="0"><code>dstack expose take-1.mp4 take-2.mp4 <span class="flag">--out</span> long-exposure.png</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>CLIP [CLIP ...]</code></dt><dd>One or more clips from the same locked camera.</dd>
+<dt><code>--out OUT</code></dt><dd>Required. Output image path.</dd>
+<dt><code>--skip SKIP</code></dt><dd>Seconds to leave out at the start of each clip (default: 0).</dd>
+<dt><code>--still STILL</code></dt><dd>The sharp picture that the clips were made from, also at a higher resolution.</dd>
+<dt><code>--hold X,Y,W,H</code></dt><dd>A place of --still that stays sharp, from 0 to 1. It runs out softly, like focus (repeatable).</dd>
+<dt><code>--softness SOFTNESS</code></dt><dd>How softly the held places run out (default: 0.25).</dd>
+</dl></details>
+</article>
 <article class="ref" id="shoot">
 <h3><a href="#shoot"><code>shoot</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Stand-in without Gemini</a></li></ul>
 <p>Generate a photograph from a prompt, references and camera settings.</p>
 <div class="command"><pre tabindex="0"><code>dstack shoot <span class="flag">--prompt</span> "A brass camera on pale stone" <span class="flag">--out</span> camera.png</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
-<dt><code>--prompt PROMPT</code></dt><dd>Required. Subject and staging prompt.</dd>
+<dt><code>--prompt PROMPT</code></dt><dd>Subject and staging prompt.</dd>
+<dt><code>--shot SHOT</code></dt><dd>Take the prompt from a shot list, as shots.json#name. The list has to pass 'shot-list check'.</dd>
 <dt><code>--out OUT</code></dt><dd>Required. Output image path (.png, .jpg, or .webp).</dd>
 <dt><code>--dna DNA</code></dt><dd>Optional World DNA JSON path from `dna extract`.</dd>
 <dt><code>--ref REF</code></dt><dd>Reference image as 'role:path' (e.g. material:ref1.png, lighting:ref2.png) or bare path (repeatable, &lt;= 14 refs).</dd>
@@ -210,7 +243,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>--background {auto,transparent,opaque}</code></dt><dd>Background mode (transparent emits RGBA PNG).</dd>
 <dt><code>--mask MASK</code></dt><dd>Optional hard-mask PNG (white edits, black preserves) paired with first --ref.</dd>
 <dt><code>--session SESSION</code></dt><dd>Optional session JSON path enabling multi-turn previous_interaction_id continuity.</dd>
-<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-shoot audit preset (default: atelier-world).</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-shoot audit preset (default: expressive-narrative).</dd>
 <dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for post-shoot scoring.</dd>
 <dt><code>--no-dna-refs</code></dt><dd>Apply DNA prompt directives/palette without attaching DNA anchor images.</dd>
 <dt><code>--backend {local,gemini}</code></dt><dd>Generation backend (default: local).</dd>
@@ -244,7 +277,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>--aspect-ratio ASPECT_RATIO</code></dt><dd>Optional aspect ratio override (inferred from Stage 1 if omitted).</dd>
 <dt><code>--image-size {1K,2K,4K,8K}</code></dt><dd>Output resolution tier (default: 2K).</dd>
 <dt><code>--thinking-level {minimal,medium,high}</code></dt><dd>NB3 thinking level (default: high).</dd>
-<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-stage audit preset (default: atelier-world).</dd>
+<dt><code>--preset {atelier-world,chromatic-poster,dense-instrument,editorial,expressive-narrative,minimal,product-ui,swiss-grid}</code></dt><dd>Post-stage audit preset (default: expressive-narrative).</dd>
 <dt><code>--manifold MANIFOLD</code></dt><dd>Optional Taste Manifold JSON for post-stage scoring.</dd>
 <dt><code>--rollback-on-fail</code></dt><dd>Keep the prior active head if a stage fails Tier-0 audit or is routed REJECT_REGENERATE.</dd>
 <dt><code>--backend {local,gemini}</code></dt><dd>Generation backend (default: local).</dd>
@@ -813,6 +846,104 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <section class="group" id="review">
 <h2>Review</h2>
 <p>Compare versions and record decisions.</p>
+<article class="ref" id="loop">
+<h3><a href="#loop"><code>loop</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Let critics without a memory improve a piece, one part at a time.</p>
+<div class="command"><pre tabindex="0"><code>dstack loop start piece.json <span class="flag">--medium</span> page</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>start</code></dt><dd>Write an empty plan and show its questions</dd>
+<dt><code>start FILE</code></dt><dd>Path to the plan of the piece.</dd>
+<dt><code>start --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>start --brief BRIEF</code></dt><dd>The whole request with its facts, in the words of the user.</dd>
+<dt><code>start --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --changed UNUSED:--CHANGED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --sketch</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --fix</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --cut</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --readers UNUSED:--READERS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --answers UNUSED:--ANSWERS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --story UNUSED:--STORY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>start --closer UNUSED:--CLOSER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask</code></dt><dd>Keep this version and make a packet for critics who know nothing</dd>
+<dt><code>ask FILE</code></dt><dd>Path to the plan of the piece.</dd>
+<dt><code>ask --out-dir OUT_DIR</code></dt><dd>Required. Folder to hand to the critics. It must be new or empty.</dd>
+<dt><code>ask --changed CHANGED</code></dt><dd>From the second round: the one part that you changed, or 'all' for a new structure.</dd>
+<dt><code>ask --sketch</code></dt><dd>It is rough, and the files under 'deliver' may not exist yet. Compare two ideas like this before you finish one: the second time with --changed all.</dd>
+<dt><code>ask --fix</code></dt><dd>You only repaired mistakes, in any part. Nobody votes on that, so critics see this version alone.</dd>
+<dt><code>ask --cut</code></dt><dd>You only took things out, from any part. Critics then see this version alone, because next to a fuller one they want everything back.</dd>
+<dt><code>ask --why WHY</code></dt><dd>What the change should do, or what you took out.</dd>
+<dt><code>ask --backend {local,gemini}</code></dt><dd>Local only writes the packet. Gemini also asks the critics, and sends them the views.</dd>
+<dt><code>ask --readers READERS</code></dt><dd>With --backend gemini: how many critics (default: 4).</dd>
+<dt><code>ask --model MODEL</code></dt><dd>With --backend gemini (default: gemini-flash-latest).</dd>
+<dt><code>ask --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask --answers UNUSED:--ANSWERS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask --story UNUSED:--STORY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>ask --closer UNUSED:--CLOSER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge</code></dt><dd>Keep or undo the change, and name the one part to work on next</dd>
+<dt><code>judge FILE</code></dt><dd>Path to the plan of the piece.</dd>
+<dt><code>judge --answers ANSWERS</code></dt><dd>Required. JSON list with what each critic answered, in any order.</dd>
+<dt><code>judge --story {fits,misses}</code></dt><dd>Whether the readers tell what the piece should say. It is not done until this fits.</dd>
+<dt><code>judge --closer {new,old,same}</code></dt><dd>Which version makes the readers tell more of what you meant. It outweighs which one they like.</dd>
+<dt><code>judge --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --out-dir UNUSED:--OUT-DIR</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --changed UNUSED:--CHANGED</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --sketch</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --fix</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --cut</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --readers UNUSED:--READERS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>judge --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
+<article class="ref" id="ways">
+<h3><a href="#ways"><code>ways</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Suggest ways to say something, and learn which ones this person keeps.</p>
+<div class="command"><pre tabindex="0"><code>dstack ways suggest taste.jsonl <span class="flag">--does</span> one-left <span class="flag">--medium</span> chart <span class="flag">--brief</span> "Only one store lost money"</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>suggest</code></dt><dd>Offer two ways that suit this person, and a wild card</dd>
+<dt><code>suggest FILE</code></dt><dd>Path to the record of choices, such as taste.jsonl in the project.</dd>
+<dt><code>suggest --does {one-left,almost-same,missing,changed,too-much,found-late}</code></dt><dd>Required. What the viewer goes through. one-left: Of many things, only one is left. almost-same: Two things are nearly the same, and the small difference is what counts. missing: Something that should be there is not. changed: It is not what it was a moment ago. too-much: It is more than anyone can take in. found-late: What matters is seen second</dd>
+<dt><code>suggest --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>suggest --brief BRIEF</code></dt><dd>Required. One line on what the piece is about.</dd>
+<dt><code>suggest --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>suggest --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>suggest --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>suggest --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>suggest --over UNUSED:--OVER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>suggest --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>suggest --by UNUSED:--BY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>dare</code></dt><dd>Find an idea that is worth a risk, before you build</dd>
+<dt><code>dare FILE</code></dt><dd>Path to the record of choices, such as taste.jsonl in the project.</dd>
+<dt><code>dare --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>dare --brief BRIEF</code></dt><dd>Required. The whole request with its facts, not a summary. With data, add what you found in it.</dd>
+<dt><code>dare --data DATA</code></dt><dd>The table behind it, as text such as CSV. A chart needs it: new ideas come from facts that nobody asked about.</dd>
+<dt><code>dare --backend {local,gemini}</code></dt><dd>local writes the note for your own agents, one step for each call. gemini asks for you, sends the request to Google and costs a few cents (default: local).</dd>
+<dt><code>dare --model MODEL</code></dt><dd>Gemini model (default: gemini-flash-latest).</dd>
+<dt><code>dare --does UNUSED:--DOES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>dare --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>dare --over UNUSED:--OVER</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>dare --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>dare --by UNUSED:--BY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>keep</code></dt><dd>Write down which way was chosen, against which, and why</dd>
+<dt><code>keep FILE</code></dt><dd>Path to the record of choices, such as taste.jsonl in the project.</dd>
+<dt><code>keep --way WAY</code></dt><dd>Required. The way that was chosen.</dd>
+<dt><code>keep --over OVER</code></dt><dd>Required. Comma-separated ways that lost.</dd>
+<dt><code>keep --why WHY</code></dt><dd>Required. The reason, in the words of the person who chose.</dd>
+<dt><code>keep --by {user,reader}</code></dt><dd>Who chose. Only the choices of the user change what is offered (default: user).</dd>
+<dt><code>keep --brief BRIEF</code></dt><dd>What the piece was about.</dd>
+<dt><code>keep --does UNUSED:--DOES</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>keep --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>keep --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>keep --backend UNUSED:--BACKEND</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>keep --model UNUSED:--MODEL</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
 <article class="ref" id="comp-sheet">
 <h3><a href="#comp-sheet"><code>comp-sheet</code></a></h3>
 <p>Put candidates side by side on one interactive page.</p>

@@ -197,6 +197,23 @@ def _start_folder_is_gone() -> bool:
     return False
 
 
+def _sandbox_note(message: str) -> dict[str, str]:
+    """Antigravity runs commands in a sandbox whose refusals look like a broken network or disk. Say what they are."""
+    if not os.environ.get("ANTIGRAVITY_AGENT"):
+        return {}
+    if re.search(r"name resolution|nodename nor servname|getaddrinfo|Name or service not known", message):
+        rule = "read_url(generativelanguage.googleapis.com)"
+        return {
+            "note": f"Antigravity's sandbox has no network. Ask to run this outside it, or have the user allow {rule}."
+        }
+    if "Read-only file system" in message:
+        rule = f"write_file({os.getcwd()})"
+        return {
+            "note": f"Antigravity's sandbox may not write here. Ask to run this outside it, or have the user allow {rule}."
+        }
+    return {}
+
+
 def _failure(exc: Exception) -> int:
     """Report any failure as exit 2. Exit 1 means that a check ran and failed, so a crash must never use it."""
     missing = explain(exc)
@@ -209,7 +226,7 @@ def _failure(exc: Exception) -> int:
     if isinstance(exc, KeyError) and exc.args:
         return _fail(str(exc.args[0]))
     if isinstance(exc, (ValueError, OSError, RuntimeError)):
-        return _fail(str(exc))
+        return _fail(str(exc), **_sandbox_note(str(exc)))
     frame = traceback.extract_tb(exc.__traceback__)[-1]
     return _fail(
         f"{type(exc).__name__}: {exc}",

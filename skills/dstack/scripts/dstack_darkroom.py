@@ -6,7 +6,7 @@ Provides four composable modules imported cleanly by dstack_cli.py:
   2. Taste Manifold (taste_add / taste_score / taste_antipode) — 64-dim Perceptual Craft Vector
      or live gemini-embedding-2 vector space with T+ canon attraction, T- slop repulsion, & antipode jump.
   3. Calibrated Jury (calibrate_jury) — Deterministic + local-calibrated-v6 or live v1beta
-     gemini-decision-1 confidence-gated action router (SHIP_APPROVED | ROUND_TRIP_RELIGHT |
+     gemini-decision-1 confidence-gated action router (PIXELS_PASSED | ROUND_TRIP_RELIGHT |
      AUTO_FIX_HTML | HUMAN_TASTE_PINUP | ANTIPODE_JUMP).
   4. Nano Banana 3 Optical Darkroom (decompose_layers / generate_svg_layering / rebake_physics) —
      Single-call layer decomposition with alpha bbox manifests, editable layered SVG generation
@@ -1051,10 +1051,10 @@ def calibrate_jury(
                 route = "HUMAN_TASTE_PINUP"
                 reason = f"Mean confidence ({mean_conf:.2f}) requires human aesthetic adjudication; present blind pin-up."
             else:
-                route = "SHIP_APPROVED"
-                reason = "gemini-decision-1 cleared all 5 perceptual & craft checks (0 output tokens)."
+                route = "PIXELS_PASSED"
+                reason = "gemini-decision-1 cleared all 5 perceptual & craft checks. Nobody has judged what the image says."
             return {
-                "ok": route == "SHIP_APPROVED",
+                "ok": route == "PIXELS_PASSED",
                 "command": "jury",
                 "backend": "gemini-decision-1",
                 "preset": preset,
@@ -1086,15 +1086,17 @@ def calibrate_jury(
     accent = float(audit["accent_share"])
     border_halo_risk = 1.0 - float(craft["corner_calm"])
 
+    limits = dstack_cli.AUDIT_PRESETS[preset]
     p_leg = 0.96 if fg_de >= 25.0 else (0.82 if fg_de >= 12.0 else 0.14)
     c_leg = 0.94 if abs(fg_de - 12.0) >= 6.0 else 0.62
 
-    calm_floor = 0.28 if preset == "dense-instrument" else (0.32 if preset == "atelier-world" else 0.50)
+    calm_floor = float(limits["min_calm"])
+    max_hues = limits["max_hue_clusters"]
+    max_hues = 99 if max_hues is None else int(max_hues)
     p_calm = 0.92 if calm >= calm_floor else (0.68 if calm >= max(0.18, calm_floor - 0.18) else 0.20)
     c_calm = 0.90 if abs(calm - (calm_floor - 0.10)) >= 0.12 else 0.56
 
-    max_hues = 2 if preset in ("chromatic-poster", "atelier-world") else 3
-    p_chroma = 0.93 if (hues <= max_hues and craft["neon_frac"] < 0.22) else (0.16 if hues >= 4 or craft["neon_frac"] >= 0.30 else 0.58)
+    p_chroma = 0.93 if (hues <= max_hues and craft["neon_frac"] < 0.22) else (0.16 if hues > max(3, max_hues) or craft["neon_frac"] >= 0.30 else 0.58)
     c_chroma = 0.91 if (hues <= 2 or hues >= 4) else 0.58
 
     color_penalty = craft["magenta_cyan_slop"] * 2.4 + max(0.0, craft["neon_frac"] - 0.15) * 1.4
@@ -1150,14 +1152,14 @@ def calibrate_jury(
         route = "HUMAN_TASTE_PINUP"
         reason = f"Mean confidence ({mean_conf:.2f}) below threshold ({low_conf}); defer taste decision to human pin-up."
     elif mean_conf >= high_conf or (audit["tier0_pass"] and audit["tier1_pass"]):
-        route = "SHIP_APPROVED"
-        reason = "All Tier 0/1 perceptual invariants and craft checks clear with high confidence."
+        route = "PIXELS_PASSED"
+        reason = "Contrast, color and edges pass. Nobody has judged what the image says: open it and look."
     else:
         route = "HUMAN_TASTE_PINUP"
         reason = "Mid-confidence ambiguous judgment; present blind pin-up."
 
     return {
-        "ok": route == "SHIP_APPROVED",
+        "ok": route == "PIXELS_PASSED",
         "command": "jury",
         "backend": "local-calibrated-v6",
         "preset": preset,

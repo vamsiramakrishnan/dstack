@@ -33,6 +33,14 @@ Start a new session and say what you want to make:
 | Cursor | `./install.sh --target cursor` | `~/.cursor/skills` | Say what you want to make. The agent picks up dstack when the request fits. |
 <!-- /gen:hosts -->
 
+**Antigravity's sandbox** has no network unless you allow it, and may not write to the project. If you want pictures from Gemini, add these rules to its permissions, with your own folder:
+
+```json
+{"permissions": {"allow": ["read_url(generativelanguage.googleapis.com)", "write_file(/path/to/your/project)"]}}
+```
+
+The Antigravity CLI keeps them in `~/.gemini/antigravity-cli/settings.json`. The app has them under Settings, Permissions.
+
 | To do this | Run |
 | --- | --- |
 | Install for every agent that it finds | `./install.sh` |
@@ -90,10 +98,10 @@ dstack contrast "#8b8e94" "#f4f1ea"
 <!-- gen:commands -->
 | Group | Commands |
 | --- | --- |
-| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
+| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `expose`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
 | **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
 | **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
-| **Review**: compare versions and record decisions | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
+| **Review**: compare versions and record decisions | `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
 | **Aesthetics**: find and reuse a visual style | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 <!-- /gen:commands -->
 
@@ -106,9 +114,9 @@ Most need only Python and Pillow: `python3 -m pip install Pillow`.
 | --- | --- | --- |
 | Playwright and Chromium | `cinema-qa`, `dom-audit`, `font-audit` | `python3 -m pip install playwright && python3 -m playwright install chromium` |
 | Node 18 or newer and the dstack JavaScript runtime | `bundle`, `portal-bundle`, `cinema-bundle` | `./install.sh --only dstack --with-runtime`. Run it in the dstack checkout. |
-| FFmpeg | `omni`, `audio-flex`, `video-qa`, `motion-pair`, `listen-room` | `brew install ffmpeg`. On Debian or Ubuntu, use apt-get. |
+| FFmpeg | `expose`, `omni`, `audio-flex`, `video-qa`, `motion-pair`, `listen-room` | `brew install ffmpeg`. On Debian or Ubuntu, use apt-get. |
 | LanceDB, PyArrow, DuckDB and NumPy | `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync` | `python3 -m pip install lancedb pyarrow duckdb numpy` |
-| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
+| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `loop`, `ways`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
 <!-- /gen:needs -->
 
 ### Privacy and cost

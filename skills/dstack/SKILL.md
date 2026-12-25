@@ -10,18 +10,18 @@ compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright wit
 
 # dstack
 
-Show the hardest part first. Build two real versions of it, hide their names, and let someone who has not seen the work choose. Then measure the result, fix what fails and prove each fix.
+Show the hardest part first. Build two real versions, hide their names, and let someone who has not seen the work choose. Then improve one part at a time, and keep a change only if fresh eyes prefer it.
 
 ## Start here
 
-1. **Read the brief.** Write down the facts, wording and decisions that must not change, and what is still open.
-2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. It shows the finish to aim for.
+1. **Read the brief, and `TASTE.md`** in the project or `~/.dstack`: what this user kept or rejected, and why. It beats any reviewer. When they react, add their words. Then write down what must not change, and what is open.
+2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. It shows effects to borrow, not a mood to copy.
 3. **Find your row below** and open its reference before you write code or a prompt.
 4. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It lists what is ready and how to install the rest.
 
 `scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. In the references, `<project>` and `<out>` are folders of the user.
 
-**A small change does not need the loop.** Make it, look at it, and run the checks in your row. The loop is for a choice that is still open.
+**A small change does not need the loop.** Make it, look at it, run its checks.
 
 ## What are you making?
 
@@ -29,10 +29,11 @@ Show the hardest part first. Build two real versions of it, hide their names, an
 |---|---|---|---|
 | Product screen, form, dashboard or status page | The answer people come for, and what they see when something fails | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft` |
 | Article, documentation or landing page | The main claim beside its evidence, at phone width | [Design sensibilities](references/design-sensibilities.md) | `dom-audit --responsive --a11y --craft`, `font-audit` |
-| Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast`, `pixel-audit` |
-| Poster, cover or illustration | The image or headline that carries it, at final size | [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
+| Chart or scientific figure | The comparison it has to settle | [Design sensibilities](references/design-sensibilities.md) | `contrast` |
+| Poster or cover | The image or headline that carries it, at final size | [Pictures](references/pictures.md), [Craft grammar](references/craft-grammar.md) | `pixel-audit`, `contrast`, `safe-zone` |
 | Scene with depth, drawn or 3D | The viewpoint: run `solve` before you paint or model | [Computational craft](references/computational-craft.md), [Three.js](references/threejs-interplay.md) | `dom-audit`, `cinema-qa` |
-| Photo, texture or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
+| Texture, plate or clip from a Google model | One frame at final size | [Darkroom and Omni](references/darkroom-and-omni.md) | `finish-audit`, `pixel-diff` |
+| Picture or set that has to say something | What somebody sees at that moment | [Pictures](references/pictures.md) only | `shot-list`, a blind reader |
 | Video edit or launch film | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
 | Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
 
@@ -40,28 +41,27 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Commit to a direction.** Name it in one line: an archetype, a light or a color chord, and a kind of motion from [Craft grammar](references/craft-grammar.md). Borrow two or three blocks from the shelf.
-2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One of them must reject the default look of a dark page with rounded cards and thin borders. Render each version and open the picture before you judge it.
-3. **Compare blind.** Put the versions on one sheet with `blind-pack`, or with `review-sheet --blind` for close crops, and send the answer key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work. If your host cannot start one, give the user a `comp-sheet --blind` page, which saves their choice as `blind_verdict.json`. `grade-ab` then opens the key and names the winner.
-4. **Fix what the reviewer saw.** Record each problem with `review-ledger`. A `required` problem blocks delivery. A `refinement` gets one attempt. Change the structure before you polish: a ledger asks for one structural redesign, unless you start it with `--no-structural-redesign`.
-5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
-6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
+1. **Dare, then sketch two.** Your first idea is everybody's. `ways dare` rules it out and looks from three sides: a person and what they lose or gain, what the reader can do, and what the subject itself does. For a chart, give it the table with `--data`. Sketch two, and let critics choose with `loop ask --sketch`. Any rule of taste may be broken. Facts, use and access may not. A form does not need this.
+2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. Every part follows from the one idea, or it goes. Two looks come by themselves, and need a reason: the dark page with rounded cards, and pale paper with one accent and small labels in capitals.
+3. **Finish the one that stayed, bare.** The idea is the whole piece and tells every fact itself, without a text column, panel or footer beside it. Save it where the user wants it. Add only what critics miss.
+4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names what to do next.
+5. **Repair plain mistakes, take away, then change one part.** Mistakes go first, with `--fix`. Then take out what nobody misses, with `--cut`. Keep the risk, although some dislike it. Two or three rounds are enough.
+6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.
 
-[Evolution loop](references/evolution-loop.md) has the details and one complete run to paste.
+[Evolution loop](references/evolution-loop.md) has the details. A team that needs written proof uses the [Review ledger](references/review-ledger.md).
 
 ## The shelf
-
-Look at the picture, then borrow the code.
 
 | Effect | Picture | Block |
 |---|---|---|
 | Ribbed glass over an image | [01](exemplars/01_reeded_monolith.jpg) | [reeded-glass-pom.glsl.js](exemplars/blocks/reeded-glass-pom.glsl.js) |
 | A looping clip with relief, relit in 3D | [02](exemplars/02_nocturne_rain.jpg) | [omni-video-relief.js](exemplars/blocks/omni-video-relief.js) |
-| Light under water, bright edges | [03](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
-| Studio lights, metal and fine lines | [04](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
+| Light under water | [03](exemplars/03_submerged_caustics.jpg) | [caustics-and-fresnel.glsl.js](exemplars/blocks/caustics-and-fresnel.glsl.js) |
+| Studio lights and metal | [04](exemplars/04_kintsugi_fresnel.jpg) | [studio-rect-lights-and-lines.js](exemplars/blocks/studio-rect-lights-and-lines.js) |
 | A drawing made solid | [05](exemplars/05_svg_extrude_studio.jpg) | [svg-extrude-3d.js](exemplars/blocks/svg-extrude-3d.js) |
-| A photograph from a real lens and film | [06](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
+| A photograph with a film look | [06](exemplars/06_deadpan_35mm.jpg) | [optical-rig-shoot.sh](exemplars/blocks/optical-rig-shoot.sh) |
 | A map table with evidence on it | [07](exemplars/07_tactile_atlas.jpg) | [tactile-atlas-stage.js](exemplars/blocks/tactile-atlas-stage.js) |
+| One scene, made in 18 ways | [09](exemplars/09_kit.jpg) | `shot-list start` |
 | Film and paper timing | [08](exemplars/08_archival_cinema.jpg) | [motion-craft-timing.js](exemplars/blocks/motion-craft-timing.js) |
 | Type, grid and tested color chords | | [swiss-typographic-tokens.css](exemplars/blocks/swiss-typographic-tokens.css) |
 | Menus and drags that feel direct | | [fluid-ui-motion.js](exemplars/blocks/fluid-ui-motion.js) |
@@ -71,7 +71,7 @@ Look at the picture, then borrow the code.
 | Settings that a person can change later | | [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
 | Transitions, type and sound that move together | | [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js), [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js) |
 
-Keep type, grids, controls, charts and geometry in code, so that they stay sharp and editable. Use a model for photographs, textures, sound and movement that code cannot make well.
+Keep type, controls, charts and geometry in code, so that they stay sharp. Use a model for photographs, sound and movement.
 
 ## Commands
 
@@ -80,17 +80,17 @@ Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, a
 <!-- gen:commands -->
 | Group | Commands |
 | --- | --- |
-| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
+| **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `expose`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
 | **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
 | **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
-| **Review**: compare versions and record decisions | `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
+| **Review**: compare versions and record decisions | `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
 | **Aesthetics**: find and reuse a visual style | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 <!-- /gen:commands -->
 
 ## Always
 
 - **Do not deliver** a page with console errors, sideways scroll, overlapping or cut-off text, missing glyphs, no visible focus ring, or text below 4.5:1 contrast.
-- **Keep the user's facts.** Do not invent numbers, quotes or results to fill a layout. Mark a placeholder as one.
-- **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used.
-- **Without a Gemini key**, `shoot` only draws a stand-in. In Antigravity, start the built-in `image-generator` subagent instead: give it the prompt and copy the picture it reports into the project. It uses the user's Antigravity plan. Then check that picture with dstack like any other.
+- **Keep the user's facts.** Do not invent numbers, causes, quotes or results to fill a layout. Mark a placeholder as one. Label a generated picture as generated, and never credit the camera named in its prompt.
+- **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used. Your own turns can cost more than the pictures, so open only what your row needs.
+- **Without a Gemini key**, `shoot` only draws a stand-in. In Antigravity, give the prompt to the built-in `image-generator` subagent, which uses the user's plan, and copy its picture here.
 - **Keep motion quick and optional.** Use `ease-out` up to 300ms and never start from `scale(0)`. Do not animate what people do all day, such as keyboard moves. Respect `prefers-reduced-motion`, and stop drawing when nothing moves.

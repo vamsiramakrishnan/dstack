@@ -9,6 +9,8 @@ from PIL import Image, ImageChops
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 SITE = "https://vamsiramakrishnan.github.io/dstack/"
+# The 3D pages draw in software. Three workers with one each made a page that loads in 3 seconds need over 30.
+pytestmark = pytest.mark.xdist_group("demos")
 PAGES = [*sorted(DOCS.glob("demos/*.html")), DOCS / "agents-cinema.html", DOCS / "watercolor-run-atlas.html"]
 DESKTOP, PHONE = (1440, 900), (390, 844)
 # The 3D essay redraws without end in software; freezing it keeps the run short.
