@@ -44,7 +44,7 @@ QUESTIONS: dict[str, str] = {
     "the first critic is asked, so that there is something to hand over whenever the time or the money runs out.",
     "views": "Pictures of the piece, in order: the picture, each screen size, the slides, or frames of the film.",
     "parts": "What it is built from. Each has a name, a role (first, then or quiet), its files, and its boxes: "
-    "{view number: [x, y, width, height]}, from 0 to 1. Files that several parts need go into 'shared'.",
+    "{view number: [x, y, width, height]}, from 0 to 1, and a list of boxes if it is in several places. Files that several parts need go into 'shared'.",
 }
 ROLES = ("first", "then", "quiet")
 LAST_QUESTION: dict[str, str] = {
@@ -90,6 +90,11 @@ def _box(value: Any) -> tuple[float, float, float, float]:
     return x, y, w, h
 
 
+def _places(value: Any) -> list[tuple[float, float, float, float]]:
+    """The box of a part in one view, or its boxes if it is in several places."""
+    return [_box(box) for box in (value if value and isinstance(value[0], (list, tuple)) else [value])]
+
+
 def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
     """The plan, once it says enough to judge the piece by."""
     source, plan = Path(path), _load_json_file(path)
@@ -124,12 +129,12 @@ def _load(path: str | Path) -> tuple[Path, dict[str, Any]]:
             wrong.append(f"{name}: its role is one of {', '.join(ROLES)}.")
         for view, box in (part.get("boxes") or {}).items():
             try:
-                _box(box)
+                _places(box)
                 if not 1 <= int(view) <= len(views):
                     raise ValueError
             except (TypeError, ValueError):
                 wrong.append(
-                    f"{name}: the box of view {view} is not [x, y, width, height] from 0 to 1 in a view that exists."
+                    f"{name}: the box of view {view} is not [x, y, width, height] from 0 to 1, or a list of those, in a view that exists."
                 )
     if not any(part.get("role") == "first" and part.get("boxes") for part in plan.get("parts") or []):
         wrong.append("parts: no part has the role 'first' and a box. What should be seen first?")
@@ -168,13 +173,15 @@ def _best(plan: dict[str, Any]) -> dict[str, Any] | None:
     return next((entry for entry in reversed(plan["rounds"]) if entry.get("kept")), None)
 
 
-def _note(medium: str, packet: int, versions: Sequence[str], views: int) -> str:
+def _note(medium: str, packet: int, versions: Sequence[str], views: int, cut: bool = False) -> str:
     several = len(versions) > 1
     look = (
         '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", '
         '"spare": [{"at": [view, x, y], "what": "..."}], '
         '"ordinary": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
     )
+    if cut:
+        look = f'{look[:-1]}, "missing": ["..."]}}'
     shape = ", ".join(f'"{version}": {look}' for version in versions)
     choice = ', "better": "A, B or same", "because": "..."' if several else ""
     return (
@@ -192,6 +199,11 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int) -> str:
         "faults: up to three things that weaken it. Say what you see there, not how to repair it. Leave the list empty "
         "if nothing does.\n"
         + (
+            "missing: up to three things that you looked for and did not find. Leave the list empty if nothing is.\n"
+            if cut
+            else ""
+        )
+        + (
             "better: the version that you would rather keep, and because: what you can see that makes it so.\n"
             if several
             else ""
@@ -205,6 +217,7 @@ def ask_goldfish(
     out_dir: str | Path,
     *,
     changed: str | None = None,
+    cut: bool = False,
     why: str = "",
     backend: str = "local",
     readers: int = 4,
@@ -216,6 +229,11 @@ def ask_goldfish(
     if plan["rounds"] and "kept" not in plan["rounds"][-1]:
         raise ValueError("The last packet has no answer yet. Run 'loop judge' with it first.")
     names = [part["name"] for part in plan["parts"]]
+    if cut and (not best or changed or not why.strip()):
+        raise ValueError(
+            "--cut is for a version that critics have seen already, and it may touch several parts at once. So leave "
+            '--changed out, and name what you took out: --cut --why "...".'
+        )
     if best:
         before = _store(source) / str(best["round"])
         moved = [
@@ -230,12 +248,12 @@ def ask_goldfish(
             not (before / file).is_file() or _digest(before / file) != _digest(folder / file) for file in _shared(plan)
         ):
             moved.append("a shared file")
-        if changed not in (*names, "all") or not why.strip():
+        if not cut and (changed not in (*names, "all") or not why.strip()):
             raise ValueError(
                 f'Say what you changed and what it should do: --changed <part> --why "...". The parts are {", ".join(names)}. '
                 "Use 'all' for a new structure."
             )
-        if changed != "all" and (others := [name for name in moved if name != changed]):
+        if not cut and changed != "all" and (others := [name for name in moved if name != changed]):
             raise ValueError(
                 f"Also changed: {', '.join(others)}. If two parts change at once, nobody can tell which one helped. "
                 "Put them back, or use --changed all."
@@ -258,7 +276,7 @@ def ask_goldfish(
 
     # Critics often take the version that they see first. So half of them get the new one as A, and half as B.
     sides = [{"A": number}]
-    if best:
+    if best and not cut:  # what was taken out is judged alone, see judge()
         sides = [{"A": number, "B": best["round"]}, {"A": best["round"], "B": number}]
         if backend == "gemini" and readers % 2:
             raise ValueError("--readers takes an even number, because each half sees the versions in another order.")
@@ -275,10 +293,12 @@ def ask_goldfish(
                 picture = packet / f"{side}_{index}{Path(view).suffix.lower()}"
                 shutil.copyfile(_store(source) / str(at) / view, picture)
                 pictures.append(picture)
-        note = _note(plan["medium"], name, list(versions), len(plan["views"]))
+        note = _note(plan["medium"], name, list(versions), len(plan["views"]), cut)
         (packet / "NOTE.txt").write_text(note, encoding="utf-8")
         packets.append((pictures, note))
     entry = {"round": number, "changed": changed, "why": why.strip(), "sides": sides, "boxes": _boxes(plan)}
+    if cut:
+        entry["cut"] = True
     plan["rounds"].append(entry)
     result: dict[str, Any] = {
         "ok": True,
@@ -298,7 +318,7 @@ def ask_goldfish(
         result |= {"answers": str(answers), "readers": len(found)}
         result["next"] = f"loop judge {path} --answers {answers}"
     else:
-        who = "Start two agents for each packet" if best else "Start three agents"
+        who = "Start two agents for each packet" if len(sides) > 1 else "Start four agents"
         result["next"] = (
             f"{who} that have not seen the work, and give each one its packet and nothing else. Put all their answers "
             f"in one JSON list outside {out}, and run 'loop judge {path} --answers <list>'."
@@ -367,6 +387,7 @@ def _ask_gemini(packets: Sequence[tuple[list[Path], str]], each: int, model: str
     return [answer for some in answered for answer in some[:even]]
 
 
+NEAR = 0.07  # critics who mean the same thing point this close to each other, as a share of the view
 NOWHERE = "a place outside every part"
 
 
@@ -381,8 +402,7 @@ def _at(boxes: dict[str, dict[str, Any]], point: tuple[int, float, float]) -> st
     view, x, y = point
     hit = []
     for name, places in boxes.items():
-        if box := places.get(str(view)):
-            left, top, w, h = _box(box)
+        for left, top, w, h in _places(places[str(view)]) if places.get(str(view)) else ():
             if left - 0.01 <= x <= left + w + 0.01 and top - 0.01 <= y <= top + h + 0.01:
                 hit.append((w * h, name))
     return min(hit)[1] if hit else None
@@ -438,15 +458,46 @@ def _sorted_out(entry: dict[str, Any], answers: Any, file: str | Path) -> list[d
     return out
 
 
+def _same_thing(
+    answers: Sequence[dict[str, Any]], which: str, boxes: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """What at least half of the critics would not miss, by its place. A part can hold ten things, a place holds one."""
+    said = [
+        (answer["reader"], at, what)
+        for answer in answers
+        for at, what in _named(answer[which], "spare")
+        if at is not None
+    ]
+    things: list[dict[str, Any]] = []
+    left = said
+    while left:
+        near = [
+            [other for other in left if other[1][0] == at[0] and all(abs(other[1][i] - at[i]) <= NEAR for i in (1, 2))]
+            for _, at, _ in left
+        ]
+        most = max(near, key=lambda some: len({reader for reader, _, _ in some}))
+        readers = len({reader for reader, _, _ in most})
+        if readers < max(2, len(answers) / 2):
+            break
+        at = most[0][1]
+        things.append(
+            {"at": list(at), "part": _at(boxes, at), "readers": readers, "what": [what for _, _, what in most]}
+        )
+        left = [other for other in left if other not in most]
+    return things
+
+
 def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, number: int) -> dict[str, Any]:
     boxes = plan["rounds"][number - 1]["boxes"]  # where the parts were in that version, not where they are now
     role = {part["name"]: part["role"] for part in plan["parts"]}
     first: Counter[str] = Counter()
     second, strays = 0, []
+    at_first: dict[str, list[list[float]]] = {}
     for answer in answers:
         points = _points(answer, which)
         looks = [_at(boxes, point) for point in points]
         first[looks[0] or NOWHERE] += 1
+        at_first.setdefault(looks[0] or NOWHERE, []).append(list(points[0]))
         if looks[0] is None:
             strays.append(list(points[0]))
         second += any(name and role.get(name) == "then" for name in looks[1:])
@@ -464,6 +515,9 @@ def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, n
         "first_right": right / len(answers),
         "then_right": second / len(answers),
         **by_part,
+        "nobody_misses": _same_thing(answers, which, boxes),
+        "missing": [str(what) for answer in answers for what in answer[which].get("missing") or ()],
+        "at_first": at_first,
         "strays": strays,
         "tells": [str(answer[which].get("tells", "")) for answer in answers],
     }
@@ -489,9 +543,26 @@ def judge(
     answers, number = _sorted_out(entry, _load_json_file(answers_file), answers_file), entry["round"]
     rivals = {which: at for at in entry["sides"][0].values() for which in [("old", "new")[at == number]]}
     seen = {at: _seen(plan, answers, which, at) for which, at in rivals.items()}
+    for at, found in seen.items():
+        (_store(source) / str(at) / "seen.json").write_text(json.dumps(found, ensure_ascii=False), encoding="utf-8")
     new, old, reason = seen[number], None, "It is the first version."
     kept = True
-    if "old" in rivals:
+    if entry.get("cut"):
+        # In a test, 8 of 8 critics would not miss a table, and none of 8 missed it when it was gone. But when 8 saw
+        # both versions side by side, 5 wanted it back. So a cut is never compared, or nothing could ever go.
+        last = _best(plan)
+        old = seen[last["round"]] = _load_json_file(_store(source) / str(last["round"]) / "seen.json")
+        fell = new["first_right"] <= 0.5 < old["first_right"]
+        kept = not fell and story != "misses" and closer != "old"
+        reason = "What you took out is not needed, unless the readers now tell less or look for it."
+        if fell:
+            reason = "Without it, fewer of them look at the right thing first."
+        elif not kept:
+            reason = "Without it, the piece says less."
+        entry.pop("needed", None)
+        if not kept:
+            entry["needed"] = [thing["at"] for thing in old["nobody_misses"]]
+    elif "old" in rivals:
         old = seen[rivals["old"]]
         votes = Counter(answer["better"] for answer in answers)
         entry["votes"] = {which: votes[which] for which in ("new", "old", "same")}
@@ -524,8 +595,10 @@ def judge(
     now = seen[_best(plan)["round"]]
     entry |= {"first_right": now["first_right"], "then_right": now["then_right"]}
 
-    work = _next_step(plan, now, len(answers))
-    if story == "misses" and now["first_right"] > 0.5:  # a better finish does not help a piece that says something else
+    work = _next_step(plan, now, sum(now["first"].values()))
+    if (
+        story == "misses" and not entry.get("cut") and now["first_right"] > 0.5
+    ):  # a better finish does not help a piece that says something else
         work = {
             "part": "all",
             "because": "The eyes go where they should, but the readers tell another story.",
@@ -543,6 +616,7 @@ def judge(
     entry["next"] = work["part"] if work else None
     source.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     done = work is None and story == "fits"
+    advice = _advice(entry, story, closer, old)
     return {
         "ok": True,
         "round": number,
@@ -554,6 +628,7 @@ def judge(
         "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
         "faults": now["faults"],
         "would_not_miss": now["spare"],
+        **({"looked_for_and_did_not_find": new["missing"]} if entry.get("cut") else {}),
         "seen_a_hundred_times": now["ordinary"],
         "done": done,
         "next": work
@@ -562,17 +637,43 @@ def judge(
             if done
             else "Read 'readers_tell' next to 'meant'. Then run this once more with --story fits or --story misses."
         ),
-        **(
-            {"and": "If one version tells more of what you meant, run this again with --closer new or --closer old."}
-            if old and closer is None
-            else {}
-        ),
+        **({"and": advice} if advice else {}),
     }
 
 
+def _advice(entry: dict[str, Any], story: str | None, closer: str | None, old: dict[str, Any] | None) -> str:
+    if entry.get("cut"):
+        if not entry["kept"] or story:
+            return ""
+        return (
+            "Compare what the readers tell now and before. If they tell less, or look for what you took out, run this "
+            "again with --story misses, and it comes back. A hole where it was is no reason: close it."
+        )
+    if old and closer is None:
+        return "If one version tells more of what you meant, run this again with --closer new or --closer old."
+    return ""
+
+
 def _next_step(plan: dict[str, Any], seen: dict[str, Any], readers: int) -> dict[str, Any] | None:
-    """One part, by what costs the piece most: the wrong first look, then the missed second, then a shared fault."""
+    """What can go, then one part by what it costs the piece: the wrong first look, the missed second, a shared fault."""
     role = {part["name"]: part["role"] for part in plan["parts"]}
+    needed = [*(plan.get("keep") or ()), *(at for past in plan["rounds"] for at in past.get("needed", ()))]
+    things = [
+        thing
+        for thing in seen["nobody_misses"]
+        if not any(
+            thing["at"][0] == at[0] and all(abs(thing["at"][i] - at[i]) <= NEAR for i in (1, 2)) for at in needed
+        )
+    ]
+    if any(thing["readers"] > readers / 2 for thing in things):
+        return {
+            "part": "all",
+            "because": f"{things[0]['readers']} of {readers} would not miss the same thing.",
+            "take_out": [{"at": thing["at"], "in": thing["part"], "what": thing["what"][0]} for thing in things],
+            "do": "Take all of it out in one go, and let what stays use the room, so that no hole is left. Put nothing "
+            "in its place, and do not say it somewhere else. Then run 'loop ask' with --cut. But nobody misses a source, a "
+            "unit, a warning or a way out before they need it: leave those, and add their 'at' to 'keep' in the plan.",
+        }
     if seen["first_right"] <= 0.5:
         thief = next(name for name in seen["first"] if role.get(name) != "first")
         if thief == NOWHERE:
@@ -584,7 +685,7 @@ def _next_step(plan: dict[str, Any], seen: dict[str, Any], readers: int) -> dict
             }
         return {
             "part": thief,
-            "because": f"{seen['first'][thief]} of {readers} look first at {thief}.",
+            "because": f"{seen['first'][thief]} of {readers} look first at {thief}, at {seen['at_first'][thief]}.",
             "do": "Make it quieter: less contrast, color, sharpness, size or face. Do not make the right thing louder.",
         }
     if "then" in role.values() and seen["then_right"] <= 0.5:
@@ -593,21 +694,6 @@ def _next_step(plan: dict[str, Any], seen: dict[str, Any], readers: int) -> dict
             "part": part,
             "because": f"Only {round(seen['then_right'] * readers)} of {readers} ever look at {part}.",
             "do": "Tie it to what is seen first: the same color, the same shape, or a place next to it.",
-        }
-    spare = max(
-        (
-            (len(what), name)
-            for name, what in seen["spare"].items()
-            if len(what) > readers / 2 and role.get(name) != "first"
-        ),
-        default=None,
-    )
-    if spare:
-        return {
-            "part": spare[1] if spare[1] in role else "all",
-            "because": f"{spare[0]} of {readers} would not miss something in {spare[1]}.",
-            "do": "Take it out. Do not make it smaller, and put nothing in its place: "
-            + " / ".join(seen["spare"][spare[1]]),
         }
     shared = sorted(
         ((len(what), name) for name, what in seen["faults"].items() if len(what) > readers / 2), reverse=True

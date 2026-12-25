@@ -45,7 +45,7 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. `loop start` asks for it. Two looks come by themselves, and both are wrong until you have a reason: the dark page with rounded cards, and pale paper, cream or blue-gray, with one accent and small labels in capitals.
 3. **Finish it once, from parts**, and save it where the user wants it. Render all of it, open it, and only then improve it. Now there is always something to hand over.
 4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names the one part to change.
-5. **Take away before you add.** Remove what critics would not miss. Then change one part and ask new critics. If it leaves them cold, try the wild card as a rival. Two or three rounds are enough.
+5. **Take away before you add.** Say each thing once. Take out all that `loop judge` lists as not missed, and ask again with `--cut`: it stays out unless critics who see only that version tell less. Then change one part and ask new critics. If it leaves them cold, try the wild card as a rival. Two or three rounds are enough.
 6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.
 
 [Evolution loop](references/evolution-loop.md) has the details. A team that needs written proof uses the [Review ledger](references/review-ledger.md).

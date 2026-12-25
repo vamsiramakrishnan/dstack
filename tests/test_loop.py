@@ -54,7 +54,7 @@ def change(piece: Path, part: str, color: str) -> None:
 
 def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", story=None, closer=None, **ask):
     """One round with two critics for each packet. ``better`` is a version, or a letter if they only see the order."""
-    lists = {key: list(ask.pop(key, ())) for key in ("faults", "spare", "ordinary")}
+    lists = {key: list(ask.pop(key, ())) for key in ("faults", "spare", "ordinary", "missing")}
     number = len(json.loads(piece.read_text())["rounds"]) + 1
     goldfish.ask_goldfish(piece, piece.parent / f"packet-{number}", **ask)
     answers = []
@@ -269,11 +269,48 @@ def test_an_uneven_split_between_the_packets_is_refused(piece):
         goldfish.judge(piece, answers, closer="new")
 
 
-def test_what_nobody_would_miss_goes_before_faults_are_repaired(piece):
+def test_what_nobody_would_miss_goes_before_everything_else(piece):
+    """In a live run all critics would not miss a table, and the loop said: make this part quieter."""
     spare = {"at": [1, *CROWD], "what": "The second chart"}
     fault = {"at": [1, *SECOND], "what": "The label is cut off"}
-    step = play(piece, spare=[spare], faults=[fault])["next"]
-    assert step["part"] == "crowd" and step["do"].startswith("Take it out") and "second chart" in step["do"]
+    step = play(piece, new=(CROWD, SECOND), spare=[spare], faults=[fault])["next"]
+    assert [(thing["in"], thing["what"]) for thing in step["take_out"]] == [("crowd", "The second chart")]
+    assert "--cut" in step["do"]
+
+
+def test_a_cut_is_judged_alone_and_stays_unless_it_is_missed(piece):
+    """Side by side, 5 of 8 critics wanted a table back that none of 8 missed when they saw only the new version."""
+    spare = {"at": [1, *CROWD], "what": "The second chart"}
+    play(piece, spare=[spare])
+    change(piece, "crowd", "red")
+    change(piece, "second", "red")  # a cut may touch several parts
+    with pytest.raises(ValueError, match="name what you took out"):
+        goldfish.ask_goldfish(piece, piece.parent / "nameless", cut=True)
+    result = play(piece, better="old", cut=True, why="The second chart", missing=["The price"])
+    packets = sorted(file.name for file in (piece.parent / "packet-2").rglob("*.*"))
+    assert packets == ["A_1.png", "NOTE.txt"] and "did not find" in (piece.parent / "packet-2/1/NOTE.txt").read_text()
+    assert result["kept"] and result["looked_for_and_did_not_find"] == ["The price"] * 2
+    assert result["readers_tell"]["old"] and "--story misses" in result["and"]
+
+    back = goldfish.judge(piece, piece.parent / "answers-2.json", story="misses")
+    assert not back["kept"] and "crowd.css" in back["put_back"]
+    assert "take_out" not in back["next"]  # it was needed, so nobody is sent to take it out once more
+
+
+def test_critics_mean_the_same_thing_when_they_point_at_the_same_place(piece):
+    """One part held a table, notes and half of a chart. So four remarks about "notes" were taken for one."""
+    result = play(piece, spare=[{"at": [1, *CROWD], "what": "A note"}, {"at": [1, 0.99, 0.99], "what": "A source"}])
+    assert len(result["next"]["take_out"]) == 2
+    apart = [{"reader": n, "new": {"spare": [{"at": [1, n / 5, 0.5], "what": f"Thing {n}"}]}} for n in range(1, 5)]
+    assert goldfish._same_thing(apart, "new", {}) == []
+
+
+def test_a_part_can_be_in_several_places(piece):
+    plan = json.loads(piece.read_text())
+    plan["parts"][1]["boxes"]["1"] = [[0, 0, 0.1, 0.1], [0.9, 0.9, 0.1, 0.1]]
+    piece.write_text(json.dumps(plan))
+    name = plan["parts"][1]["name"]
+    assert play(piece, new=((0.95, 0.95), HERO))["looked_first_at"] == {name: 2}
 
 
 def test_the_look_that_comes_by_itself_is_named(tmp_path):
@@ -334,3 +371,10 @@ def test_what_tells_something_needs_a_turn_and_what_people_use_does_not(piece, m
             goldfish.ask_goldfish(piece, piece.parent / "packet")
     else:
         assert goldfish.ask_goldfish(piece, piece.parent / "packet")["ok"]
+
+
+def test_a_source_can_be_kept_although_nobody_would_miss_it(piece):
+    plan = json.loads(piece.read_text())
+    piece.write_text(json.dumps(plan | {"keep": [[1, *CROWD]]}))
+    step = play(piece, spare=[{"at": [1, *CROWD], "what": "The source"}])["next"]
+    assert not step or "take_out" not in step

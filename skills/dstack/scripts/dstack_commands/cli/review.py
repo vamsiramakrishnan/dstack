@@ -163,7 +163,12 @@ _LOOP_ACTIONS: dict[str, Action] = {
             "--changed": {
                 "help": "From the second round: the one part that you changed, or 'all' for a new structure."
             },
-            "--why": {"default": "", "help": "What the change should do."},
+            "--cut": {
+                "action": "store_true",
+                "help": "You only took things out, from any part. Critics then see this version alone, because next to "
+                "a fuller one they want everything back.",
+            },
+            "--why": {"default": "", "help": "What the change should do, or what you took out."},
             "--backend": {
                 "choices": ("local", "gemini"),
                 "default": "local",
@@ -203,7 +208,7 @@ def _run_loop(args: argparse.Namespace) -> int | None:
         return emit_action(args, judge(args.file, args.answers, story=args.story, closer=args.closer))
     if not 1 <= args.readers <= 12:
         raise ValueError("--readers takes a number from 1 to 12.")
-    options = {name: getattr(args, name) for name in ("changed", "why", "backend", "readers", "model")}
+    options = {name: getattr(args, name) for name in ("changed", "cut", "why", "backend", "readers", "model")}
     return emit_action(args, ask_goldfish(args.file, args.out_dir, **options))
 
 
