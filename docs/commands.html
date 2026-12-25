@@ -869,7 +869,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>ask --changed CHANGED</code></dt><dd>From the second round: the one part that you changed, or 'all' for a new structure.</dd>
 <dt><code>ask --why WHY</code></dt><dd>What the change should do.</dd>
 <dt><code>ask --backend {local,gemini}</code></dt><dd>Local only writes the packet. Gemini also asks the critics, and sends them the views.</dd>
-<dt><code>ask --readers READERS</code></dt><dd>With --backend gemini: how many critics (default: 3).</dd>
+<dt><code>ask --readers READERS</code></dt><dd>With --backend gemini: how many critics (default: 4).</dd>
 <dt><code>ask --model MODEL</code></dt><dd>With --backend gemini (default: gemini-flash-latest).</dd>
 <dt><code>ask --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>ask --answers UNUSED:--ANSWERS</code></dt><dd>==SUPPRESS==</dd>
@@ -877,7 +877,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>ask --closer UNUSED:--CLOSER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>judge</code></dt><dd>Keep or undo the change, and name the one part to work on next</dd>
 <dt><code>judge FILE</code></dt><dd>Path to the plan of the piece.</dd>
-<dt><code>judge --answers ANSWERS</code></dt><dd>Required. JSON list with what each critic answered.</dd>
+<dt><code>judge --answers ANSWERS</code></dt><dd>Required. JSON list with what each critic answered, in any order.</dd>
 <dt><code>judge --story {fits,misses}</code></dt><dd>Whether the readers tell what the piece should say. It is not done until this fits.</dd>
 <dt><code>judge --closer {new,old,same}</code></dt><dd>Which version makes the readers tell more of what you meant. It outweighs which one they like.</dd>
 <dt><code>judge --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>

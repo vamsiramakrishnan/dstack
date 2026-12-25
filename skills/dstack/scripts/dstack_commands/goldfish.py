@@ -15,7 +15,6 @@ import hashlib
 import io
 import json
 import re
-import secrets
 import shutil
 import time
 import urllib.error
@@ -29,12 +28,15 @@ from typing import Any
 from PIL import Image
 
 from .common import _load_json_file
+from .looks import compare_look
 from .ways import EFFECTS, MEDIA, suggest_ways
 
 QUESTIONS: dict[str, str] = {
     "say": "What should somebody have felt or understood when they look away? One sentence.",
     "does": f"What does the piece do to them? One of: {', '.join(EFFECTS)}.",
     "fades": "What is there but should not be noticed?",
+    "look_from": "Which real thing in the world of this subject do the colors, the type and the material come from? "
+    "Name the thing, not a style or a designer: the enamel sign at the stop, the tape on a removal box.",
     "views": "Pictures of the piece, in order: the picture, each screen size, the slides, or frames of the film.",
     "parts": "What it is built from. Each has a name, a role (first, then or quiet), its files, and its boxes: "
     "{view number: [x, y, width, height]}, from 0 to 1. Files that several parts need go into 'shared'.",
@@ -63,6 +65,7 @@ def start_loop(path: str | Path, medium: str) -> dict[str, Any]:
         "say": "",
         "does": "",
         "fades": "",
+        "look_from": "",
         "views": [],
         "parts": [part],
         "shared": [],
@@ -144,26 +147,32 @@ def _best(plan: dict[str, Any]) -> dict[str, Any] | None:
     return next((entry for entry in reversed(plan["rounds"]) if entry.get("kept")), None)
 
 
-def _note(medium: str, versions: Sequence[str], views: int) -> str:
+def _note(medium: str, packet: int, versions: Sequence[str], views: int) -> str:
     several = len(versions) > 1
-    look = '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", "faults": [{"at": [view, x, y], "what": "..."}]}'
+    look = (
+        '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", '
+        '"spare": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
+    )
     shape = ", ".join(f'"{version}": {look}' for version in versions)
     choice = ', "better": "A, B or same", "because": "..."' if several else ""
     return (
-        f"You see {'two versions, A and B, of one thing' if several else 'one thing, called A'}, and you know nothing about it.\n"
-        f"The files are named after the version and the view: A_1 is view 1 of A.{f' There are {views} views.' if views > 1 else ''}\n"
+        f"You see {'two versions, A and B, of one thing' if several else 'one thing, called A'}, "
+        "and you know nothing about it.\n"
+        "The files are named after the version and the view: A_1 is view 1 of A."
+        f"{f' There are {views} views.' if views > 1 else ''}\n"
         "It was made with a computer, so do not judge whether it looks real.\n\n"
-        "looks: where your eyes go first, next and last. Each is a point such as [1, 0.4, 0.6]: the number of the view, then x and y from 0 to 1, measured "
-        "from its top left corner.\n"
+        "looks: where your eyes go first, next and last. Each is a point such as [1, 0.4, 0.6]: the number of the "
+        "view, then x and y from 0 to 1, measured from its top left corner.\n"
         f"tells: what it leaves you with, in two sentences at most. {LAST_QUESTION[medium]}\n"
-        "faults: up to three things that weaken it, each with the point where it is. Say what you see there, not how to "
-        "repair it. Leave the list empty if nothing does.\n"
+        "spare: up to three things that you would not miss if they were gone. Leave the list empty if you need all.\n"
+        "faults: up to three things that weaken it. Say what you see there, not how to repair it. Leave the list empty "
+        "if nothing does.\n"
         + (
             "better: the version that you would rather keep, and because: what you can see that makes it so.\n"
             if several
             else ""
         )
-        + f"\nAnswer with this JSON and nothing else:\n{{{shape}{choice}}}\n"
+        + f'\nAnswer with this JSON and nothing else:\n{{"packet": {packet}, {shape}{choice}}}\n'
     )
 
 
@@ -174,7 +183,7 @@ def ask_goldfish(
     changed: str | None = None,
     why: str = "",
     backend: str = "local",
-    readers: int = 3,
+    readers: int = 4,
     model: str = DEFAULT_CRITIC,
 ) -> dict[str, Any]:
     """Keep a copy of this version, and make a packet for critics who know nothing about it."""
@@ -215,69 +224,88 @@ def ask_goldfish(
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / file, copy)
 
-    sides = {"A": number} if not best else dict(zip("AB", (number, best["round"]), strict=True))
-    if best and secrets.randbelow(2):
-        sides = {"A": best["round"], "B": number}
-    packet = Path(out_dir)
-    if packet.exists() and any(packet.iterdir()):
-        raise ValueError(f"{packet} is not empty. A critic must not find an older packet in it.")
-    packet.mkdir(parents=True, exist_ok=True)
-    pictures = []
-    for side, at in sides.items():
-        for index, view in enumerate(plan["views"], start=1):
-            picture = packet / f"{side}_{index}{Path(view).suffix.lower()}"
-            shutil.copyfile(_store(source) / str(at) / view, picture)
-            pictures.append(picture)
-    note = _note(plan["medium"], list(sides), len(plan["views"]))
-    (packet / "NOTE.txt").write_text(note, encoding="utf-8")
-    plan["rounds"].append({"round": number, "changed": changed, "why": why.strip(), "sides": sides})
-    plan["rounds"][-1]["boxes"] = _boxes(plan)
-    result: dict[str, Any] = {"ok": True, "round": number, "packet": str(packet)}
+    # Critics often take the version that they see first. So half of them get the new one as A, and half as B.
+    sides = [{"A": number}]
+    if best:
+        sides = [{"A": number, "B": best["round"]}, {"A": best["round"], "B": number}]
+        if backend == "gemini" and readers % 2:
+            raise ValueError("--readers takes an even number, because each half sees the versions in another order.")
+    out = Path(out_dir)
+    if out.exists() and any(out.iterdir()):
+        raise ValueError(f"{out} is not empty. A critic must not find an older packet in it.")
+    packets: list[tuple[list[Path], str]] = []
+    for name, versions in enumerate(sides, start=1):
+        packet = out / str(name)
+        packet.mkdir(parents=True, exist_ok=True)
+        pictures = []
+        for side, at in versions.items():
+            for index, view in enumerate(plan["views"], start=1):
+                picture = packet / f"{side}_{index}{Path(view).suffix.lower()}"
+                shutil.copyfile(_store(source) / str(at) / view, picture)
+                pictures.append(picture)
+        note = _note(plan["medium"], name, list(versions), len(plan["views"]))
+        (packet / "NOTE.txt").write_text(note, encoding="utf-8")
+        packets.append((pictures, note))
+    entry = {"round": number, "changed": changed, "why": why.strip(), "sides": sides, "boxes": _boxes(plan)}
+    plan["rounds"].append(entry)
+    result: dict[str, Any] = {
+        "ok": True,
+        "round": number,
+        "packets": [str(out / str(n + 1)) for n in range(len(sides))],
+    }
+    if plan["medium"] != "picture":  # a photograph takes its colors from its place
+        result["look"] = compare_look(source.parent / plan["views"][0], source)
     if backend == "gemini":
         answers = _store(source) / str(number) / "answers.json"
         try:
-            found = _ask_gemini(pictures, note, readers, model)
+            found = _ask_gemini(packets, readers // len(sides), model)
         except Exception:
-            shutil.rmtree(packet)  # it was empty before, and the next try needs it to be
+            shutil.rmtree(out)  # it was empty before, and the next try needs it to be
             raise
         answers.write_text(json.dumps(found, indent=2, ensure_ascii=False), encoding="utf-8")
         result |= {"answers": str(answers), "readers": len(found)}
         result["next"] = f"loop judge {path} --answers {answers}"
     else:
+        who = "Start two agents for each packet" if best else "Start three agents"
         result["next"] = (
-            "Give the packet, and nothing else, to three separate agents that have not seen the work. Put their answers "
-            "in one JSON list, outside the packet, and run 'loop judge' with it."
+            f"{who} that have not seen the work, and give each one its packet and nothing else. Put all their answers "
+            f"in one JSON list outside {out}, and run 'loop judge {path} --answers <list>'."
         )
     source.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return result
 
 
-def _ask_gemini(pictures: Sequence[Path], note: str, readers: int, model: str) -> list[dict[str, Any]]:
+def _ask_gemini(packets: Sequence[tuple[list[Path], str]], each: int, model: str) -> list[dict[str, Any]]:
+    """As many answers to every packet, because the order of the versions sways a critic."""
     from .edit_study import _resolve_gemini_api_key
 
     key = _resolve_gemini_api_key()
     if not key:
-        raise ValueError("--backend gemini needs a Gemini API key. Without one, give the packet to separate agents.")
-    parts: list[dict[str, Any]] = []
-    for picture in pictures:
-        with Image.open(picture) as opened:
-            small = opened.convert("RGB")
-        small.thumbnail((1600, 1600))
-        data = io.BytesIO()
-        small.save(data, "JPEG", quality=90)
-        parts += [
-            {"text": picture.stem},
-            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(data.getvalue()).decode()}},
-        ]
-    body = {
-        "contents": [{"parts": [*parts, {"text": note}]}],
-        "generationConfig": {"responseMimeType": "application/json"},
-    }
+        raise ValueError("--backend gemini needs a Gemini API key. Without one, give the packets to separate agents.")
+    bodies = []
+    for pictures, note in packets:
+        parts: list[dict[str, Any]] = []
+        for picture in pictures:
+            with Image.open(picture) as opened:
+                small = opened.convert("RGB")
+            small.thumbnail((1600, 1600))
+            data = io.BytesIO()
+            small.save(data, "JPEG", quality=90)
+            parts += [
+                {"text": picture.stem},
+                {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(data.getvalue()).decode()}},
+            ]
+        bodies.append(
+            {
+                "contents": [{"parts": [*parts, {"text": note}]}],
+                "generationConfig": {"responseMimeType": "application/json"},
+            }
+        )
 
-    def read(_: int) -> dict[str, Any] | None:
+    def read(turn: int) -> dict[str, Any] | None:
         request = urllib.request.Request(
             f"{_FAMILY}/{model}:generateContent",
-            json.dumps(body).encode(),
+            json.dumps(bodies[turn % len(bodies)]).encode(),
             {"Content-Type": "application/json", "x-goog-api-key": key},
         )
         for wait in (3, 10, 25, 0):
@@ -296,15 +324,15 @@ def _ask_gemini(pictures: Sequence[Path], note: str, readers: int, model: str) -
             found = json.loads(re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M))
         except (KeyError, IndexError, json.JSONDecodeError):
             return None  # one reader who does not finish does not spoil the round; the number of readers is reported
-        return found if isinstance(found, dict) else None
+        return {**found, "packet": turn % len(bodies) + 1} if isinstance(found, dict) else None
 
-    with ThreadPoolExecutor(min(readers, 4)) as pool:
-        answers = [answer for answer in pool.map(read, range(readers)) if answer]
-    if not answers:
-        raise RuntimeError(
-            "No reader answered with the JSON that the note asks for. Try again, or use another --model."
-        )
-    return answers
+    with ThreadPoolExecutor(min(each * len(bodies), 6)) as pool:
+        answers = [answer for answer in pool.map(read, range(each * len(bodies))) if answer]
+    answered = [[answer for answer in answers if answer["packet"] == name + 1] for name in range(len(bodies))]
+    even = min(map(len, answered))
+    if not even:
+        raise RuntimeError("Too few readers answered with the JSON that the note asks for. Try again.")
+    return [answer for some in answered for answer in some[:even]]
 
 
 NOWHERE = "a place outside every part"
@@ -328,20 +356,21 @@ def _at(boxes: dict[str, dict[str, Any]], point: tuple[int, float, float]) -> st
     return min(hit)[1] if hit else None
 
 
-def _points(answer: dict[str, Any], side: str, reader: int) -> list[tuple[int, float, float]]:
+def _points(answer: dict[str, Any], which: str) -> list[tuple[int, float, float]]:
     try:
-        points = [_place(point) for point in answer[side]["looks"]]
+        points = [_place(point) for point in answer[which]["looks"]]
     except (KeyError, TypeError, ValueError):
         points = []
     if not points:
-        raise ValueError(f'Reader {reader}: "{side}" has no list of looks such as [[1, 0.4, 0.6], ...].')
+        side = answer[which]["side"]
+        raise ValueError(f'Reader {answer["reader"]}: "{side}" has no list of looks such as [[1, 0.4, 0.6], ...].')
     return points
 
 
-def _faults(answer: dict[str, Any]) -> list[tuple[tuple[int, float, float] | None, str]]:
-    """What a reader does not like. A fault without a usable point still counts, only not for a part."""
+def _named(answer: dict[str, Any], key: str) -> list[tuple[tuple[int, float, float] | None, str]]:
+    """What a reader faults or would not miss. Without a usable point it still counts, only not for a part."""
     found = []
-    for fault in answer.get("faults") or ():
+    for fault in answer.get(key) or ():
         try:
             at = _place(fault["at"])
         except (KeyError, TypeError, ValueError):
@@ -354,33 +383,57 @@ def _boxes(plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {part["name"]: dict(part.get("boxes") or {}) for part in plan["parts"]}
 
 
-def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], side: str) -> dict[str, Any]:
-    entry = plan["rounds"][plan["rounds"][-1]["sides"][side] - 1]
-    boxes = entry["boxes"]  # where the parts were in that version, which is not where they are now
+def _sorted_out(entry: dict[str, Any], answers: Any, file: str | Path) -> list[dict[str, Any]]:
+    """The answers by version, 'new' and 'old', whatever letter each critic saw."""
+    answers = answers if isinstance(answers, list) else [answers]
+    if not answers or not all(isinstance(answer, dict) for answer in answers):
+        raise ValueError(f"{file} holds no answers.")
+    out, count = [], Counter()
+    for reader, answer in enumerate(answers, start=1):
+        packet = answer.get("packet", 1 if len(entry["sides"]) == 1 else None)
+        if packet not in range(1, len(entry["sides"]) + 1):
+            raise ValueError(f'Reader {reader}: "packet" has to be the number in their note.')
+        count[packet] += 1
+        letters = {side: "new" if at == entry["round"] else "old" for side, at in entry["sides"][packet - 1].items()}
+        found = {which: {**(answer.get(side) or {}), "side": side} for side, which in letters.items()}
+        better = str(answer.get("better", "same")).strip().upper()
+        out.append({**found, "better": letters.get(better, "same"), "took": better, "reader": reader})
+    if len(set(count.values())) > 1 or len(count) != len(entry["sides"]):
+        raise ValueError(
+            "Each packet needs the same number of answers. Critics lean towards the version that they see first, and "
+            "only an even split cancels that."
+        )
+    return out
+
+
+def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, number: int) -> dict[str, Any]:
+    boxes = plan["rounds"][number - 1]["boxes"]  # where the parts were in that version, not where they are now
     role = {part["name"]: part["role"] for part in plan["parts"]}
     first: Counter[str] = Counter()
     second, strays = 0, []
-    for reader, answer in enumerate(answers, start=1):
-        looks = [_at(boxes, point) for point in _points(answer, side, reader)]
+    for answer in answers:
+        points = _points(answer, which)
+        looks = [_at(boxes, point) for point in points]
         first[looks[0] or NOWHERE] += 1
         if looks[0] is None:
-            strays.append(list(_points(answer, side, reader)[0]))
+            strays.append(list(points[0]))
         second += any(name and role.get(name) == "then" for name in looks[1:])
-    faults: dict[str, list[str]] = {}
-    for answer in answers:
-        named = {}
-        for at, what in _faults(answer[side]):
-            named.setdefault((at and _at(boxes, at)) or NOWHERE, what)
-        for name, what in named.items():  # one reader counts once for a part
-            faults.setdefault(name, []).append(what)
+    by_part: dict[str, dict[str, list[str]]] = {"faults": {}, "spare": {}}
+    for key, parts in by_part.items():
+        for answer in answers:
+            named: dict[str, str] = {}
+            for at, what in _named(answer[which], key):
+                named.setdefault((at and _at(boxes, at)) or NOWHERE, what)
+            for name, what in named.items():  # one reader counts once for a part
+                parts.setdefault(name, []).append(what)
     right = sum(count for name, count in first.items() if role.get(name) == "first")
     return {
         "first": dict(first.most_common()),
         "first_right": right / len(answers),
         "then_right": second / len(answers),
-        "faults": faults,
+        **by_part,
         "strays": strays,
-        "tells": [str(answer[side].get("tells", "")) for answer in answers],
+        "tells": [str(answer[which].get("tells", "")) for answer in answers],
     }
 
 
@@ -401,35 +454,28 @@ def judge(
     if before is not None and story is closer is None:
         raise ValueError("This round is judged. Add --story or --closer, or change a part and run 'loop ask'.")
     closer = entry["closer"] = closer or entry.get("closer")
-    answers = _load_json_file(answers_file)
-    answers = answers if isinstance(answers, list) else [answers]
-    if not answers or not all(isinstance(answer, dict) for answer in answers):
-        raise ValueError(f"{answers_file} holds no answers.")
-    sides, number = entry["sides"], entry["round"]
-    mine = next(side for side, at in sides.items() if at == number)
-    seen = {at: _seen(plan, answers, side) for side, at in sides.items()}
+    answers, number = _sorted_out(entry, _load_json_file(answers_file), answers_file), entry["round"]
+    rivals = {which: at for at in entry["sides"][0].values() for which in [("old", "new")[at == number]]}
+    seen = {at: _seen(plan, answers, which, at) for which, at in rivals.items()}
     new, old, reason = seen[number], None, "It is the first version."
     kept = True
-    if len(sides) > 1:
-        old_side = "B" if mine == "A" else "A"
-        old = seen[sides[old_side]]
-        votes = Counter(str(answer.get("better", "same")).strip().upper() for answer in answers)
-        entry["votes"] = {
-            "new": votes[mine],
-            "old": votes[old_side],
-            "same": len(answers) - votes[mine] - votes[old_side],
-        }
+    if "old" in rivals:
+        old = seen[rivals["old"]]
+        votes = Counter(answer["better"] for answer in answers)
+        entry["votes"] = {which: votes[which] for which in ("new", "old", "same")}
         # One reader who looks elsewhere is chance. Two, or the majority, are not.
         lost = round((old["first_right"] - new["first_right"]) * len(answers))
         fell = lost > 1 or new["first_right"] <= 0.5 < old["first_right"]
-        liked = votes[mine] > votes[old_side] or (
-            votes[mine] == votes[old_side] and new["first_right"] > old["first_right"]
+        liked = votes["new"] > votes["old"] or (
+            votes["new"] == votes["old"] and new["first_right"] > old["first_right"]
         )
         # Critics like the cleaner version. If that alone decided, every round would polish the meaning away.
         kept = not fell and (closer == "new" or (liked and closer != "old"))
-        reason = f"{votes[mine]} of {len(answers)} prefer the new version, and {votes[old_side]} the old one." + (
+        reason = f"{votes['new']} of {len(answers)} prefer the new version, and {votes['old']} the old one." + (
             " Fewer of them look at the right thing first." if fell else ""
         )
+        if len({answer["took"] for answer in answers}) == 1 and votes["new"] == votes["old"]:
+            reason += " All of them took the version that they saw first, so they see no real difference."
         if closer in ("new", "old") and not fell:
             reason += f" What the {closer} one tells is closer to what you meant, and that comes first."
     entry["kept"], entry["reason"] = kept, reason
@@ -475,6 +521,7 @@ def judge(
         "meant": plan["say"],
         "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
         "faults": now["faults"],
+        "would_not_miss": now["spare"],
         "done": done,
         "next": work
         or (
@@ -513,6 +560,21 @@ def _next_step(plan: dict[str, Any], seen: dict[str, Any], readers: int) -> dict
             "part": part,
             "because": f"Only {round(seen['then_right'] * readers)} of {readers} ever look at {part}.",
             "do": "Tie it to what is seen first: the same color, the same shape, or a place next to it.",
+        }
+    spare = max(
+        (
+            (len(what), name)
+            for name, what in seen["spare"].items()
+            if len(what) > readers / 2 and role.get(name) != "first"
+        ),
+        default=None,
+    )
+    if spare:
+        return {
+            "part": spare[1] if spare[1] in role else "all",
+            "because": f"{spare[0]} of {readers} would not miss something in {spare[1]}.",
+            "do": "Take it out. Do not make it smaller, and put nothing in its place: "
+            + " / ".join(seen["spare"][spare[1]]),
         }
     shared = sorted(
         ((len(what), name) for name, what in seen["faults"].items() if len(what) > readers / 2), reverse=True

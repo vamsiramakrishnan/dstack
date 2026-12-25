@@ -41,14 +41,14 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 
 ## The loop
 
-1. **Say what it does to people**, in one line. `ways suggest` offers three ways to do that in your medium: two that fit what this user kept before, and a wild card. [Craft grammar](references/craft-grammar.md) and the shelf give it a look.
-2. **Make two or three versions that differ in structure**, such as layout, viewpoint, density or what the viewer can do. A new tint is not a version. One must reject the default look of a dark page with rounded cards. Render each and open the picture before you judge it.
-3. **Compare blind.** Put them on one sheet with `blind-pack`, or `review-sheet --blind` for close crops, and the key elsewhere with `--key-out`. Give the sheet and the brief, and nothing else, to a separate agent that has not seen the work, or give the user a `comp-sheet --blind` page. `grade-ab` opens the key. When the user chose, `ways keep` remembers it.
-4. **Improve one part at a time.** `loop ask` shows the winner to critics who know nothing. `loop judge` finds the part that they stumble over. Change only that one and ask again: the change stays if they prefer it, or the files go back. After two failures it asks for another way. `review-ledger` keeps proof.
-5. **Measure.** Run the checks in your row. A check that fails names the element and the number to reach.
-6. **Let a fresh reviewer accept it.** `review-ledger accept-pack` makes a packet without the history. Hand it to an agent that has seen none of this, or to the user. If nobody else has checked the work, say so when you deliver it.
+1. **Say what it does to people**, in one line. `ways suggest` offers three ways for your medium: two that fit what this user kept before, and a wild card.
+2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. `loop start` asks for it. Two looks come by themselves, and both are wrong until you have a reason: the dark page with rounded cards, and cream paper with a serif title and one red accent.
+3. **Build it from parts**, then a rival from the wild card. Open each picture before you judge it.
+4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names the one part to change.
+5. **Take away before you add.** Remove what critics would not miss. Then change one part and ask new critics. Two or three rounds are enough, so keep a third of the budget for them.
+6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.
 
-[Evolution loop](references/evolution-loop.md) has the details and a run to paste.
+[Evolution loop](references/evolution-loop.md) has the details. A team that needs written proof uses the [Review ledger](references/review-ledger.md).
 
 ## The shelf
 

@@ -65,9 +65,11 @@
       "round": 1,
       "changed": null,
       "why": "",
-      "sides": {
-        "A": 1
-      },
+      "sides": [
+        {
+          "A": 1
+        }
+      ],
       "boxes": {
         "the reason": {
           "1": [
@@ -103,5 +105,6 @@
         }
       }
     }
-  ]
+  ],
+  "look_from": "The ledger of the accounts office: ruled paper, and a red stamp on the line that is wrong"
 }

@@ -291,7 +291,8 @@ def suggest_ways(path: str | Path, does: str, medium: str, brief: str) -> dict[s
         "does": f"{does}: {EFFECTS[does]}",
         "ways": [*(show(name, "likely") for name in names[:2]), *(show(name, "wild card") for name in rest[:1])],
         "choices_so_far": len(chosen),
-        "next": "Build all three, compare them blind, let the user choose, and write that down with 'ways keep'.",
+        "next": "Build the first one, and let critics see it: 'loop start piece.json --medium "
+        f"{medium}', then 'loop ask'. Build the wild card as its rival, and ask again with --changed all.",
     }
 
 

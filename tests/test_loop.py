@@ -11,9 +11,14 @@ import pytest
 from PIL import Image
 
 from dstack_commands import expose as exposure
-from dstack_commands import goldfish, ways
+from dstack_commands import goldfish, looks, ways
 
 HERO, SECOND, CROWD = (0.2, 0.2), (0.7, 0.7), (0.5, 0.05)
+
+
+@pytest.fixture(autouse=True)
+def nobodys_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 @pytest.fixture
@@ -27,6 +32,7 @@ def piece(tmp_path) -> Path:
         "say": "One of them is wrong",
         "does": "one-left",
         "fades": "The rest",
+        "look_from": "The enamel sign at the stop",
         "views": ["view.png"],
         "shared": ["frame.css"],
         "parts": [
@@ -44,45 +50,32 @@ def change(piece: Path, part: str, color: str) -> None:
     Image.new("RGB", (60, 40), color).save(piece.parent / "view.png")
 
 
-def play(
-    piece: Path,
-    *,
-    new=(HERO, SECOND),
-    old=(HERO, SECOND),
-    better="new",
-    faults=(),
-    readers=3,
-    story=None,
-    closer=None,
-    **ask,
-):
+def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", story=None, closer=None, **ask):
+    """One round with two critics for each packet. ``better`` is a version, or a letter if they only see the order."""
+    faults, spare = ask.pop("faults", ()), ask.pop("spare", ())
     number = len(json.loads(piece.read_text())["rounds"]) + 1
     goldfish.ask_goldfish(piece, piece.parent / f"packet-{number}", **ask)
-    sides = json.loads(piece.read_text())["rounds"][-1]["sides"]
-    letter = {"new" if at == number else "old": side for side, at in sides.items()}
-    look = {"new": new, "old": old}
-    answer = {
-        letter[which]: {
-            "looks": [[f"{letter[which]}_1", *point] for point in look[which]],
-            "tells": "A story",
-            "faults": list(faults),
-        }
-        for which in letter
-    }
-    answer["better"] = letter.get(better, "same")
-    answers = piece.parent / f"answers-{number}.json"
-    answers.write_text(json.dumps([answer] * readers))
-    return goldfish.judge(piece, answers, story=story, closer=closer)
+    answers = []
+    for packet, sides in enumerate(json.loads(piece.read_text())["rounds"][-1]["sides"], start=1):
+        letter = {"new" if at == number else "old": side for side, at in sides.items()}
+        answer = {"packet": packet, "better": letter.get(better, better)}
+        for which, side in letter.items():
+            looks = [[f"{side}_1", *point] for point in {"new": new, "old": old}[which]]
+            answer[side] = {"looks": looks, "tells": "A story", "faults": list(faults), "spare": list(spare)}
+        answers += [answer] * 2
+    path = piece.parent / f"answers-{number}.json"
+    path.write_text(json.dumps(answers))
+    return goldfish.judge(piece, path, story=story, closer=closer)
 
 
 def test_the_loop_finds_the_part_that_steals_the_first_look(piece):
     result = play(piece, new=(CROWD, SECOND))
     assert result["kept"] and result["next"]["part"] == "crowd"
-    assert result["looked_first_at"] == {"crowd": 3}
+    assert result["looked_first_at"] == {"crowd": 2}
 
 
 def test_the_smaller_part_is_meant_when_two_overlap(piece):
-    assert play(piece)["looked_first_at"] == {"hero": 3}
+    assert play(piece)["looked_first_at"] == {"hero": 2}
 
 
 def test_a_part_that_nobody_finds_comes_next(piece):
@@ -168,9 +161,11 @@ def test_the_critic_is_told_nothing_about_the_piece(piece):
     play(piece)
     change(piece, "crowd", "red")
     play(piece, changed="crowd", why="Quieter")
-    packet = piece.parent / "packet-2"
-    assert sorted(file.name for file in packet.iterdir()) == ["A_1.png", "B_1.png", "NOTE.txt"]
-    note = (packet / "NOTE.txt").read_text().lower()
+    first, second = (piece.parent / "packet-2" / name for name in "12")
+    for packet in (first, second):
+        assert sorted(file.name for file in packet.iterdir()) == ["A_1.png", "B_1.png", "NOTE.txt"]
+    assert (first / "A_1.png").read_bytes() == (second / "B_1.png").read_bytes()
+    note = (first / "NOTE.txt").read_text().lower()
     assert not [word for word in ("hero", "crowd", "wrong", "quieter", "round", "new version") if word in note]
 
 
@@ -252,3 +247,44 @@ def test_meaning_does_not_save_a_version_that_nobody_looks_at_right(piece):
     play(piece)
     change(piece, "crowd", "red")
     assert not play(piece, new=(CROWD, SECOND), closer="new", changed="crowd", why="Says more")["kept"]
+
+
+def test_critics_who_take_the_first_version_they_see_decide_nothing(piece):
+    """In a live run, six of six took "A", whichever version it was. With one order for all, that was a clear win."""
+    play(piece)
+    change(piece, "crowd", "red")
+    result = play(piece, better="A", changed="crowd", why="Quieter")
+    assert not result["kept"] and "no real difference" in result["reason"]
+
+
+def test_an_uneven_split_between_the_packets_is_refused(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    play(piece, changed="crowd", why="Quieter")
+    answers = piece.parent / "answers-2.json"
+    answers.write_text(json.dumps(json.loads(answers.read_text())[:3]))
+    with pytest.raises(ValueError, match="same number of answers"):
+        goldfish.judge(piece, answers, closer="new")
+
+
+def test_what_nobody_would_miss_goes_before_faults_are_repaired(piece):
+    spare = {"at": [1, *CROWD], "what": "The second chart"}
+    fault = {"at": [1, *SECOND], "what": "The label is cut off"}
+    step = play(piece, spare=[spare], faults=[fault])["next"]
+    assert step["part"] == "crowd" and step["do"].startswith("Take it out") and "second chart" in step["do"]
+
+
+def test_the_look_that_comes_by_itself_is_named(tmp_path):
+    def look(name, ground, accent):
+        view = tmp_path / f"{name}.png"
+        page = Image.new("RGB", (400, 300), ground)
+        page.paste(accent, (20, 20, 120, 60))
+        page.save(view)
+        return looks.compare_look(view, name, tmp_path / "looks.jsonl")
+
+    habit = look("one", "#f4f0e8", "#b23a24")
+    assert (habit["ground"], habit["accent"]) == ("cream", "red") and "nobody chooses" in habit["habit"]
+    assert "habit" not in look("two", "#1f5fa8", "#ffd400")
+    assert "habit" not in look("three", "#1f5fa8", "#ffd400")
+    assert "2 of the last 3" in look("four", "#1f5fa8", "#ffd400")["habit"]
+    assert look("white", "#ffffff", "#ffffff") == {"ground": "white", "accent": "none"}

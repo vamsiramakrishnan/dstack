@@ -169,7 +169,7 @@ _LOOP_ACTIONS: dict[str, Action] = {
                 "default": "local",
                 "help": "Local only writes the packet. Gemini also asks the critics, and sends them the views.",
             },
-            "--readers": {"type": int, "default": 3, "help": "With --backend gemini: how many critics (default: 3)."},
+            "--readers": {"type": int, "default": 4, "help": "With --backend gemini: how many critics (default: 4)."},
             "--model": {"default": DEFAULT_CRITIC, "help": f"With --backend gemini (default: {DEFAULT_CRITIC})."},
         },
     ),
@@ -177,7 +177,7 @@ _LOOP_ACTIONS: dict[str, Action] = {
         "Keep or undo the change, and name the one part to work on next",
         "loop judge examples/loop/asked.json --answers examples/loop/answers.json",
         {
-            "--answers": {"required": True, "help": "JSON list with what each critic answered."},
+            "--answers": {"required": True, "help": "JSON list with what each critic answered, in any order."},
             "--story": {
                 "choices": ("fits", "misses"),
                 "help": "Whether the readers tell what the piece should say. It is not done until this fits.",

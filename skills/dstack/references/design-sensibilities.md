@@ -80,6 +80,8 @@ Design these with the first version, not after it. People meet them on the worst
 
 ### Verified Relational Chords (WCAG 2.1 AA/AAA Checked via `dstack_cli.py contrast`)
 
+These are checked for contrast. They are not a recommendation: half of them are cream with a red or brown accent, and that has become a habit. First take the colors from the subject's own world, and check them with `contrast`. Use a chord when the subject gives none.
+
 | Chord ID (`data-chord`) | Lineage | Ground | Surface | Primary Ink | Muted Ink | Accent 1 | Accent 2 |
 |---|---|---|---|---|---|---|---|
 | `wada-vermilion-bone` | Sanzo Wada · Editorial | `#F4EFE4` | `#FAF7F0` | `#1E1B18` (`14.9:1`) | `#5E574E` (`6.2:1`) | `#B63322` (`5.2:1`) | `#1F4B6E` (`8.0:1`) |
