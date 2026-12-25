@@ -11,7 +11,7 @@ say what it does → finish it once → ask critics who forget → change or rem
 - `ways suggest taste.jsonl --does <effect> --medium <medium> --brief "..."` offers three ways to do that to somebody. Sketch them in a line or two each, and build the one that tells most. Keep the wild card for step 4.
 - `loop start piece.json --medium <medium>` writes a plan with questions, in the folder where the user wants the result. Answer them before you build.
 - **Look for the turn.** What does everybody expect here, and what is there instead? In a chart it is the total that looks flat while one school runs away. In a film it is the person whom we stay with, and the last view that the first one did not promise. In a test, critics took a plainly drawn film with such an end over a better drawn one without it, eight to none.
-- **Take the look from the subject, not from a style.** A bus line has enamel signs, printed tickets and sodium light. A leaking school has meter glass and wet concrete. Name one such thing under `look_from`, and take the ground, the type and the material from it. Without that, everything comes out on cream paper with a serif title, a small label above it and one red accent. `loop ask` measures the ground, and says so when it sees that habit.
+- **Take the look from the subject, not from a style.** A bus line has enamel signs, printed tickets and sodium light. A leaking school has meter glass and wet concrete. Name one such thing under `look_from`, and take the ground, the type and the material from it. Without that, everything comes out on cream paper with a serif title and a red accent, or on a pale blue-gray with rounded cards and small typewriter labels. An object with a color of its own gives you more than its name: use its real ground, its real lettering, and how it is made. `loop ask` measures the ground, and says so when it sees a habit.
 - When place, pose or shadow carries the piece, let `solve <project>/scene.json --out-dir <out>/study` draw it in blocks first.
 
 ## 2. Finish it once, from parts
@@ -42,11 +42,12 @@ Never use a critic twice: after one round they remember. Never ask them for the 
 
 ## 4. Change one part, take it away, or try a rival
 
-`loop judge` chooses in this order: what steals the first look, what nobody finds, **what nobody would miss**, and last what most of them fault.
+`loop judge` chooses in this order: what steals the first look, what nobody finds, **what nobody would miss**, what most of them fault, and last what all of them have seen a hundred times.
 
 - **Take away before you add.** If critics would not miss a part, delete it, close the gap, and ask again. A fault is often repaired by removing what it is about. An answer to every fault with one more label is how a chart becomes a dashboard.
 - Change that part, render, and ask with `--changed "<part>" --why "<what it should do>"`. If they do not prefer the new version, the old files come back. A clean undo makes it cheap to try something bold.
 - **Try a rival** when the critics see the right thing and it leaves them cold, or when they tell another story. Build the wild card in place of the first version, and ask with `--changed all --why "<its idea>"`. It differs in what the viewer sees or does, not in color. It costs as much as the first version did, so start it only if you have twice that left.
+- **What critics have seen a hundred times** is named under `seen_a_hundred_times`. When you change a part anyway, make that thing from the subject instead. It is how a new habit shows, whatever the last warning was about.
 - After two failures with one part, it offers other ways. Do not turn the same thing up or down again. After three rounds in a row that were undone, show the user what you have.
 - **Meaning comes before polish.** Critics like the cleaner version, and if that alone decided, every round would polish the piece back to average. If the new version tells more of what you meant, say `--closer new`: it stays, and its flaws are the next thing to repair.
 - **If the critics foresaw the end, the story misses.** Change what happens, not how it is drawn.

@@ -14,8 +14,9 @@ from typing import Any
 from PIL import Image
 
 _HUES = ((20, "red"), (45, "orange"), (70, "yellow"), (165, "green"), (255, "blue"), (345, "purple"), (361, "red"))
-# Six runs with an agent, three subjects and no word about color: every page and chart came out on cream.
-OWN_HABIT = "cream"
+# Runs with an agent, four subjects and no word about color: every page and chart came out on cream. After a warning
+# about cream, every one came out on a pale blue-gray. So this is only a reminder: the critics find the next habit.
+HABITS = {"cream", "blue-gray"}
 
 
 def _hue(degrees: float) -> str:
@@ -35,7 +36,7 @@ def measure_look(view: str | Path) -> dict[str, str]:
     hue, _, _ = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
     spread = max(red, green, blue) - min(red, green, blue)
     if light > 215 and spread < 45:
-        ground = "cream" if red - blue > 4 else "white"
+        ground = "cream" if red - blue > 4 else "blue-gray" if blue - red > 4 else "white"
     elif light < 45:
         ground = "near-black"
     else:
@@ -67,8 +68,8 @@ def compare_look(view: str | Path, piece: str | Path, record: str | Path | None 
         pass  # in a sandbox the home folder may be closed. The look is still compared with the habit below
     same = sum(row.get("ground") == look["ground"] for row in others[-5:])
     said = f"{same} of the last {len(others[-5:])} pieces had a {look['ground']} ground too." if same >= 2 else ""
-    if look["ground"] == OWN_HABIT:
-        said = f"{said} Cream is what comes when nobody chooses.".strip()
+    if look["ground"] in HABITS:
+        said = f"{said} A pale {look['ground']} is what comes when nobody chooses.".strip()
     if said:
         look["habit"] = f"{said} Does 'look_from' really give this ground? If not, take the one that it gives."
     return look

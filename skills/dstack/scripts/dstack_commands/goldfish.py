@@ -172,7 +172,8 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int) -> str:
     several = len(versions) > 1
     look = (
         '{"looks": [[view, x, y], [view, x, y], [view, x, y]], "tells": "...", '
-        '"spare": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
+        '"spare": [{"at": [view, x, y], "what": "..."}], '
+        '"ordinary": [{"at": [view, x, y], "what": "..."}], "faults": [{"at": [view, x, y], "what": "..."}]}'
     )
     shape = ", ".join(f'"{version}": {look}' for version in versions)
     choice = ', "better": "A, B or same", "because": "..."' if several else ""
@@ -186,6 +187,8 @@ def _note(medium: str, packet: int, versions: Sequence[str], views: int) -> str:
         "view, then x and y from 0 to 1, measured from its top left corner.\n"
         f"tells: what it leaves you with, in two sentences at most. {LAST_QUESTION[medium]}\n"
         "spare: up to three things that you would not miss if they were gone. Leave the list empty if you need all.\n"
+        "ordinary: up to three things that you have seen a hundred times before, such as a layout, a color or a way to "
+        "say it. Leave the list empty if it is all its own.\n"
         "faults: up to three things that weaken it. Say what you see there, not how to repair it. Leave the list empty "
         "if nothing does.\n"
         + (
@@ -447,7 +450,7 @@ def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, n
         if looks[0] is None:
             strays.append(list(points[0]))
         second += any(name and role.get(name) == "then" for name in looks[1:])
-    by_part: dict[str, dict[str, list[str]]] = {"faults": {}, "spare": {}}
+    by_part: dict[str, dict[str, list[str]]] = {"faults": {}, "spare": {}, "ordinary": {}}
     for key, parts in by_part.items():
         for answer in answers:
             named: dict[str, str] = {}
@@ -551,6 +554,7 @@ def judge(
         "readers_tell": {"new": new["tells"], "old": old["tells"]} if old else new["tells"],
         "faults": now["faults"],
         "would_not_miss": now["spare"],
+        "seen_a_hundred_times": now["ordinary"],
         "done": done,
         "next": work
         or (
@@ -614,5 +618,14 @@ def _next_step(plan: dict[str, Any], seen: dict[str, Any], readers: int) -> dict
             "part": name if name in role else "all",
             "because": f"{shared[0][0]} of {readers} point at {name}.",
             "do": "Repair what they describe, and nothing else: " + " / ".join(seen["faults"][name]),
+        }
+    # Everybody can name something ordinary. Only when all of them mean the same part is it a habit of the maker.
+    habit = next((name for name, what in seen["ordinary"].items() if len(what) == readers and name in role), None)
+    if habit:
+        return {
+            "part": habit,
+            "because": f"All {readers} have seen {habit} a hundred times before.",
+            "do": "Make it from the thing that you named under 'look_from': its real ground, its lettering, how it is made. "
+            "They have seen: " + " / ".join(seen["ordinary"][habit]),
         }
     return None

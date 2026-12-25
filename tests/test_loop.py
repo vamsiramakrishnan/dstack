@@ -54,7 +54,7 @@ def change(piece: Path, part: str, color: str) -> None:
 
 def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", story=None, closer=None, **ask):
     """One round with two critics for each packet. ``better`` is a version, or a letter if they only see the order."""
-    faults, spare = ask.pop("faults", ()), ask.pop("spare", ())
+    lists = {key: list(ask.pop(key, ())) for key in ("faults", "spare", "ordinary")}
     number = len(json.loads(piece.read_text())["rounds"]) + 1
     goldfish.ask_goldfish(piece, piece.parent / f"packet-{number}", **ask)
     answers = []
@@ -63,7 +63,7 @@ def play(piece: Path, *, new=(HERO, SECOND), old=(HERO, SECOND), better="new", s
         answer = {"packet": packet, "better": letter.get(better, better)}
         for which, side in letter.items():
             looks = [[f"{side}_1", *point] for point in {"new": new, "old": old}[which]]
-            answer[side] = {"looks": looks, "tells": "A story", "faults": list(faults), "spare": list(spare)}
+            answer[side] = {"looks": looks, "tells": "A story", **lists}
         answers += [answer] * 2
     path = piece.parent / f"answers-{number}.json"
     path.write_text(json.dumps(answers))
@@ -290,6 +290,20 @@ def test_the_look_that_comes_by_itself_is_named(tmp_path):
     assert "habit" not in look("three", "#1f5fa8", "#ffd400")
     assert "2 of the last 3" in look("four", "#1f5fa8", "#ffd400")["habit"]
     assert look("white", "#ffffff", "#ffffff") == {"ground": "white", "accent": "none"}
+    assert "nobody chooses" in look("next", "#eef2f5", "#0b4f8a")["habit"]  # what came after a warning about cream
+
+
+def test_what_all_critics_have_seen_a_hundred_times_is_the_last_thing_to_change(piece):
+    """A list of banned looks only moves the habit. The critics see the next one without a list."""
+    seen = {"at": [1, *SECOND], "what": "Six cards in a grid"}
+    fault = {"at": [1, *CROWD], "what": "The label is cut off"}
+    result = play(piece, ordinary=[seen], faults=[fault])
+    assert result["next"]["part"] == "crowd" and result["seen_a_hundred_times"] == {
+        "second": ["Six cards in a grid"] * 2
+    }
+    change(piece, "crowd", "red")
+    step = play(piece, ordinary=[seen], changed="crowd", why="Repair the label")["next"]
+    assert step["part"] == "second" and "look_from" in step["do"] and "Six cards" in step["do"]
 
 
 def test_a_finished_file_exists_before_critics_and_the_better_one_stays_in_its_place(piece):

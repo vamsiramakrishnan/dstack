@@ -55,7 +55,7 @@ These are finishes for sets and plates. A picture that has to say something star
 
 ## 2. Mandatory Wildcard Anti-Slop Dispatch
 
-When launching Generation 1 parallel variants (`2–3` candidates), **at least one variant MUST be a Wildcard** that says it in another way (`ways suggest` offers one). It rejects both defaults: the dark page with rounded cards, and the cream page with a serif title and one red accent. Its look comes from a real thing in the subject's world, not from an archetype in this file. Let blind visual selection choose strictly from rendered pixels.
+When launching Generation 1 parallel variants (`2–3` candidates), **at least one variant MUST be a Wildcard** that says it in another way (`ways suggest` offers one). It rejects both defaults: the dark page with rounded cards, and the pale page, cream or blue-gray, with one accent and small labels in capitals. Its look comes from a real thing in the subject's world, not from an archetype in this file. Let blind visual selection choose strictly from rendered pixels.
 
 ## 3. Tier-1 Anti-Slop Auto-Veto (Blind Review Kill Switches)
 
