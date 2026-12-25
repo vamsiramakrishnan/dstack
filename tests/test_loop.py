@@ -73,13 +73,14 @@ def play(
     friend=("yes", "yes"),
     share=90,
     mistakes=(),
+    number=None,
     story=None,
     closer=None,
     **ask,
 ):
     """One round with two critics for each packet. ``better`` is a version, or a letter if they only see the order."""
     lists = {key: list(ask.pop(key, ())) for key in ("faults", "spare", "ordinary", "missing")}
-    number = len(json.loads(piece.read_text())["rounds"]) + 1
+    number = number or len(json.loads(piece.read_text())["rounds"]) + 1
     goldfish.ask_goldfish(piece, piece.parent / f"packet-{number}", **ask)
     answers = []
     for packet, sides in enumerate(json.loads(piece.read_text())["rounds"][-1]["sides"], start=1):
@@ -581,3 +582,24 @@ def test_an_idea_that_stays_with_somebody_goes_before_one_that_is_only_talked_ab
         ("The kept newspaper", 4, 0),
         ("The lock from inside", 0, 4),
     ]
+
+
+def test_a_plan_that_is_written_anew_does_not_lose_what_happened(piece):
+    """In two live runs the second idea came with a new plan, and without rounds the first sketch was forgotten."""
+    play(piece, sketch=True)
+    before = json.loads(piece.read_text())
+    (piece.parent / "second").mkdir()
+    Image.new("RGB", (60, 40), "red").save(piece.parent / "second/view.png")
+    rewrite(piece, idea="A door", views=["second/view.png"], rounds=[])
+    result = play(piece, number=2, better="old", sketch=True, changed="all", why="A door")
+    after = json.loads(piece.read_text())
+    assert not result["kept"] and (after["idea"], after["views"]) == (before["idea"], ["view.png"])
+    assert len(after["rounds"]) == 2 and "loses the hero" in result["next"]["because"]
+
+
+def test_a_new_plan_does_not_take_over_the_rounds_of_an_old_one(piece):
+    play(piece)
+    piece.unlink()
+    goldfish.start_loop(piece, "chart", "Which school wastes water?")
+    assert json.loads(piece.read_text())["brief"] == "Which school wastes water?"
+    assert not (piece.parent / ".piece/rounds.json").exists()

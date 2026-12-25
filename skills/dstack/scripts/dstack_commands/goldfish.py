@@ -89,7 +89,8 @@ def start_loop(path: str | Path, medium: str, brief: str = "") -> dict[str, Any]
         "rounds": [],
     }
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
+    _record(target).unlink(missing_ok=True)  # of an earlier piece with this name
+    target.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"ok": True, "path": str(target), "questions": QUESTIONS, "effects": EFFECTS}
 
 
@@ -108,6 +109,9 @@ def _places(value: Any) -> list[tuple[float, float, float, float]]:
 def _load(path: str | Path, sketch: bool | None = None) -> tuple[Path, dict[str, Any]]:
     """The plan, once it says enough to judge the piece by. A sketch has no finished files yet."""
     source, plan = Path(path), _load_json_file(path)
+    if _record(source).is_file():
+        plan["rounds"] = _load_json_file(_record(source))
+    plan.setdefault("rounds", [])
     if sketch is None:
         sketch = bool(plan.get("rounds") and plan["rounds"][-1].get("sketch"))
     wrong = [
@@ -163,6 +167,21 @@ def _load(path: str | Path, sketch: bool | None = None) -> tuple[Path, dict[str,
 
 def _store(source: Path) -> Path:
     return source.parent / f".{source.stem}"
+
+
+def _record(source: Path) -> Path:
+    """What happened in each round, out of the way of whoever writes the plan.
+
+    In two of five live runs an agent wrote the plan anew for a second idea, lost the rounds, and made some up.
+    """
+    return _store(source) / "rounds.json"
+
+
+def _save(source: Path, plan: dict[str, Any]) -> None:
+    text = json.dumps(plan["rounds"], indent=2, ensure_ascii=False)
+    _record(source).parent.mkdir(parents=True, exist_ok=True)
+    _record(source).write_text(text + "\n", encoding="utf-8")
+    source.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _digest(file: Path) -> str:
@@ -360,7 +379,9 @@ def ask_goldfish(
                 f"Also changed: {', '.join(others)}. If two parts change at once, nobody can tell which one helped. "
                 "Put them back, or use --changed all."
             )
-        if all(_digest(before / view) == _digest(folder / view) for view in plan["views"] if (before / view).is_file()):
+        if all(
+            (before / view).is_file() and _digest(before / view) == _digest(folder / view) for view in plan["views"]
+        ):
             raise ValueError("The views are the same as in the version that you kept. Render them again.")
         built_from = {*_shared(plan), *(file for part in plan["parts"] for file in part.get("files", ()))}
         stale = [
@@ -368,7 +389,7 @@ def ask_goldfish(
             for file in plan["deliver"]
             if file not in built_from and (before / file).is_file() and _digest(before / file) == _digest(folder / file)
         ]
-        if stale:
+        if stale and not sketch:
             raise ValueError(f"{', '.join(stale)} still shows the version before this change. Render it again.")
     number = len(plan["rounds"]) + 1
     for file in _files(plan):
@@ -447,7 +468,7 @@ def ask_goldfish(
             f"{who} that have not seen the work, and give each one its packet and nothing else. Put all their answers "
             f"in one JSON list outside {out}, and run 'loop judge {path} --answers <list>'."
         )
-    source.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _save(source, plan)
     return result
 
 
@@ -820,7 +841,7 @@ def judge(
     if undone and work:
         work["stop"] = "Three changes in a row did not help. Show the user the version that you have, and ask them."
     entry["next"] = work["part"] if work else None
-    source.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _save(source, plan)
     done = work is None and story == "fits"
     advice = _advice(entry, story, closer, old)
     return {
@@ -860,7 +881,7 @@ def _after_sketch(plan: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any]:
         )
         work["do"] = (
             "Sketch another idea from 'ways dare', one in which something else happens. Write it into the plan in place of "
-            "this one, with its own parts and in the same views, and run 'loop ask --sketch --changed all --why \"<the "
+            "this one, with its own parts and views, and run 'loop ask --sketch --changed all --why \"<the "
             "idea>\"'. If it loses, this one comes back, plan and files."
         )
     else:
