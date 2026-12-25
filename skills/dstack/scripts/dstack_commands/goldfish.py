@@ -812,10 +812,18 @@ def judge(
         stored = _best(plan)
         if entry.get("changed") == "all":
             plan |= json.loads(json.dumps(stored.get("plan") or {}))
+        elif entry.get("cut"):  # a part that was taken out comes back whole, with its files and its place
+            plan |= {
+                key: json.loads(json.dumps(stored["plan"][key]))
+                for key in ("parts", "shared")
+                if key in stored.get("plan", {})
+            }
         for file in _files(plan):
             copy = _store(source) / str(stored["round"]) / file
-            if copy.is_file() and _digest(copy) != _digest(source.parent / file):
-                shutil.copyfile(copy, source.parent / file)
+            target = source.parent / file
+            if copy.is_file() and not (target.is_file() and _digest(copy) == _digest(target)):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(copy, target)
                 restored.append(file)
         for part in plan["parts"]:
             part["boxes"] = stored["boxes"].get(part["name"], part.get("boxes"))

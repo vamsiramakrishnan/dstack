@@ -800,3 +800,26 @@ def test_proofreaders_try_what_it_promises_and_nobody_guesses_a_cause(piece):
     assert "step by step" in note and "a cause or a guess" in note
     facts = dare._facts_note("Show it", "a,b\n1,2")
     assert "do not name a cause" in facts and "just that difference" in facts
+
+
+def test_a_file_that_the_losing_rival_deleted_comes_back(piece):
+    rewrite(piece, shared=["look/frame.css"])
+    (piece.parent / "look").mkdir()
+    (piece.parent / "look/frame.css").write_text("frame")
+    play(piece)
+    shutil.rmtree(piece.parent / "look")
+    rewrite(piece, shared=[])
+    change(piece, "crowd", "red")
+    result = play(piece, better="old", changed="all", why="Without a frame")
+    assert "look/frame.css" in result["put_back"] and (piece.parent / "look/frame.css").read_text() == "frame"
+
+
+def test_a_part_that_was_cut_by_mistake_comes_back_with_its_file(piece):
+    play(piece)
+    parts = json.loads(piece.read_text())["parts"]
+    rewrite(piece, parts=[part for part in parts if part["name"] != "second"])
+    (piece.parent / "second.css").unlink()
+    Image.new("RGB", (60, 40), "gray").save(piece.parent / "view.png")
+    result = play(piece, cut=True, why="The second one", story="misses")
+    assert not result["kept"] and (piece.parent / "second.css").read_text() == "second"
+    assert [part["name"] for part in json.loads(piece.read_text())["parts"]] == ["hero", "second", "crowd"]
