@@ -15,7 +15,6 @@ import math
 import mimetypes
 import os
 import random
-import re
 import shutil
 import subprocess
 import tempfile
@@ -37,6 +36,7 @@ from .temporal import (
     analyze_tempo,
     decode_audio_mono,
     load_edit_plan,
+    measure_loudness,
     probe_video_metadata,
 )
 
@@ -89,7 +89,6 @@ def _blind_media_uri(media_path: Path, out_html: Path, slot: str, *, embed: bool
 
 def _measure_audio_ebu_and_profile(audio_path: Path) -> dict[str, Any]:
     """Measure EBU R128 loudness/true peak, duration, waveform peaks, and 3-band spectral tilt."""
-    ffmpeg = _require_tool("ffmpeg")
     ffprobe = _require_tool("ffprobe")
     p = audio_path.resolve()
     if not p.is_file():
@@ -105,15 +104,11 @@ def _measure_audio_ebu_and_profile(audio_path: Path) -> dict[str, Any]:
         raise ValueError(f"No audio stream found in {p}")
     dur = float(a_stream.get("duration") or info.get("format", {}).get("duration") or 0.0)
 
-    ebu = subprocess.run(
-        [ffmpeg, "-hide_banner", "-i", str(p), "-af", "ebur128=peak=true", "-vn", "-sn", "-dn", "-f", "null", "-"],
-        capture_output=True,
-        text=True,
-    )
-    lufs_vals = re.findall(r"\bI:\s*([-\d.]+)\s*LUFS", ebu.stderr)
-    tp_vals = re.findall(r"\bPeak:\s*([-\d.]+)\s*dBFS", ebu.stderr)
-    lufs = float(lufs_vals[-1]) if lufs_vals else -24.0
-    true_peak = float(tp_vals[-1]) if tp_vals else -3.0
+    loudness = measure_loudness(p) or {}
+    lufs = loudness.get("integrated_lufs", -24.0)
+    true_peak = loudness.get("true_peak_db")
+    if true_peak is None:
+        true_peak = -3.0
 
     # Lightweight 120-bin waveform peak trace & 3-band rough tilt (low/mid/high) via 1-pole filters.
     samples = decode_audio_mono(p, rate=24000)

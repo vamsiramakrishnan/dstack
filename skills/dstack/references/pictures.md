@@ -173,4 +173,4 @@ Shoot the finals larger with `--ref base:<draft>`, and compare each with its dra
 
 Deliver the pictures first: plain files, and one quiet page or sheet that shows them large, says that they are generated and gives the point of view in a sentence. No scores, coordinates or panels, unless the user asked for them. Add the family tree: what each came from, what the reader said, and what died. Show the wild card beside the winners, and ask the user two things: which one would they keep, and which one feels false, and why. The answers go into `TASTE.md`.
 
-**Money.** Drafts at 1K cost about a third of finals at 4K. Decide first how many of each you can afford, and keep more than half of the budget for your own turns and the readers.
+**Money.** Drafts at 1K cost about a third of finals at 4K, and both cost little next to your own turns. So save on drafts and turns, never on the finals. Decide first how many of each you can afford, and keep more than half of the budget for your own turns and the readers.

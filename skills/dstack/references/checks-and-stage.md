@@ -39,7 +39,7 @@ LLM eyes excel at taste, hierarchy, and mood, but cannot reliably eyeball WCAG l
   python3 scripts/dstack_cli.py video-qa <out>/master.mp4 --require-bt709 --tail 1.2 --cues <project>/contact.json --plan <project>/script.srt
   python3 scripts/dstack_cli.py video-qa <out>/proof.mp4 --color-only --require-bt709
   ```
-  Compares MP4 container colorimetry against the first coded H.264 SPS VUI bitstream, runs a grain-immune (`Δ > 16`) 10 Hz tempo check separating reading center vs. periphery (reporting weakest vs. strongest review windows rather than auto-failing deliberate pauses), flags photosensitive flash bursts and accidental pulldown cadence, and verifies decoded audio transients against declared cue times.
+  Compares MP4 container colorimetry against the first coded H.264 SPS VUI bitstream, runs a grain-immune (`Δ > 16`) 10 Hz tempo check separating reading center vs. periphery (reporting weakest vs. strongest review windows rather than auto-failing deliberate pauses), flags photosensitive flash bursts and accidental pulldown cadence, warns when the whole mix is too quiet for a phone (below `-22` LUFS; posts sit near `-14`), and verifies decoded audio transients against declared cue times.
 - **Editorial Pacing, Pause & Cut-Seam Audit (`edit-audit`):**
   ```bash
   python3 scripts/dstack_cli.py edit-audit <project>/script.srt --playbook <out>/editing-playbook.json

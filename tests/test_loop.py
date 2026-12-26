@@ -428,6 +428,15 @@ def test_a_piece_without_a_fault_that_nobody_talks_about_goes_further_once(piece
     assert "take this idea further" not in str(play(piece, friend=("no", "no"), changed="all", why="Further")["next"])
 
 
+def test_nobody_would_tell_a_friend_comes_before_every_repair(piece):
+    """A film for a post became a montage. All critics said no, and the loop went on to repair its labels."""
+    wrong = {"mistakes": [{"at": [1, *SECOND], "what": "No label"}], "faults": [{"at": [1, *SECOND], "what": "Dull"}]}
+    step = play(piece, friend=("no", "no"), **wrong)["next"]
+    assert step["part"] == "all" and "Repair nothing yet" in step["do"] and "mistakes" not in step
+    change(piece, "crowd", "red")
+    assert "mistakes" in play(piece, friend=("no", "no"), changed="all", why="Further", **wrong)["next"]
+
+
 def test_a_risk_is_repaired_and_not_removed(piece):
     plan = json.loads(piece.read_text())
     plan["parts"][1]["risk"] = True
@@ -594,7 +603,7 @@ def test_two_ideas_are_sketched_before_one_is_finished(piece):
     result = play(piece, better="old", share=40, sketch=True, changed="all", why="A door")
     after = json.loads(piece.read_text())
     assert not result["kept"] and (after["idea"], after["parts"]) == (before["idea"], before["parts"])
-    assert (piece.parent / "hero.css").read_text() == "hero" and "Finish it" in result["next"]["do"]
+    assert (piece.parent / "hero.css").read_text() == "hero" and "closest look" in result["next"]["do"]
 
     (piece.parent / "film.mp4").write_text("film")
     result = play(piece)  # the finished one is not put next to its sketch
@@ -791,3 +800,53 @@ def test_proofreaders_try_what_it_promises_and_nobody_guesses_a_cause(piece):
     assert "step by step" in note and "a cause or a guess" in note
     facts = dare._facts_note("Show it", "a,b\n1,2")
     assert "do not name a cause" in facts and "just that difference" in facts
+
+
+def test_a_file_that_the_losing_rival_deleted_comes_back(piece):
+    rewrite(piece, shared=["look/frame.css"])
+    (piece.parent / "look").mkdir()
+    (piece.parent / "look/frame.css").write_text("frame")
+    play(piece)
+    shutil.rmtree(piece.parent / "look")
+    rewrite(piece, shared=[])
+    change(piece, "crowd", "red")
+    result = play(piece, better="old", changed="all", why="Without a frame")
+    assert "look/frame.css" in result["put_back"] and (piece.parent / "look/frame.css").read_text() == "frame"
+
+
+def test_a_part_that_was_cut_by_mistake_comes_back_with_its_file(piece):
+    play(piece)
+    parts = json.loads(piece.read_text())["parts"]
+    rewrite(piece, parts=[part for part in parts if part["name"] != "second"])
+    (piece.parent / "second.css").unlink()
+    Image.new("RGB", (60, 40), "gray").save(piece.parent / "view.png")
+    result = play(piece, cut=True, why="The second one", story="misses")
+    assert not result["kept"] and (piece.parent / "second.css").read_text() == "second"
+    assert [part["name"] for part in json.loads(piece.read_text())["parts"]] == ["hero", "second", "crowd"]
+
+
+def test_two_sketches_of_a_film_are_made_in_two_ways(piece):
+    """Two runs drew two films as flat shapes in code, and the user found the video made from them hardly impressive."""
+    rewrite(piece, medium="film")
+    with pytest.raises(ValueError, match="made: How is the main part made"):
+        play(piece, sketch=True)
+    rewrite(piece, made="painted")
+    with pytest.raises(ValueError, match="'painted' does not begin with one of drawn"):
+        play(piece, sketch=True)
+    rewrite(piece, made="Drawn: the line breaks")
+    assert "in another way" in play(piece, sketch=True)["next"]["do"]
+    change(piece, "crowd", "red")
+    with pytest.raises(ValueError, match="Both sketches are drawn"):
+        play(piece, sketch=True, changed="all", why="Another", number=2)
+    shutil.rmtree(piece.parent / "packet-2", ignore_errors=True)
+    rewrite(piece, made="lit, the shadow arrives before the hero")
+    assert not play(piece, sketch=True, changed="all", why="Another", better="old", friend=("no", "yes"))["kept"]
+    assert json.loads(piece.read_text())["made"].startswith("Drawn")
+
+
+def test_a_way_that_the_user_asked_for_stays(piece):
+    rewrite(piece, medium="film", made="drawn")
+    play(piece, sketch=True)
+    change(piece, "crowd", "red")
+    rewrite(piece, made="drawn, as asked")
+    assert play(piece, sketch=True, changed="all", why="Another")["kept"]
