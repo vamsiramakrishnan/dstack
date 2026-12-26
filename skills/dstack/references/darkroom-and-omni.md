@@ -19,6 +19,8 @@ Keep media prompts **lean (<180 words)**. Say what is there and where the light 
 | 3D-extrudable layered SVG | `python3 scripts/dstack_cli.py svg-layer --prompt "<vector emblem/frame>" --image <out>/print.png --out-dir <out>/svg --extrude-ready` |
 | Geometry-locked light marriage | `python3 scripts/dstack_cli.py rebake <out>/composite.png --regions <out>/regions.json --out <out>/final.png` |
 
+**Finals:** `--image-size 4K`, or `8K` if a camera goes near it, with the draft as `--ref base:<draft>`. The sizes in the table are for drafts.
+
 ## Gemini Omni 1.2 Flash (`omni`)
 
 `dstack_cli.py omni` exposes the full **Gemini Omni 1.2 Flash** API (`360p|720p|1080p|4k`, `16:9` & `9:16`, `3..15s`, native audio preserved by default, pure stdlib Files API upload/poll/download or `google-genai` SDK).

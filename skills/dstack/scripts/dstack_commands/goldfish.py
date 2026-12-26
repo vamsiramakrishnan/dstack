@@ -1036,7 +1036,8 @@ def _after_sketch(plan: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any]:
         work["because"] = f"'{plan.get('idea') or plan['say']}' is the sketch that stayed."
         work["do"] = (
             "Finish it: every view, every fact and the files under 'deliver'. Keep what the sketch does to people, and keep "
-            "it the whole piece. What you add for the finish is where ideas shrink. Then run 'loop ask' without --sketch."
+            "it the whole piece. What you add for the finish is where ideas shrink. Make every plate and clip anew at the size "
+            "of its closest look, because nothing from a sketch survives being enlarged. Then run 'loop ask' without --sketch."
         )
     fill = best.get("fill") or {}
     more = {"mistakes": best.get("mistakes"), "beside_it": fill.get("beside_it"), "they_missed": seen.get("missing")}

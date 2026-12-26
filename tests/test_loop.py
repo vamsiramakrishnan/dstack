@@ -603,7 +603,7 @@ def test_two_ideas_are_sketched_before_one_is_finished(piece):
     result = play(piece, better="old", share=40, sketch=True, changed="all", why="A door")
     after = json.loads(piece.read_text())
     assert not result["kept"] and (after["idea"], after["parts"]) == (before["idea"], before["parts"])
-    assert (piece.parent / "hero.css").read_text() == "hero" and "Finish it" in result["next"]["do"]
+    assert (piece.parent / "hero.css").read_text() == "hero" and "closest look" in result["next"]["do"]
 
     (piece.parent / "film.mp4").write_text("film")
     result = play(piece)  # the finished one is not put next to its sketch
