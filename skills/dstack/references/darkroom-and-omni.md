@@ -38,6 +38,8 @@ python3 scripts/dstack_cli.py omni \
 
 ### 2. Keyframe Transition, R2V, Extension & Turn-by-Turn Editing
 - **Start -> End transition (`3..10s`):** `--first-frame <out>/a.png --last-frame <out>/b.png --resolution 1080p`
+  - **The model invents everything between the two pictures.** In a test, a move across one room passed a pillar that was not there, a sea in daylight outside a night window, and a second poster, and the floor crawled. Both end pictures were perfect. So make a picture of the **middle** as well and split the move there, and pass the plates of what it passes with `--image`. Then step through the middle of the clip at full size and compare it with the place.
+  - **A place that the camera crosses more than once is better built than imagined:** a few simple surfaces in Three.js with the 4K plates on them, and one camera path. Then nothing can change between two looks, and small print stays readable while it moves. Keep the video model for what lives: people, water, weather.
 - **Reference-to-Video (R2V):** up to 6 `--image <ref.png>` and up to 3 `--video-reference <ref_3s.mp4>` (1 max for `11..15s`, new generation only).
 - **Video extension (`3..10s`/turn, up to `30s`):** `--extend <out>/clip.mp4 --duration 8` (optionally with `--image <new_prop.png>`).
 - **Turn-by-turn edit without re-uploading:** read `"interaction_id"` from the JSON receipt and pass `--previous-interaction-id "<id>"` with a concise edit (`"Shift lighting to cool twilight blue. Keep everything else the same."`).
