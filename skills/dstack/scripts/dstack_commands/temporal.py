@@ -1063,6 +1063,47 @@ def verify_audio_sync(
     }
 
 
+# Phones and social feeds play video at about -14 LUFS. Below this, a phone speaker loses the quiet half.
+QUIET_LUFS = -22.0
+LOUD_LUFS = -9.0
+
+
+def measure_loudness(media_path: str | Path) -> dict[str, Any] | None:
+    """Measure how loud a file sounds as a whole (EBU R128); None when it has no sound track."""
+    proc = subprocess.run(
+        [_require_tool("ffmpeg"), "-hide_banner", "-nostats", "-i", str(media_path)]
+        + ["-map", "0:a:0?", "-af", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+    )
+    lufs = re.findall(r"\bI:\s*(-?[\d.]+|-inf)\s*LUFS", proc.stderr)
+    if not lufs:
+        return None
+    peak = re.findall(r"\bPeak:\s*(-?[\d.]+|-inf)\s*dBFS", proc.stderr)
+    integrated = max(-70.0, float(lufs[-1]))
+    return {
+        "integrated_lufs": round(integrated, 1),
+        "true_peak_db": round(max(-120.0, float(peak[-1])), 1) if peak else None,
+        "silent": integrated <= -69.0,
+    }
+
+
+def _loudness_warning(loudness: dict[str, Any] | None) -> str | None:
+    if loudness is None:
+        return None
+    lufs = loudness["integrated_lufs"]
+    if loudness["silent"]:
+        return "The sound track is silent. Remove it, or check that the sound was mixed in."
+    if lufs < QUIET_LUFS:
+        return (
+            f"The sound is very quiet ({lufs:g} LUFS; posts are usually near -14). On a phone most of it is lost: "
+            "raise the whole mix, then listen again."
+        )
+    if lufs > LOUD_LUFS:
+        return f"The sound is very loud ({lufs:g} LUFS; posts are usually near -14). Players will turn it down."
+    return None
+
+
 def video_qa(
     video_path: str | Path,
     *,
@@ -1087,6 +1128,8 @@ def video_qa(
     eff_fps = float(fps) if fps and fps > 0 else float(color["fps"] or 60.0)
     tempo = analyze_tempo(video_path, tail=tail, window=window, threshold=threshold)
     signal = analyze_flash_and_cadence(video_path)
+
+    loudness = measure_loudness(video_path)
 
     audio_sync: dict[str, Any] | None = None
     if cues_path is not None:
@@ -1125,6 +1168,8 @@ def video_qa(
         warnings.append(
             f"Repeated-frame pulldown detected in {len(signal['cadence_windows'])} window(s); check animation cadence."
         )
+    if loudness_warning := _loudness_warning(loudness):
+        warnings.append(loudness_warning)
     if audio_sync is not None and not audio_sync["ok"]:
         errors.append(
             f"{audio_sync['misaligned_count']} audio cue(s) landed outside +/-{audio_sync['tolerance_ms']}ms."
@@ -1148,6 +1193,7 @@ def video_qa(
         "cadence": {
             "cadence_windows": signal["cadence_windows"],
         },
+        "loudness": loudness,
         "audio_sync": audio_sync,
         "script_summary": script_summary,
     }
