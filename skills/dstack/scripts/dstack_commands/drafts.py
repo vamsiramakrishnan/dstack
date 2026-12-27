@@ -62,7 +62,9 @@ KINDS: dict[str, tuple[str, str]] = {
         "The answer to the one question that people have is readable from two metres away, before any reading. What matters "
         "most looks most urgent, and you have to work out from the facts what that is. Make time, distance and amount things "
         "that one can see. Targets are as big as a thumb and in reach of one hand, and nothing serious can be done by "
-        "accident. Everything works when it is tapped. Do not build a list of cards.",
+        "accident. Everything works when it is tapped. Do not build a list of cards. What comes after a tap is designed as "
+        "well as the first view: opened with #2, #3 and so on behind its address, the file starts in the next state that "
+        "people get to, at most four, so that each can be looked at.",
     ),
     "slides": (
         "set of slides",
@@ -381,13 +383,13 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     with sync_playwright() as driver:
         browser = launch_chromium(driver)
 
-        def opened(width: int, height: int, *, scale: float = 1, phone: bool = False) -> Any:
+        def opened(width: int, height: int, *, scale: float = 1, phone: bool = False, state: str = "") -> Any:
             context = browser.new_context(
                 viewport={"width": width, "height": height}, device_scale_factor=scale, is_mobile=phone, has_touch=phone
             )
             page = context.new_page()
             errors = listen_for_errors(page)
-            page.goto(page_file.resolve().as_uri(), wait_until="load", timeout=45000)
+            page.goto(page_file.resolve().as_uri() + state, wait_until="load", timeout=45000)
             page.evaluate("document.fonts.ready.then(() => true)")
             page.wait_for_timeout(1500)  # the first movement of the piece
             broken.extend(message[:200] for messages in errors.values() for message in messages)
@@ -418,6 +420,10 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             keep(picture, "first.jpg")
         elif medium == "screen":
             walk(opened(390, 844, phone=True, scale=2), "screen", 844, 780, 3)
+            seen = [shot(opened(390, 844, phone=True, scale=2, state=f"#{number}")) for number in range(1, 5)]
+            states = [one for number, one in enumerate(seen) if number and one.tobytes() != seen[0].tobytes()]
+            if states:
+                keep(_sheet(states, 780, 3), "states.jpg")
         elif medium == "slides":
             page = opened(1920, 1080)
             tops = page.evaluate(
@@ -711,7 +717,15 @@ def _write(folder: Path, answer: str, sheet: Path | None, spent: dict[str, int])
 def _copy(old: Path, new: Path, sheet: Path | None, *, without_page: bool = False) -> None:
     """The pictures and fonts of the last version, and its page. Not what was seen or noted then."""
     made = ("seen.json", "note.txt", "missing.txt", "first.jpg", "first-phone.jpg", "laptop.jpg", "phone.jpg")
-    skip = [*made, "screen.jpg", "slides.jpg", "picture.png", "chart.png", *(["index.html"] if without_page else [])]
+    skip = [
+        *made,
+        "screen.jpg",
+        "states.jpg",
+        "slides.jpg",
+        "picture.png",
+        "chart.png",
+        *(["index.html"] if without_page else []),
+    ]
     shutil.copytree(old, new, ignore=shutil.ignore_patterns(*skip), dirs_exist_ok=True)
     _link_fonts(new, sheet)
 

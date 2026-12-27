@@ -236,3 +236,10 @@ def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp
     views, broken = drafts._render({"medium": "slides", "size": None}, folder)
     assert len(broken) == 1 and "cut off" in broken[0]  # they fit a big screen only
     assert Image.open(views[0]).size == (960 * 2 + 12, 540 * 2 + 12)
+
+    after = "<script>document.body.style.background = {'#2': 'red', '#3': 'blue'}[location.hash] || 'white'</script>"
+    meta = '<meta name="viewport" content="width=device-width">'
+    (folder / "index.html").write_text(f"<!DOCTYPE html><html><head>{meta}</head><body>{after}</body></html>")
+    views, broken = drafts._render({"medium": "screen", "size": None}, folder)
+    assert not broken and [view.name for view in views] == ["screen.jpg", "states.jpg"]
+    assert Image.open(views[1]).size == (780 * 2 + 12, 1688)  # two states differ from the first
