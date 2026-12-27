@@ -66,7 +66,8 @@ KINDS: dict[str, tuple[str, str]] = {
     ),
     "slides": (
         "set of slides",
-        "Every slide is a section of exactly 1920 x 1080 CSS pixels, stacked one below the other. The room understands each "
+        "Every slide is a section of 16:9 that is as wide as the window, stacked one below the other: 1920 x 1080 CSS pixels in "
+        "a window of 1920, and the same slide, only smaller, on a laptop. Measure type and distances in cqw of the slide. The room understands each "
         "one in three seconds, from the back row, while somebody talks. One thought on a slide. Show numbers as amounts that "
         "people can see and feel, true to scale. The deck is one story with a turn in it, and one sight grows from the first "
         "slide to the last. Change the scale and the density from slide to slide, like music. No bullet lists, no footers, no "
@@ -418,6 +419,9 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
                     pictures.append(shot(page))
                 keep(_sheet(pictures, 960, 2), "slides.jpg")
                 pictures[0].save(folder / "first.jpg", quality=90)
+            small = opened(1280, 720)
+            if small.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
+                broken.append("on a laptop of 1280 x 720 the slides are cut off: scale each slide to the window")
         else:
             walk(opened(1440, 900), "laptop", 900, 900, 2)
             walk(opened(390, 844, phone=True), "phone", 844, 330, 6)

@@ -206,4 +206,5 @@ def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp
     slide = '<section style="width:1920px;height:1080px"></section>'
     (folder / "index.html").write_text(f'<!DOCTYPE html><html><body style="margin:0">{slide * 3}</body></html>')
     views, broken = drafts._render({"medium": "slides", "size": None}, folder)
-    assert not broken and Image.open(views[0]).size == (960 * 2 + 12, 540 * 2 + 12)
+    assert len(broken) == 1 and "cut off" in broken[0]  # they fit a big screen only
+    assert Image.open(views[0]).size == (960 * 2 + 12, 540 * 2 + 12)
