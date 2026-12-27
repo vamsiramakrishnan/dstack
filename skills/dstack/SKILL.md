@@ -22,10 +22,10 @@ Spend on what people will see. Make several whole pieces from bold ideas, and le
 
 ## Make something new
 
-1. **Make whole drafts, not one that you polish.** `drafts make <project>/drafts --medium <kind> --brief "<the whole request>"` finds ideas, and each maker builds one, sees it once and improves it. `--backend gemini` does all of it, in 10 to 15 minutes, for $1 to $2 a draft (`--ideas 3` makes three). Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background, and again if it stops.
-2. **An idea is a sight, not a concept.** The subject itself, large and beautiful, and one thing happens to it that comes from the facts and has never been seen. Forbid the usual treatment, never the subject.
-3. **The idea is the whole piece**, never a panel beside ordinary content. What happens to the thing is in the picture itself. A tear that code draws over a photograph looks false.
-4. **Keep the bold ones.** Open every draft, all the way down. Take out the sloppy and the contrived, and repair a bold one that is only sloppy. Strange or risky is no reason, and no critic decides. Show the rest, and say what you took out. **If they are away**, finish the boldest.
+1. **Show how wide the world is.** `drafts sketch <project>/drafts --medium <kind> --brief "<the whole request>"` sketches 24 first views, each in another style. Show the user all of them, also those that you do not like. A screen or a chart, or a user who is away, can start at step 2.
+2. **Make whole drafts, not one that you polish.** `drafts make` with the same folder and brief, and `--looks 3,7` for the sketches that they chose. Without `--looks` it finds its own ideas. Each maker builds one, sees it once and improves it.
+3. **Pay in the right place.** `--backend gemini` does it all: 10 cents a sketch, $1 to $2 and 10 minutes a draft. Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background, and again if it stops.
+4. **The idea is the whole piece**, never a panel beside ordinary content. Repair what is only sloppy, show every draft, boldest first, and say which you would drop. They decide, no critic does. **If they are away**, finish the boldest.
 5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before.
 6. **Repair, then measure** with the checks in your row. Try every control yourself. Write their choice into `TASTE.md`.
 

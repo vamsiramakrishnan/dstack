@@ -27,6 +27,7 @@ from ..review_ledger import (
 )
 from ..review_sheet import build_review_sheet
 from ..rooms import listen_room, motion_pair, script_rehearse
+from ..sketches import SHAPES, make_sketches
 from ..ways import EFFECTS, MEDIA, keep_way, suggest_ways
 from ._registry import Command, add_backend
 
@@ -118,6 +119,33 @@ _DRAFTS_COMMON: dict[str, dict[str, Any]] = {
     "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model that makes the pieces (default: {DEFAULT_MAKER})."},
 }
 _DRAFTS_ACTIONS: dict[str, Action] = {
+    "sketch": Action(
+        "Sketch the first view in many far-apart styles, for the user to choose from",
+        'drafts sketch drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
+        {
+            "--medium": {"required": True, "choices": tuple(SHAPES), "help": "What you are making."},
+            "--brief": {
+                "required": True,
+                "help": "The whole request with its facts, or a text file that holds it. Not a summary.",
+            },
+            "--taste": {"help": "What this user liked and disliked before, such as TASTE.md."},
+            "--looks": {
+                "type": int,
+                "default": 24,
+                "help": "How many styles, 1 to 60 (default: 24). A higher number later adds more to those that are there.",
+            },
+            "--backend": {
+                "choices": ("local", "gemini"),
+                "default": "local",
+                "help": "local writes the notes and prompts for your own agents and image tool. gemini makes the sketches, "
+                "sends the request to Google and costs about 10 cents for each (default: local).",
+            },
+            "--model": {
+                "default": DEFAULT_MAKER,
+                "help": f"Gemini model that finds the styles (default: {DEFAULT_MAKER}).",
+            },
+        },
+    ),
     "make": Action(
         "Make several complete pieces from different ideas, each looked at once",
         'drafts make drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
@@ -134,6 +162,7 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
             "--data": {"help": "The table behind it, as text such as CSV. A chart needs it."},
             "--taste": {"help": "What this user liked and disliked before, such as TASTE.md. It goes to the makers."},
             "--ideas": {"type": int, "default": 4, "help": "How many drafts, 1 to 6 (default: 4)."},
+            "--looks": {"help": "Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7."},
             "--size": {"help": "Pixels of a picture or a chart, such as 2400x3400."},
             **_DRAFTS_COMMON,
         },
@@ -159,11 +188,20 @@ def _add_drafts(sub: Any) -> None:
 
 
 def _run_drafts(args: argparse.Namespace) -> int | None:
+    if args.action == "sketch":
+        options = {name: getattr(args, name) for name in ("taste", "looks", "backend", "model")}
+        return emit_action(
+            args, make_sketches(args.folder, args.medium, text_or_file(args.brief), **options), gate=True
+        )
     common = {"fonts": args.fonts, "backend": args.backend, "model": args.model}
     if args.action == "change":
         return emit_action(args, change_draft(args.folder, args.draft, args.say, **common), gate=True)
     names = ("data", "taste", "ideas", "size")
     options = {name: getattr(args, name) for name in names} | common
+    try:
+        options["looks"] = [int(number) for number in _parse_csv_list(args.looks)] if args.looks else ()
+    except ValueError:
+        raise ValueError(f"--looks takes numbers of sketches, such as 3,7, not {args.looks}.") from None
     return emit_action(args, make_drafts(args.folder, args.medium, text_or_file(args.brief), **options), gate=True)
 
 

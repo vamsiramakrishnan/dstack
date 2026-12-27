@@ -243,3 +243,69 @@ def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp
     views, broken = drafts._render({"medium": "screen", "size": None}, folder)
     assert not broken and [view.name for view in views] == ["screen.jpg", "states.jpg"]
     assert Image.open(views[1]).size == (780 * 2 + 12, 1688)  # two states differ from the first
+
+
+LOOKS = {
+    "looks": [
+        {"name": f"Look {number}", "world": f"World {number}", "way": "print" if number < 5 else f"way {number}",
+         "idea": f"A lamp in world {number}", "words": ["One night"]}
+        for number in range(1, 9)
+    ]
+}  # fmt: skip
+
+
+def test_many_styles_are_sketched_and_the_chosen_ones_are_built(tmp_path, maker, monkeypatch):
+    import dstack_media
+
+    from dstack_commands import sketches
+
+    drawn, broken = [], {"A lamp in world 6"}
+
+    def generate(prompt, out, **options):
+        if any(word in prompt for word in broken):
+            raise RuntimeError("busy")
+        drawn.append(prompt)
+        Image.new("RGB", (160, 90), "white").save(out)
+
+    notes = []
+    monkeypatch.setattr(sketches, "_ask_maker", lambda note, *rest: notes.append(note) or json.dumps(LOOKS))
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", generate)
+    folder = tmp_path / "d"
+    ask = lambda looks: sketches.make_sketches(folder, "page", BRIEF, looks=looks, backend="gemini")  # noqa: E731
+
+    first = ask(5)
+    assert [look["name"] for look in first["looks"]] == ["Look 1", "Look 5", "Look 6", "Look 7", "Look 8"]  # one print
+    assert not first["ok"] and list(first["failed"]) == [3] and len(drawn) == 4
+    assert all("One night" in prompt for prompt in drawn)
+    broken.clear()
+    assert ask(5)["ok"] and len(drawn) == 5 and len(notes) == 1  # only the lost one is paid for
+    more = ask(6)
+    assert len(more["looks"]) == 6 and "World 7" in notes[1] and "that you do not like" in more["next"]
+
+    built = drafts.make_drafts(folder, "page", BRIEF, looks=[3, 1], backend="gemini")
+    assert [draft["idea"] for draft in built["drafts"]] == ["A lamp in world 6", "A lamp in world 1"]
+    assert sum(shown == ["sketch.jpg"] and "seen and chosen" in note for note, shown in maker.asked) == 2
+    asked = len(maker.asked)
+    again = drafts.make_drafts(folder, "page", BRIEF, looks=[1, 4], backend="gemini")
+    assert len(again["drafts"]) == 3 and len(maker.asked) == asked + 2  # one more draft, nothing made twice
+
+    with pytest.raises(ValueError, match="no look 9"):
+        drafts.make_drafts(folder, "page", BRIEF, looks=[9])
+    with pytest.raises(ValueError, match="another request"):
+        drafts.make_drafts(folder, "page", "Something else", looks=[1])
+
+
+def test_an_agent_draws_the_sketches_with_its_own_tools(tmp_path):
+    from dstack_commands import sketches
+
+    ask = lambda: sketches.make_sketches(tmp_path, "picture", BRIEF, looks=2)  # noqa: E731
+    assert BRIEF in Path(ask()["note"]).read_text()
+    (tmp_path / "sketches/looks-1.json").write_text(json.dumps(LOOKS))
+    prompts = ask()["prompts"]
+    assert "One night" in Path(prompts[0]).read_text()
+    for number in (1, 2):
+        Image.new("RGB", (20, 30), "white").save(tmp_path / f"sketches/{number}.jpg")
+    done = ask()
+    assert done["ok"] and Path(done["all"]).is_file()
+    with pytest.raises(ValueError, match="not sketched"):
+        sketches.make_sketches(tmp_path, "chart", BRIEF)

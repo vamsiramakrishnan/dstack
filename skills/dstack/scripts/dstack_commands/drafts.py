@@ -170,6 +170,10 @@ Then choose the {how_many} that you would hang on your own wall and that differ 
 Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "feels": "what somebody feels in the first second, and what they understand in the next", "carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
 
 
+_SKETCH = """The picture is sketch.jpg, the first view as the person who asks has seen and chosen it. Keep what they fell for: its composition, its scale, its colours, its hand and its humour. It is a small sketch, so make everything in it better than it is: words, figures and controls are set in code, exact, and pictures are made new and large. sketch.jpg is next to the file, and a new picture can be made "from" it. Then go on in the same world, all the way down.
+"""
+
+
 def _idea_text(idea: dict[str, Any]) -> str:
     return "\n".join(
         f"{label}{idea[key]}"
@@ -195,7 +199,7 @@ What everybody makes for this. All of it is forbidden, and so are its cousins:
 
 Your idea is chosen. Do not swap it for a safer one, and do not make it smaller:
 {_idea_text(idea)}
-
+{_SKETCH if idea.get("look") else ""}
 The idea is the whole piece, from edge to edge, from the first look on. It is never a panel, a picture or a strip beside ordinary content. If the plan is clumsy in a detail, make that detail better, but push the idea further, not back. Then draw the whole look out of it and out of the real world of the subject: its materials, its light, its printed matter, its colours at that hour. No look that could be laid over any other subject.
 
 {_CONVICTION}
@@ -513,6 +517,7 @@ def make_drafts(
     data: str | Path | None = None,
     taste: str | Path | None = None,
     ideas: int = 4,
+    looks: Sequence[int] = (),
     size: str | None = None,
     fonts: str | Path | None = None,
     backend: str = "local",
@@ -543,6 +548,7 @@ def make_drafts(
         "ideas": [],
     }
     record = target / RECORD
+    chosen = _chosen_looks(target, plan, looks)
     if record.is_file():
         old = json.loads(record.read_text(encoding="utf-8"))
         if (old["brief"], old["medium"]) != (plan["brief"], medium):
@@ -551,6 +557,7 @@ def make_drafts(
     target.mkdir(parents=True, exist_ok=True)
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
 
+    plan["ideas"] += [look for look in chosen if look["look"] not in {one.get("look") for one in plan["ideas"]}]
     if not plan["ideas"]:
         given = target / "ideas.json"
         if backend == "gemini":
@@ -575,7 +582,8 @@ def make_drafts(
         idea, here = plan["ideas"][number - 1], target / str(number)
         try:
             if not _versions(here):
-                _write(here / "v1", _ask_maker(_make_note(plan, idea, sheet), (), model, spent), sheet, spent)
+                sketch = _bring_sketch(target, idea, here / "v1")
+                _write(here / "v1", _ask_maker(_make_note(plan, idea, sheet), sketch, model, spent), sheet, spent)
             if len(_versions(here)) == 1:
                 _look_again(plan, here, _versions(here)[-1], idea, "", sheet, model, spent)
             _seen(plan, _versions(here)[-1])
@@ -641,6 +649,7 @@ def _go_on_by_hand(target: Path, plan: dict[str, Any], sheet: Path | None) -> di
         if not (first / "index.html").is_file():
             first.mkdir(parents=True, exist_ok=True)
             _link_fonts(first, sheet)
+            _bring_sketch(target, idea, first)
             note = _make_note(plan, idea, sheet, first / "index.html")
             (first / "note.txt").write_text(note, encoding="utf-8")
             todo.append(str(first / "note.txt"))
@@ -780,16 +789,40 @@ def _hand_back(
         result["next"] = "Run the same command again. It only makes what is missing."
         return result
     result["next"] = (
-        "Open every draft yourself, all the way down, and choose what is worth showing. Keep what is bold: one thing, seen at "
-        "once, that somebody dared. Take out what is a little sloppy (a thing that changes from picture to picture, words in a "
-        "halo or against an edge) and what is contrived (it needs a caption, it was brought in to be clever). Strange, ugly to "
-        "you or risky is no reason: that is often what a user loves. If a bold one is only sloppy, repair it first with 'drafts "
-        "change'. Do not ask critics. Show the rest, and say in one line each what you took out and why, so that the user can "
-        "ask for it. When they have chosen, run 'drafts change' with their own words, and 'ways keep' for next time. If they "
-        "are away, finish the boldest, never the tidiest, copy its folder to where they want the piece, and say where the "
-        "others are."
+        "Open every draft yourself, all the way down. Repair with 'drafts change' what is only a little sloppy: a thing that "
+        "changes from picture to picture, words in a halo or against an edge. Then show the user all of them, the boldest "
+        "first. Say which ones you would drop and why (contrived, sloppy, tame), but let them do it: a user circled two "
+        "drafts that an agent had marked down as too dark and as saying too little. Do not ask critics. When they have "
+        "chosen, run 'drafts change' with their own words, and 'ways keep' for next time. If they are away, finish the "
+        "boldest, never the tidiest, copy its folder to where they want the piece, and say where the others are."
     )
     return result
+
+
+def _chosen_looks(target: Path, plan: dict[str, Any], numbers: Sequence[int]) -> list[dict[str, Any]]:
+    """The sketches that the person chose, as ideas. The sketch comes with each."""
+    if not numbers:
+        return []
+    record = target / "sketches" / "sketches.json"
+    if not record.is_file():
+        raise ValueError(f"There are no sketches in {target}. Run 'drafts sketch' first, or leave --looks out.")
+    kept = json.loads(record.read_text(encoding="utf-8"))
+    if (kept["brief"], kept["medium"]) != (plan["brief"], plan["medium"]):
+        raise ValueError(
+            "The sketches are for another request. Give the same --brief and --medium as for the sketches."
+        )
+    wrong = [number for number in numbers if not 1 <= number <= len(kept["looks"])]
+    if wrong:
+        raise ValueError(f"There is no look {wrong[0]}. There are {len(kept['looks'])}.")
+    return [kept["looks"][number - 1] | {"look": number} for number in numbers]
+
+
+def _bring_sketch(target: Path, idea: dict[str, Any], folder: Path) -> list[Path]:
+    sketch = target / "sketches" / f"{idea.get('look')}.jpg"
+    if not idea.get("look") or not sketch.is_file():
+        return []
+    folder.mkdir(parents=True, exist_ok=True)
+    return [Path(shutil.copyfile(sketch, folder / "sketch.jpg"))]
 
 
 def _read_ideas(answer: str, how_many: int) -> dict[str, Any]:

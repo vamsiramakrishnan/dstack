@@ -851,6 +851,20 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <p>Make several complete pieces from daring ideas, for the user to choose from.</p>
 <div class="command"><pre tabindex="0"><code>dstack drafts make drafts <span class="flag">--medium</span> page <span class="flag">--brief</span> "A page for a lighthouse that takes two guests for one night"</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
+<dt><code>sketch</code></dt><dd>Sketch the first view in many far-apart styles, for the user to choose from</dd>
+<dt><code>sketch FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
+<dt><code>sketch --medium {picture,page,screen,slides,story}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>sketch --brief BRIEF</code></dt><dd>Required. The whole request with its facts, or a text file that holds it. Not a summary.</dd>
+<dt><code>sketch --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md.</dd>
+<dt><code>sketch --looks LOOKS</code></dt><dd>How many styles, 1 to 60 (default: 24). A higher number later adds more to those that are there.</dd>
+<dt><code>sketch --backend {local,gemini}</code></dt><dd>local writes the notes and prompts for your own agents and image tool. gemini makes the sketches, sends the request to Google and costs about 10 cents for each (default: local).</dd>
+<dt><code>sketch --model MODEL</code></dt><dd>Gemini model that finds the styles (default: gemini-4-neon).</dd>
+<dt><code>sketch --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --fonts UNUSED:--FONTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>make</code></dt><dd>Make several complete pieces from different ideas, each looked at once</dd>
 <dt><code>make FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
 <dt><code>make --medium {picture,page,screen,slides,story,chart}</code></dt><dd>Required. What you are making. A screen is one view of an app, and a story is a visual essay.</dd>
@@ -858,6 +872,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>make --data DATA</code></dt><dd>The table behind it, as text such as CSV. A chart needs it.</dd>
 <dt><code>make --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md. It goes to the makers.</dd>
 <dt><code>make --ideas IDEAS</code></dt><dd>How many drafts, 1 to 6 (default: 4).</dd>
+<dt><code>make --looks LOOKS</code></dt><dd>Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7.</dd>
 <dt><code>make --size SIZE</code></dt><dd>Pixels of a picture or a chart, such as 2400x3400.</dd>
 <dt><code>make --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
 <dt><code>make --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 2 dollars for each draft (default: local).</dd>
@@ -873,8 +888,9 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>change --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
 <dt><code>change --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
-<dt><code>change --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --taste UNUSED:--TASTE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --looks UNUSED:--LOOKS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
 </dl></details>
