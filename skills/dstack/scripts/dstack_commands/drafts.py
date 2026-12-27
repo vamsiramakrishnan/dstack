@@ -98,7 +98,7 @@ _CONVICTION = """Make it with conviction:
 - Write the words as a sharp, warm person would say them. Short. No slogans, no filler, no labels above headings.
 - Use only facts from the request. Everything has to be readable, and everything that looks as if it works has to work. It can be used with a keyboard, and holds still for people who ask for less motion."""
 
-_PICTURES = f"""You can have pictures, from an excellent photographer who can also paint, draw and build models. Order each one in a block in the head: <script type="application/json" id="pictures">{{"name.png": {{"prompt": "...", "aspect": "3:4"}}}}</script> and use it by that name, in img or CSS. Aspects: {", ".join(ASPECTS)}. At most four, and none at all if the idea is stronger drawn in code. Say in the prompt what is seen, from where, in what light, on what material, what stays empty for words, and what may not be in it. Words, figures, controls and charts are code: never ask for them in a picture, unless lettering made by hand or in print is the idea."""
+_PICTURES = f"""You can have pictures, from an excellent photographer who can also paint, draw and build models. Order each one in a block in the head: <script type="application/json" id="pictures">{{"name.png": {{"prompt": "...", "aspect": "3:4"}}}}</script> and use it by that name, in img or CSS. Aspects: {", ".join(ASPECTS)}. At most four, and none at all if the idea is stronger drawn in code. If the same thing or place is in two pictures, make the second out of the first: add "from": "name.png", and let its prompt say only what changes, and that all else stays exactly as it is. Without that the photographer has never seen the first one, and it becomes another thing. Say in the prompt what is seen, from where, in what light, on what material, what stays empty for words, and what may not be in it. Words, figures, controls and charts are code: never ask for them in a picture, unless lettering made by hand or in print is the idea."""
 
 _TRUE = """What happens to the thing is in the picture itself. A tear, wear, frost, water or fire that code draws over a photograph looks false: order one picture in which it has really happened, or two, before and after, from the same camera, and let code uncover one from the other. A picture is part of the design, not an illustration beside it, and has no caption that says how it was made.
 The file is also opened from a disk, so nothing may need fetch, or read the pixels of a picture (no WebGL textures or getImageData from files). Masks, blend modes, filters and drawing on a canvas are fine."""
@@ -140,7 +140,7 @@ _SIGHT_HUNT = """Then find 12 sights. A sight is one thing that you could stand 
 - It can be made: a photograph, a painting, a print, a model or a drawing in code, whichever gives it most.
 Make the 12 truly different: another thing, another distance, another time of day, another feeling, another way of making it. In at least four, the number, the time or the use in the request has left its mark on the thing itself. At most half are photographs, and at most three are dark. At least three should frighten a careful client.
 
-Throw away without mercy: things dressed up as another thing (tickets, passes, receipts, ledgers, dashboards, floor plans, rulers), counters, empty frames, a handsome scene in which nothing happens, and anything whose explanation is better than its look."""
+Throw away without mercy: things dressed up as another thing (tickets, passes, receipts, ledgers, dashboards, floor plans, rulers), counters, empty frames, a handsome scene in which nothing happens, and whatever is contrived: brought in from outside the story to be clever, something that could not happen to this thing, or a look that needs a caption before anybody gets it."""
 
 _ANSWER_HUNT = """Then find 12 forms that the answer can take. This is a thing that people work with, in a hurry and perhaps in bad light, so the idea is not a picture with words on it, and not a metaphor. It is the answer to their one question, so large and so plain in its form that they know it before they read.
 - The facts themselves make the shape: time that runs out, distance that shrinks, how many, how late, who is in danger. What is real in the facts is drawn at its real proportion, and takes the room that it deserves. The most important thing may take two thirds of the view, and the least important a single line.
@@ -228,10 +228,11 @@ The request was:
 The idea is: {_idea_text(idea)}
 {first}{faults}
 Look at it as a stranger who has seen a thousand of these, before you read a word.
-1. Does the first look already show the idea, or only a handsome picture with words on it? What happens to the thing has to be seen at once, large. If the picture does not show it, or shows it badly, order a new one: give it a new name, and say in the prompt what was wrong with the last. Pictures that are good keep their name and are not made again.
+1. Does the first look already show the idea, or only a handsome picture with words on it? What happens to the thing has to be seen at once, large. If the picture does not show it, or shows it badly, order a new one under a new name: made "from" the last one if only a part is wrong, and else described from scratch, because the photographer does not remember the last. Pictures that are good keep their name and are not made again.
 2. What is timid? Take the strongest thing and give it more room, more size, more contrast. Take away what nobody would miss: second notes, labels, a bar that repeats the button, anything that stands there out of habit.
 3. Are the words part of the thing? Set them where the picture leaves room or acts on them: one voice, few sizes, real contrast, exact edges.
-4. Then go through every view from top to bottom and repair what is broken: overlaps, words that cannot be read, empty stretches that say nothing, parts that repeat a form, facts that are missing or wrong, controls that do nothing. The parts further down deserve the same care as the first one, and each has a sight of its own.
+4. What is a little sloppy? That is what gives a piece away, however bold it is: the same thing that looks different in two pictures, words in a halo, a box or a haze that is only there to make them readable, words that touch an edge or have a line running through them, two typefaces in one line, a fact said twice in one view, things that nearly line up. And what is contrived? A caption that explains the idea, a prop, a gadget that is there to be played with. Take it out.
+5. Then go through every view from top to bottom and repair what is broken: overlaps, words that cannot be read, empty stretches that say nothing, parts that repeat a form, facts that are missing or wrong, controls that do nothing. The parts further down deserve the same care as the first one, and each has a sight of its own.
 What is strong already stays as it is. {_fonts_note(fonts)}{_size_note(plan)}
 {_means(plan, by_hand)}"""
 
@@ -301,33 +302,50 @@ def _ordered(html: str) -> dict[str, dict[str, str]]:
         return {}
     if not isinstance(orders, dict):
         return {}
+
+    def plain(name: Any) -> bool:
+        return isinstance(name, str) and bool(re.fullmatch(r"[\w-][\w.-]*\.(png|jpe?g|webp)", name, re.I))
+
     return {
         name: order
         for name, order in orders.items()
-        if re.fullmatch(r"[\w-][\w.-]*\.(png|jpe?g|webp)", name, re.I)
+        if plain(name)
         and isinstance(order, dict)
         and order.get("prompt")
+        and (not order.get("from") or plain(order["from"]))
     }
 
 
 def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
-    """Make the pictures that are not there yet. Returns those that could not be made."""
+    """Make the pictures that are not there yet. Returns those that could not be made.
+
+    A picture 'from' another one is made after it and out of it. So the same thing stays the same thing."""
     from dstack_media import generate_nb3_image
 
     def one(order: tuple[str, dict[str, str]]) -> str | None:
         name, wish = order
         kind = {"jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP"}.get(name.rpartition(".")[2].lower(), "PNG")
         aspect = wish.get("aspect") if wish.get("aspect") in ASPECTS else "1:1"
+        base = [("base", folder / wish["from"])] if wish.get("from") else None
         try:
-            generate_nb3_image(wish["prompt"], folder / name, aspect_ratio=str(aspect), image_size="2K", fmt=kind)
+            generate_nb3_image(
+                wish["prompt"], folder / name, aspect_ratio=str(aspect), image_size="2K", fmt=kind, ref_images=base
+            )
         except (RuntimeError, ValueError, OSError) as error:
             return f"{name}: {error}"[:200]
         spent["pictures"] += 1
         return None
 
     wanted = [(name, wish) for name, wish in _ordered(html).items() if not (folder / name).exists()][:6]
+    lost: list[str] = []
     with ThreadPoolExecutor(4) as pool:
-        return [lost for lost in pool.map(one, wanted) if lost]
+        while wanted:
+            ready = [order for order in wanted if not order[1].get("from") or (folder / order[1]["from"]).is_file()]
+            if not ready:  # the first one failed, or was never ordered
+                return lost + [f"{name}: there is no {wish['from']} to make it from" for name, wish in wanted]
+            lost += [fault for fault in pool.map(one, ready) if fault]
+            wanted = [order for order in wanted if order not in ready]
+    return lost
 
 
 # ---------------------------------------------------------------- looking
@@ -468,7 +486,8 @@ def _versions(draft: Path) -> list[Path]:
 
 _BY_HAND = (
     "Make pictures with the image tool that you have, at most four, and save them next to the file. Draw in code if you have "
-    "none, or if the idea is stronger that way. Say in each prompt what is seen, from where, in what light, on what material, "
+    "none, or if the idea is stronger that way. If the same thing is in two pictures, give the first one to the tool and change "
+    "only what happens to it. Say in each prompt what is seen, from where, in what light, on what material, "
     "what stays empty for words, and what may not be in it. Words, figures, controls and charts are code."
 )
 _ANSWER = "Answer with the complete file only: one HTML document, no explanation."
@@ -747,12 +766,14 @@ def _hand_back(
         result["next"] = "Run the same command again. It only makes what is missing."
         return result
     result["next"] = (
-        "Open 'all' and every draft yourself. Then show the user all of them, both versions where they differ, and let them "
-        "choose. Do not choose for them, and do not ask critics: in a test, critics preferred "
-        "other pieces to both that the user loved. Say in one line each what the idea is, and what you saw broken. When they have chosen, run 'drafts change' "
-        "with their own words, and 'ways keep' for next time. If they are away, take the one whose first look says the most "
-        "without its words, never the tidiest. Repair it, copy its folder to where they want the piece, and tell them "
-        "where the others are."
+        "Open every draft yourself, all the way down, and choose what is worth showing. Keep what is bold: one thing, seen at "
+        "once, that somebody dared. Take out what is a little sloppy (a thing that changes from picture to picture, words in a "
+        "halo or against an edge) and what is contrived (it needs a caption, it was brought in to be clever). Strange, ugly to "
+        "you or risky is no reason: that is often what a user loves. If a bold one is only sloppy, repair it first with 'drafts "
+        "change'. Do not ask critics. Show the rest, and say in one line each what you took out and why, so that the user can "
+        "ask for it. When they have chosen, run 'drafts change' with their own words, and 'ways keep' for next time. If they "
+        "are away, finish the boldest, never the tidiest, copy its folder to where they want the piece, and say where the "
+        "others are."
     )
     return result
 

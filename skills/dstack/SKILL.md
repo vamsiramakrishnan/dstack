@@ -10,7 +10,7 @@ compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright wit
 
 # dstack
 
-Spend on what people will see. Make several whole pieces from ideas that nobody else would have, and let the user choose.
+Spend on what people will see. Make several whole pieces from bold ideas, and let the user choose.
 
 ## Start here
 
@@ -25,7 +25,7 @@ Spend on what people will see. Make several whole pieces from ideas that nobody 
 1. **Make whole drafts, not one that you polish.** `drafts make <project>/drafts --medium <kind> --brief "<the whole request>"` finds ideas, and each maker builds one, sees it once and improves it. `--backend gemini` does all of it, in 10 to 15 minutes, for $1 to $2 a draft (`--ideas 3` makes three). Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background, and again if it stops.
 2. **An idea is a sight, not a concept.** The subject itself, large and beautiful, and one thing happens to it that comes from the facts and has never been seen. Forbid the usual treatment, never the subject.
 3. **The idea is the whole piece**, never a panel beside ordinary content. What happens to the thing is in the picture itself. A tear that code draws over a photograph looks false.
-4. **Show the user all of them**, and let them choose. Critics passed over both pieces that a user loved. **If the user is away**, make the drafts all the same, finish the one whose first look says the most without its words, and say where the others are.
+4. **Keep the bold ones.** Open every draft, all the way down. Take out the sloppy and the contrived, and repair a bold one that is only sloppy. Strange or risky is no reason, and no critic decides. Show the rest, and say what you took out. **If they are away**, finish the boldest.
 5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before.
 6. **Repair, then measure** with the checks in your row. Try every control yourself. Write their choice into `TASTE.md`.
 

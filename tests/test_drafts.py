@@ -167,6 +167,34 @@ def test_a_picture_is_only_saved_beside_the_piece():
     assert drafts._ordered('<script id="pictures">not json</script>') == {}
 
 
+def test_the_same_thing_in_two_pictures_is_made_from_the_first(tmp_path, monkeypatch):
+    import dstack_media
+
+    made: list[tuple[str, list]] = []
+
+    def generate(prompt, path, *, ref_images=None, **_):
+        if prompt == "fails":
+            raise RuntimeError("busy")
+        assert all(Path(one).is_file() for _, one in ref_images or ())
+        made.append((Path(path).name, [(role, Path(one).name) for role, one in ref_images or ()]))
+        Path(path).write_bytes(b"picture")
+
+    def html(orders: dict) -> str:
+        return f'<script type="application/json" id="pictures">{json.dumps(orders)}</script>'
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", generate)
+    spent = {"pictures": 0}
+    after = {"prompt": "the door is open now", "from": "shut.png"}
+    assert drafts._take_pictures(tmp_path, html({"open.png": after, "shut.png": {"prompt": "a door"}}), spent) == []
+    assert made == [("shut.png", []), ("open.png", [("base", "shut.png")])] and spent["pictures"] == 2
+
+    lost = drafts._take_pictures(
+        tmp_path, html({"b.png": {**after, "from": "a.png"}, "a.png": {"prompt": "fails"}}), spent
+    )
+    assert lost == ["a.png: busy", "b.png: there is no a.png to make it from"]
+    assert drafts._ordered(html({"b.png": {**after, "from": "../a.png"}})) == {}
+
+
 @pytest.mark.parametrize(
     ("medium", "options", "said"),
     [
