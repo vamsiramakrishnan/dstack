@@ -751,7 +751,8 @@ def _hand_back(
         "choose. Do not choose for them, and do not ask critics: in a test, critics preferred "
         "other pieces to both that the user loved. Say in one line each what the idea is, and what you saw broken. When they have chosen, run 'drafts change' "
         "with their own words, and 'ways keep' for next time. If they are away, take the one whose first look says the most "
-        "without its words, never the tidiest, and keep the others."
+        "without its words, never the tidiest. Repair it, copy its folder to where they want the piece, and tell them "
+        "where the others are."
     )
     return result
 

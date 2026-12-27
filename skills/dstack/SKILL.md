@@ -10,7 +10,7 @@ compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright wit
 
 # dstack
 
-Spend on what people will see. Make several whole pieces from ideas that nobody else would have, let the user choose, and carry the chosen one further.
+Spend on what people will see. Make several whole pieces from ideas that nobody else would have, and let the user choose.
 
 ## Start here
 
@@ -22,16 +22,16 @@ Spend on what people will see. Make several whole pieces from ideas that nobody 
 
 ## Make something new
 
-1. **Make whole drafts, not one that you polish.** `drafts make <project>/drafts --medium <kind> --brief "<the whole request>"` finds ideas, and each maker builds one, sees it once and improves it. `--backend gemini` does all of it, in 10 to 15 minutes. Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background. If it stops, run it again: it goes on where it was.
+1. **Make whole drafts, not one that you polish.** `drafts make <project>/drafts --medium <kind> --brief "<the whole request>"` finds ideas, and each maker builds one, sees it once and improves it. `--backend gemini` does all of it, in 10 to 15 minutes, for $1 to $2 a draft (`--ideas 3` makes three). Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background, and again if it stops.
 2. **An idea is a sight, not a concept.** The subject itself, large and beautiful, and one thing happens to it that comes from the facts and has never been seen. Forbid the usual treatment, never the subject.
-3. **The idea is the whole piece**, from the first look on, never a panel beside ordinary content. What happens to the thing is in the picture itself. A tear that code draws over a photograph looks false.
-4. **Show the user all of them**, and let them choose. Do not let critics: in a test, they preferred other pieces to both that the user loved.
-5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before. Polish nothing else.
+3. **The idea is the whole piece**, never a panel beside ordinary content. What happens to the thing is in the picture itself. A tear that code draws over a photograph looks false.
+4. **Show the user all of them**, and let them choose. Critics passed over both pieces that a user loved. **If the user is away**, make the drafts all the same, finish the one whose first look says the most without its words, and say where the others are.
+5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before.
 6. **Repair, then measure** with the checks in your row. Try every control yourself. Write their choice into `TASTE.md`.
 
 Any rule of taste may be broken, but not facts, use or access. A form, a status page or a small change needs no idea: make it plain and right.
 
-For a film or a 3D scene, `ways dare` finds the idea, and you build two sketches. If nobody can be asked, or people disagree, critics compare versions in the [Evolution loop](references/evolution-loop.md). Written proof: [Review ledger](references/review-ledger.md).
+**Only for a film or a 3D scene**, or when the user asks for critics: `ways dare`, two sketches and the [Evolution loop](references/evolution-loop.md). Written proof: [Review ledger](references/review-ledger.md).
 
 ## Checks and guides, by what you make
 

@@ -305,7 +305,7 @@ _WAYS_ACTIONS: dict[str, Action] = {
         },
     ),
     "dare": Action(
-        "Find an idea that is worth a risk, before you build",
+        "Find an idea for a film or a scene. For anything else, 'drafts make' finds ideas and builds them",
         'ways dare dare.json --medium film --brief "Twelve seconds about the last bus of the night"',
         {
             "--medium": {"required": True, "choices": tuple(MEDIA), "help": "What you are making."},
