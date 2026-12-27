@@ -1,0 +1,890 @@
+"""Several complete pieces to choose from, instead of one that is polished many times.
+
+A test on five requests asked what the money of a run buys. A run of the loop cost about 8 dollars, and 1 to 3 of them went
+to critics and to keeping their books. One call that makes a whole piece cost 50 cents, and the user liked its results
+better. So this spends on whole pieces: a few ideas that differ, each built to the end by a maker of its own, and then
+looked at once by the one who made it.
+
+What the first tries taught:
+- 'ways dare' forbids what everybody makes. For a page about plants that took the plants away too, and left a floor plan, a
+  door frame and rows of empty frames. So the treatment is forbidden, and the subject is not. An idea is a sight.
+- What happens to the thing has to be in the picture. Wear and frost that code drew over a photograph looked false. A sheet
+  of music with a real tear in it was the poster that the user loved.
+- A tool is not a poster. Asked for sights, a screen for a driver in a hurry got a photo of a hospital and a painting of a
+  bloody shirt behind its buttons. There the idea is the answer itself, drawn from time, distance and amount.
+- A maker who sees the piece for the first time repairs a lot, and sometimes spoils something. So both versions stay.
+"""
+
+from __future__ import annotations
+
+import base64
+import http.client
+import io
+import json
+import re
+import shutil
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw
+
+from .common import _load_font
+
+DEFAULT_MAKER = "gemini-4-neon"  # the best one: the idea and the making are what one sees of the money
+_API = "https://generativelanguage.googleapis.com/v1beta/models"
+RECORD = "drafts.json"
+MOST_VIEWS = 14
+ASPECTS = ("1:1", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9", "21:9")
+
+# What it is called, how big it is, and what this kind of piece owes to people.
+KINDS: dict[str, tuple[str, str]] = {
+    "picture": (
+        "poster or picture",
+        "It has to stop somebody from far away, and reward them when they come close. The picture and the words are one "
+        "thing, not words on top of a picture. All text is exact, sharp and spelled as in the request. It is the finished, "
+        "flat, full-bleed piece itself, not a photo of it on a wall.",
+    ),
+    "page": (
+        "page",
+        "The first screen has to be worth a screenshot, and it has to say what is offered. Every section after it needs its "
+        "own form because its content needs it: no row of three cards, no pattern that repeats. The scroll should tell "
+        "something. What people came to do is easy at any moment. Design the phone as its own composition, not as a "
+        "squeezed laptop.",
+    ),
+    "screen": (
+        "product screen",
+        "The answer to the one question that people have is readable from two metres away, before any reading. What matters "
+        "most looks most urgent, and you have to work out from the facts what that is. Make time, distance and amount things "
+        "that one can see. Targets are as big as a thumb and in reach of one hand, and nothing serious can be done by "
+        "accident. Everything works when it is tapped. Do not build a list of cards. What comes after a tap is designed as "
+        "well as the first view: opened with #2, #3 and so on behind its address, the file starts in the next state that "
+        "people get to, at most four, so that each can be looked at.",
+    ),
+    "slides": (
+        "set of slides",
+        "Every slide is a section of 16:9 that is as wide as the window, stacked one below the other: 1920 x 1080 CSS pixels in "
+        "a window of 1920, and the same slide, only smaller, on a laptop. Measure type and distances in cqw of the slide. The room understands each "
+        "one in three seconds, from the back row, while somebody talks. One thought on a slide. Show numbers as amounts that "
+        "people can see and feel, true to scale. The deck is one story with a turn in it, and one sight grows from the first "
+        "slide to the last. Change the scale and the density from slide to slide, like music. No bullet lists, no footers, no "
+        "stock icons.",
+    ),
+    "story": (
+        "visual essay",
+        "The reader does something in the first ten seconds, and it surprises them. Each step on the page changes what they "
+        "believe, and the picture and the text move together. The scene is physically right. The best moment is when they "
+        "catch their own mistake. It works on a laptop and on a phone, without outside libraries.",
+    ),
+    "chart": (
+        "chart",
+        "People see the finding before they read a word, and can check it afterwards. Every mark is true to scale and comes "
+        "from the data. Units, source and what was left out are there, small and readable.",
+    ),
+}
+ANSWERS = ("screen", "chart")  # people work with these: the idea is how the answer looks, and pictures are in the way
+_CANVAS = {"picture": (2400, 3400), "chart": (2400, 1500)}
+# Words that run past the window, or past a box that hides what is too long. Hidden overflow does not scroll, so nothing
+# else reports it. What a reader can scroll to, or what is only decoration, is left alone.
+_CUT_OFF = """() => {
+  const found = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode() && found.length < 3) {
+    const node = walk.currentNode, text = node.data.trim(), holder = node.parentElement;
+    if (!/\\w/.test(text) || !holder.checkVisibility({opacityProperty: true, visibilityProperty: true}) || holder.closest('[aria-hidden=true], script, style')) continue;
+    let edge = document.documentElement.clientWidth, reachable = false;
+    for (let box = holder; box && box !== document.documentElement; box = box.parentElement) {
+      const flow = getComputedStyle(box).overflowX, side = box.getBoundingClientRect();
+      if (flow === 'visible' || box === document.body) continue;
+      if (flow === 'auto' || flow === 'scroll' || side.width < 4) { reachable = true; break; }
+      edge = Math.min(edge, side.right);
+    }
+    if (reachable) continue;
+    const words = document.createRange(); words.selectNodeContents(node);
+    if ([...words.getClientRects()].some(line => line.width > 1 && line.right > edge + 2)) found.push(text.slice(0, 60));
+  }
+  return found;
+}"""
+_BROWSERS = threading.Semaphore(2)  # each one takes a processor and a gigabyte
+_CSS_WIDTH = 1200  # a fixed piece is laid out at this width and photographed larger
+
+_CONVICTION = """Make it with conviction:
+- One thing is far bigger, stranger or more beautiful than all the rest. Everything else serves it and stays quiet.
+- Use real contrast of scale: ten to one, not two to one. Let things run off the edge. Leave space empty on purpose.
+- Set type like a typographer: one family, two at most, chosen for the shapes of its letters at that size. Tight large type, comfortable small type, true alignment.
+- Colour in proportion, not in equal shares. Pick colours from the thing itself, and make them definite.
+- Write the words as a sharp, warm person would say them. Short. No slogans, no filler, no labels above headings.
+- Use only facts from the request. Everything has to be readable, and everything that looks as if it works has to work. It can be used with a keyboard, and holds still for people who ask for less motion."""
+
+_PICTURES = f"""You can have pictures, from an excellent photographer who can also paint, draw and build models. Order each one in a block in the head: <script type="application/json" id="pictures">{{"name.png": {{"prompt": "...", "aspect": "3:4"}}}}</script> and use it by that name, in img or CSS. Aspects: {", ".join(ASPECTS)}. At most four, and none at all if the idea is stronger drawn in code. If the same thing or place is in two pictures, make the second out of the first: add "from": "name.png", and let its prompt say only what changes, and that all else stays exactly as it is. Without that the photographer has never seen the first one, and it becomes another thing. Say in the prompt what is seen, from where, in what light, on what material, what stays empty for words, and what may not be in it. Words, figures, controls and charts are code: never ask for them in a picture, unless lettering made by hand or in print is the idea."""
+
+_TRUE = """What happens to the thing is in the picture itself. A tear, wear, frost, water or fire that code draws over a photograph looks false: order one picture in which it has really happened, or two, before and after, from the same camera, and let code uncover one from the other. A picture is part of the design, not an illustration beside it, and has no caption that says how it was made.
+The file is also opened from a disk, so nothing may need fetch, or read the pixels of a picture (no WebGL textures or getImageData from files). Masks, blend modes, filters and drawing on a canvas are fine."""
+
+
+def _fonts_note(fonts: Path | None) -> str:
+    if fonts is None:
+        return "Take one or two families from Google Fonts, with a link, and name a close system font after each."
+    names = sorted(set(re.findall(r"font-family:\s*[\"']?([^\"';}]+)", fonts.read_text(encoding="utf-8"))))
+    if not names:
+        raise ValueError(f"{fonts} names no font family. Give a stylesheet with @font-face rules.")
+    return f"{fonts.name} is next to the file. Link it. It offers these font families: {', '.join(names)}."
+
+
+def _size_note(plan: dict[str, Any]) -> str:
+    if not plan["size"]:
+        return ""
+    width, height = plan["size"]
+    return (
+        f" The document is exactly {_CSS_WIDTH} x {round(height * _CSS_WIDTH / width)} CSS pixels, one flat piece that does "
+        f"not scroll, and is photographed at {width} x {height}."
+    )
+
+
+def _taste_note(plan: dict[str, Any]) -> str:
+    if not plan["taste"]:
+        return ""
+    return (
+        "\nWhat the person who asks has liked and disliked before, in their words. It counts more than any rule here, but do "
+        f"not repeat a piece that they liked:\n{plan['taste']}\n"
+    )
+
+
+_SIGHT_HUNT = """Then find 12 sights. A sight is one thing that you could stand in front of. It is not a concept, a metaphor or a diagram.
+- It shows the subject itself, or the very thing that people touch, hear, use or own in this story, large, close, and so well lit, printed or drawn that one wants to keep looking.
+- One thing happens to it that has never been seen, and that comes from a fact in the request. That event says the message without a word. Say it in one short sentence with a strong verb: "The dress is still wet from the river."
+- It makes somebody feel something at first sight, before they understand it: tenderness, hunger, dread, relief, wanting to touch, wanting to laugh.
+- It fills everything, and everything else that has to be said finds its place in it: words are printed on it, cast by it, stuck to it, or stand in the space that it leaves.
+- It can be made: a photograph, a painting, a print, a model or a drawing in code, whichever gives it most.
+Make the 12 truly different: another thing, another distance, another time of day, another feeling, another way of making it. In at least four, the number, the time or the use in the request has left its mark on the thing itself. At most half are photographs, and at most three are dark. At least three should frighten a careful client.
+
+Throw away without mercy: things dressed up as another thing (tickets, passes, receipts, ledgers, dashboards, floor plans, rulers), counters, empty frames, a handsome scene in which nothing happens, and whatever is contrived: brought in from outside the story to be clever, something that could not happen to this thing, or a look that needs a caption before anybody gets it."""
+
+_ANSWER_HUNT = """Then find 12 forms that the answer can take. This is a thing that people work with, in a hurry and perhaps in bad light, so the idea is not a picture with words on it, and not a metaphor. It is the answer to their one question, so large and so plain in its form that they know it before they read.
+- The facts themselves make the shape: time that runs out, distance that shrinks, how many, how late, who is in danger. What is real in the facts is drawn at its real proportion, and takes the room that it deserves. The most important thing may take two thirds of the view, and the least important a single line.
+- One thing in it has never been seen in one of its kind, and somebody who does this work every day would say "of course, that is how I think of it".
+- It moves with the facts: what happens to the form in ten minutes, and when somebody acts?
+- It is beautiful as a well made instrument or a great book page is: by proportion, by the shapes of its letters and figures, by one or two definite colours, by empty space. Drawn in code, no photographs, paintings, textures or lit glass.
+- It works on people: the danger is felt in the stomach, and calm looks calm.
+Make the 12 truly different: another fact carries it, another direction, another scale, another way to act, light ground and dark ground. At least three should frighten a careful client.
+
+Throw away without mercy: lists of cards, tiles, dials and rings that copy a machine, maps for decoration, a timeline in a strip, badges, and anything that needs a legend."""
+
+
+def _ideas_note(plan: dict[str, Any], how_many: int) -> str:
+    what = KINDS[plan["medium"]][0]
+    return f"""{plan["brief"]}
+{_taste_note(plan)}
+Before anybody makes this {what}, find what it could be. You have seen everything, and you are bored by cleverness that is not also a pleasure to look at.
+
+First write down the version that every good designer or AI would make: what one sees, the layout, the first words. Keep apart what is worn out in it (the treatment) from what people truly want to see (the subject itself). The treatment is forbidden. The subject is not: people who love a thing want to see that thing.
+
+{_ANSWER_HUNT if plan["medium"] in ANSWERS else _SIGHT_HUNT}
+
+Then choose the {how_many} that you would hang on your own wall and that differ most from each other, also in how they are made. Order them by how much you want to see them made, not by how safe they are.
+
+Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "feels": "what somebody feels in the first second, and what they understand in the next", "carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
+
+
+_SKETCH = """The picture is sketch.jpg, the first view as the person who asks has seen and chosen it. Keep what they fell for: its composition, its scale, its colours, its hand and its humour. It is a small sketch, so make everything in it better than it is: words, figures and controls are set in code, exact, and pictures are made new and large. sketch.jpg is next to the file, and a new picture can be made "from" it. Then go on in the same world, all the way down.
+"""
+
+
+def _idea_text(idea: dict[str, Any]) -> str:
+    return "\n".join(
+        f"{label}{idea[key]}"
+        for key, label in (
+            ("idea", ""),
+            ("feels", "What it does to people: "),
+            ("carries", "How it tells the facts: "),
+            ("breaks", "The rule that it breaks: "),
+        )
+        if idea.get(key)
+    )
+
+
+def _make_note(plan: dict[str, Any], idea: dict[str, Any], fonts: Path | None, file: Path | None = None) -> str:
+    """For one maker. ``file`` is where an agent saves the piece; a model answers with it."""
+    taken = "\n".join(f"- {one}" for one in plan["everybody_makes"])
+    return f"""{plan["brief"]}
+{_taste_note(plan)}
+You are the designer people hire when the obvious answer is not good enough. Your work gets passed around because it has one idea that nobody else would have had, and it is carried through to the last detail.
+
+What everybody makes for this. All of it is forbidden, and so are its cousins:
+{taken}
+
+Your idea is chosen. Do not swap it for a safer one, and do not make it smaller:
+{_idea_text(idea)}
+{_SKETCH if idea.get("look") else ""}
+The idea is the whole piece, from edge to edge, from the first look on. It is never a panel, a picture or a strip beside ordinary content. If the plan is clumsy in a detail, make that detail better, but push the idea further, not back. Then draw the whole look out of it and out of the real world of the subject: its materials, its light, its printed matter, its colours at that hour. No look that could be laid over any other subject.
+
+{_CONVICTION}
+
+{KINDS[plan["medium"]][1]}
+
+{f"Save the piece as {file}: one HTML document." if file else _ANSWER}{_size_note(plan)} {_fonts_note(fonts)}
+{_means(plan, by_hand=file is not None)}
+You will not see the result before others do, so check positions, overlaps and contrast in your head, at every size, before you write."""
+
+
+def _look_note(
+    plan: dict[str, Any],
+    idea: dict[str, Any],
+    views: Sequence[str],
+    broken: Sequence[str],
+    said: str,
+    fonts: Path | None,
+    by_hand: bool = False,
+) -> str:
+    """For the maker, who sees the piece for the first time. ``said`` holds what the user wants changed."""
+    first = (
+        f'\nThe person who asked has seen it, and says: "{said}"\nThat comes before everything below. Do what they mean, '
+        "keep what they like, and do not repair their taste.\n"
+        if said
+        else ""
+    )
+    faults = "\nThe browser reports: " + " | ".join(broken) + "\n" if broken else ""
+    return f"""You made this. Now you see it: {", ".join(views)}.
+The request was:
+{plan["brief"]}
+The idea is: {_idea_text(idea)}
+{first}{faults}
+Look at it as a stranger who has seen a thousand of these, before you read a word.
+1. Does the first look already show the idea, or only a handsome picture with words on it? What happens to the thing has to be seen at once, large. If the picture does not show it, or shows it badly, order a new one under a new name: made "from" the last one if only a part is wrong, and else described from scratch, because the photographer does not remember the last. Pictures that are good keep their name and are not made again.
+2. What is timid? Take the strongest thing and give it more room, more size, more contrast. Take away what nobody would miss: second notes, labels, a bar that repeats the button, anything that stands there out of habit.
+3. Are the words part of the thing? Set them where the picture leaves room or acts on them: one voice, few sizes, real contrast, exact edges.
+4. What is a little sloppy? That is what gives a piece away, however bold it is: the same thing that looks different in two pictures, words in a halo, a box or a haze that is only there to make them readable, words that touch an edge or have a line running through them, two typefaces in one line, a fact said twice in one view, things that nearly line up. And what is contrived? A caption that explains the idea, a prop, a gadget that is there to be played with. Take it out.
+5. Then go through every view from top to bottom and repair what is broken: overlaps, words that cannot be read, empty stretches that say nothing, parts that repeat a form, facts that are missing or wrong, controls that do nothing. The parts further down deserve the same care as the first one, and each has a sight of its own.
+What is strong already stays as it is. {_fonts_note(fonts)}{_size_note(plan)}
+{_means(plan, by_hand)}"""
+
+
+# ---------------------------------------------------------------- the maker
+
+
+def _ask_maker(note: str, pictures: Sequence[Path], model: str, spent: dict[str, int]) -> str:
+    """One long answer. It is read as it is written, because a proxy closes a line on which nothing comes."""
+    from dstack_darkroom import _resolve_gemini_api_key
+
+    key = _resolve_gemini_api_key()
+    if not key:
+        raise ValueError(
+            "--backend gemini needs a Gemini API key. Without one, leave --backend out and use your agents."
+        )
+    parts: list[dict[str, Any]] = []
+    for picture in pictures:
+        data = base64.b64encode(picture.read_bytes()).decode()
+        parts += [{"text": picture.stem}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]
+    body = {
+        "contents": [{"role": "user", "parts": [*parts, {"text": note}]}],
+        "generationConfig": {"maxOutputTokens": 65000, "thinkingConfig": {"thinkingLevel": "high"}},
+    }
+    request = urllib.request.Request(
+        f"{_API}/{model}:streamGenerateContent?alt=sse",
+        json.dumps(body).encode(),
+        {"Content-Type": "application/json", "x-goog-api-key": key},
+    )
+    said = ""
+    for wait in (5, 20, 0):
+        text, used, ended = "", {}, ""
+        try:
+            with urllib.request.urlopen(request, timeout=600) as response:
+                for line in response:
+                    if not line.startswith(b"data:"):
+                        continue
+                    event = json.loads(line[5:])
+                    used = event.get("usageMetadata", used)
+                    for candidate in event.get("candidates", ()):
+                        ended = candidate.get("finishReason", ended)
+                        said_now = candidate.get("content", {}).get("parts", ())
+                        text += "".join(part.get("text", "") for part in said_now if not part.get("thought"))
+            if text and ended == "STOP":
+                return text
+            said = f"Gemini stopped before the end ({ended or 'no reason given'})."
+        except urllib.error.HTTPError as error:
+            said = f"Gemini answered {error.code}: {error.read().decode(errors='replace')[:300]}"
+            if error.code not in (429, 500, 502, 503, 504):
+                break
+        except (OSError, http.client.HTTPException, ValueError) as error:
+            said = f"Gemini did not finish its answer: {error}"
+        finally:
+            spent["calls"] += 1
+            spent["input_tokens"] += used.get("promptTokenCount", 0)
+            spent["output_tokens"] += used.get("candidatesTokenCount", 0) + used.get("thoughtsTokenCount", 0)
+        time.sleep(wait)
+    raise RuntimeError(said)
+
+
+def _ordered(html: str) -> dict[str, dict[str, str]]:
+    """The pictures that a piece orders. A name is a plain file name, or it could be written anywhere."""
+    found = re.search(r"<script[^>]*id=[\"']pictures[\"'][^>]*>(.*?)</script>", html, re.S)
+    try:
+        orders = json.loads(found[1]) if found else {}
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(orders, dict):
+        return {}
+
+    def plain(name: Any) -> bool:
+        return isinstance(name, str) and bool(re.fullmatch(r"[\w-][\w.-]*\.(png|jpe?g|webp)", name, re.I))
+
+    return {
+        name: order
+        for name, order in orders.items()
+        if plain(name)
+        and isinstance(order, dict)
+        and order.get("prompt")
+        and (not order.get("from") or plain(order["from"]))
+    }
+
+
+def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
+    """Make the pictures that are not there yet. Returns those that could not be made.
+
+    A picture 'from' another one is made after it and out of it. So the same thing stays the same thing."""
+    from dstack_media import generate_nb3_image
+
+    def one(order: tuple[str, dict[str, str]]) -> str | None:
+        name, wish = order
+        kind = {"jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP"}.get(name.rpartition(".")[2].lower(), "PNG")
+        aspect = wish.get("aspect") if wish.get("aspect") in ASPECTS else "1:1"
+        base = [("base", folder / wish["from"])] if wish.get("from") else None
+        try:
+            generate_nb3_image(
+                wish["prompt"], folder / name, aspect_ratio=str(aspect), image_size="2K", fmt=kind, ref_images=base
+            )
+        except (RuntimeError, ValueError, OSError) as error:
+            return f"{name}: {error}"[:200]
+        spent["pictures"] += 1
+        return None
+
+    wanted = [(name, wish) for name, wish in _ordered(html).items() if not (folder / name).exists()][:6]
+    lost: list[str] = []
+    with ThreadPoolExecutor(4) as pool:
+        while wanted:
+            ready = [order for order in wanted if not order[1].get("from") or (folder / order[1]["from"]).is_file()]
+            if not ready:  # the first one failed, or was never ordered
+                return lost + [f"{name}: there is no {wish['from']} to make it from" for name, wish in wanted]
+            lost += [fault for fault in pool.map(one, ready) if fault]
+            wanted = [order for order in wanted if order not in ready]
+    return lost
+
+
+# ---------------------------------------------------------------- looking
+
+
+def _sheet(pictures: Sequence[Image.Image], width: int, columns: int) -> Image.Image:
+    small = [picture.resize((width, round(picture.height * width / picture.width))) for picture in pictures]
+    height, gap = max(picture.height for picture in small), 12
+    rows = -(-len(small) // columns)
+    columns = min(columns, len(small))
+    sheet = Image.new("RGB", (columns * (width + gap) - gap, rows * (height + gap) - gap), "#888888")
+    for number, picture in enumerate(small):
+        sheet.paste(picture, (number % columns * (width + gap), number // columns * (height + gap)))
+    return sheet
+
+
+def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
+    """Look at a piece the way people will: opened from the disk, on each of its screens. Also what the browser reports."""
+    from dstack_tooling import launch_chromium, listen_for_errors
+    from playwright.sync_api import sync_playwright
+
+    page_file, medium = folder / "index.html", plan["medium"]
+    views: list[Path] = []
+    broken: list[str] = []
+
+    def shot(page: Any) -> Image.Image:
+        return Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+
+    def keep(picture: Image.Image, name: str) -> None:
+        picture.save(folder / name, quality=88)
+        views.append(folder / name)
+
+    with sync_playwright() as driver:
+        browser = launch_chromium(driver)
+
+        def opened(width: int, height: int, *, scale: float = 1, phone: bool = False, state: str = "") -> Any:
+            context = browser.new_context(
+                viewport={"width": width, "height": height}, device_scale_factor=scale, is_mobile=phone, has_touch=phone
+            )
+            page = context.new_page()
+            errors = listen_for_errors(page)
+            page.goto(page_file.resolve().as_uri() + state, wait_until="load", timeout=45000)
+            page.evaluate("document.fonts.ready.then(() => true)")
+            page.wait_for_timeout(1500)  # the first movement of the piece
+            broken.extend(message[:200] for messages in errors.values() for message in messages)
+            return page
+
+        def walk(page: Any, name: str, height: int, width: int, columns: int) -> None:
+            """Every screen on the way down, the first one also by itself."""
+            whole = page.evaluate("document.documentElement.scrollHeight")
+            if page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
+                broken.append(f"{name} scrolls sideways")
+            broken.extend(f"on the {name}, words are cut off at the right: {text}" for text in page.evaluate(_CUT_OFF))
+            stops = list(range(0, max(1, whole - height + 1), height))
+            if stops[-1] < whole - height - 40:
+                stops.append(whole - height)
+            pictures = []
+            for stop in stops[:MOST_VIEWS]:
+                page.evaluate("top => window.scrollTo({top, behavior: 'instant'})", stop)
+                page.wait_for_timeout(600)
+                pictures.append(shot(page))
+            keep(_sheet(pictures, width, columns), f"{name}.jpg")
+            pictures[0].save(folder / "first.jpg" if name != "phone" else folder / "first-phone.jpg", quality=90)
+
+        if plan["size"]:
+            width, height = plan["size"]
+            page = opened(_CSS_WIDTH, round(height * _CSS_WIDTH / width), scale=width / _CSS_WIDTH)
+            picture = shot(page)
+            picture.save(folder / f"{medium}.png")
+            picture.thumbnail((1600, 1600))
+            keep(picture, "first.jpg")
+        elif medium == "screen":
+            walk(opened(390, 844, phone=True, scale=2), "screen", 844, 780, 3)
+            seen = [shot(opened(390, 844, phone=True, scale=2, state=f"#{number}")) for number in range(1, 5)]
+            states = [one for number, one in enumerate(seen) if number and one.tobytes() != seen[0].tobytes()]
+            if states:
+                keep(_sheet(states, 780, 3), "states.jpg")
+        elif medium == "slides":
+            page = opened(1920, 1080)
+            tops = page.evaluate(
+                """() => [...document.querySelectorAll('body *')].map(e => e.getBoundingClientRect())
+                    .filter(r => Math.abs(r.width - 1920) < 4 && Math.abs(r.height - 1080) < 4)
+                    .map(r => Math.round(r.top + scrollY)).sort((a, b) => a - b)
+                    .filter((top, i, all) => i === 0 || top - all[i - 1] > 500)"""
+            )
+            if len(tops) < 2:
+                broken.append("no slides of 1920 x 1080 were found")
+                walk(page, "slides", 1080, 960, 2)
+            else:
+                pictures = []
+                for top in tops[:MOST_VIEWS]:
+                    page.evaluate("top => window.scrollTo({top, behavior: 'instant'})", top)
+                    page.wait_for_timeout(600)
+                    pictures.append(shot(page))
+                keep(_sheet(pictures, 960, 2), "slides.jpg")
+                pictures[0].save(folder / "first.jpg", quality=90)
+            small = opened(1280, 720)
+            if small.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
+                broken.append("on a laptop of 1280 x 720 the slides are cut off: scale each slide to the window")
+        else:
+            walk(opened(1440, 900), "laptop", 900, 900, 2)
+            walk(opened(390, 844, phone=True), "phone", 844, 330, 6)
+        browser.close()
+    return views, list(dict.fromkeys(broken))[:6]
+
+
+def _overview(folder: Path, plan: dict[str, Any]) -> Path | None:
+    """All first looks on one sheet: a row for each draft, a column for each version."""
+    rows = [
+        [(f"{number} / {one.name}", Image.open(one / "first.jpg").convert("RGB")) for one in _versions(folder / str(number))
+         if (one / "first.jpg").is_file()][-3:]
+        for number in range(1, len(plan["ideas"]) + 1)
+    ]  # fmt: skip
+    rows = [row for row in rows if row]
+    if not rows:
+        return None
+    wide = plan["medium"] in ("page", "slides", "story", "chart")
+    flat = [entry for row in rows for entry in row]
+    cell, top, gap = 700 if wide else 460, 34, 12
+    tall = max(round(picture.height * cell / picture.width) for _, picture in flat)
+    columns = max(map(len, rows))
+    if not wide:  # upright pieces: a column for each draft, the versions below each other
+        rows = [[row[at] for row in rows if at < len(row)] for at in range(columns)]
+        columns = max(map(len, rows))
+    sheet = Image.new("RGB", (columns * (cell + gap) + gap, len(rows) * (tall + top + gap) + gap), "#888888")
+    draw, font = ImageDraw.Draw(sheet), _load_font(20)
+    for y, row in enumerate(rows):
+        for x, (name, picture) in enumerate(row):
+            left, upper = gap + x * (cell + gap), gap + y * (tall + top + gap)
+            draw.text((left, upper + 4), name, fill="white", font=font)
+            sheet.paste(picture.resize((cell, round(picture.height * cell / picture.width))), (left, upper + top))
+    sheet.save(folder / "all.jpg", quality=88)
+    return folder / "all.jpg"
+
+
+def _versions(draft: Path) -> list[Path]:
+    """The versions that are there, oldest first."""
+    found = [one for one in draft.glob("v*") if one.name[1:].isdigit() and (one / "index.html").is_file()]
+    return sorted(found, key=lambda one: int(one.name[1:]))
+
+
+# ---------------------------------------------------------------- the two actions
+
+_BY_HAND = (
+    "Make pictures with the image tool that you have, at most four, and save them next to the file. Draw in code if you have "
+    "none, or if the idea is stronger that way. If the same thing is in two pictures, give the first one to the tool and change "
+    "only what happens to it. Say in each prompt what is seen, from where, in what light, on what material, "
+    "what stays empty for words, and what may not be in it. Words, figures, controls and charts are code."
+)
+_ANSWER = "Answer with the complete file only: one HTML document, no explanation."
+_CODE_ONLY = "Everything is drawn in code. There are no picture files."
+
+
+def _means(plan: dict[str, Any], by_hand: bool) -> str:
+    """What the piece may be made of. An agent has its own tool for pictures, and a model alone has to order them."""
+    return _CODE_ONLY if plan["medium"] in ANSWERS else f"{_BY_HAND if by_hand else _PICTURES}\n{_TRUE}"
+
+
+def make_drafts(
+    folder: str | Path,
+    medium: str,
+    brief: str,
+    *,
+    data: str | Path | None = None,
+    taste: str | Path | None = None,
+    ideas: int = 4,
+    looks: Sequence[int] = (),
+    size: str | None = None,
+    fonts: str | Path | None = None,
+    backend: str = "local",
+    model: str = DEFAULT_MAKER,
+) -> dict[str, Any]:
+    """Ideas, then a whole piece for each, then one look at each by its maker. Run it again to go on where it stopped."""
+    if not brief.strip():
+        raise ValueError(
+            "--brief is empty. Give the whole request, with its facts, in the words of the person who asks."
+        )
+    if not 1 <= ideas <= 6:
+        raise ValueError("--ideas takes a number from 1 to 6.")
+    if medium == "chart" and data is None:
+        raise ValueError("A chart needs --data <file> with the table that it is made from, as text.")
+    if size and medium not in _CANVAS:
+        raise ValueError(f"--size is for {' and '.join(_CANVAS)}. A {KINDS[medium][0]} has its own sizes.")
+    target = Path(folder)
+    sheet = _stylesheet(fonts)
+    whole = brief.strip()
+    if data is not None:
+        whole += "\n\nThe data:\n" + _text(data)
+    plan: dict[str, Any] = {
+        "medium": medium,
+        "brief": whole,
+        "taste": _text(taste) if taste else "",
+        "size": _size(size) or _CANVAS.get(medium),
+        "everybody_makes": [],
+        "ideas": [],
+    }
+    record = target / RECORD
+    chosen = _chosen_looks(target, plan, looks)
+    if record.is_file():
+        old = json.loads(record.read_text(encoding="utf-8"))
+        if (old["brief"], old["medium"]) != (plan["brief"], medium):
+            raise ValueError(f"{record} holds drafts for another request. Choose another folder.")
+        plan |= {key: old[key] for key in ("everybody_makes", "ideas", "size")}
+    target.mkdir(parents=True, exist_ok=True)
+    spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
+
+    plan["ideas"] += [look for look in chosen if look["look"] not in {one.get("look") for one in plan["ideas"]}]
+    if not plan["ideas"]:
+        given = target / "ideas.json"
+        if backend == "gemini":
+            answer = _ask_maker(_ideas_note(plan, ideas), (), model, spent)
+        elif given.is_file():
+            answer = given.read_text(encoding="utf-8")
+        else:
+            (target / "ideas-note.txt").write_text(_ideas_note(plan, ideas), encoding="utf-8")
+            return {
+                "ok": True,
+                "note": str(target / "ideas-note.txt"),
+                "next": f"Give this note, and nothing else, to a new agent with your strongest model. Save its JSON as {given}. "
+                "Then run this command again.",
+            }
+        plan |= _read_ideas(answer, ideas)
+    _save(record, plan)
+
+    if backend == "local":
+        return _go_on_by_hand(target, plan, sheet)
+
+    def build(number: int) -> tuple[int, str]:
+        idea, here = plan["ideas"][number - 1], target / str(number)
+        try:
+            if not _versions(here):
+                sketch = _bring_sketch(target, idea, here / "v1")
+                _write(here / "v1", _ask_maker(_make_note(plan, idea, sheet), sketch, model, spent), sheet, spent)
+            if len(_versions(here)) == 1:
+                _look_again(plan, here, _versions(here)[-1], idea, "", sheet, model, spent)
+            _seen(plan, _versions(here)[-1])
+        except (RuntimeError, OSError) as error:
+            return number, str(error)[:300]
+        return number, ""
+
+    with ThreadPoolExecutor(4) as pool:
+        lost = {number: why for number, why in pool.map(build, range(1, len(plan["ideas"]) + 1)) if why}
+    return _hand_back(target, plan, lost, spent)
+
+
+def change_draft(
+    folder: str | Path,
+    draft: str,
+    say: str,
+    *,
+    fonts: str | Path | None = None,
+    backend: str = "local",
+    model: str = DEFAULT_MAKER,
+) -> dict[str, Any]:
+    """The next version of one draft, by what the user says about it. The versions before it stay."""
+    target = Path(folder)
+    record = target / RECORD
+    if not record.is_file():
+        raise FileNotFoundError(f"No drafts found in {target}. Run 'drafts make' first.")
+    if not say.strip():
+        raise ValueError("--say is empty. Give the words of the user, not your own summary.")
+    plan = json.loads(record.read_text(encoding="utf-8"))
+    number, _, version = draft.partition("/")
+    here = target / number
+    known = _versions(here) if number.isdigit() else []
+    start = next((one for one in known if one.name == version), None) if version else (known[-1] if known else None)
+    if start is None:
+        there = [
+            f"{one.parent.name}/{one.name}" for one in sorted(target.glob("*/v*")) if (one / "index.html").is_file()
+        ]
+        raise ValueError(f"There is no draft {draft}. There are: {', '.join(there) or 'none yet'}.")
+    idea, sheet = plan["ideas"][int(number) - 1], _stylesheet(fonts) or _own_stylesheet(start)
+    if backend == "local":
+        views, broken = _seen(plan, start)
+        new = here / f"v{int(known[-1].name[1:]) + 1}"
+        _copy(start, new, sheet)
+        note = _look_note(plan, idea, [str(view) for view in views], broken, say.strip(), sheet, by_hand=True)
+        (new / "note.txt").write_text(note + f"\nThe file is {new / 'index.html'}. Change it there.", encoding="utf-8")
+        return {
+            "ok": True,
+            "note": str(new / "note.txt"),
+            "next": f"Do what the note says, in {new}. {start} stays as it is.",
+        }
+    spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
+    new = _look_again(plan, here, start, idea, say.strip(), sheet, model, spent)
+    _seen(plan, new)
+    return _hand_back(target, plan, {}, spent)
+
+
+def _go_on_by_hand(target: Path, plan: dict[str, Any], sheet: Path | None) -> dict[str, Any]:
+    """Without a model of its own, dstack writes the notes, and the agent that called it hands them out."""
+    again = "Then run this command again."
+    todo = []
+    for number, idea in enumerate(plan["ideas"], start=1):
+        first = target / str(number) / "v1"
+        if not (first / "index.html").is_file():
+            first.mkdir(parents=True, exist_ok=True)
+            _link_fonts(first, sheet)
+            _bring_sketch(target, idea, first)
+            note = _make_note(plan, idea, sheet, first / "index.html")
+            (first / "note.txt").write_text(note, encoding="utf-8")
+            todo.append(str(first / "note.txt"))
+    if todo:
+        return {
+            "ok": True,
+            "notes": todo,
+            "next": "Give each note, and nothing else, to a new agent of its own, all at the same time. If you have no other "
+            f"agents, work through them one after the other. {again}",
+        }
+    for number, idea in enumerate(plan["ideas"], start=1):
+        here = target / str(number)
+        if len(_versions(here)) > 1:
+            continue
+        views, broken = _seen(plan, here / "v1")
+        second = here / "v2"
+        _copy(here / "v1", second, sheet)
+        note = _look_note(plan, idea, [str(view) for view in views], broken, "", sheet, by_hand=True)
+        note += f"\nOpen these pictures first. The file is {second / 'index.html'}. Change it there, and look again."
+        (second / "note.txt").write_text(note, encoding="utf-8")
+        todo.append(str(second / "note.txt"))
+    if todo:
+        return {"ok": True, "notes": todo, "next": f"Give each note to the agent that made this draft. {again}"}
+    for number in range(1, len(plan["ideas"]) + 1):
+        _seen(plan, _versions(target / str(number))[-1], fresh=True)
+    return _hand_back(target, plan, {}, None)
+
+
+def _look_again(
+    plan: dict[str, Any],
+    here: Path,
+    start: Path,
+    idea: dict[str, Any],
+    said: str,
+    sheet: Path | None,
+    model: str,
+    spent: dict[str, int],
+) -> Path:
+    views, broken = _seen(plan, start)
+    html = (start / "index.html").read_text(encoding="utf-8")
+    note = _look_note(plan, idea, [view.stem for view in views], broken, said, sheet)
+    note += f"\nAnswer with the complete new file only, with its pictures block as before: one HTML document, no explanation.\n\nYour file is:\n{html}"
+    answer = _ask_maker(note, views, model, spent)
+    new = here / f"v{int(_versions(here)[-1].name[1:]) + 1}"
+    _copy(start, new, sheet, without_page=True)
+    _write(new, answer, sheet, spent)
+    return new
+
+
+def _seen(plan: dict[str, Any], version: Path, *, fresh: bool = False) -> tuple[list[Path], list[str]]:
+    """The pictures of a version. They are taken once, because looking takes longer than reading."""
+    kept = version / "seen.json"
+    if kept.is_file() and not fresh:
+        old = json.loads(kept.read_text(encoding="utf-8"))
+        return [version / name for name in old["views"]], old["broken"]
+    with _BROWSERS:
+        views, broken = _render(plan, version)
+    kept.write_text(json.dumps({"views": [view.name for view in views], "broken": broken}), encoding="utf-8")
+    return views, broken
+
+
+def _write(folder: Path, answer: str, sheet: Path | None, spent: dict[str, int]) -> None:
+    found = re.search(r"<!DOCTYPE html.*</html>", answer, re.S | re.I)
+    if not found:
+        raise RuntimeError("The answer holds no complete HTML document. Run the command again.")
+    folder.mkdir(parents=True, exist_ok=True)
+    _link_fonts(folder, sheet)
+    lost = _take_pictures(folder, found[0], spent)
+    (folder / "index.html").write_text(found[0], encoding="utf-8")
+    if lost:
+        (folder / "missing.txt").write_text("\n".join(lost), encoding="utf-8")
+
+
+def _copy(old: Path, new: Path, sheet: Path | None, *, without_page: bool = False) -> None:
+    """The pictures and fonts of the last version, and its page. Not what was seen or noted then."""
+    made = ("seen.json", "note.txt", "missing.txt", "first.jpg", "first-phone.jpg", "laptop.jpg", "phone.jpg")
+    skip = [
+        *made,
+        "screen.jpg",
+        "states.jpg",
+        "slides.jpg",
+        "picture.png",
+        "chart.png",
+        *(["index.html"] if without_page else []),
+    ]
+    shutil.copytree(old, new, ignore=shutil.ignore_patterns(*skip), dirs_exist_ok=True)
+    _link_fonts(new, sheet)
+
+
+def _link_fonts(folder: Path, sheet: Path | None) -> None:
+    """The stylesheet and the font files that it names, so that a draft can be moved or sent as it is."""
+    if sheet is None or (folder / sheet.name).exists():
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    root = sheet.parent.resolve()
+    for name in set(re.findall(r"url\([\"']?([^\"')]+)", sheet.read_text(encoding="utf-8"))):
+        source = (root / name).resolve()
+        if "://" in name or name.startswith("data:") or not source.is_relative_to(root) or not source.is_file():
+            continue
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, folder / name)
+    shutil.copyfile(sheet, folder / sheet.name)
+
+
+def _own_stylesheet(version: Path) -> Path | None:
+    return next(
+        (file for file in sorted(version.glob("*.css")) if "@font-face" in file.read_text(encoding="utf-8")), None
+    )
+
+
+def _hand_back(
+    target: Path, plan: dict[str, Any], lost: dict[int, str], spent: dict[str, int] | None
+) -> dict[str, Any]:
+    drafts = []
+    for number, idea in enumerate(plan["ideas"], start=1):
+        versions = _versions(target / str(number))
+        broken = {one.name: _seen(plan, one)[1] for one in versions if (one / "seen.json").is_file()}
+        entry: dict[str, Any] = {"draft": number, "idea": idea["idea"]}
+        entry["versions"] = [str(one / "index.html") for one in versions]
+        if any(broken.values()):
+            entry["broken"] = {name: faults for name, faults in broken.items() if faults}
+        missing = [
+            f"{one.name}: {(one / 'missing.txt').read_text('utf-8')}"
+            for one in versions
+            if (one / "missing.txt").is_file()
+        ]
+        if missing:
+            entry["missing_pictures"] = missing
+        if number in lost:
+            entry["failed"] = lost[number]
+        drafts.append(entry)
+    sheet = _overview(target, plan)
+    result: dict[str, Any] = {"ok": not lost, "drafts": drafts, "all": str(sheet) if sheet else None}
+    if spent is not None:
+        result["used"] = spent
+    if lost:
+        result["next"] = "Run the same command again. It only makes what is missing."
+        return result
+    result["next"] = (
+        "Open every draft yourself, all the way down. Repair with 'drafts change' what is only a little sloppy: a thing that "
+        "changes from picture to picture, words in a halo or against an edge. Then show the user all of them, the boldest "
+        "first. Say which ones you would drop and why (contrived, sloppy, tame), but let them do it: a user circled two "
+        "drafts that an agent had marked down as too dark and as saying too little. Do not ask critics. When they have "
+        "chosen, run 'drafts change' with their own words, and 'ways keep' for next time. If they are away, finish the "
+        "boldest, never the tidiest, copy its folder to where they want the piece, and say where the others are."
+    )
+    return result
+
+
+def _chosen_looks(target: Path, plan: dict[str, Any], numbers: Sequence[int]) -> list[dict[str, Any]]:
+    """The sketches that the person chose, as ideas. The sketch comes with each."""
+    if not numbers:
+        return []
+    record = target / "sketches" / "sketches.json"
+    if not record.is_file():
+        raise ValueError(f"There are no sketches in {target}. Run 'drafts sketch' first, or leave --looks out.")
+    kept = json.loads(record.read_text(encoding="utf-8"))
+    if (kept["brief"], kept["medium"]) != (plan["brief"], plan["medium"]):
+        raise ValueError(
+            "The sketches are for another request. Give the same --brief and --medium as for the sketches."
+        )
+    wrong = [number for number in numbers if not 1 <= number <= len(kept["looks"])]
+    if wrong:
+        raise ValueError(f"There is no look {wrong[0]}. There are {len(kept['looks'])}.")
+    return [kept["looks"][number - 1] | {"look": number} for number in numbers]
+
+
+def _bring_sketch(target: Path, idea: dict[str, Any], folder: Path) -> list[Path]:
+    sketch = target / "sketches" / f"{idea.get('look')}.jpg"
+    if not idea.get("look") or not sketch.is_file():
+        return []
+    folder.mkdir(parents=True, exist_ok=True)
+    return [Path(shutil.copyfile(sketch, folder / "sketch.jpg"))]
+
+
+def _read_ideas(answer: str, how_many: int) -> dict[str, Any]:
+    found = re.search(r"\{.*\}", answer, re.S)
+    try:
+        said = json.loads(found[0]) if found else {}
+    except json.JSONDecodeError:
+        said = {}
+    ideas = [idea for idea in said.get("ideas") or () if isinstance(idea, dict) and idea.get("idea")]
+    if not ideas:
+        raise ValueError("The ideas are not the JSON that the note asks for: 'everybody_makes', 'all' and 'ideas'.")
+    return {
+        "everybody_makes": [str(one) for one in said.get("everybody_makes") or ()],
+        "ideas": ideas[:how_many],
+        "all": [str(one) for one in said.get("all") or ()],
+    }
+
+
+def _stylesheet(fonts: str | Path | None) -> Path | None:
+    if fonts is None:
+        return None
+    if not Path(fonts).is_file():
+        raise FileNotFoundError(f"Stylesheet with fonts not found: {fonts}")
+    return Path(fonts)
+
+
+def _size(value: str | None) -> tuple[int, int] | None:
+    if value is None:
+        return None
+    found = re.fullmatch(r"(\d{3,5})x(\d{3,5})", value)
+    if not found:
+        raise ValueError(f"--size takes a width and a height in pixels, such as 2400x3400, not {value}.")
+    return int(found[1]), int(found[2])
+
+
+def _text(file: str | Path) -> str:
+    if not Path(file).is_file():
+        raise FileNotFoundError(f"File not found: {file}")
+    return Path(file).read_text(encoding="utf-8-sig").strip()
+
+
+def _save(record: Path, plan: dict[str, Any]) -> None:
+    kept: dict[str, Any] = {key: value for key, value in plan.items() if key != "taste"}
+    record.write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

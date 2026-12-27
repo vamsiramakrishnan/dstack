@@ -32,6 +32,14 @@ from .common import _load_json_file
 from .looks import compare_look
 from .ways import EFFECTS, MEDIA, suggest_ways
 
+MADE: dict[str, str] = {
+    "drawn": "shapes, lines and type in code",
+    "material": "paint, cloth, water, glass or print that code simulates",
+    "lit": "a 3D scene with a camera, light and shadow",
+    "photographed": "a plate from an image model or a camera",
+    "filmed": "a clip from a video model or a camera",
+}
+FREE = ("film", "slides", "story")  # no rule says how one of these is made, so habit decides
 QUESTIONS: dict[str, str] = {
     "brief": "What did the user ask for? The whole request with its facts, in their words. Only the proofreaders get it.",
     "say": "What should somebody have felt or understood when they look away? One sentence.",
@@ -44,6 +52,8 @@ QUESTIONS: dict[str, str] = {
     "breaks": "Which rule of good work does the idea break, that a careful maker would keep? If there is none, it is not a "
     "risk yet. Never break these: the facts are true, people get what they came for, and everybody can read and use it.",
     "does": f"What does the piece do to them? One of: {', '.join(EFFECTS)}.",
+    "made": f"How is the main part made? Begin with one of: {'; '.join(f'{key} ({what})' for key, what in MADE.items())}. Then say "
+    "which moment only this way can give, one that people play again. Code draws flat shapes by habit, and everybody's code does.",
     "fades": "What is there but should not be noticed?",
     "look_from": "Which real thing in the world of this subject do the colors, the type and the material come from? "
     "Name the thing, not a style or a designer: the enamel sign at the stop, the tape on a removal box.",
@@ -81,6 +91,7 @@ def start_loop(path: str | Path, medium: str, brief: str = "") -> dict[str, Any]
         "idea": "",
         "breaks": "",
         "does": "",
+        "made": "",
         "fades": "",
         "look_from": "",
         "deliver": [],
@@ -118,8 +129,12 @@ def _load(path: str | Path, sketch: bool | None = None) -> tuple[Path, dict[str,
     wrong = [
         f"{key}: {QUESTIONS[key]}"
         for key in QUESTIONS
-        if not plan.get(key) and not (plan.get("medium") == "page" and key in ("turn", "idea", "breaks"))
+        if not plan.get(key)
+        and not (plan.get("medium") == "page" and key in ("turn", "idea", "breaks"))
+        and not (plan.get("medium") not in FREE and key == "made")
     ]
+    if plan.get("made") and _way(plan) not in MADE:
+        wrong.append(f"made: '{plan['made']}' does not begin with one of {', '.join(MADE)}.")
     if plan.get("medium") not in MEDIA:
         wrong.append(f"medium: one of {', '.join(MEDIA)}.")
     if plan.get("does") and plan["does"] not in EFFECTS:
@@ -164,6 +179,10 @@ def _load(path: str | Path, sketch: bool | None = None) -> tuple[Path, dict[str,
     if wrong:
         raise ValueError(f"{path} is not ready. " + " ".join(wrong))
     return source, plan
+
+
+def _way(plan: dict[str, Any]) -> str:
+    return next(iter(re.findall(r"[a-z]+", str(plan.get("made") or "").lower())), "")
 
 
 def _store(source: Path) -> Path:
@@ -212,7 +231,7 @@ def _best(plan: dict[str, Any]) -> dict[str, Any] | None:
 
 
 ALSO = {"idea": 2, "proof": 2, "numbers": 3}  # packets of their own, and how many read each
-_IDEA = ("say", "turn", "idea", "breaks", "fades", "look_from", "views", "shared", "parts")
+_IDEA = ("say", "turn", "idea", "breaks", "made", "fades", "look_from", "views", "shared", "parts")
 
 
 def _proof_note(brief: str, views: int, sketch: bool) -> str:
@@ -381,6 +400,14 @@ def ask_goldfish(
         best = None  # the first finished version stands alone. Next to it a sketch would only show how rough it is
     elif best and sketch and not best.get("sketch"):
         raise ValueError("There is a finished version already. Leave --sketch out, and use --changed all for a rival.")
+    first = plan["rounds"][0].get("plan", {}) if len(plan["rounds"]) == 1 else {}
+    if sketch and plan["medium"] in FREE and first.get("made") and "as asked" not in plan["made"].lower():
+        if _way(first) == _way(plan):
+            raise ValueError(
+                f"Both sketches are {_way(plan)}, so nobody can tell what another way would do for them. Make this one in "
+                f"another way, with 'made' beginning with one of {', '.join(way for way in MADE if way != _way(plan))}. If the user "
+                "asked for this way, write 'as asked' behind it."
+            )
     alone = cut or fix
     if alone and (cut and fix or not best or sketch or changed or not why.strip()):
         flag = "--cut" if cut else "--fix"
@@ -812,10 +839,18 @@ def judge(
         stored = _best(plan)
         if entry.get("changed") == "all":
             plan |= json.loads(json.dumps(stored.get("plan") or {}))
+        elif entry.get("cut"):  # a part that was taken out comes back whole, with its files and its place
+            plan |= {
+                key: json.loads(json.dumps(stored["plan"][key]))
+                for key in ("parts", "shared")
+                if key in stored.get("plan", {})
+            }
         for file in _files(plan):
             copy = _store(source) / str(stored["round"]) / file
-            if copy.is_file() and _digest(copy) != _digest(source.parent / file):
-                shutil.copyfile(copy, source.parent / file)
+            target = source.parent / file
+            if copy.is_file() and not (target.is_file() and _digest(copy) == _digest(target)):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(copy, target)
                 restored.append(file)
         for part in plan["parts"]:
             part["boxes"] = stored["boxes"].get(part["name"], part.get("boxes"))
@@ -848,9 +883,25 @@ def judge(
             "footer beside it says something: let the idea itself say that, or drop it. If it cannot carry the facts, it "
             "is the wrong idea: take the next one from 'ways dare'. Ask with --changed all.",
         }
+    told = now["friend"] or any(past.get("pushed") for past in earlier)
+    if plan.get("idea") and not told and not any(entry.get(kind) for kind in ("sketch", "grow", "fix", "cut")):
+        entry["pushed"] = True  # once is enough: critics are slow to love anything
+        work = {
+            "part": "all",
+            "because": "Nobody would tell a friend about it.",
+            "do": "Repair nothing yet, because repairs do not change that. Read 'they_felt': who is in this, and what do "
+            "they lose or gain? If nobody is, or nobody cares, or it falls apart into things that have nothing to do with "
+            "each other, build the idea whose sketch lost, or another one from 'ways dare', and ask with --changed all. If "
+            "people did feel something, take this idea further, to where you would hesitate. If it fails, the old files "
+            "come back.",
+        }
     best = _best(plan)
     wrong = best.get("mistakes") or []
-    if wrong and not entry.get("grow") and not all(past.get("fix") for past in plan["rounds"][-2:]):
+    if (
+        wrong
+        and not any(entry.get(kind) for kind in ("grow", "pushed"))
+        and not all(past.get("fix") for past in plan["rounds"][-2:])
+    ):
         later = work
         work = {
             "part": "all",
@@ -862,17 +913,6 @@ def judge(
         }
     if entry.get("sketch"):
         work = _hand_over(source, plan) | _after_sketch(plan, now)
-    told = now["friend"] or any(past.get("pushed") for past in earlier)
-    if work is None and plan.get("idea") and not told:
-        entry["pushed"] = True  # once is enough: critics are slow to love anything
-        work = {
-            "part": "all",
-            "because": "Nothing is wrong with it, and nobody would tell a friend about it.",
-            "do": "Repairs do not change that. Read 'they_felt': who is in this, and what do they lose or gain? If nobody is, "
-            "or nobody cares, build the idea whose sketch lost, or another one from 'ways dare', and ask with --changed "
-            "all. If people did feel something, take this idea further, to where you would hesitate. If it fails, the old "
-            "files come back.",
-        }
     risky = [part["name"] for part in plan["parts"] if part.get("risk")]
     if work and (work["part"] in risky or any(thing["in"] in risky for thing in work.get("take_out", ()))):
         work["but"] = (
@@ -986,7 +1026,9 @@ def _after_sketch(plan: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any]:
             "One idea is no choice." if sketches < 2 else "Nobody would tell a friend about any of the sketches so far."
         )
         work["do"] = (
-            "Sketch another idea from 'ways dare', one in which something else happens. Write it into the plan in place of "
+            "Sketch another idea from 'ways dare', one in which something else happens"
+            + (", and make it in another way than this one, see 'made'" if plan["medium"] in FREE else "")
+            + ". Write it into the plan in place of "
             "this one, with its own parts and views, and run 'loop ask --sketch --changed all --why \"<the "
             "idea>\"'. If it loses, this one comes back, plan and files."
         )
@@ -994,7 +1036,8 @@ def _after_sketch(plan: dict[str, Any], seen: dict[str, Any]) -> dict[str, Any]:
         work["because"] = f"'{plan.get('idea') or plan['say']}' is the sketch that stayed."
         work["do"] = (
             "Finish it: every view, every fact and the files under 'deliver'. Keep what the sketch does to people, and keep "
-            "it the whole piece. What you add for the finish is where ideas shrink. Then run 'loop ask' without --sketch."
+            "it the whole piece. What you add for the finish is where ideas shrink. Make every plate and clip anew at the size "
+            "of its closest look, because nothing from a sketch survives being enlarged. Then run 'loop ask' without --sketch."
         )
     fill = best.get("fill") or {}
     more = {"mistakes": best.get("mistakes"), "beside_it": fill.get("beside_it"), "they_missed": seen.get("missing")}

@@ -57,8 +57,8 @@ NEED_LABELS = {
 PAGES = {
     "index.html": (
         "dstack: teach your coding agent to judge its own designs",
-        "Design skills for Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, "
-        "compares them with their names hidden, measures the page and fixes what fails.",
+        "Design skills for Claude Code, Codex, Cursor and Antigravity. Your agent makes several whole "
+        "designs from different ideas, lets you choose, and carries on with the one you like.",
     ),
     "commands.html": (
         "Commands · dstack",

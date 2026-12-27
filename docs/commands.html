@@ -51,7 +51,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <div><a href="#darkroom">Darkroom</a><ul><li><a href="#matte">matte</a></li><li><a href="#relief">relief</a></li><li><a href="#sandwich">sandwich</a></li><li><a href="#decompose">decompose</a></li><li><a href="#svg-layer">svg-layer</a></li><li><a href="#rebake">rebake</a></li><li><a href="#dna">dna</a></li><li><a href="#shot-list">shot-list</a></li><li><a href="#expose">expose</a></li><li><a href="#shoot">shoot</a></li><li><a href="#refine">refine</a></li><li><a href="#perceive">perceive</a></li><li><a href="#film-finish">film-finish</a></li><li><a href="#finish-audit">finish-audit</a></li></ul></div>
 <div><a href="#stage">Stage</a><ul><li><a href="#omni">omni</a></li><li><a href="#bundle">bundle</a></li><li><a href="#world-media">world-media</a></li><li><a href="#portal-bundle">portal-bundle</a></li><li><a href="#cinema-scaffold">cinema-scaffold</a></li><li><a href="#cinema-bundle">cinema-bundle</a></li><li><a href="#cinema-qa">cinema-qa</a></li><li><a href="#audio-flex">audio-flex</a></li><li><a href="#solve">solve</a></li><li><a href="#dag">dag</a></li><li><a href="#workbench">workbench</a></li></ul></div>
 <div><a href="#checks">Checks</a><ul><li><a href="#contrast">contrast</a></li><li><a href="#pixel-audit">pixel-audit</a></li><li><a href="#pixel-diff">pixel-diff</a></li><li><a href="#safe-zone">safe-zone</a></li><li><a href="#crop-cell">crop-cell</a></li><li><a href="#dom-audit">dom-audit</a></li><li><a href="#video-qa">video-qa</a></li><li><a href="#edit-audit">edit-audit</a></li><li><a href="#font-audit">font-audit</a></li><li><a href="#doctor">doctor</a></li></ul></div>
-<div><a href="#review">Review</a><ul><li><a href="#loop">loop</a></li><li><a href="#ways">ways</a></li><li><a href="#comp-sheet">comp-sheet</a></li><li><a href="#blind-pack">blind-pack</a></li><li><a href="#grade-ab">grade-ab</a></li><li><a href="#lint-critique">lint-critique</a></li><li><a href="#diversity-check">diversity-check</a></li><li><a href="#script-rehearse">script-rehearse</a></li><li><a href="#motion-pair">motion-pair</a></li><li><a href="#listen-room">listen-room</a></li><li><a href="#edit-study">edit-study</a></li><li><a href="#review-sheet">review-sheet</a></li><li><a href="#review-ledger">review-ledger</a></li></ul></div>
+<div><a href="#review">Review</a><ul><li><a href="#drafts">drafts</a></li><li><a href="#loop">loop</a></li><li><a href="#ways">ways</a></li><li><a href="#comp-sheet">comp-sheet</a></li><li><a href="#blind-pack">blind-pack</a></li><li><a href="#grade-ab">grade-ab</a></li><li><a href="#lint-critique">lint-critique</a></li><li><a href="#diversity-check">diversity-check</a></li><li><a href="#script-rehearse">script-rehearse</a></li><li><a href="#motion-pair">motion-pair</a></li><li><a href="#listen-room">listen-room</a></li><li><a href="#edit-study">edit-study</a></li><li><a href="#review-sheet">review-sheet</a></li><li><a href="#review-ledger">review-ledger</a></li></ul></div>
 <div><a href="#aesthetics">Aesthetics</a><ul><li><a href="#aesthetics-search">aesthetics-search</a></li><li><a href="#aesthetics-compile">aesthetics-compile</a></li><li><a href="#aesthetics-vote">aesthetics-vote</a></li><li><a href="#aesthetics-verify">aesthetics-verify</a></li><li><a href="#aesthetics-inbox">aesthetics-inbox</a></li><li><a href="#aesthetics-harvest">aesthetics-harvest</a></li><li><a href="#aesthetics-atlas">aesthetics-atlas</a></li><li><a href="#aesthetics-sources">aesthetics-sources</a></li><li><a href="#aesthetics-sync">aesthetics-sync</a></li></ul></div>
 <!-- /gen:command-nav -->
 </nav>
@@ -798,7 +798,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 </article>
 <article class="ref" id="video-qa">
 <h3><a href="#video-qa"><code>video-qa</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">FFmpeg</a></li></ul>
-<p>Check the color tags, pacing, flashes and sound sync of a video.</p>
+<p>Check the color tags, pacing, flashes, loudness and sound sync of a video.</p>
 <div class="command"><pre tabindex="0"><code>dstack video-qa cut.mp4</code></pre><button class="copy" type="button">Copy</button></div>
 <details><summary>Options</summary><dl>
 <dt><code>VIDEO</code></dt><dd>Path to exported MP4/video file.</dd>
@@ -846,6 +846,55 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <section class="group" id="review">
 <h2>Review</h2>
 <p>Compare versions and record decisions.</p>
+<article class="ref" id="drafts">
+<h3><a href="#drafts"><code>drafts</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
+<p>Make several complete pieces from daring ideas, for the user to choose from.</p>
+<div class="command"><pre tabindex="0"><code>dstack drafts make drafts <span class="flag">--medium</span> page <span class="flag">--brief</span> "A page for a lighthouse that takes two guests for one night"</code></pre><button class="copy" type="button">Copy</button></div>
+<details><summary>Options</summary><dl>
+<dt><code>sketch</code></dt><dd>Sketch the first view in many far-apart styles, for the user to choose from</dd>
+<dt><code>sketch FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
+<dt><code>sketch --medium {picture,page,screen,slides,story}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>sketch --brief BRIEF</code></dt><dd>Required. The whole request with its facts, or a text file that holds it. Not a summary.</dd>
+<dt><code>sketch --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md.</dd>
+<dt><code>sketch --looks LOOKS</code></dt><dd>How many styles, 1 to 60 (default: 24). A higher number later adds more to those that are there.</dd>
+<dt><code>sketch --backend {local,gemini}</code></dt><dd>local writes the notes and prompts for your own agents and image tool. gemini makes the sketches, sends the request to Google and costs about 10 cents for each (default: local).</dd>
+<dt><code>sketch --model MODEL</code></dt><dd>Gemini model that finds the styles (default: gemini-4-neon).</dd>
+<dt><code>sketch --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --fonts UNUSED:--FONTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>make</code></dt><dd>Make several complete pieces from different ideas, each looked at once</dd>
+<dt><code>make FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
+<dt><code>make --medium {picture,page,screen,slides,story,chart}</code></dt><dd>Required. What you are making. A screen is one view of an app, and a story is a visual essay.</dd>
+<dt><code>make --brief BRIEF</code></dt><dd>Required. The whole request with its facts, or a text file that holds it. Not a summary.</dd>
+<dt><code>make --data DATA</code></dt><dd>The table behind it, as text such as CSV. A chart needs it.</dd>
+<dt><code>make --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md. It goes to the makers.</dd>
+<dt><code>make --ideas IDEAS</code></dt><dd>How many drafts, 1 to 6 (default: 4).</dd>
+<dt><code>make --looks LOOKS</code></dt><dd>Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7.</dd>
+<dt><code>make --size SIZE</code></dt><dd>Pixels of a picture or a chart, such as 2400x3400.</dd>
+<dt><code>make --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
+<dt><code>make --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 2 dollars for each draft (default: local).</dd>
+<dt><code>make --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
+<dt><code>make --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>make --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change</code></dt><dd>Make the next version of one draft from what the user says</dd>
+<dt><code>change FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
+<dt><code>change --draft DRAFT</code></dt><dd>Required. The number of the draft, such as 2, or one version of it, such as 2/v1.</dd>
+<dt><code>change --say SAY</code></dt><dd>Required. What the user said about it, in their words.</dd>
+<dt><code>change --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
+<dt><code>change --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 2 dollars for each draft (default: local).</dd>
+<dt><code>change --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
+<dt><code>change --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --taste UNUSED:--TASTE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --looks UNUSED:--LOOKS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+</dl></details>
+</article>
 <article class="ref" id="loop">
 <h3><a href="#loop"><code>loop</code></a></h3><ul class="tags" aria-label="Needs"><li><a href="index.html#needs">Can use Gemini</a></li></ul>
 <p>Let critics without a memory improve a piece, one part at a time.</p>
@@ -918,7 +967,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>suggest --over UNUSED:--OVER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>suggest --why UNUSED:--WHY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>suggest --by UNUSED:--BY</code></dt><dd>==SUPPRESS==</dd>
-<dt><code>dare</code></dt><dd>Find an idea that is worth a risk, before you build</dd>
+<dt><code>dare</code></dt><dd>Find an idea for a film or a scene. For anything else, 'drafts make' finds ideas and builds them</dd>
 <dt><code>dare FILE</code></dt><dd>Path to the record of choices, such as taste.jsonl in the project.</dd>
 <dt><code>dare --medium {picture,page,chart,film,scene,slides,story}</code></dt><dd>Required. What you are making.</dd>
 <dt><code>dare --brief BRIEF</code></dt><dd>Required. The whole request with its facts, not a summary. With data, add what you found in it.</dd>

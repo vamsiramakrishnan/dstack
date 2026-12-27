@@ -2,7 +2,7 @@
 
 **Teach your coding agent to judge its own designs.**
 
-dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent builds two real versions, compares them with their names hidden, measures the page in a browser and fixes what fails before you see it.
+dstack adds design skills to Claude Code, Codex, Cursor and Antigravity. Your agent makes several whole designs from different ideas and lets you choose. Then it carries on with the one you like, measures it in a browser and fixes what fails.
 
 [Website and demos](https://vamsiramakrishnan.github.io/dstack/) · [All commands](https://vamsiramakrishnan.github.io/dstack/commands.html) · [More pictures](showcases/README.md) · [![CI](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml/badge.svg)](https://github.com/vamsiramakrishnan/dstack/actions/workflows/ci.yml)
 
@@ -101,7 +101,7 @@ dstack contrast "#8b8e94" "#f4f1ea"
 | **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `expose`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
 | **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
 | **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
-| **Review**: compare versions and record decisions | `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
+| **Review**: compare versions and record decisions | `drafts`, `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
 | **Aesthetics**: find and reuse a visual style | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 <!-- /gen:commands -->
 
@@ -116,7 +116,7 @@ Most need only Python and Pillow: `python3 -m pip install Pillow`.
 | Node 18 or newer and the dstack JavaScript runtime | `bundle`, `portal-bundle`, `cinema-bundle` | `./install.sh --only dstack --with-runtime`. Run it in the dstack checkout. |
 | FFmpeg | `expose`, `omni`, `audio-flex`, `video-qa`, `motion-pair`, `listen-room` | `brew install ffmpeg`. On Debian or Ubuntu, use apt-get. |
 | LanceDB, PyArrow, DuckDB and NumPy | `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sync` | `python3 -m pip install lancedb pyarrow duckdb numpy` |
-| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `loop`, `ways`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
+| A Gemini API key | `svg-layer` and `rebake` always need it. `shoot`, `refine`, `omni`, `world-media` and `aesthetics-verify` only draw a stand-in until you add `--backend gemini`. `relief`, `decompose`, `dna`, `perceive`, `finish-audit`, `drafts`, `loop`, `ways`, `edit-study`, `aesthetics-search`, `aesthetics-inbox` and `aesthetics-harvest` work without it, and can use it with that option. | `export GEMINI_API_KEY=your-key` |
 <!-- /gen:needs -->
 
 ### Privacy and cost

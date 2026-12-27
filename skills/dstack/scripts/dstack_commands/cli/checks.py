@@ -305,7 +305,7 @@ def _run_dom_audit(args: argparse.Namespace) -> int | None:
 def _add_video_qa(sub: Any) -> None:
     p_vqa = sub.add_parser(
         "video-qa",
-        help="Check the color tags, pacing, flashes and sound sync of a video",
+        help="Check the color tags, pacing, flashes, loudness and sound sync of a video",
     )
     p_vqa.add_argument("video", help="Path to exported MP4/video file.")
     p_vqa.add_argument(

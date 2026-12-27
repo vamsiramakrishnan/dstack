@@ -1,0 +1,324 @@
+"""Whole pieces to choose from: every step can go on where it stopped, and no version is ever lost."""
+
+from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from dstack_commands import drafts
+
+BRIEF = "A page for a lighthouse that takes two guests for one night. The bed is 31 steps below the lamp."
+IDEAS = {
+    "everybody_makes": ["A photo of the sea with a button on it"],
+    "all": ["a", "b"],
+    "ideas": [
+        {"idea": "The beam crosses the pillow", "feels": "wide awake", "carries": "on the sheet", "breaks": "no sea"},
+        {"idea": "31 worn steps, seen from the bed", "feels": "tired legs"},
+        {"idea": "One too many"},
+    ],
+}
+PAGE = """<!DOCTYPE html><html lang="en"><head><title>One night</title>
+<script type="application/json" id="pictures">{"beam.png": {"prompt": "A beam on a pillow", "aspect": "16:9"}}</script>
+</head><body><h1>One night</h1><img src="beam.png" alt=""></body></html>"""
+
+
+@pytest.fixture
+def maker(monkeypatch):
+    """A maker that costs nothing. It keeps every note, and what it was shown."""
+    asked: list[tuple[str, list[str]]] = []
+    fails: set[str] = set()
+    lock = threading.Lock()
+
+    def ask(note, pictures, model, spent):
+        with lock:
+            asked.append((note, [picture.name for picture in pictures]))
+            spent["calls"] += 1
+        if "Answer with this JSON" in note:
+            return "Here it is: " + json.dumps(IDEAS)
+        if any(word in note for word in fails):
+            raise RuntimeError("Gemini answered 503: busy")
+        return "```html\n" + PAGE + "\n```"
+
+    def take(folder, html, spent):
+        for name in drafts._ordered(html):
+            if not (folder / name).exists():
+                Image.new("RGB", (16, 9), "white").save(folder / name)
+                spent["pictures"] += 1
+        return []
+
+    def render(plan, folder):
+        for name in ("first.jpg", "laptop.jpg", "phone.jpg"):
+            Image.new("RGB", (160, 100), "white").save(folder / name)
+        return [folder / "laptop.jpg", folder / "phone.jpg"], ["phone scrolls sideways"]
+
+    monkeypatch.setattr(drafts, "_ask_maker", ask)
+    monkeypatch.setattr(drafts, "_take_pictures", take)
+    monkeypatch.setattr(drafts, "_render", render)
+    ask.asked, ask.fails = asked, fails
+    return ask
+
+
+def test_each_idea_becomes_a_whole_piece_that_its_maker_sees_once(tmp_path, maker):
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
+
+    assert made["ok"] and made["used"] == {"calls": 5, "input_tokens": 0, "output_tokens": 0, "pictures": 2}
+    assert [len(draft["versions"]) for draft in made["drafts"]] == [2, 2]
+    assert Path(made["all"]).is_file()
+    build = next(
+        note for note, _ in maker.asked if "The beam crosses the pillow" in note and "Now you see it" not in note
+    )
+    assert "- A photo of the sea with a button on it" in build and "31 steps below" in build
+    assert "31 worn steps" not in build  # a maker knows its own idea only
+    assert "{size}" not in build and '{"name.png": {"prompt"' in build
+    look, seen = next((note, seen) for note, seen in maker.asked if "Now you see it" in note)
+    assert seen == ["laptop.jpg", "phone.jpg"]
+    assert "phone scrolls sideways" in look and "<h1>One night</h1>" in look
+
+
+def test_a_draft_that_failed_is_made_by_the_next_call_and_nothing_else_is_paid_twice(tmp_path, maker):
+    maker.fails.add("31 worn steps, seen")
+    ask = {"ideas": 2, "backend": "gemini"}
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)
+    assert made["ok"] is False
+    assert "busy" in made["drafts"][1]["failed"] and "Run the same command again" in made["next"]
+
+    maker.fails.clear()
+    maker.asked.clear()
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)
+    assert made["ok"] and len(maker.asked) == 2
+    assert all("31 worn steps" in note for note, _ in maker.asked)
+    with pytest.raises(ValueError, match="another request"):
+        drafts.make_drafts(tmp_path / "d", "page", "Something else", **ask)
+
+
+def test_a_change_starts_from_the_version_that_the_user_means_and_keeps_all(tmp_path, maker):
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")
+    before = {file: file.read_bytes() for file in (tmp_path / "d/1").rglob("*.html")}
+    (tmp_path / "d/1/v1/index.html").write_text(PAGE.replace("One night", "The first one"))
+    before[tmp_path / "d/1/v1/index.html"] = (tmp_path / "d/1/v1/index.html").read_bytes()
+
+    made = drafts.change_draft(tmp_path / "d", "1/v1", "The bed is too small", backend="gemini")
+    assert [Path(one).parent.name for one in made["drafts"][0]["versions"]] == ["v1", "v2", "v3"]
+    note = maker.asked[-1][0]
+    assert 'says: "The bed is too small"' in note and "The first one" in note
+    assert (tmp_path / "d/1/v3/beam.png").is_file() and made["used"]["pictures"] == 0
+    assert all(file.read_bytes() == content for file, content in before.items())
+
+    with pytest.raises(ValueError, match=r"no draft 4\. There are: 1/v1, 1/v2, 1/v3"):
+        drafts.change_draft(tmp_path / "d", "4", "Larger")
+
+
+def test_without_a_key_the_agents_of_the_user_make_them(tmp_path, maker):
+    folder = tmp_path / "d"
+    ask = lambda: drafts.make_drafts(folder, "page", BRIEF, ideas=2)  # noqa: E731
+    note = ask()
+    assert BRIEF in Path(note["note"]).read_text()
+    (folder / "ideas.json").write_text(json.dumps(IDEAS))
+
+    first = ask()
+    assert len(first["notes"]) == 2 and str(folder / "1/v1/index.html") in Path(first["notes"][0]).read_text()
+    assert all("image tool that you have" in Path(one).read_text() for one in first["notes"])
+    assert ask()["notes"] == first["notes"]  # nothing is there yet, so it asks for the same
+    for number in (1, 2):
+        (folder / f"{number}/v1/index.html").write_text(PAGE)
+
+    second = ask()
+    assert [Path(one).parent.name for one in second["notes"]] == ["v2", "v2"]
+    assert "phone scrolls sideways" in Path(second["notes"][0]).read_text()
+    assert (folder / "1/v2/index.html").read_text() == PAGE
+    done = ask()
+    assert done["ok"] and [len(draft["versions"]) for draft in done["drafts"]] == [2, 2]
+    assert maker.asked == []
+
+
+def test_the_fonts_travel_with_each_draft_and_nothing_outside_their_folder(tmp_path, maker):
+    kit = tmp_path / "kit"
+    (kit / "fonts").mkdir(parents=True)
+    (kit / "fonts/a.woff2").write_bytes(b"font")
+    (tmp_path / "secret.txt").write_text("no")
+    (kit / "fonts.css").write_text(
+        '@font-face{font-family:"Able";src:url(fonts/a.woff2)}@font-face{font-family:Baker;src:url("../secret.txt")}'
+    )
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, fonts=kit / "fonts.css", backend="gemini")
+    assert (tmp_path / "d/1/v2/fonts/a.woff2").is_file() and (tmp_path / "d/1/v2/fonts.css").is_file()
+    assert not list((tmp_path / "d").rglob("secret.txt"))
+    assert "offers these font families: Able, Baker" in maker.asked[-1][0]
+
+
+def test_a_tool_gets_the_answer_as_its_idea_and_no_pictures(tmp_path, maker):
+    drafts.make_drafts(tmp_path / "d", "screen", "Which bed is free?", ideas=1, backend="gemini")
+    hunt, build, look = (note for note, _ in maker.asked)
+    assert "12 forms that the answer can take" in hunt and "12 sights" not in hunt
+    for note in (build, look):
+        assert "There are no picture files" in note and "excellent photographer" not in note
+
+
+def test_a_picture_is_only_saved_beside_the_piece():
+    def order(name: str) -> str:
+        return f'<script type="application/json" id="pictures">{{"{name}": {{"prompt": "x"}}}}</script>'
+
+    assert list(drafts._ordered(order("leaf-1.png"))) == ["leaf-1.png"]
+    for name in ("../leaf.png", "/etc/leaf.png", "a/leaf.png", ".leaf.png", "index.html"):
+        assert drafts._ordered(order(name)) == {}
+    assert drafts._ordered('<script id="pictures">not json</script>') == {}
+
+
+def test_the_same_thing_in_two_pictures_is_made_from_the_first(tmp_path, monkeypatch):
+    import dstack_media
+
+    made: list[tuple[str, list]] = []
+
+    def generate(prompt, path, *, ref_images=None, **_):
+        if prompt == "fails":
+            raise RuntimeError("busy")
+        assert all(Path(one).is_file() for _, one in ref_images or ())
+        made.append((Path(path).name, [(role, Path(one).name) for role, one in ref_images or ()]))
+        Path(path).write_bytes(b"picture")
+
+    def html(orders: dict) -> str:
+        return f'<script type="application/json" id="pictures">{json.dumps(orders)}</script>'
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", generate)
+    spent = {"pictures": 0}
+    after = {"prompt": "the door is open now", "from": "shut.png"}
+    assert drafts._take_pictures(tmp_path, html({"open.png": after, "shut.png": {"prompt": "a door"}}), spent) == []
+    assert made == [("shut.png", []), ("open.png", [("base", "shut.png")])] and spent["pictures"] == 2
+
+    lost = drafts._take_pictures(
+        tmp_path, html({"b.png": {**after, "from": "a.png"}, "a.png": {"prompt": "fails"}}), spent
+    )
+    assert lost == ["a.png: busy", "b.png: there is no a.png to make it from"]
+    assert drafts._ordered(html({"b.png": {**after, "from": "../a.png"}})) == {}
+
+
+@pytest.mark.parametrize(
+    ("medium", "options", "said"),
+    [
+        ("chart", {}, "needs --data"),
+        ("page", {"size": "2400x3400"}, "--size is for picture and chart"),
+        ("picture", {"size": "large"}, "width and a height"),
+        ("page", {"ideas": 9}, "from 1 to 6"),
+        ("page", {"fonts": "none.css"}, "not found"),
+    ],
+)
+def test_a_wrong_request_says_what_is_wrong_before_it_costs_anything(tmp_path, maker, medium, options, said):
+    with pytest.raises((ValueError, OSError), match=said):
+        drafts.make_drafts(tmp_path / "d", medium, BRIEF, backend="gemini", **options)
+    assert maker.asked == []
+
+
+@pytest.mark.browser
+def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp_path):
+    folder = tmp_path / "v1"
+    folder.mkdir()
+    head = '<meta name="viewport" content="width=device-width">'
+    page = (
+        "<!DOCTYPE html><html>"
+        + head
+        + '<body style="margin:0"><div style="width:{}px;height:{}px;background:#c33"></div></body></html>'
+    )
+    (folder / "index.html").write_text(page.format(1200, 1700))
+    views, broken = drafts._render({"medium": "picture", "size": (2400, 3400)}, folder)
+    assert Image.open(folder / "picture.png").size == (2400, 3400) and not broken
+    assert [view.name for view in views] == ["first.jpg"]
+
+    (folder / "index.html").write_text(page.format(600, 2000))
+    views, broken = drafts._render({"medium": "page", "size": None}, folder)
+    assert [view.name for view in views] == ["laptop.jpg", "phone.jpg"]
+    assert broken == ["phone scrolls sideways"]
+
+    slide = '<section style="width:1920px;height:1080px"></section>'
+    (folder / "index.html").write_text(f'<!DOCTYPE html><html><body style="margin:0">{slide * 3}</body></html>')
+    views, broken = drafts._render({"medium": "slides", "size": None}, folder)
+    assert len(broken) == 1 and "cut off" in broken[0]  # they fit a big screen only
+    assert Image.open(views[0]).size == (960 * 2 + 12, 540 * 2 + 12)
+
+    after = "<script>document.body.style.background = {'#2': 'red', '#3': 'blue'}[location.hash] || 'white'</script>"
+    meta = '<meta name="viewport" content="width=device-width">'
+    (folder / "index.html").write_text(f"<!DOCTYPE html><html><head>{meta}</head><body>{after}</body></html>")
+    views, broken = drafts._render({"medium": "screen", "size": None}, folder)
+    assert not broken and [view.name for view in views] == ["screen.jpg", "states.jpg"]
+    assert Image.open(views[1]).size == (780 * 2 + 12, 1688)  # two states differ from the first
+
+
+LOOKS = {
+    "looks": [
+        {"name": f"Look {number}", "world": f"World {number}", "way": "print" if number < 5 else f"way {number}",
+         "idea": f"A lamp in world {number}", "words": ["One night"]}
+        for number in range(1, 9)
+    ]
+}  # fmt: skip
+
+
+def test_many_styles_are_sketched_and_the_chosen_ones_are_built(tmp_path, maker, monkeypatch):
+    import dstack_media
+
+    from dstack_commands import sketches
+
+    drawn, broken = [], {"A lamp in world 6"}
+
+    def generate(prompt, out, **options):
+        if any(word in prompt for word in broken):
+            raise RuntimeError("busy")
+        drawn.append(prompt)
+        Image.new("RGB", (160, 90), "white").save(out)
+
+    notes = []
+    monkeypatch.setattr(sketches, "_ask_maker", lambda note, *rest: notes.append(note) or json.dumps(LOOKS))
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", generate)
+    folder = tmp_path / "d"
+    ask = lambda looks: sketches.make_sketches(folder, "page", BRIEF, looks=looks, backend="gemini")  # noqa: E731
+
+    first = ask(5)
+    assert [look["name"] for look in first["looks"]] == ["Look 1", "Look 5", "Look 6", "Look 7", "Look 8"]  # one print
+    assert not first["ok"] and list(first["failed"]) == [3] and len(drawn) == 4
+    assert all("One night" in prompt for prompt in drawn)
+    broken.clear()
+    assert ask(5)["ok"] and len(drawn) == 5 and len(notes) == 1  # only the lost one is paid for
+    more = ask(6)
+    assert len(more["looks"]) == 6 and "World 7" in notes[1] and "that you do not like" in more["next"]
+
+    built = drafts.make_drafts(folder, "page", BRIEF, looks=[3, 1], backend="gemini")
+    assert [draft["idea"] for draft in built["drafts"]] == ["A lamp in world 6", "A lamp in world 1"]
+    assert sum(shown == ["sketch.jpg"] and "seen and chosen" in note for note, shown in maker.asked) == 2
+    asked = len(maker.asked)
+    again = drafts.make_drafts(folder, "page", BRIEF, looks=[1, 4], backend="gemini")
+    assert len(again["drafts"]) == 3 and len(maker.asked) == asked + 2  # one more draft, nothing made twice
+
+    with pytest.raises(ValueError, match="no look 9"):
+        drafts.make_drafts(folder, "page", BRIEF, looks=[9])
+    with pytest.raises(ValueError, match="another request"):
+        drafts.make_drafts(folder, "page", "Something else", looks=[1])
+
+
+def test_an_agent_draws_the_sketches_with_its_own_tools(tmp_path):
+    from dstack_commands import sketches
+
+    ask = lambda: sketches.make_sketches(tmp_path, "picture", BRIEF, looks=2)  # noqa: E731
+    assert BRIEF in Path(ask()["note"]).read_text()
+    (tmp_path / "sketches/looks-1.json").write_text(json.dumps(LOOKS))
+    prompts = ask()["prompts"]
+    assert "One night" in Path(prompts[0]).read_text()
+    for number in (1, 2):
+        Image.new("RGB", (20, 30), "white").save(tmp_path / f"sketches/{number}.jpg")
+    done = ask()
+    assert done["ok"] and Path(done["all"]).is_file()
+    with pytest.raises(ValueError, match="not sketched"):
+        sketches.make_sketches(tmp_path, "chart", BRIEF)
+
+
+@pytest.mark.browser
+def test_words_that_are_cut_off_are_reported_although_nothing_scrolls(tmp_path):
+    row = "white-space: nowrap; font: 40px sans-serif"
+    (tmp_path / "index.html").write_text(
+        f"""<!DOCTYPE html><meta name="viewport" content="width=device-width"><body><main style="overflow-x: clip">
+        <p style="{row}">Claude Code and Codex and Antigravity and Hermes and OpenCode and others and more of them still</p>
+        <div style="overflow-x: auto"><p style="{row}">A wide table that a reader can move, {"far " * 40}</p></div>
+        <p aria-hidden="true" style="{row}">Only decoration, {"far " * 40}</p><p>Short</p></main></body>"""
+    )
+    broken = drafts._render({"medium": "page", "size": None}, tmp_path)[1]
+    assert len(broken) == 2 and all("cut off at the right: Claude Code" in fault for fault in broken), broken

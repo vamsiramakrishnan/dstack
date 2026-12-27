@@ -31,8 +31,10 @@ from dstack_commands.temporal import (  # noqa: E402
     analyze_tempo,
     check_color_headers,
     load_edit_plan,
+    measure_loudness,
     parse_srt,
     verify_audio_sync,
+    video_qa,
 )
 
 
@@ -225,6 +227,45 @@ def test_bt709_encode_video_qa_tempo_flash_and_audio_sync(tmp_path: Path):
     assert "tempo" in mg and "color_headers" in mg
     ag = cinema.audio_gate(str(mp4), cues_path=str(cues_file), fps=24.0)
     assert "cue_sync" in ag and ag["cue_sync"]["on_time_count"] == 2
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        ("volume=-32dB", "very quiet"),
+        ("volume=6dB", None),
+        ("volume=16dB", "very loud"),
+        ("volume=0", "silent"),
+    ],
+)
+def test_video_qa_warns_when_the_mix_does_not_suit_a_phone(tmp_path: Path, filters: str, expected: str | None):
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("ffmpeg/ffprobe not installed")
+    mp4 = tmp_path / "post.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=160x200:r=24:d=2"]
+        + ["-f", "lavfi", "-i", f"sine=f=700:r=48000:d=2,{filters}", "-c:v", "libx264", "-c:a", "aac", str(mp4)],
+        check=True,
+    )
+    report = video_qa(mp4, tail=0.2, window=0.4)
+    heard = [w for w in report["warnings"] if w.startswith("The sound")]
+    assert report["ok"] is True
+    assert (expected in heard[0]) if expected else heard == []
+
+
+def test_video_qa_says_nothing_about_loudness_without_sound(tmp_path: Path):
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("ffmpeg/ffprobe not installed")
+    mp4 = tmp_path / "mute.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=160x200:r=24:d=1"]
+        + ["-c:v", "libx264", str(mp4)],
+        check=True,
+    )
+    assert measure_loudness(mp4) is None
+    report = video_qa(mp4, tail=0.2, window=0.4)
+    assert report["loudness"] is None
+    assert not [w for w in report["warnings"] if w.startswith("The sound")]
 
 
 def test_offline_review_rooms_script_motion_pair_and_listen(tmp_path: Path):
