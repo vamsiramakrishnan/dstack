@@ -10,20 +10,30 @@ compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright wit
 
 # dstack
 
-Show the hardest part first. Build two real versions, hide their names, and let fresh eyes choose. Then improve one part at a time, and keep what they prefer.
+Spend on what people will see. Make several whole pieces from ideas that nobody else would have, let the user choose, and carry the chosen one further.
 
 ## Start here
 
-1. **Read the brief, and `TASTE.md`** in the project or `~/.dstack`: what this user kept or rejected, and why. It beats any reviewer. When they react, add their words. Then note what must not change.
-2. **Look at the shelf.** Open [exemplars/INDEX.jpg](exemplars/INDEX.jpg) as a picture. Borrow effects, not a mood.
-3. **Find your row below** and open its reference before you write code or a prompt.
-4. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It says how to install what is missing.
+1. **Read the brief, and `TASTE.md`** in the project or `~/.dstack`: what this user kept or rejected, and why. It beats any reviewer. When they react, add their words.
+2. **Something new?** Go straight to the next part. It needs no other guide. **A change or a repair?** Open only the reference in its row further down.
+3. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It says what to install.
 
-`scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. In the references, `<project>` and `<out>` are folders of the user.
+`scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. `<project>` and `<out>` are folders of the user.
 
-**A small change needs no loop.** Make it, look at it, check it.
+## Make something new
 
-## What are you making?
+1. **Make whole drafts, not one that you polish.** `drafts make <project>/drafts --medium <kind> --brief "<the whole request>"` finds ideas, and each maker builds one, sees it once and improves it. `--backend gemini` does all of it, in 10 to 15 minutes. Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background. If it stops, run it again: it goes on where it was.
+2. **An idea is a sight, not a concept.** The subject itself, large and beautiful, and one thing happens to it that comes from the facts and has never been seen. Forbid the usual treatment, never the subject.
+3. **The idea is the whole piece**, from the first look on, never a panel beside ordinary content. What happens to the thing is in the picture itself. A tear that code draws over a photograph looks false.
+4. **Show the user all of them**, and let them choose. Do not let critics: in a test, they preferred other pieces to both that the user loved.
+5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before. Polish nothing else.
+6. **Repair, then measure** with the checks in your row. Try every control yourself. Write their choice into `TASTE.md`.
+
+Any rule of taste may be broken, but not facts, use or access. A form, a status page or a small change needs no idea: make it plain and right.
+
+For a film or a 3D scene, `ways dare` finds the idea, and you build two sketches. If nobody can be asked, or people disagree, critics compare versions in the [Evolution loop](references/evolution-loop.md). Written proof: [Review ledger](references/review-ledger.md).
+
+## Checks and guides, by what you make
 
 | Deliverable | Show this first | Open | Then check with |
 |---|---|---|---|
@@ -36,22 +46,13 @@ Show the hardest part first. Build two real versions, hide their names, and let 
 | Picture or set that has to say something | What somebody sees at that moment | [Pictures](references/pictures.md) only | `shot-list`, a blind reader |
 | New film or post | The one moving shot that flat shapes cannot give | [Pictures](references/pictures.md), [Three.js](references/threejs-interplay.md), [Darkroom and Omni](references/darkroom-and-omni.md) | `video-qa` |
 | Edit of clips | The cut where the meaning turns, with sound | [Editing craft](references/editing-craft.md) | `edit-audit`, `video-qa` |
-| Page that explains by letting the reader change it | One cause and its effect | The sibling skill `visual-essay-studio`, or `visual-essay` for a scroll essay | |
+| Page that explains by letting the reader change it | One cause and its effect | The skill `visual-essay-studio`, or `visual-essay` | |
 
-Every check, with its options and limits: [Checks and stage](references/checks-and-stage.md).
-
-## The loop
-
-1. **Dare, then sketch two.** Your first idea is everybody's. `ways dare` rules it out and looks from three sides: a person and what they lose or gain, what the reader can do, and what the subject itself does. For a chart, give it the table with `--data`. Sketch two, made in two ways, and let critics choose with `loop ask --sketch`. Any rule of taste may be broken. Facts, use and access may not. A form needs none.
-2. **Take the look from the subject's own world**, not from a style: the enamel sign at the stop, the glass of the meter. Every part follows from the one idea, or it goes. Two looks are habits, and need a reason: dark pages with rounded cards, and pale paper with one accent and small capitals.
-3. **Finish the one that stayed, bare.** The idea is the whole piece and tells every fact itself, without a text column, panel or footer beside it. Save it where the user wants it. Add only what critics miss.
-4. **Ask critics who forget.** `loop ask` makes packets for agents who have not seen the work. Give them nothing else. `loop judge` keeps what they prefer, puts the other files back, and names what to do next.
-5. **Repair plain mistakes, take away, then change one part.** Mistakes go first, with `--fix`. Then take out what nobody misses, with `--cut`. Keep the risk. Two or three rounds are enough.
-6. **Measure** with the checks in your row, show the user, and write down their choice with `ways keep`.
-
-[Evolution loop](references/evolution-loop.md) has the details. A team that needs written proof uses the [Review ledger](references/review-ledger.md).
+All checks: [Checks and stage](references/checks-and-stage.md).
 
 ## The shelf
+
+Borrow effects, not a mood: [all pictures](exemplars/INDEX.jpg).
 
 | Effect | Picture | Block |
 |---|---|---|
@@ -72,7 +73,7 @@ Every check, with its options and limits: [Checks and stage](references/checks-a
 | Settings that a person can change later | | [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
 | Transitions, type and sound that move together | | [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js), [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js) |
 
-Keep type, controls and charts in code, so that they stay sharp. Use a model for photographs, sound and movement.
+Keep type, controls and charts in code. Use a model for photographs, sound and movement.
 
 ## Commands
 
@@ -84,14 +85,14 @@ Each prints JSON and exits 0 when it is done or passed, 1 when a check failed, a
 | **Darkroom**: prepare, generate and finish still images | `matte`, `relief`, `sandwich`, `decompose`, `svg-layer`, `rebake`, `dna`, `shot-list`, `expose`, `shoot`, `refine`, `perceive`, `film-finish`, `finish-audit` |
 | **Stage**: build motion, 3D and multi-step artwork | `omni`, `bundle`, `world-media`, `portal-bundle`, `cinema-scaffold`, `cinema-bundle`, `cinema-qa`, `audio-flex`, `solve`, `dag`, `workbench` |
 | **Checks**: measure the result | `contrast`, `pixel-audit`, `pixel-diff`, `safe-zone`, `crop-cell`, `dom-audit`, `video-qa`, `edit-audit`, `font-audit`, `doctor` |
-| **Review**: compare versions and record decisions | `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
+| **Review**: compare versions and record decisions | `drafts`, `loop`, `ways`, `comp-sheet`, `blind-pack`, `grade-ab`, `lint-critique`, `diversity-check`, `script-rehearse`, `motion-pair`, `listen-room`, `edit-study`, `review-sheet`, `review-ledger` |
 | **Aesthetics**: find and reuse a visual style | `aesthetics-search`, `aesthetics-compile`, `aesthetics-vote`, `aesthetics-verify`, `aesthetics-inbox`, `aesthetics-harvest`, `aesthetics-atlas`, `aesthetics-sources`, `aesthetics-sync` |
 <!-- /gen:commands -->
 
 ## Always
 
 - **Do not deliver** a page with console errors, sideways scroll, overlapping or cut-off text, missing glyphs, no visible focus ring, or text below 4.5:1 contrast.
-- **Keep the user's facts.** Do not invent numbers, causes, quotes or results to fill a layout. Mark a placeholder as one. Label a generated picture as generated, and never credit the camera named in its prompt.
+- **Keep the user's facts.** Do not invent numbers, causes, quotes or results to fill a layout. Mark a placeholder as one. Tell the user which pictures are generated. The piece itself says so where a picture could pass as proof: news, a real person or place, a thing for sale.
 - **Ask before you spend.** `--backend` stays `local` unless you change it. `--backend gemini`, `svg-layer` and `rebake` send data to Google and cost money. Agree on a budget first, and report what you used. Your own turns cost too, so open only what your row needs.
 - **Without a Gemini key**, `shoot` only draws a stand-in. In Antigravity, give the prompt to the built-in `image-generator` subagent, which uses the user's plan, and copy its picture here.
 - **Keep motion quick and optional.** Use `ease-out` up to 300ms and never start from `scale(0)`. Do not animate keyboard moves. Respect `prefers-reduced-motion`, and stop drawing when nothing moves.

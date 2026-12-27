@@ -13,6 +13,7 @@ from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
 from ..dare import dare
+from ..drafts import DEFAULT_MAKER, KINDS, change_draft, make_drafts
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..goldfish import DEFAULT_CRITIC, ask_goldfish, judge, start_loop
 from ..review_ledger import (
@@ -102,6 +103,68 @@ def text_or_file(value: str) -> str:
     if len(value.split()) == 1 and Path(value).suffix.lower() in (".txt", ".md", ".markdown"):
         raise FileNotFoundError(f"Brief not found: {value}")
     return value
+
+
+_DRAFTS_COMMON: dict[str, dict[str, Any]] = {
+    "--fonts": {
+        "help": "A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).",
+    },
+    "--backend": {
+        "choices": ("local", "gemini"),
+        "default": "local",
+        "help": "local writes the notes for your own agents, one step for each call. gemini makes the pieces and their "
+        "pictures, sends the request to Google and costs about 2 dollars for each draft (default: local).",
+    },
+    "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model that makes the pieces (default: {DEFAULT_MAKER})."},
+}
+_DRAFTS_ACTIONS: dict[str, Action] = {
+    "make": Action(
+        "Make several complete pieces from different ideas, each looked at once",
+        'drafts make drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
+        {
+            "--medium": {
+                "required": True,
+                "choices": tuple(KINDS),
+                "help": "What you are making. A screen is one view of an app, and a story is a visual essay.",
+            },
+            "--brief": {
+                "required": True,
+                "help": "The whole request with its facts, or a text file that holds it. Not a summary.",
+            },
+            "--data": {"help": "The table behind it, as text such as CSV. A chart needs it."},
+            "--taste": {"help": "What this user liked and disliked before, such as TASTE.md. It goes to the makers."},
+            "--ideas": {"type": int, "default": 4, "help": "How many drafts, 1 to 6 (default: 4)."},
+            "--size": {"help": "Pixels of a picture or a chart, such as 2400x3400."},
+            **_DRAFTS_COMMON,
+        },
+    ),
+    "change": Action(
+        "Make the next version of one draft from what the user says",
+        'drafts change examples/drafts --draft 1 --say "The lamp is lovely, and I cannot read the price"',
+        {
+            "--draft": {
+                "required": True,
+                "help": "The number of the draft, such as 2, or one version of it, such as 2/v1.",
+            },
+            "--say": {"required": True, "help": "What the user said about it, in their words."},
+            **_DRAFTS_COMMON,
+        },
+    ),
+}
+
+
+def _add_drafts(sub: Any) -> None:
+    p = sub.add_parser("drafts", help="Make several complete pieces from daring ideas, for the user to choose from")
+    add_actions(p, "folder", "Folder for the drafts, such as drafts in the project.", _DRAFTS_ACTIONS)
+
+
+def _run_drafts(args: argparse.Namespace) -> int | None:
+    common = {"fonts": args.fonts, "backend": args.backend, "model": args.model}
+    if args.action == "change":
+        return emit_action(args, change_draft(args.folder, args.draft, args.say, **common), gate=True)
+    names = ("data", "taste", "ideas", "size")
+    options = {name: getattr(args, name) for name in names} | common
+    return emit_action(args, make_drafts(args.folder, args.medium, text_or_file(args.brief), **options), gate=True)
 
 
 def _add_comp_sheet(sub: Any) -> None:
@@ -893,6 +956,12 @@ def _run_review_ledger(args: argparse.Namespace) -> int | None:
 
 
 COMMANDS: tuple[Command, ...] = (
+    Command(
+        ("drafts",),
+        _add_drafts,
+        _run_drafts,
+        'drafts make drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
+    ),
     Command(("loop",), _add_loop, _run_loop, "loop start piece.json --medium page"),
     Command(
         ("ways",),

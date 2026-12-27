@@ -2,6 +2,8 @@
 
 A maker sees what they meant. Somebody who has never seen the work sees what is there. So this loop gives a piece to critics who know nothing, changes the one part that they stumble over, and keeps the change only if new critics prefer it. It is the same for a picture, a page, a chart, a film, a scene, slides and a story.
 
+**This is not the first step, and not the usual one.** `drafts make` gives the user whole pieces to choose from, and in a test of five requests that was worth more than this loop: almost a third of the money went to critics here, and they preferred other pieces to both that the user loved. Use the loop when the user cannot be asked, when people disagree about two versions, for a film or a scene, or to find what readers misunderstand. Critics see faults well. They do not know what is worth loving.
+
 ```text
 find ideas worth a risk → sketch two → finish the one that stays → ask critics who forget → repair, remove or change → ask new ones
 ```
