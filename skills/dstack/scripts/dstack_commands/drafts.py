@@ -89,6 +89,26 @@ KINDS: dict[str, tuple[str, str]] = {
 }
 ANSWERS = ("screen", "chart")  # people work with these: the idea is how the answer looks, and pictures are in the way
 _CANVAS = {"picture": (2400, 3400), "chart": (2400, 1500)}
+# Words that run past the window, or past a box that hides what is too long. Hidden overflow does not scroll, so nothing
+# else reports it. What a reader can scroll to, or what is only decoration, is left alone.
+_CUT_OFF = """() => {
+  const found = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode() && found.length < 3) {
+    const node = walk.currentNode, text = node.data.trim(), holder = node.parentElement;
+    if (!/\\w/.test(text) || !holder.checkVisibility({opacityProperty: true, visibilityProperty: true}) || holder.closest('[aria-hidden=true], script, style')) continue;
+    let edge = document.documentElement.clientWidth, reachable = false;
+    for (let box = holder; box && box !== document.documentElement; box = box.parentElement) {
+      const flow = getComputedStyle(box).overflowX, side = box.getBoundingClientRect();
+      if (flow === 'visible' || box === document.body) continue;
+      if (flow === 'auto' || flow === 'scroll' || side.width < 4) { reachable = true; break; }
+      edge = Math.min(edge, side.right);
+    }
+    if (reachable) continue;
+    const words = document.createRange(); words.selectNodeContents(node);
+    if ([...words.getClientRects()].some(line => line.width > 1 && line.right > edge + 2)) found.push(text.slice(0, 60));
+  }
+  return found;
+}"""
 _BROWSERS = threading.Semaphore(2)  # each one takes a processor and a gigabyte
 _CSS_WIDTH = 1200  # a fixed piece is laid out at this width and photographed larger
 
@@ -404,6 +424,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             whole = page.evaluate("document.documentElement.scrollHeight")
             if page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
                 broken.append(f"{name} scrolls sideways")
+            broken.extend(f"on the {name}, words are cut off at the right: {text}" for text in page.evaluate(_CUT_OFF))
             stops = list(range(0, max(1, whole - height + 1), height))
             if stops[-1] < whole - height - 40:
                 stops.append(whole - height)

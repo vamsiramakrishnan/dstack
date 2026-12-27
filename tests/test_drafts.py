@@ -309,3 +309,16 @@ def test_an_agent_draws_the_sketches_with_its_own_tools(tmp_path):
     assert done["ok"] and Path(done["all"]).is_file()
     with pytest.raises(ValueError, match="not sketched"):
         sketches.make_sketches(tmp_path, "chart", BRIEF)
+
+
+@pytest.mark.browser
+def test_words_that_are_cut_off_are_reported_although_nothing_scrolls(tmp_path):
+    row = "white-space: nowrap; font: 40px sans-serif"
+    (tmp_path / "index.html").write_text(
+        f"""<!DOCTYPE html><meta name="viewport" content="width=device-width"><body><main style="overflow-x: clip">
+        <p style="{row}">Claude Code and Codex and Antigravity and Hermes and OpenCode and others and more of them still</p>
+        <div style="overflow-x: auto"><p style="{row}">A wide table that a reader can move, {"far " * 40}</p></div>
+        <p aria-hidden="true" style="{row}">Only decoration, {"far " * 40}</p><p>Short</p></main></body>"""
+    )
+    broken = drafts._render({"medium": "page", "size": None}, tmp_path)[1]
+    assert len(broken) == 2 and all("cut off at the right: Claude Code" in fault for fault in broken), broken
