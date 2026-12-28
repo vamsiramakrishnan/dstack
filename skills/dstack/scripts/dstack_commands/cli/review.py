@@ -163,6 +163,11 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
             "--taste": {"help": "What this user liked and disliked before, such as TASTE.md. It goes to the makers."},
             "--ideas": {"type": int, "default": 4, "help": "How many drafts, 1 to 6 (default: 4)."},
             "--looks": {"help": "Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7."},
+            "--way": {
+                "metavar": "WAY",
+                "help": "One of the drafts is told in this way, and the others are not, so that you can compare. The names are "
+                "those of 'ways', such as one-part-builds-all. Without it, at most one draft uses a way.",
+            },
             "--size": {"help": "Pixels of a picture or a chart, such as 2400x3400."},
             **_DRAFTS_COMMON,
         },
@@ -196,7 +201,7 @@ def _run_drafts(args: argparse.Namespace) -> int | None:
     common = {"fonts": args.fonts, "backend": args.backend, "model": args.model}
     if args.action == "change":
         return emit_action(args, change_draft(args.folder, args.draft, args.say, **common), gate=True)
-    names = ("data", "taste", "ideas", "size")
+    names = ("data", "taste", "ideas", "way", "size")
     options = {name: getattr(args, name) for name in names} | common
     try:
         options["looks"] = [int(number) for number in _parse_csv_list(args.looks)] if args.looks else ()

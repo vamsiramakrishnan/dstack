@@ -18,14 +18,14 @@ Spend on what people will see. Make several whole pieces from bold ideas, and le
 2. **Something new?** Go straight to the next part. It needs no other guide. **A change or a repair?** Open only the reference in its row further down.
 3. **Check the tools** with `python3 scripts/dstack_cli.py doctor`. It says what to install.
 
-`scripts/` is next to this file. Call the CLI by its full path from the user's project, so that its output lands there. `<project>` and `<out>` are folders of the user.
+`scripts/` is next to this file. Call the CLI by its full path from the user's project. `<project>` and `<out>` are folders of the user.
 
 ## Make something new
 
 1. **Show how wide the world is.** `drafts sketch <project>/drafts --medium <kind> --brief "<the whole request>"` sketches 24 first views, each in another style. Show the user all of them, also those that you do not like. A screen or a chart, or a user who is away, can start at step 2.
 2. **Make whole drafts, not one that you polish.** `drafts make` with the same folder and brief, and `--looks 3,7` for the sketches that they chose. Without `--looks` it finds its own ideas. Each maker builds one, sees it once and improves it.
 3. **Pay in the right place.** `--backend gemini` does it all: 10 cents a sketch, $1 to $2 and 10 minutes a draft. Without it, you get notes for your own agents. Add `--taste TASTE.md` if there is one. Run it in the background, and again if it stops.
-4. **The idea is the whole piece**, never a panel beside ordinary content. Repair what is only sloppy, show every draft, boldest first, and say which you would drop. They decide, no critic does. **If they are away**, finish the boldest.
+4. **The idea is the whole piece**, never a panel beside ordinary content. Repair what is only sloppy, show every draft, boldest first. They choose, no critic does. `decisions.md` lists what was decided without them. **If they are away**, finish the boldest.
 5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before.
 6. **Repair, then measure** with the checks in your row. Try every control yourself. Write their choice into `TASTE.md`.
 
@@ -70,6 +70,7 @@ Borrow effects, not a mood: [all pictures](exemplars/INDEX.jpg).
 | Keyboard control and a command menu | | [keyboard-command-surface.js](exemplars/blocks/keyboard-command-surface.js) |
 | Small charts and scientific figures | | [tufte-data-micro.js](exemplars/blocks/tufte-data-micro.js), [scientific-tufte-figure.js](exemplars/blocks/scientific-tufte-figure.js) |
 | Light, watercolor and print in plain code | | [light-guide-2d.js](exemplars/blocks/light-guide-2d.js), [wet-pigment-wash.js](exemplars/blocks/wet-pigment-wash.js), [print-separation-plate.js](exemplars/blocks/print-separation-plate.js) |
+| All built from one small part | | [one-part-builds-all.js](exemplars/blocks/one-part-builds-all.js) |
 | Settings that a person can change later | | [parametric-params-contract.js](exemplars/blocks/parametric-params-contract.js) |
 | Transitions, type and sound that move together | | [depth-front-and-spill.glsl.js](exemplars/blocks/depth-front-and-spill.glsl.js), [kinetic-type-continuity.js](exemplars/blocks/kinetic-type-continuity.js), [audio-flex-driver.js](exemplars/blocks/audio-flex-driver.js) |
 

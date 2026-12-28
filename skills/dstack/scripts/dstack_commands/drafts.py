@@ -35,10 +35,12 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from .common import _load_font
+from .ways import BLOCKS, WAYS, some_ways
 
 DEFAULT_MAKER = "gemini-4-neon"  # the best one: the idea and the making are what one sees of the money
 _API = "https://generativelanguage.googleapis.com/v1beta/models"
 RECORD = "drafts.json"
+DECIDED = "decisions.json"
 MOST_VIEWS = 14
 ASPECTS = ("1:1", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9", "21:9")
 
@@ -175,6 +177,42 @@ Make the 12 truly different: another fact carries it, another direction, another
 Throw away without mercy: lists of cards, tiles, dials and rings that copy a machine, maps for decoration, a timeline in a strip, badges, and anything that needs a legend."""
 
 
+def _ways_note(plan: dict[str, Any], how_many: int) -> str:
+    """What this studio knows how to build. It is offered and not asked for: a way that is in every piece is a habit."""
+    if plan.get("way"):
+        return f"""
+Exactly one of the {how_many} ideas that you choose is told in this way, because the person who asks wants to see what it can do. It gets the same care as the others, and the way has to come out of this story. None of the others uses it:
+- {plan["way"]}: {WAYS[plan["way"]].how}.
+Write "way": "{plan["way"]}" into that idea.
+"""
+    offered = "\n".join(f"- {name}: {WAYS[name].how}." for name in some_ways(plan["medium"], plan["brief"]))
+    return f"""
+These ways of telling have worked before. They are tools, not ideas. At most one of the ideas that you choose may use one of them, and only if the idea was there first and gets stronger by it. None is just as good. An idea that uses one says so with "way": "its name".
+{offered}
+"""
+
+
+def _borrowed(idea: dict[str, Any]) -> str:
+    """The way of telling that an idea uses, if any. In a sketch the same word says how it is made, such as a woodcut."""
+    way = idea.get("way")
+    return way if isinstance(way, str) and way in WAYS else ""
+
+
+def _way_text(idea: dict[str, Any]) -> str:
+    name = _borrowed(idea)
+    if not name:
+        return ""
+    way = WAYS[name]
+    text = f"\nIt is told in this way: {way.how}.\n"
+    if way.block:
+        code = (BLOCKS / way.block).read_text(encoding="utf-8").replace("export ", "")
+        text += (
+            "This code does the hard part of it, and says when it is wrong. Take what you need into the file and change it as "
+            f"you like. How the piece looks is yours: the code has no look of its own.\n```js\n{code}```\n"
+        )
+    return text
+
+
 def _ideas_note(plan: dict[str, Any], how_many: int) -> str:
     what = KINDS[plan["medium"]][0]
     return f"""{plan["brief"]}
@@ -184,7 +222,7 @@ Before anybody makes this {what}, find what it could be. You have seen everythin
 First write down the version that every good designer or AI would make: what one sees, the layout, the first words. Keep apart what is worn out in it (the treatment) from what people truly want to see (the subject itself). The treatment is forbidden. The subject is not: people who love a thing want to see that thing.
 
 {_ANSWER_HUNT if plan["medium"] in ANSWERS else _SIGHT_HUNT}
-
+{_ways_note(plan, how_many) if plan["medium"] != "picture" or plan.get("way") else ""}
 Then choose the {how_many} that you would hang on your own wall and that differ most from each other, also in how they are made. Order them by how much you want to see them made, not by how safe they are.
 
 Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "feels": "what somebody feels in the first second, and what they understand in the next", "carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
@@ -219,7 +257,7 @@ What everybody makes for this. All of it is forbidden, and so are its cousins:
 
 Your idea is chosen. Do not swap it for a safer one, and do not make it smaller:
 {_idea_text(idea)}
-{_SKETCH if idea.get("look") else ""}
+{_SKETCH if idea.get("look") else ""}{_way_text(idea)}
 The idea is the whole piece, from edge to edge, from the first look on. It is never a panel, a picture or a strip beside ordinary content. If the plan is clumsy in a detail, make that detail better, but push the idea further, not back. Then draw the whole look out of it and out of the real world of the subject: its materials, its light, its printed matter, its colours at that hour. No look that could be laid over any other subject.
 
 {_CONVICTION}
@@ -228,7 +266,23 @@ The idea is the whole piece, from edge to edge, from the first look on. It is ne
 
 {f"Save the piece as {file}: one HTML document." if file else _ANSWER}{_size_note(plan)} {_fonts_note(fonts)}
 {_means(plan, by_hand=file is not None)}
+{_decisions_note(file is not None)}
 You will not see the result before others do, so check positions, overlaps and contrast in your head, at every size, before you write."""
+
+
+_DECISIONS = """While you work, keep a list of the decisions of taste and design that the request left open and that another good designer could have made otherwise: what the piece says first, voice, type, colour, material, scale, order, movement, what a tap does, what you left out. Not what the request says, and not what nobody would do otherwise. For each one: what was open, what you chose, the other options that you really weighed, and why this one. At most twelve, the most telling ones first, in plain words that the person who asks can disagree with."""
+_DECISIONS_AS = '[{"open": "...", "chose": "...", "instead": ["...", "..."], "why": "..."}]'
+
+
+def _decisions_note(by_hand: bool, *, again: bool = False) -> str:
+    only = " Write down only what you decided now, not what stood before." if again else ""
+    where = (
+        f"Save it next to the file as {DECIDED}: {_DECISIONS_AS}"
+        if by_hand
+        else f'Put it into the head: <script type="application/json" id="decisions">{_DECISIONS_AS}</script>. It is taken out of '
+        "the file and given to them."
+    )
+    return f"\n{_DECISIONS}{only} {where}"
 
 
 def _look_note(
@@ -260,7 +314,8 @@ Look at it as a stranger who has seen a thousand of these, before you read a wor
 4. What is a little sloppy? That is what gives a piece away, however bold it is: the same thing that looks different in two pictures, words in a halo, a box or a haze that is only there to make them readable, words that touch an edge or have a line running through them, two typefaces in one line, a fact said twice in one view, things that nearly line up. And what is contrived? A caption that explains the idea, a prop, a gadget that is there to be played with. Take it out.
 5. Then go through every view from top to bottom and repair what is broken: overlaps, words that cannot be read, empty stretches that say nothing, parts that repeat a form, facts that are missing or wrong, controls that do nothing. The parts further down deserve the same care as the first one, and each has a sight of its own.
 What is strong already stays as it is. {_fonts_note(fonts)}{_size_note(plan)}
-{_means(plan, by_hand)}"""
+{_means(plan, by_hand)}
+{_decisions_note(by_hand, again=True)}"""
 
 
 # ---------------------------------------------------------------- the maker
@@ -539,6 +594,7 @@ def make_drafts(
     taste: str | Path | None = None,
     ideas: int = 4,
     looks: Sequence[int] = (),
+    way: str | None = None,
     size: str | None = None,
     fonts: str | Path | None = None,
     backend: str = "local",
@@ -555,6 +611,10 @@ def make_drafts(
         raise ValueError("A chart needs --data <file> with the table that it is made from, as text.")
     if size and medium not in _CANVAS:
         raise ValueError(f"--size is for {' and '.join(_CANVAS)}. A {KINDS[medium][0]} has its own sizes.")
+    if way is not None and way not in WAYS:
+        raise ValueError(f"There is no way called '{way}'. There are: {', '.join(sorted(WAYS))}.")
+    if way is not None and looks:
+        raise ValueError("--way is for ideas that are still to be found. A look from 'drafts sketch' has its own way.")
     target = Path(folder)
     sheet = _stylesheet(fonts)
     whole = brief.strip()
@@ -565,7 +625,9 @@ def make_drafts(
         "brief": whole,
         "taste": _text(taste) if taste else "",
         "size": _size(size) or _CANVAS.get(medium),
+        "way": way,
         "everybody_makes": [],
+        "all": [],
         "ideas": [],
     }
     record = target / RECORD
@@ -574,7 +636,11 @@ def make_drafts(
         old = json.loads(record.read_text(encoding="utf-8"))
         if (old["brief"], old["medium"]) != (plan["brief"], medium):
             raise ValueError(f"{record} holds drafts for another request. Choose another folder.")
-        plan |= {key: old[key] for key in ("everybody_makes", "ideas", "size")}
+        plan |= {key: old[key] for key in ("everybody_makes", "all", "ideas", "size") if key in old}
+        if way is not None and plan["ideas"] and way not in {idea.get("way") for idea in plan["ideas"]}:
+            raise ValueError(
+                f"The ideas in {record} are chosen already, and none is told as {way}. Take another folder."
+            )
     target.mkdir(parents=True, exist_ok=True)
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
 
@@ -593,7 +659,7 @@ def make_drafts(
                 "next": f"Give this note, and nothing else, to a new agent with your strongest model. Save its JSON as {given}. "
                 "Then run this command again.",
             }
-        plan |= _read_ideas(answer, ideas)
+        plan |= _read_ideas(answer, ideas, way)
     _save(record, plan)
 
     if backend == "local":
@@ -738,10 +804,63 @@ def _write(folder: Path, answer: str, sheet: Path | None, spent: dict[str, int])
         raise RuntimeError("The answer holds no complete HTML document. Run the command again.")
     folder.mkdir(parents=True, exist_ok=True)
     _link_fonts(folder, sheet)
-    lost = _take_pictures(folder, found[0], spent)
-    (folder / "index.html").write_text(found[0], encoding="utf-8")
+    html, decided = _take_decisions(found[0])
+    if decided:
+        (folder / DECIDED).write_text(json.dumps(decided, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    lost = _take_pictures(folder, html, spent)
+    (folder / "index.html").write_text(html, encoding="utf-8")
     if lost:
         (folder / "missing.txt").write_text("\n".join(lost), encoding="utf-8")
+
+
+def _read_decisions(text: str) -> list[dict[str, Any]]:
+    try:
+        said = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    return [one for one in said if isinstance(one, dict) and one.get("open")] if isinstance(said, list) else []
+
+
+def _take_decisions(html: str) -> tuple[str, list[dict[str, Any]]]:
+    """The page without the notes of its maker, and the notes. Nobody who visits the page should get them."""
+    block = r"[ \t]*<script[^>]*id=[\"']decisions[\"'][^>]*>(.*?)</script>\n?"
+    found = re.search(block, html, re.S)
+    return (re.sub(block, "", html, flags=re.S), _read_decisions(found[1])) if found else (html, [])
+
+
+def _decided(target: Path, plan: dict[str, Any]) -> Path | None:
+    """What was decided and never asked for, in one list that the user can disagree with."""
+
+    def line(value: Any) -> str:
+        return " ".join(str(value).split())
+
+    lines = []
+    if plan.get("all"):
+        lines += ["## Which ideas to build", "", "Built:"]
+        lines += [f"{number}. {line(idea['idea'])}" for number, idea in enumerate(plan["ideas"], start=1)]
+        lines += ["", "Found and left, or built in another form:", *(f"- {line(one)}" for one in plan["all"])]
+        lines += ["", "Forbidden as what everybody makes:", *(f"- {line(one)}" for one in plan["everybody_makes"]), ""]
+    for number in range(1, len(plan["ideas"]) + 1):
+        for version in _versions(target / str(number)):
+            file = version / DECIDED
+            made = _read_decisions(file.read_text(encoding="utf-8")) if file.is_file() else []
+            if made:
+                lines += [f"## Draft {number}, {version.name}", ""]
+            for one in made:
+                others = one.get("instead") or []
+                others = [others] if isinstance(others, str) else others
+                lines += [
+                    f"- **{line(one['open'])}** {line(one.get('chose', ''))}",
+                    f"  - Instead: {'; '.join(map(line, others)) or 'nothing was noted'}",
+                    f"  - Why: {line(one.get('why', 'not noted'))}",
+                ]
+            lines += [""] if made else []
+    if not lines:
+        return None
+    note = "What the makers of these drafts decided that the request left open. They wrote it themselves while working."
+    file = target / "decisions.md"
+    file.write_text("\n".join(["# Decisions of taste and design", "", note, "", *lines]), encoding="utf-8")
+    return file
 
 
 def _copy(old: Path, new: Path, sheet: Path | None, *, without_page: bool = False) -> None:
@@ -754,6 +873,7 @@ def _copy(old: Path, new: Path, sheet: Path | None, *, without_page: bool = Fals
         "slides.jpg",
         "picture.png",
         "chart.png",
+        DECIDED,
         *(["index.html"] if without_page else []),
     ]
     shutil.copytree(old, new, ignore=shutil.ignore_patterns(*skip), dirs_exist_ok=True)
@@ -789,6 +909,8 @@ def _hand_back(
         versions = _versions(target / str(number))
         broken = {one.name: _seen(plan, one)[1] for one in versions if (one / "seen.json").is_file()}
         entry: dict[str, Any] = {"draft": number, "idea": idea["idea"]}
+        if _borrowed(idea):
+            entry["way"] = idea["way"]
         entry["versions"] = [str(one / "index.html") for one in versions]
         if any(broken.values()):
             entry["broken"] = {name: faults for name, faults in broken.items() if faults}
@@ -802,8 +924,10 @@ def _hand_back(
         if number in lost:
             entry["failed"] = lost[number]
         drafts.append(entry)
-    sheet = _overview(target, plan)
+    sheet, decided = _overview(target, plan), _decided(target, plan)
     result: dict[str, Any] = {"ok": not lost, "drafts": drafts, "all": str(sheet) if sheet else None}
+    if decided:
+        result["decisions"] = str(decided)
     if spent is not None:
         result["used"] = spent
     if lost:
@@ -811,7 +935,8 @@ def _hand_back(
         return result
     result["next"] = (
         "Open every draft yourself, all the way down. Repair with 'drafts change' what is only a little sloppy: a thing that "
-        "changes from picture to picture, words in a halo or against an edge. Then show the user all of them, the boldest "
+        "changes from picture to picture, words in a halo or against an edge. 'decisions' lists what was decided without the "
+        "user, with the other options: give them the ones that matter for the draft that they like. Then show the user all of them, the boldest "
         "first. Say which ones you would drop and why (contrived, sloppy, tame), but let them do it: a user circled two "
         "drafts that an agent had marked down as too dark and as saying too little. Do not ask critics. When they have "
         "chosen, run 'drafts change' with their own words, and 'ways keep' for next time. If they are away, finish the "
@@ -846,7 +971,7 @@ def _bring_sketch(target: Path, idea: dict[str, Any], folder: Path) -> list[Path
     return [Path(shutil.copyfile(sketch, folder / "sketch.jpg"))]
 
 
-def _read_ideas(answer: str, how_many: int) -> dict[str, Any]:
+def _read_ideas(answer: str, how_many: int, way: str | None = None) -> dict[str, Any]:
     found = re.search(r"\{.*\}", answer, re.S)
     try:
         said = json.loads(found[0]) if found else {}
@@ -855,9 +980,16 @@ def _read_ideas(answer: str, how_many: int) -> dict[str, Any]:
     ideas = [idea for idea in said.get("ideas") or () if isinstance(idea, dict) and idea.get("idea")]
     if not ideas:
         raise ValueError("The ideas are not the JSON that the note asks for: 'everybody_makes', 'all' and 'ideas'.")
+    ideas = ideas[:how_many]
+    using = [idea for idea in ideas if _borrowed(idea) and way in (None, idea["way"])]
+    if way is not None and not using:
+        raise ValueError(f"None of the ideas is told as {way}. Run the command again to look for others.")
+    for idea in ideas:
+        if idea not in using[:1]:  # one of them at most, or a way becomes the look of dstack
+            idea.pop("way", None)
     return {
         "everybody_makes": [str(one) for one in said.get("everybody_makes") or ()],
-        "ideas": ideas[:how_many],
+        "ideas": ideas,
         "all": [str(one) for one in said.get("all") or ()],
     }
 

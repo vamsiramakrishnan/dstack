@@ -157,6 +157,79 @@ def test_a_tool_gets_the_answer_as_its_idea_and_no_pictures(tmp_path, maker):
         assert "There are no picture files" in note and "excellent photographer" not in note
 
 
+def test_at_most_one_draft_borrows_a_way_and_it_gets_the_code(tmp_path, maker, monkeypatch):
+    way = "one-part-builds-all"
+    borrowed = {**IDEAS, "ideas": [IDEAS["ideas"][0], *({**idea, "way": way} for idea in IDEAS["ideas"][1:])]}
+    monkeypatch.setitem(globals(), "IDEAS", borrowed)
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=3, way=way, backend="gemini")
+
+    assert [draft.get("way") for draft in made["drafts"]] == [None, way, None]
+    builds = [note for note, _ in maker.asked if "You will not see the result" in note]
+    assert sum("function setParts" in note for note in builds) == 1
+    assert "function setParts" in next(note for note in builds if "31 worn steps" in note)
+    assert "Exactly one of the 3 ideas" in maker.asked[0][0]
+    assert [drafts._borrowed({"way": name}) for name in ("woodcut", ["a list"], None, way)] == ["", "", "", way]
+    with pytest.raises(ValueError, match="none is told as step-back"):
+        drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=3, way="step-back", backend="gemini")
+    with pytest.raises(ValueError, match="no way called 'dots'"):
+        drafts.make_drafts(tmp_path / "e", "page", BRIEF, way="dots")
+
+
+def test_ways_are_offered_by_turns_and_never_asked_for(tmp_path, maker):
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
+    note = maker.asked[0][0]
+    assert "At most one of the ideas" in note and "None is just as good" in note
+    offered = [name for name in drafts.WAYS if f"- {name}: " in note]
+    assert len(offered) == 4 and offered != [name for name in drafts.WAYS if name in drafts.some_ways("page", "Bread")]
+    assert not any("It is told in this way" in one for one, _ in maker.asked)
+
+
+def test_what_was_decided_without_the_user_is_listed_and_not_shipped(tmp_path, maker, monkeypatch):
+    noted = [{"open": "The first word?", "chose": "Night", "instead": ["Light", "Sea"], "why": "It is\nshorter"}]
+    block = f'<script type="application/json" id="decisions">{json.dumps(noted)}</script>\n</head>'
+    monkeypatch.setitem(globals(), "PAGE", PAGE.replace("</head>", block))
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")
+
+    listed = Path(made["decisions"]).read_text()
+    assert "## Draft 1, v1" in listed and "## Draft 1, v2" in listed
+    assert "- **The first word?** Night\n  - Instead: Light; Sea\n  - Why: It is shorter" in listed
+    assert "- A photo of the sea with a button on it" in listed and "- b" in listed
+    page = (tmp_path / "d/1/v2/index.html").read_text()
+    assert "decisions" not in page and 'id="pictures"' in page and "<h1>One night</h1>" in page
+    # Notes that cannot be read cost nobody a draft.
+    assert drafts._take_decisions(page.replace("</head>", '<script id="decisions">[oh</script></head>')) == (page, [])
+
+
+def test_one_part_builds_a_drawing_a_word_and_an_amount(tmp_path):
+    playwright = pytest.importorskip("playwright.sync_api")
+    from dstack_tooling import launch_chromium
+
+    code = (drafts.BLOCKS / "one-part-builds-all.js").read_text().replace("export ", "")
+    (tmp_path / "index.html").write_text(f"<!DOCTYPE html><canvas></canvas><script>{code}</script>")
+    with playwright.sync_playwright() as driver:
+        browser = launch_chromium(driver)
+        page = browser.new_page()
+        page.goto((tmp_path / "index.html").as_uri())
+        seen = page.evaluate(
+            """() => {
+          const half = readDrawing((c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w / 2, h); }, 10, 4);
+          const word = readWord('Hi', '700 80px serif', 12), many = countOut(39, 10);
+          const c = sharp(document.querySelector('canvas'), 100, 40); let set = 0;
+          setParts(c, many, { part: () => set++ }); setParts(c, many, { part: () => set++, shown: 0.5, first: p => p.col });
+          setParts(c, half, { part: PARTS.square, size: () => 1 });
+          const at = (x, y) => c.getImageData(x, y, 1, 1).data[3];
+          return { half: half.length, right: Math.max(...half.map(p => p.col)), dark: half[0].dark, rows: word.rows,
+                   high: Math.max(...word.map(p => p.row)) + 1, word: word.length, wide: word.cols, set, many: many.rows,
+                   ink: at(25, 20), bare: at(75, 20) };
+        }"""
+        )
+        browser.close()
+    assert (seen["half"], seen["right"], seen["dark"]) == (20, 4, 1)
+    assert seen["rows"] == seen["high"] == 12 and 20 < seen["word"] < seen["wide"] * 12
+    assert (seen["set"], seen["many"]) == (39 + 20, 4)
+    assert seen["ink"] == 255 and seen["bare"] == 0
+
+
 def test_a_picture_is_only_saved_beside_the_piece():
     def order(name: str) -> str:
         return f'<script type="application/json" id="pictures">{{"{name}": {{"prompt": "x"}}}}</script>'
@@ -322,3 +395,12 @@ def test_words_that_are_cut_off_are_reported_although_nothing_scrolls(tmp_path):
     )
     broken = drafts._render({"medium": "page", "size": None}, tmp_path)[1]
     assert len(broken) == 2 and all("cut off at the right: Claude Code" in fault for fault in broken), broken
+
+
+def test_the_command_line_takes_a_way_for_new_drafts(tmp_path, capsys):
+    from dstack_commands.cli import main
+
+    ask = ["drafts", "make", str(tmp_path / "d"), "--medium", "page", "--brief", BRIEF, "--ideas", "2"]
+    assert not main([*ask, "--way", "one-part-builds-all"])
+    said = json.loads(capsys.readouterr().out)
+    assert "Exactly one of the 2 ideas" in Path(said["note"]).read_text()
