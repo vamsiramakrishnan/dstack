@@ -598,18 +598,21 @@ def _ask_maker(
     for picture, name in zip(pictures, names or [picture.stem for picture in pictures], strict=True):
         data = base64.b64encode(picture.read_bytes()).decode()
         parts += [{"text": name}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]
-    body = {
+    body: dict[str, Any] = {
         "contents": [{"role": "user", "parts": [*parts, {"text": note}]}],
         "generationConfig": {
             "maxOutputTokens": 65000,
             "thinkingConfig": {"thinkingLevel": "high", "includeThoughts": True},
         },
     }
-    request = urllib.request.Request(
-        f"{_API}/{model}:streamGenerateContent?alt=sse",
-        json.dumps(body).encode(),
-        {"Content-Type": "application/json", "x-goog-api-key": key},
-    )
+
+    def question() -> urllib.request.Request:
+        return urllib.request.Request(
+            f"{_API}/{model}:streamGenerateContent?alt=sse",
+            json.dumps(body).encode(),
+            {"Content-Type": "application/json", "x-goog-api-key": key},
+        )
+
     said = ""
     waits = [5, 30, 60, 120, 0]  # a busy model can stay busy for minutes
     stuck = 0
@@ -617,7 +620,7 @@ def _ask_maker(
         text, used, ended, begun = "", {}, "", False
         try:
             # A big question with many pictures may honestly need longer to begin, so it gets more time later on.
-            with urllib.request.urlopen(request, timeout=_START * (1 + stuck // 3)) as response:
+            with urllib.request.urlopen(question(), timeout=_START * (1 + stuck // 3)) as response:
                 begun = True
                 _be_patient(response)
                 for line in response:
@@ -632,6 +635,11 @@ def _ask_maker(
             if text and ended == "STOP":
                 return text
             said = f"Gemini stopped before the end ({ended or 'no reason given'})."
+            if ended == "MAX_TOKENS":  # it thought until no room was left for the answer, and would do so again
+                if body["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "low":
+                    break
+                body["generationConfig"]["thinkingConfig"]["thinkingLevel"] = "low"
+                continue
         except urllib.error.HTTPError as error:
             said = f"Gemini answered {error.code}: {error.read().decode(errors='replace')[:300]}"
             if error.code not in (429, 500, 502, 503, 504):

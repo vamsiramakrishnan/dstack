@@ -803,3 +803,34 @@ def test_a_page_that_freezes_is_reported_to_its_maker(tmp_path, monkeypatch):
     monkeypatch.setattr(drafts, "_LONG_ENOUGH", 0)
     views, broken = drafts._render({"medium": "page", "size": None}, tmp_path)
     assert broken == [drafts._TOO_HEAVY] and [view.name for view in views] == ["laptop.jpg", "phone.jpg"]
+
+
+def test_an_answer_that_ran_out_of_room_is_asked_for_with_less_thinking(monkeypatch):
+    import http.server
+
+    levels: list[str] = []
+    ends = ["MAX_TOKENS", "STOP", "MAX_TOKENS", "MAX_TOKENS"]
+
+    class Thinker(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            levels.append(body["generationConfig"]["thinkingConfig"]["thinkingLevel"])
+            self.send_response(200)
+            self.end_headers()
+            part = {"content": {"parts": [{"text": "yes"}]}, "finishReason": ends[len(levels) - 1]}
+            self.wfile.write(b"data: " + json.dumps({"candidates": [part]}).encode() + b"\n\n")
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Thinker)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("no_proxy", "*")
+    monkeypatch.setattr(drafts, "_API", f"http://127.0.0.1:{server.server_port}")
+    spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+    assert drafts._ask_maker("What is wrong?", [], "m", spent) == "yes"
+    with pytest.raises(RuntimeError, match="MAX_TOKENS"):
+        drafts._ask_maker("What is wrong?", [], "m", spent)
+    server.shutdown()
+    assert levels == ["high", "low", "high", "low"]  # and not five times the same, for five dollars
