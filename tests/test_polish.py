@@ -269,7 +269,7 @@ def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, mon
 def test_a_pass_that_makes_the_pictures_smaller_is_not_taken(draft, monkeypatch, museum):
     import dstack_media
 
-    notes, looks = [], iter([0, 0, 3, 0, 0, 0])
+    notes, decided, looks = [], [], iter([0, 0, 3, 0, 0, 0])
 
     def ask(note, pictures, model, spent, names=()):
         if '"school"' in note:
@@ -277,6 +277,7 @@ def test_a_pass_that_makes_the_pictures_smaller_is_not_taken(draft, monkeypatch,
         if '"hand"' in note:
             return json.dumps({"hand": "found-1", "decided": "Black that runs off"})
         if '{"bar"' in note:
+            decided.append(note)
             return json.dumps(SPEC)
         if '{"drawings"' in note:
             return json.dumps({"drawings": []})
@@ -293,6 +294,14 @@ def test_a_pass_that_makes_the_pictures_smaller_is_not_taken(draft, monkeypatch,
     page = (draft / "1/v2/index.html").read_text()
     assert "Two bells" in page and "A stamp" not in page
     assert "were not taken" not in notes[1] and "were not taken" in notes[2]
+    assert not any("made in this hand before" in one for one in decided)
+    looks, before = iter([0] * 9), len(decided)
+    notes[:] = []
+    polish.polish_draft(draft, "1", backend="gemini")  # once more: it goes on from what is good
+    assert (
+        "made in this hand before" in decided[before]
+        and '"sizes"' in decided[before].partition("where it is wrong:")[2]
+    )
 
 
 def test_agents_get_the_numbers_and_both_roles(draft, monkeypatch, museum):

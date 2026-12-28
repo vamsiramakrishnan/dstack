@@ -152,7 +152,12 @@ def _stamps(pictures: list[dict[str, Any]], window: str) -> list[str]:
         f"{name} ({one['wide']:.0%} of the width, {one['share']:.0%} of the window, {one['shown']:.0%} {_IN_VIEW}"
         for name, one in sorted(best.items())
         if ("phone" in name) <= phone
-        and (one["wide"] < 0.85 or one["shown"] < 0.5 or one["share"] < (0.2 if phone else 0.45))
+        and (
+            one["shown"] < 0.5
+            or one["share"] < (0.2 if phone else 0.25)
+            or one["wide"] < (0.85 if phone else 0.4)
+            or (name.startswith("ground") and one["wide"] < 0.85)
+        )
         and not (phone and name.startswith("ground") and "phone" not in name)
     ]
 
@@ -373,11 +378,15 @@ The browser has measured it:
 4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
 5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.
 
-Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
+{again}Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
 
 Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"{large}}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]}}{enough}"""
 _SIZES = """As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves."""
 _OWN = "Read it out of that view, not out of a book, and not a calmer one than the piece has. "
+_AGAIN = """This piece has been made in this hand before, and this goes over it once more. So what is good in it stays exactly as it is, first of all the best view, with its picture, its words and their places. Say under bar which one that is. A picture that is in this hand already is made anew only if you can name the fault in it, such as a word that nobody asked for or somebody cut in half, and then out of itself. The rest comes up to the best view. The system that was decided is this, and it changes only where it is wrong:
+{system}
+
+"""
 _LARGE = ', "enormous": [{"line": "one line of the enormous words, as it breaks on the sheet", "window": "laptop or phone", "wide": 0.85}]'
 _FROM_WORK = "It comes out of original-1 and the sheets called meant, which were composed in that hand for this piece, and not out of how the piece looks now. What the piece has of its own in ground, colour, line, texture and letters goes, also where it is tidy or has been praised: two hands in one piece are none. Whoever knows the work has to know it again in any view, also in one without a picture, in a list and in a button. Ask of each part what this person would have made of it with their tools. Something that would only be a quotation of the work, or a costume over the old layout, is worse than nothing. What the piece says, and what people do in it, stays. Measure on each sheet which share of its width every line of the enormous words takes, and write it under enormous. The browser holds the page against it. "
 _SHEETS = """You see {names}. The request was:
@@ -436,7 +445,7 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_EACH = """What comes back has a picture of its own for each, and you see all of them small, in this order, in "row": {parts}. Each picture is the ground of its own section, as wide as the window, with its one large thing whole, and the title of the section stands large on its calm side. What does not fit there follows below it. The old columns, cards and strips of these sections go, because a picture that is put into them as a stamp tells nothing. The browser measures how large each one is. Every file name stands written out in the page, and a picture further down loads lazily. It stays easy to run through, to search and to jump in. """
+_EACH = """What comes back has a picture of its own for each, and you see all of them small, in this order, in "row": {parts}. Each picture is the ground of its own section, as wide as the window, with the title large on its calm side and the rest below it, or it takes a large half of the section from edge to edge, with the words on the other half. Its one large thing is whole. The old columns, cards and strips of these sections go, because a picture that is put into them as a stamp tells nothing. The browser measures how large each one is. Every file name stands written out in the page, and a picture further down loads lazily. It stays easy to run through, to search and to jump in. """
 _DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. {parts}The files {grounds} are these sheets without their words, and lie next to the page already. Each of them is what its view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them, without a patch behind them. The enormous words take the same share of the width as on the sheet, which stands in the system. All of them are on the page when you are done, because that is checked. Boxes, cards and bars of the old layout that stood there go. If a view is longer than its sheet, like a list, the sheet opens it, and what follows is composed out of its parts. What moves, or what somebody can use, is its own picture that you order out of the same sheet, "from": "meant-1.jpg", with "cut": true. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
 """
 _WORDLESS = "Exactly this picture, with nothing moved and nothing added, only without any word, number or letter. What lies behind them goes on as it does around them, calm enough that other words can stand there."
@@ -566,6 +575,7 @@ def _design_note(
     earlier: str = "",
     school: str = "",
     hand: bool = False,
+    again: str = "",
 ) -> str:
     windows = ", ".join(f'"{name}": [{{"px": 0, "for": "..."}}]' for name, _, _ in _windows(plan))
     if earlier:
@@ -573,7 +583,7 @@ def _design_note(
             f"\nThis is what you decided when you saw it first. It has been built, and you see the result:\n{earlier}\n"
         )
     return _DESIGN.format(names=", ".join(names), brief=plan["brief"], taste=d._taste_note(plan), idea=idea["idea"], numbers=numbers,
-                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, large=_LARGE if hand else "", enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES)  # fmt: skip
+                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, again=again, large=_LARGE if hand else "", enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES)  # fmt: skip
 
 
 def _school_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str]) -> str:
@@ -650,10 +660,12 @@ def polish_draft(
     row = [here / "hand" / ROW] if parts else []
     given = [*_grounds(drawn), *(here / "hand" / name for name in parts)]
     each = _EACH.format(parts="; ".join(f"{file} is {name}" for file, name in parts.items())) if parts else ""
+    before = here / SYSTEM
+    again = _AGAIN.format(system=before.read_text(encoding="utf-8")) if masters and before.is_file() else ""
     for turn in range(3 if masters else 2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
         shown = [*(one.stem for one in (*masters, *drawn, *row)), *names]
-        note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works), bool(masters))
+        note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works), bool(masters), again)
         said = read_json(d._ask_maker(note, [*masters, *drawn, *row, *views], model, spent, shown))
         spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
         if not isinstance(spec.get("system"), dict):
