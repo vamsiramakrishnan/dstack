@@ -13,6 +13,8 @@ What the first tries taught:
 - A tool is not a poster. Asked for sights, a screen for a driver in a hurry got a photo of a hospital and a painting of a
   bloody shirt behind its buttons. There the idea is the answer itself, drawn from time, distance and amount.
 - A maker who sees the piece for the first time repairs a lot, and sometimes spoils something. So both versions stay.
+- Code that places things unseen places them small and safe: a tomato on a table took four hundredths of the window. A
+  picture model composes far better. So the director's views are drawn first, and the maker builds up to them.
 - Rules pile up. One maker got every fact, 1200 words of rules, and also judged its own work, and pages came out crowded and
   alike. Now a director decides words and look before anything is built, and an editor who made none of it decides what goes.
 """
@@ -38,7 +40,18 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from .common import _load_font
-from .direction import EDITED, direct_note, direction_text, edit_note, edit_text, read_directions, read_edit
+from .direction import (
+    EDITED,
+    FRAMES,
+    FRAMES_BY_HAND,
+    direct_note,
+    direction_text,
+    edit_note,
+    edit_text,
+    frame_prompt,
+    read_directions,
+    read_edit,
+)
 from .ways import BLOCKS, WAYS, some_ways
 
 DEFAULT_MAKER = "gemini-4-neon"  # the best one: the idea and the making are what one sees of the money
@@ -46,6 +59,7 @@ _API = "https://generativelanguage.googleapis.com/v1beta/models"
 RECORD = "drafts.json"
 DECIDED = "decisions.json"
 MOST_VIEWS = 14
+MOST_FRAMES = 6  # a longer piece has its look by then
 MOST_PICTURES, MOST_CLIPS = 8, 2
 ASPECTS = ("1:1", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9", "21:9")
 
@@ -139,7 +153,7 @@ _GENERATED = (
 )
 
 _CRAFT = """What to say and how it looks is decided. You are here for how well it is made, and for the surprise in how it does it.
-- Real contrast of scale, ten to one. Let things run off the edge. True alignment, type set by eye for its size, colours in proportion and not in equal shares.
+- One thing in each view is far bigger, stranger or more beautiful than all the rest. Contrast of scale is ten to one, not two to one. Let things run off the edge. True alignment, type set by eye for its size, colours in proportion and not in equal shares.
 - Nothing in it is there because pages usually have it.
 - Only facts from the request, also in a drawing. What nobody gave stays open.
 - Everything is readable, and what looks as if it works does. What people tap is at least 44 pixels high and wide. It works with a keyboard, and holds still for people who ask for less motion."""
@@ -165,9 +179,13 @@ _COUNT = """() => {
     if (look.boxShadow !== 'none' || (parseFloat(look.borderTopWidth) && parseFloat(look.borderLeftWidth))) boxes++;
     if (one.matches('a, button, input, select, summary, [role=button]')) controls++;
   }
-  return {words, small, sizes: sizes.size, families: families.size, boxes, controls};
+  return {words, small, least: sizes.size ? Math.min(...sizes) : 0, most: Math.max(0, ...sizes), high: innerHeight, sizes: sizes.size, families: families.size, boxes, controls};
 }"""
 COUNTED = "counted.json"
+
+
+def _letters(n: dict[str, Any]) -> str:
+    return f" from {n['least']} to {n['most']} pixels in a window {n['high']} high" if n.get("most") else ""
 
 
 def _count_note(versions: dict[str, Path]) -> str:
@@ -178,7 +196,7 @@ def _count_note(versions: dict[str, Path]) -> str:
         for view, all_the_way in (json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}).items():
             every = all_the_way if isinstance(all_the_way, list) else [all_the_way]
             told = [
-                f"{n['words']} words ({n['small']} smaller than 13 pixels), {n['sizes']} sizes, {n['boxes']} boxes, {n['controls']} to tap"
+                f"{n['words']} words ({n['small']} smaller than 13 pixels), {n['sizes']} sizes{_letters(n)}, {n['boxes']} boxes, {n['controls']} to tap"
                 for n in every
             ]
             label = f"{name}, {view}" if name else view
@@ -424,6 +442,7 @@ def _edit_note(plan: dict[str, Any], idea: dict[str, Any], here: Path, names: Se
         counts,
         _taste_note(plan),
         plan["medium"] in ANSWERS,
+        any(name.startswith("meant") for name in names),
     )
 
 
@@ -481,13 +500,13 @@ def _idea_text(idea: dict[str, Any]) -> str:
     )
 
 
-def _make_note(plan: dict[str, Any], idea: dict[str, Any], fonts: Path | None, file: Path | None = None) -> str:
+def _make_note(plan: dict[str, Any], idea: dict[str, Any], fonts: Path | None, file: Path | None = None, drawn: bool = False) -> str:  # fmt: skip
     """For one maker. ``file`` is where an agent saves the piece; a model answers with it."""
     return f"""{plan["brief"]}
 {_taste_note(plan)}
 You are the designer people hire when the obvious answer is not good enough. Your idea is chosen. Do not swap it for a safer one, and do not make it smaller:
 {_idea_text(idea)}
-{direction_text(idea)}{_SKETCH if idea.get("look") else ""}{_play_text(idea)}{_way_text(idea)}{_code_text(idea)}
+{direction_text(idea)}{FRAMES if drawn else FRAMES_BY_HAND if file and plan["medium"] not in ANSWERS else ""}{_SKETCH if idea.get("look") else ""}{_play_text(idea)}{_way_text(idea)}{_code_text(idea)}
 The idea is the whole piece, from edge to edge and from the first view to the last. It is never a panel, a picture or a strip beside ordinary content.
 
 {_CRAFT}
@@ -1168,8 +1187,10 @@ def make_drafts(
         idea, here = plan["ideas"][number - 1], target / str(number)
         try:
             if not _versions(here):
-                sketch = _bring_sketch(target, idea, here / "v1")
-                _write(here / "v1", _ask_maker(_make_note(plan, idea, sheet), sketch, model, spent), sheet, spent)
+                shown = _bring_sketch(target, idea, here / "v1")
+                shown += _bring_frames(_drawn(target, plan, number, spent), here / "v1")
+                note = _make_note(plan, idea, sheet, drawn=any(one.stem.startswith("meant") for one in shown))
+                _write(here / "v1", _ask_maker(note, shown, model, spent), sheet, spent)
             if len(_versions(here)) == 1:
                 _dare(plan, here, _versions(here)[0], idea, sheet, model, spent)
             if len(_versions(here)) == 2:
@@ -1406,6 +1427,8 @@ def _look_again(
         before = _seen(plan, first)[0]
         names = [f"v1 {view.stem}" for view in before] + [f"v2 {view.stem}" for view in views]
         views = [*before, *views]
+        frames = sorted((here / "frames").glob("meant-*.jpg"), key=lambda file: file.stem)
+        names, views = [*(frame.stem for frame in frames), *names], [*frames, *views]
         both = f"\n\nYour file of v1 was:\n{(first / 'index.html').read_text(encoding='utf-8')}\n\nYour file of v2 is:\n{html}"
         kept = here / EDITED
         if not kept.is_file():
@@ -1656,6 +1679,51 @@ def _chosen_plays(target: Path, plan: dict[str, Any], numbers: Sequence[int]) ->
         chosen.append(kept["ideas"][number - 1] | {"play": number, "code": code})
     plan["device"] = kept.get("device") or PHONE
     return chosen
+
+
+def _drawn(target: Path, plan: dict[str, Any], number: int, spent: dict[str, int]) -> list[Path]:
+    """The director's views, drawn before anything is built. Code that places things unseen places them small and safe.
+
+    What cannot be drawn is left out: the words of the director are there as well."""
+    idea, folder = plan["ideas"][number - 1], target / str(number) / "frames"
+    views = [view for view in (idea.get("direction") or {}).get("views", ()) if isinstance(view, dict)][:MOST_FRAMES]
+    if plan["medium"] in ANSWERS or idea.get("look") or idea.get("play") or not views:
+        return []
+    from dstack_media import generate_nb3_image
+
+    upright = plan["medium"] == "picture"
+
+    def draw(name: str, view: dict[str, Any], first: Path | None = None) -> None:
+        file = folder / f"{name}.jpg"
+        if file.is_file():
+            return
+        phone = name.endswith("phone")
+        try:
+            generate_nb3_image(
+                frame_prompt(idea["direction"], idea["idea"], view, KINDS[plan["medium"]][0], first is not None, phone),
+                file,
+                aspect_ratio="9:16" if phone else "2:3" if upright else "16:9",
+                fmt="JPEG",
+                ref_images=[("the first view", first)] if first else None,
+            )
+            spent["pictures"] += 1
+        except (RuntimeError, ValueError, OSError):
+            return
+
+    folder.mkdir(parents=True, exist_ok=True)
+    draw("meant-1", views[0])
+    first = folder / "meant-1.jpg"
+    if first.is_file():
+        rest = [(f"meant-{n}", view) for n, view in enumerate(views[1:], start=2)]
+        rest += [("meant-1-phone", views[0])] if plan["medium"] in ("page", "story") else []
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda one: draw(*one, first), rest))
+    return sorted(folder.glob("meant-*.jpg"), key=lambda file: file.stem)
+
+
+def _bring_frames(frames: Sequence[Path], folder: Path) -> list[Path]:
+    folder.mkdir(parents=True, exist_ok=True)
+    return [Path(shutil.copyfile(frame, folder / frame.name)) for frame in frames]
 
 
 def _bring_sketch(target: Path, idea: dict[str, Any], folder: Path) -> list[Path]:

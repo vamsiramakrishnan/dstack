@@ -81,6 +81,14 @@ def maker(monkeypatch):
             Image.new("RGB", (160, 100), "white").save(folder / name)
         return [folder / "laptop.jpg", folder / "phone.jpg"], ["phone scrolls sideways"]
 
+    def draw(prompt, out, **options):
+        ask.drawn.append((Path(out).stem, prompt, options))
+        Image.new("RGB", (16, 9), "white").save(out)
+
+    import dstack_media
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", draw)
+    ask.drawn = []
     monkeypatch.setattr(drafts, "_ask_maker", ask)
     monkeypatch.setattr(drafts, "_take_pictures", take)
     monkeypatch.setattr(drafts, "_render", render)
@@ -91,7 +99,7 @@ def maker(monkeypatch):
 def test_each_idea_becomes_a_piece_and_its_maker_builds_what_it_had_turned_down(tmp_path, maker):
     made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
 
-    assert made["ok"] and made["used"] == {"calls": 12, "input_tokens": 0, "output_tokens": 0, "pictures": 2}
+    assert made["ok"] and made["used"] == {"calls": 12, "input_tokens": 0, "output_tokens": 0, "pictures": 6}
     assert [len(draft["versions"]) for draft in made["drafts"]] == [3, 3]
     assert Path(made["all"]).is_file()
     build = next(
@@ -107,11 +115,26 @@ def test_each_idea_becomes_a_piece_and_its_maker_builds_what_it_had_turned_down(
     dare, seen = next((note, seen) for note, seen in maker.asked if "Doubt is cheap" in note)
     assert seen == ["laptop.jpg", "phone.jpg"] and "<h1>One night</h1>" in dare
     look, seen = next((note, seen) for note, seen in maker.asked if "v2 has in it what you had turned down" in note)
-    assert seen == ["v1 laptop", "v1 phone", "v2 laptop", "v2 phone"]
+    assert seen == ["meant-1", "meant-1-phone", "v1 laptop", "v1 phone", "v2 laptop", "v2 phone"]
     assert "Go on from v2" in look and "It is a form. Instead: The stairs" in look and "Goes: the badge" in look
     edit = next(note for note, _ in maker.asked if '{"go_on_from"' in note)
     assert "<h1>" not in edit and "decisions" not in edit  # an editor sees what people see, and no reasons
     assert "phone scrolls sideways" in look and "<h1>One night</h1>" in look
+
+
+def test_the_views_are_drawn_before_they_are_built(tmp_path, maker):
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")
+    (first, prompt, alone), (phone, _, again) = maker.drawn
+    assert (first, phone) == ("meant-1", "meant-1-phone") and "31 steps" in prompt and "Look 1" in prompt
+    assert alone["ref_images"] is None and again["aspect_ratio"] == "9:16"
+    assert again["ref_images"][0][1] == tmp_path / "d/1/frames/meant-1.jpg"
+    build, seen = next((note, seen) for note, seen in maker.asked if "Your idea is chosen" in note)
+    assert sorted(seen) == ["meant-1-phone.jpg", "meant-1.jpg"] and "how the director has drawn the views" in build
+    assert "how it was drawn before it was built" in next(note for note, _ in maker.asked if '{"go_on_from"' in note)
+
+    maker.drawn.clear()
+    drafts.make_drafts(tmp_path / "s", "screen", "Which bed is free?", ideas=1, backend="gemini")
+    assert not maker.drawn  # a tool is drawn from its facts, not from a picture
 
 
 def test_a_draft_that_failed_is_made_by_the_next_call_and_nothing_else_is_paid_twice(tmp_path, maker):
@@ -788,7 +811,17 @@ onkeydown = e => { if (e.key === 'b') a.style.background = 'blue' }</script></bo
     film = Image.open(version / "alive.jpg").convert("RGB")
     assert any(b > 150 and r < 90 for r, _, b in film.crop((0, film.height - 540, *film.size)).get_flattened_data())
     counted = json.loads((version / drafts.COUNTED).read_text())["laptop"][0]
-    assert counted == {"words": 5, "small": 3, "sizes": 2, "families": 1, "boxes": 1, "controls": 0}
+    assert counted == {
+        "least": 10,
+        "most": 16,
+        "high": 900,
+        "words": 5,
+        "small": 3,
+        "sizes": 2,
+        "families": 1,
+        "boxes": 1,
+        "controls": 0,
+    }
     assert "view 1: 5 words (3 smaller" in drafts._count_note({"": version})
 
 

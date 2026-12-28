@@ -45,7 +45,7 @@ What it says. The request holds everything that is known, and that is far more t
 The views. {_VIEWS[medium]} {"" if medium in ("picture", "chart") else "Take as few as it needs. In each one the idea does something that it has not done before, so that the last is as strong as the first, and none could be cut out and put under another idea. What people came to do is one of these views, in the same world and with the same care, and never an ordinary form or list below the good part. "}Write the words of each view as they will stand there, all of them, buttons too. Read them aloud: a person talks to another one, in sentences, and says each thing once in the whole piece. No label over what speaks for itself, no word about the design or how to use it. If a view still works without a word, the word goes. Where the words come out of a data file that will be replaced, write them with what is in it now, in {{curly brackets}}.
 Use only what the request says. When a view needs something that nobody gave, such as names, dates, places or a number to call, do not make it up and do not give an example that looks real: first try a view that does not need it, and else write [what is missing] in square brackets, so that everybody sees that it is still to come. List all of these under "missing", as questions to the person who asks.
 
-The look. It comes out of the idea and belongs to no other subject. Say what the ground is, which letters, how large against the window, which colours with their values and how much room each one takes, and what is empty. What nobody decides always comes out the same: an off-white ground, a fine serif with italics, one red or orange accent, small grey captions, or all that on near-black with a monospaced face. If one of yours looks like that, somebody has to be able to say why. Side by side, no two may look as if the same person had made them. {fonts} Name the real families.
+The look. It comes out of the idea and belongs to no other subject. Say what is how large first: in each view one thing fills most of the window or runs over its edges, so near that one sees what it is made of, and its few words are huge or stand in the room that it leaves. A small thing on a wide ground is a catalogue. Then say what the ground is, which letters, how large against the window, which colours with their values and how much room each one takes, and what is empty. What nobody decides always comes out the same: an off-white ground, a fine serif with italics, one red or orange accent, small grey captions, or all that on near-black with a monospaced face. If one of yours looks like that, somebody has to be able to say why. Side by side, no two may look as if the same person had made them. {fonts} Name the real families.
 
 Answer with this JSON and nothing else: {{"directions": [{{"says": "the sentence", "look": "60 to 120 words that a stranger can build from", "views": [{{"shows": "the one thing that fills it, and what happens to it", "does": "what the hand does there and how it answers, or an empty text", "words": ["every word that stands there, in order"]}}], "opened": "which facts are there only for those who look, and what they open", "left_out": "which facts are nowhere, and why nobody misses them", "missing": ["what the person who asks still has to tell"]}}]}}, one for each idea, in the same order."""
 
@@ -82,13 +82,54 @@ def direction_text(idea: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def edit_note(brief: str, idea: str, names: Sequence[str], alive: str, counts: str, taste: str, tool: bool) -> str:
+FRAMES = """
+The pictures called "meant" are how the director has drawn the views, and "phone" is the first one on a phone. They lie next to the file. Take their composition: what is how large and how near, what runs over the edge, how much stays empty, the light, the weight of the letters. Your piece has to stand beside them and be better, never smaller or tidier. They are drawings: set words, figures and controls in code, exact, and make pictures new and large, also "from" one of them. Do not paste them in. Where a drawing contradicts the words above, the words count.
+"""
+FRAMES_BY_HAND = """
+Before you build, draw each view with the image tool that you have, in the look above and with one thing far larger than the rest. Look at the drawings, and build up to them: how large, how near, what runs over the edge, how much stays empty. Without such a tool, write down for each view how much of the window its one thing takes.
+"""
+
+
+def frame_prompt(told: dict[str, Any], idea: str, view: dict[str, Any], kind: str, again: bool, phone: bool) -> str:
+    """One view of the finished piece, for a model that draws. It composes better than code that cannot see."""
+    words = view.get("words") or []
+    words = [words] if isinstance(words, str) else words
+    written = " / ".join(f"“{re.sub(r'[{}]', '', str(one))}”" for one in words)
+    return (
+        f"One view of a finished {kind}, {'on a phone, upright' if phone else 'seen flat and straight on'}. It fills the frame "
+        "to its edges: no browser, no device, no frame, not a photo of a design.\n"
+        + (
+            "The image that you get is its first view. This is the same piece, by the same hand, with the same things in it"
+            + (", composed anew for the narrow upright screen.\n" if phone else ", at another moment.\n")
+            if again
+            else ""
+        )
+        + f"The idea: {idea}\nThis view: {view.get('shows', '')}\nThe look: {told.get('look') or 'as in the idea'}\n"
+        + (
+            f"The only text in it, spelled exactly like this: {written}. No other letters, numbers or labels.\n"
+            if words
+            else "There is no text in it.\n"
+        )
+        + "Compose it like a great art director: one thing is far larger and nearer than all the rest and may run over the "
+        "edges, and the words are huge or stand calmly in the room that it leaves. Nothing generic."
+    )
+
+
+def edit_note(
+    brief: str, idea: str, names: Sequence[str], alive: str, counts: str, taste: str, tool: bool, drawn: bool
+) -> str:
     """For somebody who has not made it. They get neither the code nor the reasons, only what people will see."""
     feeling = (
         ""
         if tool
         else " Then say what you feel, and what in the view does that. If it is only the light, the place or the material, it "
         "leaves people cold, however handsome it is: say what would have to happen there, and to whom."
+    )
+    meant = (
+        " The pictures called 'meant' are how it was drawn before it was built. Where has it become smaller, fainter, emptier "
+        "or more usual than there? That has to come back, or be passed."
+        if drawn
+        else ""
     )
     return f"""You are the editor. Somebody else made this, and you have never seen it before: {", ".join(names)}.{alive} There are two versions, v1 and v2, for the same request:
 {brief}
@@ -98,7 +139,7 @@ The idea was: {idea}
 You do not make it safe. You protect the one thing that nobody else would have done, and take away what stands in its way. What is odd, loud, large, dark or slow is not a fault. What is weak, usual or too much is.
 1. Which version would you still remember tomorrow? Not which one is tidier. If you waver, take the one that you are less sure about.
 2. What is the one thing in it that has to stay, whatever else happens? Name it.{feeling}
-3. Go through every view, not only the first, laptop and phone. Cover the rest and look at this one alone: would you print it? If it is weaker than the first, it has usually gone back to what pages always look like: a list, a form, a row of boxes, small text on an empty ground. Say what would have to fill it instead, out of the same idea, or that it goes, and where its one important fact then stands.
+3. Go through every view, not only the first, laptop and phone. Cover the rest and look at this one alone: would you print it? If it is weaker than the first, it has usually gone back to what pages always look like: a list, a form, a row of boxes, small text on an empty ground. Say what would have to fill it instead, out of the same idea.{meant} A view that says nothing new goes. But do not pour what stands in two views into one: there both become small.
 4. What has to go? Name each thing by its words: what is said twice, labels, hints, counters, boxes, lines, small print, a second accent, anything that wants attention without being the point.
 5. What looks careless? Words over something that makes them hard to read, edges that nearly meet, a size that is almost the same as another, a movement that jumps.
 {counts}
