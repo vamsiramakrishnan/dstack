@@ -17,7 +17,7 @@ h1{left:40px;top:40px;font-size:60px;line-height:1.04;width:700px}.a{left:46px;t
 .b{left:40px;top:400px;font-size:17px;color:#bbb}.c{left:400px;top:404px;font-size:17px}.d{left:420px;top:400px;font-size:17px}
 .sr{clip-path:inset(50%);font-size:9px}button{transition:color .2s ease}
 </style></head><body><h1>One whole night above the sea, alone</h1><p class="a">The bed is 31 steps down</p>
-<p class="b">Two guests</p><p class="c">One lamp</p><p class="d">One bell</p><p class="sr">For a reader</p>
+<p class="b">Two guests</p><i style="position:absolute;left:380px;top:412px;width:200px;height:2px;background:#111"></i><p class="c">One lamp</p><p class="d">One bell</p><p class="sr">For a reader</p>
 <button style="position:absolute;left:40px;top:600px">Stay</button></body></html>"""
 SPEC = {
     "bar": "The first",
@@ -180,6 +180,8 @@ def test_the_browser_says_what_makes_a_page_look_put_together(draft):
     assert "hard to read on what lies behind it: “Two guests” 1.9 to 1" in said
     assert "words on words: “One lamp” and “One bell”" in said and "For a reader" not in said
     assert "Outside the system that you decided: 17" in said and "0.2s ease (1)" in said
+    assert "run through the letters, move the words or clear the picture there: “One lamp”" in said
+    assert "The bed is 31" not in said.split("run through the letters")[1].splitlines()[0]
     assert (draft / "close/laptop-01.jpg").is_file() and (draft / "close/phone-01.jpg").is_file()
 
 

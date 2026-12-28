@@ -92,6 +92,19 @@ def _contrast(ground: Image.Image, line: Sequence[float], colour: str, seen: flo
     return min(ratios), max(ratios)
 
 
+def _strokes(ground: Image.Image, line: Sequence[float], colour: str) -> float:
+    """How much of what lies behind the letters is nearly as light as they are, while the rest is not: drawn lines."""
+    box = tuple(int(max(0, min(at, end))) for at, end in zip(line, ground.size * 2, strict=True))
+    if box[2] - box[0] < 4 or box[3] - box[1] < 4:
+        return 0
+    ink = _light([float(one) for one in re.findall(r"[\d.]+", colour)[:3]]) + 0.05
+    raw = ground.crop(box).tobytes()
+    lights = sorted(_light(raw[at : at + 3]) + 0.05 for at in range(0, len(raw), 3))
+    away = [max(ink, one) / min(ink, one) for one in lights]
+    middle = away[len(away) // 2]
+    return sum(one < middle**0.5 for one in away) / len(away) if middle >= 4.5 else 0
+
+
 def _windows(plan: dict[str, Any]) -> list[tuple[str, int, int]]:
     if plan["size"]:
         width, height = plan["size"]
@@ -137,6 +150,7 @@ def measure(plan: dict[str, Any], version: Path, close: Path | None = None) -> d
                 for one in words:
                     ratios = [_contrast(ground, line, one["colour"], one["seen"]) for line in one["lines"]]
                     one["contrast"] = min((round(low, 1) for low, _ in filter(None, ratios)), default=None)
+                    one["strokes"] = max((_strokes(ground, core, one["colour"]) for core in _cores(one)), default=0)
                 views.append(words)
             result[name] = {"views": views, "pace": page.evaluate(_PACE), "width": width, "height": height}
             page.close()
@@ -212,6 +226,9 @@ def _in_view(view: list[dict[str, Any]], width: int) -> list[str]:
     ]
     if faint:
         said.append("hard to read on what lies behind it: " + ", ".join(faint[:6]))
+    drawn = [f"“{one['text'][:30]}”" for one in view if one.get("strokes", 0) >= 0.01]
+    if drawn:
+        said.append("lines or spots of the picture run through the letters, move the words or clear the picture there: " + ", ".join(drawn[:4]))  # fmt: skip
     crossed = []
     for number, one in enumerate(view):
         for other in view[number + 1 :]:
@@ -262,7 +279,7 @@ The browser has measured it:
 {originals}{earlier}
 1. **The bar.** {bar}Which one view of the piece is the best, and what exactly makes it so? If there are sheets called meant, they are the bar, and the old layout gives way to them. The others have to stand next to it as if the same hand had made them on the same day.
 2. **The system.** {source}
-3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? If its composition is only decent, compose it anew out of what is there: say what becomes how large, what is cropped where, what runs over the edge, where the words stand. Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
+3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? If its composition is only decent, compose it anew out of what is there: say what becomes how large, what is cropped where, what runs over the edge, where the words stand. Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, is nobody cut off where the picture goes on, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
 4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
 5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.
 
@@ -300,7 +317,7 @@ How you do it:
 - Repair the cause where it stands. Do not lay new rules over old ones: a rule that no longer does anything goes.
 - What goes is taken out of the page, its style and its script. Whatever is left there still has to work, with a finger, a mouse and the keyboard.
 - Large lines get `text-wrap: balance`, or a break where the sentence breathes. No word stands alone in the last line.
-- A picture that is made anew is an order in the head: <script type="application/json" id="pictures">{{"new-name.webp": {{"prompt": "all that it shows, and how it is composed", "aspect": "16:9"}}}}</script>. If there is an original-1, it goes along by itself, so say no style, and do not name the old picture: it would win against the work. "from": "another-new-name.webp" makes one out of another, and its prompt then says what changes and that all else stays. Without an original, "from" is the old picture. Add "cut": true if the old one stands on a transparent ground. Then use the new name wherever the old one stood. If there is such a block, put the order into it.
+- A picture that is made anew is an order in the head: <script type="application/json" id="pictures">{{"new-name.webp": {{"prompt": "all that it shows, and how it is composed", "aspect": "16:9"}}}}</script>. If there is an original-1, it goes along by itself, so say no style, and do not name the old picture: it would win against the work. "from": "another-new-name.webp" makes one out of another, and its prompt then says what changes and that all else stays. Without an original, "from" is the old picture. Add "cut": true if the old one stands on a transparent ground. Then use the new name wherever the old one stood. If there is such a block, put the order into it. An empty place for words is part of the scene, like a wall or a sky that goes on behind the people. Never order a strip above or below the scene: it cuts people off in the middle of nowhere.
 - Change nothing that the specification does not ask for.
 {drawn}{lost}
 Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what this does, in a few words", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place, or an empty text"}}]}}. Take whole rules or lines as a passage, so that it stands there only once. Passages must not overlap.{css}
