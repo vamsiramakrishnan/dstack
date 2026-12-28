@@ -1,0 +1,374 @@
+"""The last layer: one system for a piece that exists, read out of the piece itself, and everything brought into it.
+
+Every part of a draft is made and repaired by itself, so each brings its own size, gap, edge and pace. Each is fine alone,
+and together they look put together. Here the browser says what is really there, somebody decides the few values that the
+piece runs on, and only the passages that do not follow are changed. The idea, the pictures and the composition stay."""
+
+from __future__ import annotations
+
+import io
+import json
+import shutil
+from collections import Counter
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from . import drafts as d
+from .direction import SYSTEM, read_json
+
+POLISHED = "polished.json"
+# Every line of words in the window: what it is set in, and where it stands.
+_WORDS = """() => {
+  const found = [], unseen = one => { for (let box = one; box; box = box.parentElement) { const look = getComputedStyle(box);
+    if (look.clipPath.startsWith('inset(50%') || look.clip.startsWith('rect(0') || look.overflow === 'hidden' && Math.min(box.clientWidth, box.clientHeight) < 3 && look.position === 'absolute') return true; } };
+  const pinned = one => { for (let box = one; box; box = box.parentElement) if (/fixed|sticky/.test(getComputedStyle(box).position)) return box; return null; };
+  const stands = [], shown = {opacityProperty: true, visibilityProperty: true};
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode, text = node.data.replace(/\\s+/g, ' ').trim(), holder = node.parentElement;
+    if (!/[\\p{L}\\p{N}]/u.test(text) || !holder.checkVisibility(shown) || holder.closest('script, style, option') || unseen(holder)) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    const lines = [];
+    for (const r of range.getClientRects()) {
+      if (r.width < 2 || r.height < 2) continue;
+      const last = lines.at(-1);
+      if (last && Math.abs(last[1] - r.top) < r.height / 2) { last[2] = Math.max(last[2], r.right); last[0] = Math.min(last[0], r.left); }
+      else lines.push([r.left, r.top, r.right, r.bottom]);
+    }
+    if (!lines.length || !lines.some(l => l[3] > 0 && l[1] < innerHeight && l[2] > 0 && l[0] < innerWidth)) continue;
+    let seen = 1; for (let box = holder; box; box = box.parentElement) seen *= parseFloat(getComputedStyle(box).opacity);
+    if (seen < .06) continue;
+    const look = getComputedStyle(holder);
+    let block = holder; while (block.parentElement && getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
+    const whole = block.innerText || '';
+    const pin = pinned(holder); if (!stands.includes(pin)) stands.push(pin);
+    found.push({pin: stands.indexOf(pin), text: text.slice(0, 40), words: text.split(' ').length, last: text.split(' ').at(-1), alone: whole.trim().length === text.length,
+      size: Math.round(parseFloat(look.fontSize) * 10) / 10, weight: look.fontWeight, family: look.fontFamily.split(',')[0].replace(/["']/g, ''),
+      leading: Math.round(parseFloat(look.lineHeight) / parseFloat(look.fontSize) * 100) / 100 || 0,
+      tracking: Math.round(parseFloat(look.letterSpacing) / parseFloat(look.fontSize) * 1000) / 1000 || 0,
+      colour: look.color, seen, align: look.textAlign, lines});
+  }
+  return found;
+}"""
+_PACE = """() => {
+  const count = {};
+  for (const one of document.querySelectorAll('body, body *')) {
+    const look = getComputedStyle(one), times = look.transitionDuration.split(', '), curves = look.transitionTimingFunction.split(/, (?![^(]*\\))/);
+    times.forEach((time, i) => { if (parseFloat(time)) { const key = time + ' ' + curves[i % curves.length]; count[key] = (count[key] || 0) + 1; } });
+  }
+  return count;
+}"""
+_HIDE = "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}svg text{fill:transparent!important}"
+
+
+def _light(colour: Sequence[float]) -> float:
+    part = [c / 255 / 12.92 if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in colour[:3]]
+    return 0.2126 * part[0] + 0.7152 * part[1] + 0.0722 * part[2]
+
+
+def _contrast(ground: Image.Image, line: Sequence[float], colour: str, seen: float) -> tuple[float, float] | None:
+    """The contrast of a line with the darkest and the lightest part of what lies behind it. The lower one is what counts."""
+    left, top, right, bottom = line
+    box = (max(0, int(left)), max(0, int(top)), min(ground.width, int(right)), min(ground.height, int(bottom)))
+    if box[2] - box[0] < 4 or box[3] - box[1] < 4:
+        return None
+    rgba = [
+        float(one) for one in colour[colour.index("(") + 1 : -1].replace("/", ",").replace(" ", ",").split(",") if one
+    ]
+    seen *= rgba[3] if len(rgba) > 3 else 1
+    raw = ground.crop(box).resize((40, 8)).tobytes()
+    pixels = sorted((tuple(raw[at : at + 3]) for at in range(0, len(raw), 3)), key=_light)
+    ratios = []
+    for behind in (pixels[len(pixels) // 12], pixels[-len(pixels) // 12]):
+        ink = _light([c * seen + b * (1 - seen) for c, b in zip(rgba[:3], behind, strict=True)])
+        ratios.append((max(ink, _light(behind)) + 0.05) / (min(ink, _light(behind)) + 0.05))
+    return min(ratios), max(ratios)
+
+
+def _windows(plan: dict[str, Any]) -> list[tuple[str, int, int]]:
+    if plan["size"]:
+        width, height = plan["size"]
+        return [("piece", d._CSS_WIDTH, round(height * d._CSS_WIDTH / width))]
+    if plan["medium"] == "screen":
+        device = plan.get("device") or d.PHONE
+        return [("screen", device["width"], device["height"])]
+    if plan["medium"] == "slides":
+        return [("slides", 1920, 1080)]
+    return [("laptop", 1440, 900), ("phone", 390, 844)]
+
+
+def measure(plan: dict[str, Any], version: Path, close: Path | None = None) -> dict[str, Any]:
+    """What the piece is really made of, view by view, as the browser draws it. With `close`, also every view full size."""
+    from dstack_tooling import launch_chromium
+    from playwright.sync_api import sync_playwright
+
+    result: dict[str, Any] = {}
+    with d._BROWSERS, sync_playwright() as driver:
+        browser = launch_chromium(driver)
+        for name, width, height in _windows(plan):
+            page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=name == "phone")
+            page.goto((version / "index.html").resolve().as_uri(), wait_until="load", timeout=45000)
+            page.evaluate("document.fonts.ready.then(() => true)")
+            page.wait_for_timeout(1500)
+            whole = page.evaluate("document.documentElement.scrollHeight")
+            stops = list(range(0, max(1, whole - height + 1), height))
+            if stops[-1] < whole - height - 40:
+                stops.append(whole - height)
+            views = []
+            for stop in stops[: d.MOST_VIEWS]:
+                page.evaluate("top => window.scrollTo({top, behavior: 'instant'})", stop)
+                page.wait_for_timeout(600)
+                words = page.evaluate(_WORDS)
+                if close:
+                    close.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(
+                        path=close / f"{name}-{len(views) + 1:02}.jpg", type="jpeg", quality=88, timeout=40000
+                    )
+                style = page.add_style_tag(content=_HIDE)
+                ground = Image.open(io.BytesIO(page.screenshot(timeout=40000))).convert("RGB")
+                style.evaluate("one => one.remove()")
+                for one in words:
+                    ratios = [_contrast(ground, line, one["colour"], one["seen"]) for line in one["lines"]]
+                    one["contrast"] = min((round(low, 1) for low, _ in filter(None, ratios)), default=None)
+                views.append(words)
+            result[name] = {"views": views, "pace": page.evaluate(_PACE), "width": width, "height": height}
+            page.close()
+        browser.close()
+    return result
+
+
+def report(measured: dict[str, Any], system: dict[str, Any] | None = None) -> str:
+    """The numbers as somebody would want to hear them who has to bring order into it."""
+    out = []
+    for name, seen in measured.items():
+        views, width = seen["views"], seen["width"]
+        every = [one for view in views for one in view]
+        kinds: dict[tuple[Any, ...], list[Any]] = {}
+        for one in every:
+            kind = kinds.setdefault(
+                (one["size"], one["family"], one["weight"], one["leading"], one["tracking"]), [0, one["text"]]
+            )
+            kind[0] += one["words"]
+        out.append(f"\n{name}, {width} pixels wide")
+        out.append(f"- {len(kinds)} kinds of letters (size, family, weight, line height, tracking, words, example):")
+        for (size, family, weight, leading, tracking), (words, text) in sorted(
+            kinds.items(), key=lambda one: -one[0][0]
+        )[:24]:
+            out.append(f"  {size:g} {family} {weight}, {leading:g}, {tracking:g}em, {words} words, “{text}”")
+        sizes = sorted({one["size"] for one in every})
+        near = [f"{a:g} and {b:g}" for a, b in zip(sizes, sizes[1:], strict=False) if b / a < 1.15]
+        if near:
+            out.append(f"- Sizes that nobody can tell apart: {', '.join(near[:8])}")
+        if outside := _outside(every, name, system):
+            out.append(f"- Outside the system that you decided: {', '.join(outside[:14])}")
+        colours = Counter((one["colour"], round(one["seen"], 1)) for one in every)
+        out.append(
+            f"- {len(colours)} colours of letters: "
+            + ", ".join(f"{c}{f' at {s:g}' if s < 1 else ''}" for (c, s), _ in colours.most_common(12))
+        )
+        for number, view in enumerate(views, start=1):
+            said = _in_view(view, width)
+            if said:
+                out.append(f"- view {number}: " + "; ".join(said))
+        if seen["pace"]:
+            paces = Counter(seen["pace"]).most_common(10)
+            out.append(f"- {len(seen['pace'])} paces of movement: " + ", ".join(f"{pace} ({n})" for pace, n in paces))
+    return "\n".join(out)
+
+
+def _in_view(view: list[dict[str, Any]], width: int) -> list[str]:
+    said = []
+    lefts = sorted(
+        {
+            (round(one["lines"][0][0]), one["text"])
+            for one in view
+            if one["align"] in ("start", "left", "-webkit-auto") and one["alone"]
+        }
+    )
+    if len({left for left, _ in lefts}) > 5:
+        said.append(f"words begin at {len({left for left, _ in lefts})} different left edges")
+    edges = [
+        f"“{a[1][:22]}” at {a[0]} and “{b[1][:22]}” at {b[0]}"
+        for a, b in zip(lefts, lefts[1:], strict=False)
+        if 2 <= b[0] - a[0] <= 14
+    ]
+    if edges:
+        said.append("left edges that nearly line up: " + ", ".join(edges[:4]))
+    alone = [f"“{one['last']}” after “{one['text'][:26]}”" for one in view
+             if len(one["lines"]) > 1 and one["alone"] and one["lines"][-1][2] - one["lines"][-1][0] < 0.25 * max(row[2] - row[0] for row in one["lines"])]  # fmt: skip
+    if alone:
+        said.append("one word alone in the last line: " + ", ".join(alone[:4]))
+    faint = [
+        f"“{one['text'][:30]}” {one['contrast']} to 1"
+        for one in view
+        if one["contrast"] and one["contrast"] < (3 if one["size"] >= 24 else 4.5)
+    ]
+    if faint:
+        said.append("hard to read on what lies behind it: " + ", ".join(faint[:6]))
+    crossed = []
+    for number, one in enumerate(view):
+        for other in view[number + 1 :]:
+            if one["pin"] == other["pin"] and any(_over(a, b) > 0.15 for a in _cores(one) for b in _cores(other)):
+                crossed.append(f"“{one['text'][:22]}” and “{other['text'][:22]}”")
+    if crossed:
+        said.append("words on words: " + ", ".join(crossed[:4]))
+    if (long := [one for one in view if len(one["lines"]) > 2 and max(row[2] - row[0] for row in one["lines"]) > 36 * one["size"]]):  # fmt: skip
+        said.append(f"lines too long to read well: “{long[0]['text'][:30]}”")
+    return said
+
+
+def _cores(one: dict[str, Any]) -> list[tuple[float, float, float, float]]:
+    """The letters themselves. The box of a line is taller than they are, so large lines that are set tight would touch."""
+    half = 0.36 * one["size"]
+    return [
+        (left, (top + bottom) / 2 - half, right, (top + bottom) / 2 + half) for left, top, right, bottom in one["lines"]
+    ]
+
+
+def _over(a: Sequence[float], b: Sequence[float]) -> float:
+    wide, high = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    if wide <= 0 or high <= 0:
+        return 0.0
+    return wide * high / min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+
+
+def _outside(words: list[dict[str, Any]], name: str, system: dict[str, Any] | None) -> list[str]:
+    """The sizes in the browser that the system does not have. Nobody has to find them by eye."""
+    sizes = ((system or {}).get("sizes") or {}).get(name)
+    allowed = [one.get("px") for one in sizes if isinstance(one, dict)] if isinstance(sizes, list) else []
+    allowed = [one for one in allowed if isinstance(one, int | float)]
+    if not allowed:
+        return []
+    wrong = {one["size"]: one["text"] for one in words if all(abs(one["size"] - size) > 0.6 for size in allowed)}
+    return [f"{size:g} (“{text[:30]}”)" for size, text in sorted(wrong.items(), reverse=True)]
+
+
+_DESIGN = """You are the head of design of a small studio whose work people recognise from across a street. This piece is good, and it is not finished. It looks put together: every part was made and mended by itself, and each brought its own size, edge, gap, colour and pace. You give it its last layer, and an engineer builds what you write. The engineer does not see what you see, so an adjective is worth nothing to them: name the thing by its words, the view and the value.
+
+You see {names}. The request was:
+{brief}
+{taste}
+The idea is: {idea}
+
+The browser has measured it:
+{numbers}
+{earlier}
+1. **The bar.** Which one view is the best, and what exactly makes it so? The others have to stand next to it as if the same hand had made them on the same day.
+2. **The system.** Read it out of that view, not out of a book, and not a calmer one than the piece has. As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves.
+3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
+4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
+
+Leave the idea, the pictures, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
+
+Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "goes": ["..."]}}{enough}"""
+_ENOUGH = """
+This is the second look. Say only what still falls short of what you decided, or what the changes have spoiled. If a view is there, leave it out."""
+_BUILD = """You are the engineer of the studio. The head of design has written down how this piece gets finished, and you make the file do exactly that. You see {names}.
+
+{spec}
+
+{numbers}
+
+How you do it:
+- The system stands once, at the top of the CSS, as custom properties: the sizes, colours, gaps and pace. Everything in the file uses these and nothing else, also what a script sets. A size is one fixed value for each window, so that the browser arrives at the value that was decided.
+- Repair the cause where it stands. Do not lay new rules over old ones: a rule that no longer does anything goes.
+- What goes is taken out of the page, its style and its script. Whatever is left there still has to work, with a finger, a mouse and the keyboard.
+- Large lines get `text-wrap: balance`, or a break where the sentence breathes. No word stands alone in the last line.
+- Change nothing that the specification does not ask for.
+{lost}
+Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what this does, in a few words", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place, or an empty text"}}]}}. Take whole rules or lines as a passage, so that it stands there only once. Passages must not overlap.
+
+The file is:
+{html}"""
+
+
+def _design_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str], numbers: str, earlier: str = "") -> str:
+    windows = ", ".join(f'"{name}": [{{"px": 0, "for": "..."}}]' for name, _, _ in _windows(plan))
+    if earlier:
+        earlier = (
+            f"\nThis is what you decided when you saw it first. It has been built, and you see the result:\n{earlier}\n"
+        )
+    return _DESIGN.format(names=", ".join(names), brief=plan["brief"], taste=d._taste_note(plan), idea=idea["idea"], numbers=numbers,
+                          earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "")  # fmt: skip
+
+
+def _looked(plan: dict[str, Any], version: Path, system: dict[str, Any] | None = None) -> tuple[list[Path], str]:
+    close = version.parent / f"close-{version.name}"
+    shutil.rmtree(close, ignore_errors=True)
+    numbers = report(measure(plan, version, close), system)
+    return sorted(close.glob("*.jpg")), numbers
+
+
+def polish_draft(
+    folder: str | Path,
+    draft: str,
+    *,
+    taste: str | Path | None = None,
+    backend: str = "local",
+    model: str = d.DEFAULT_MAKER,
+) -> dict[str, Any]:
+    """The next version of a draft that exists: the same piece, on one system. The versions before it stay."""
+    target, plan, here, start = d.find_draft(folder, draft)
+    plan["taste"] = d._text(taste) if taste else ""
+    idea = plan["ideas"][int(here.name) - 1]
+    new = here / f"v{int(d._versions(here)[-1].name[1:]) + 1}"
+    views, numbers = _looked(plan, start)
+    names = [view.stem for view in views]
+    if backend == "local":
+        d._copy(start, new, None)
+        note = _design_note(plan, idea, [str(view) for view in views], numbers)
+        note += (
+            f"\n\nWrite the answer to {here / 'polish.json'}, and its 'system' alone to {here / SYSTEM}. Then be the engineer, or "
+            "give it to another agent, and change the file until it follows:\n"
+            + _BUILD.partition("How you do it:\n")[2].partition("{lost}")[0]
+            + f"\nThe file is {new / 'index.html'}. Change it there."
+        )
+        (new / "note.txt").write_text(note, encoding="utf-8")
+        return {"ok": True, "note": str(new / "note.txt"), "measured": numbers,
+                "next": f"Do what the note says, in {new}. {start} stays as it is. Then run 'drafts polish' for {here.name}/{new.name} "
+                "to measure it again, until nothing is left that you did not mean."}  # fmt: skip
+    spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
+    page, spec, done, lost = new / "index.html", {}, [], ""
+    broken = d._seen(plan, start)[1]
+    for turn in range(2):  # what is built is looked at once more, by whoever decided it
+        earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
+        said = read_json(d._ask_maker(_design_note(plan, idea, names, numbers, earlier), views, model, spent, names))
+        spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
+        if not isinstance(spec.get("system"), dict):
+            raise ValueError("The designer did not decide on a system. Run the same command again.")
+        if turn and not spec.get("views") and not spec.get("goes"):
+            break
+        html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
+        text = json.dumps(spec, ensure_ascii=False, indent=1)
+        note = _BUILD.format(names=", ".join(names), spec=text, numbers=numbers, lost=lost, html=html)
+        answer = d._ask_maker(note, views, model, spent, names)
+        better, repaired = d._repair(html, answer)
+        missed = [
+            str(one.get("wrong")) for one in read_json(answer).get("repairs", []) if one.get("wrong") not in repaired
+        ]
+        lost = (
+            "- These did not arrive last time, because the passage was not in the file just once: "
+            + "; ".join(missed)
+            + "\n"
+            if missed
+            else ""
+        )
+        if not turn:  # not before there is something to change, or a run that stopped would leave a copy as a version
+            d._copy(start, new, None)
+        page.write_text(better, encoding="utf-8")
+        if len(d._seen(plan, new, fresh=True)[1]) > len(broken) and turn:  # the second look must not spoil the first
+            page.write_text(html, encoding="utf-8")
+            break
+        done += repaired
+        (here / SYSTEM).write_text(json.dumps(spec["system"], indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        views, numbers = _looked(plan, new, spec["system"])
+        names = [view.stem for view in views]
+    d._proof(plan, new, model, spent)
+    (new / POLISHED).write_text(json.dumps(done, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    views, numbers = _looked(plan, new, spec["system"])
+    return {"ok": True, "version": str(page), "before": str(start / "index.html"), "system": str(here / SYSTEM), "changed": len(done),
+            "views": str(views[0].parent), "measured": numbers, "used": spent,
+            "next": "Open both, all the way down, and show the user both. If the piece became quieter than it was, say so."}  # fmt: skip

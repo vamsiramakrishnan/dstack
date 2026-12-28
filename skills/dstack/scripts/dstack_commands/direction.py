@@ -8,8 +8,10 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
+SYSTEM = "system.json"
 EDITED = "edit.json"
 
 # What one "view" is, and how many there may be.
@@ -51,7 +53,7 @@ Answer with this JSON and nothing else: {{"directions": [{{"says": "the sentence
 
 
 def read_directions(answer: str, how_many: int) -> list[dict[str, Any]]:
-    said = _json(answer).get("directions")
+    said = read_json(answer).get("directions")
     good = isinstance(said, list) and len(said) >= how_many
     if not good or not all(isinstance(one, dict) and isinstance(one.get("views"), list) and one["views"] for one in said):  # fmt: skip
         raise ValueError("The directions are not the JSON that the note asks for. Run the command again.")
@@ -162,7 +164,7 @@ Answer with this JSON and nothing else: {{"go_on_from": "v1 or v2", "take_over":
 def read_edit(answer: str) -> dict[str, Any]:
     """An editor who says nothing usable is no reason to stop: the maker then judges alone."""
     try:
-        return _json(answer)
+        return read_json(answer)
     except ValueError:
         return {}
 
@@ -189,7 +191,7 @@ def edit_text(edit: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _json(answer: str) -> dict[str, Any]:
+def read_json(answer: str) -> dict[str, Any]:
     found = re.search(r"\{.*\}", answer, re.S)
     try:
         said = json.loads(found[0]) if found else None
@@ -198,3 +200,14 @@ def _json(answer: str) -> dict[str, Any]:
     if not isinstance(said, dict):
         raise ValueError("The answer is not the JSON that the note asks for. Run the command again.")
     return said
+
+
+def system_text(folder: Path) -> str:
+    """The system of a draft that was polished, for whoever changes it next."""
+    kept = folder / SYSTEM
+    if not kept.is_file():
+        return ""
+    system = json.dumps(json.loads(kept.read_text(encoding="utf-8")), ensure_ascii=False, indent=1)
+    return (
+        f"\nThis piece runs on one system. What you change or add uses these values and brings no others:\n{system}\n"
+    )

@@ -24,9 +24,9 @@ Spend on what people will see. Make several whole pieces from bold ideas, and le
 
 1. **Show how wide the world is.** `drafts sketch <project>/drafts --medium <kind> --brief "<the whole request>"` sketches 24 first views, each in another style. **If people do something in it, start with `drafts play`**: six things to try, each from one act of the hand. Show all, liked or not. A chart, or a user who is away, starts at step 2.
 2. **Make whole drafts, not one that you polish.** `drafts make` with the same folder and brief, and `--looks 3,7` or `--plays 2` for what they chose. Without them it finds its own ideas. A director sets words and look, makers build, an editor cuts.
-3. **Pay in the right place.** `--backend gemini` does it all: 10 cents a sketch, $1 to $2 and 10 minutes a draft. Without it, your agents get notes. Add `--taste TASTE.md` if there is one. Run it in the background, again if it stops.
+3. **Pay in the right place.** `--backend gemini` does it all: 10 cents a sketch, about $6 and 40 minutes a draft. Without it, agents get notes. Add `--taste TASTE.md` if there is one. In the background, again if it stops.
 4. **The idea is the whole piece**, never a panel beside ordinary content. Sloppy is mostly furniture, so take out labels, counters, hints and boxes. Show every draft, boldest first. They choose, no critic does. `decisions.md` lists what was decided alone. **If they are away**, finish the boldest.
-5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<what they said>"` makes the next version and keeps the ones before.
+5. **Carry on with their words.** `drafts change <project>/drafts --draft 2 --say "<their words>"` makes the next version. `drafts polish` puts it on one system.
 6. **Repair, then measure** with the checks in your row. Write their choice into `TASTE.md`.
 
 Any rule of taste may be broken, but not facts, use or access. A form or a small change needs no idea: make it plain and right.

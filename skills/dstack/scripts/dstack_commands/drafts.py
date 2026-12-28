@@ -51,6 +51,7 @@ from .direction import (
     frame_prompt,
     read_directions,
     read_edit,
+    system_text,
 )
 from .ways import BLOCKS, WAYS, some_ways
 
@@ -134,6 +135,7 @@ _CUT_OFF = """() => {
 _BROWSERS = threading.Semaphore(2)  # each one takes a processor and a gigabyte
 _CSS_WIDTH = 1200  # a fixed piece is laid out at this width and photographed larger
 _GENERATED = (
+    "polished.json",
     "seen.json",
     "note.txt",
     "missing.txt",
@@ -1205,6 +1207,24 @@ def make_drafts(
     return _hand_back(target, plan, lost, spent)
 
 
+def find_draft(folder: str | Path, draft: str) -> tuple[Path, dict[str, Any], Path, Path]:
+    """The folder, its plan, one draft, and the version of it that was named, or the last one."""
+    target = Path(folder)
+    record = target / RECORD
+    if not record.is_file():
+        raise FileNotFoundError(f"No drafts found in {target}. Run 'drafts make' first.")
+    number, _, version = draft.partition("/")
+    here = target / number
+    known = _versions(here) if number.isdigit() else []
+    start = next((one for one in known if one.name == version), None) if version else (known[-1] if known else None)
+    if start is None:
+        there = [
+            f"{one.parent.name}/{one.name}" for one in sorted(target.glob("*/v*")) if (one / "index.html").is_file()
+        ]
+        raise ValueError(f"There is no draft {draft}. There are: {', '.join(there) or 'none yet'}.")
+    return target, json.loads(record.read_text(encoding="utf-8")), here, start
+
+
 def change_draft(
     folder: str | Path,
     draft: str,
@@ -1215,29 +1235,17 @@ def change_draft(
     model: str = DEFAULT_MAKER,
 ) -> dict[str, Any]:
     """The next version of one draft, by what the user says about it. The versions before it stay."""
-    target = Path(folder)
-    record = target / RECORD
-    if not record.is_file():
-        raise FileNotFoundError(f"No drafts found in {target}. Run 'drafts make' first.")
     if not say.strip():
         raise ValueError("--say is empty. Give the words of the user, not your own summary.")
-    plan = json.loads(record.read_text(encoding="utf-8"))
-    number, _, version = draft.partition("/")
-    here = target / number
-    known = _versions(here) if number.isdigit() else []
-    start = next((one for one in known if one.name == version), None) if version else (known[-1] if known else None)
-    if start is None:
-        there = [
-            f"{one.parent.name}/{one.name}" for one in sorted(target.glob("*/v*")) if (one / "index.html").is_file()
-        ]
-        raise ValueError(f"There is no draft {draft}. There are: {', '.join(there) or 'none yet'}.")
+    target, plan, here, start = find_draft(folder, draft)
+    known, number = _versions(here), here.name
     idea, sheet = plan["ideas"][int(number) - 1], _stylesheet(fonts) or _own_stylesheet(start)
     if backend == "local":
         views, broken = _seen(plan, start)
         new = here / f"v{int(known[-1].name[1:]) + 1}"
         _copy(start, new, sheet)
         note = _look_note(plan, idea, [str(view) for view in views], broken, say.strip(), sheet, by_hand=True)
-        note += _count_note({"": start})
+        note += _count_note({"": start}) + system_text(here)
         (new / "note.txt").write_text(note + f"\nThe file is {new / 'index.html'}. Change it there.", encoding="utf-8")
         return {
             "ok": True,
@@ -1437,7 +1445,7 @@ def _look_again(
             )
         edit = read_edit(kept.read_text(encoding="utf-8"))
     note = _look_note(plan, idea, names, broken, said, sheet, edit=edit)
-    note += "" if dared else _count_note({"": start})  # the editor had the numbers
+    note += "" if dared else _count_note({"": start}) + system_text(here)  # the editor had the numbers
     answer = _ask_maker(
         f"{note}\n{_WHOLE}{both or f'{chr(10)}{chr(10)}Your file is:{chr(10)}{html}'}", views, model, spent, names
     )

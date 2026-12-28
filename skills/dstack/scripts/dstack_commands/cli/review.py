@@ -17,6 +17,7 @@ from ..drafts import ALIVE, DEFAULT_MAKER, KINDS, change_draft, make_drafts
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..goldfish import DEFAULT_CRITIC, ask_goldfish, judge, start_loop
 from ..play import make_plays
+from ..polish import polish_draft
 from ..review_ledger import (
     STRUCTURAL_AXES,
     ledger_add_finding,
@@ -115,7 +116,7 @@ _DRAFTS_COMMON: dict[str, dict[str, Any]] = {
         "choices": ("local", "gemini"),
         "default": "local",
         "help": "local writes the notes for your own agents, one step for each call. gemini makes the pieces and their "
-        "pictures, sends the request to Google and costs about 4 dollars for each draft (default: local).",
+        "pictures, sends the request to Google and costs about 6 dollars for each draft (default: local).",
     },
     "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model that makes the pieces (default: {DEFAULT_MAKER})."},
 }
@@ -204,6 +205,24 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
             **_DRAFTS_COMMON,
         },
     ),
+    "polish": Action(
+        "Finish a draft that exists: measure it, decide one system out of it, and bring every part into it",
+        "drafts polish examples/drafts --draft 1",
+        {
+            "--draft": {
+                "required": True,
+                "help": "The number of the draft, such as 2, or one version of it, such as 2/v3.",
+            },
+            "--taste": {"help": "What this user liked and disliked before, such as TASTE.md."},
+            "--backend": {
+                "choices": ("local", "gemini"),
+                "default": "local",
+                "help": "local measures it and writes the notes for your own agents. gemini does it all, sends the request and "
+                "the piece to Google and costs about 1 dollar (default: local).",
+            },
+            "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model for it (default: {DEFAULT_MAKER})."},
+        },
+    ),
 }
 
 
@@ -217,6 +236,12 @@ def _run_drafts(args: argparse.Namespace) -> int | None:
         options = {name: getattr(args, name) for name in ("taste", "looks", "backend", "model")}
         return emit_action(
             args, make_sketches(args.folder, args.medium, text_or_file(args.brief), **options), gate=True
+        )
+    if args.action == "polish":
+        return emit_action(
+            args,
+            polish_draft(args.folder, args.draft, taste=args.taste, backend=args.backend, model=args.model),
+            gate=True,
         )
     common = {"fonts": args.fonts, "backend": args.backend, "model": args.model}
     if args.action == "play":

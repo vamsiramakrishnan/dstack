@@ -875,7 +875,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>play --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md.</dd>
 <dt><code>play --plays PLAYS</code></dt><dd>How many, 1 to 12 (default: 6).</dd>
 <dt><code>play --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
-<dt><code>play --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 4 dollars for each draft (default: local).</dd>
+<dt><code>play --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 6 dollars for each draft (default: local).</dd>
 <dt><code>play --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
 <dt><code>play --looks UNUSED:--LOOKS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>play --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
@@ -895,7 +895,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>make --way WAY</code></dt><dd>One of the drafts is told in this way, and the others are not, so that you can compare. The names are those of 'ways', such as one-part-builds-all. Without it, at most one draft uses a way.</dd>
 <dt><code>make --size SIZE</code></dt><dd>Pixels of a picture or a chart, such as 2400x3400.</dd>
 <dt><code>make --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
-<dt><code>make --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 4 dollars for each draft (default: local).</dd>
+<dt><code>make --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 6 dollars for each draft (default: local).</dd>
 <dt><code>make --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
 <dt><code>make --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>make --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
@@ -904,7 +904,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>change --draft DRAFT</code></dt><dd>Required. The number of the draft, such as 2, or one version of it, such as 2/v1.</dd>
 <dt><code>change --say SAY</code></dt><dd>Required. What the user said about it, in their words.</dd>
 <dt><code>change --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
-<dt><code>change --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 4 dollars for each draft (default: local).</dd>
+<dt><code>change --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 6 dollars for each draft (default: local).</dd>
 <dt><code>change --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
 <dt><code>change --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
@@ -915,6 +915,22 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>change --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish</code></dt><dd>Finish a draft that exists: measure it, decide one system out of it, and bring every part into it</dd>
+<dt><code>polish FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
+<dt><code>polish --draft DRAFT</code></dt><dd>Required. The number of the draft, such as 2, or one version of it, such as 2/v3.</dd>
+<dt><code>polish --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md.</dd>
+<dt><code>polish --backend {local,gemini}</code></dt><dd>local measures it and writes the notes for your own agents. gemini does it all, sends the request and the piece to Google and costs about 1 dollar (default: local).</dd>
+<dt><code>polish --model MODEL</code></dt><dd>Gemini model for it (default: gemini-4-neon).</dd>
+<dt><code>polish --medium UNUSED:--MEDIUM</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --brief UNUSED:--BRIEF</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --looks UNUSED:--LOOKS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --plays UNUSED:--PLAYS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --fonts UNUSED:--FONTS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>polish --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
 </dl></details>
 </article>
 <article class="ref" id="loop">
