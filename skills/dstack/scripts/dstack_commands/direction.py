@@ -1,0 +1,143 @@
+"""Who decides what: a director before a piece is built, and an editor who has only seen it.
+
+Makers that got every fact and every rule used all of them. The words, the look and what is left out are therefore decided
+by somebody who does not build, and what goes again is decided by somebody who did not make it."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Sequence
+from typing import Any
+
+EDITED = "edit.json"
+
+# What one "view" is, and how many there may be.
+_VIEWS = {
+    "picture": "It is one single view.",
+    "chart": "It is one single view.",
+    "page": "A view is what fills the window at one moment on the way down. Most pages need three to six.",
+    "story": "A view is what fills the window at one moment on the way through. Most need five to nine.",
+    "slides": "A view is a slide.",
+    "screen": "The first view is the screen as people find it, and the others are what it becomes after a tap. Most need two to four.",
+}
+
+
+def direct_note(brief: str, taste: str, forbidden: Sequence[str], ideas: Sequence[str], fixed: Sequence[bool], kind: str, medium: str, fonts: str) -> str:  # fmt: skip
+    """For one director, who sees all ideas. ``fixed``: the person has already chosen how this one looks."""
+    listed = "\n\n".join(
+        f"{number}. {idea}{chr(10) + 'How it looks is chosen already. Leave "look" empty.' if done else ''}"
+        for number, (idea, done) in enumerate(zip(ideas, fixed, strict=True), start=1)
+    )
+    return f"""{brief}
+{taste}
+You are the director. You build nothing. {len(ideas)} makers will each build one of these ideas for a {kind}, and each will do exactly what you decide here and add nothing to it:
+
+{listed}
+
+What everybody makes for this, and what none of them may become:
+{chr(10).join(f"- {one}" for one in forbidden)}
+
+Decide three things for each.
+
+What it says. The request holds everything that is known, and that is far more than anybody wants to hear. Write one sentence that somebody would repeat to a friend the next day. Everything in the piece serves that sentence. A fact that does not is opened by those who look for it, or is left out, and you say which.
+
+The views. {_VIEWS[medium]} {"" if medium in ("picture", "chart") else "Take as few as it needs. In each one the idea does something that it has not done before, so that the last is as strong as the first, and none could be cut out and put under another idea. What people came to do is one of these views, in the same world and with the same care, and never an ordinary form or list below the good part. "}Write the words of each view as they will stand there, all of them, buttons too. Read them aloud: a person talks to another one, in sentences, and says each thing once in the whole piece. No label over what speaks for itself, no word about the design or how to use it. If a view still works without a word, the word goes. Where the words come out of data that will be replaced, write them with what is in it now, in {{curly brackets}}.
+
+The look. It comes out of the idea and belongs to no other subject. Say what the ground is, which letters, how large against the window, which colours with their values and how much room each one takes, and what is empty. What nobody decides always comes out the same: an off-white ground, a fine serif with italics, one red or orange accent, small grey captions, or all that on near-black with a monospaced face. If one of yours looks like that, somebody has to be able to say why. Side by side, no two may look as if the same person had made them. {fonts} Name the real families.
+
+Answer with this JSON and nothing else: {{"directions": [{{"says": "the sentence", "look": "60 to 120 words that a stranger can build from", "views": [{{"shows": "the one thing that fills it, and what happens to it", "does": "what the hand does there and how it answers, or an empty text", "words": ["every word that stands there, in order"]}}], "opened": "which facts are there only for those who look, and what they open", "left_out": "which facts are nowhere, and why nobody misses them"}}]}}, one for each idea, in the same order."""
+
+
+def read_directions(answer: str, how_many: int) -> list[dict[str, Any]]:
+    said = _json(answer).get("directions")
+    good = isinstance(said, list) and len(said) >= how_many
+    if not good or not all(isinstance(one, dict) and isinstance(one.get("views"), list) and one["views"] for one in said):  # fmt: skip
+        raise ValueError("The directions are not the JSON that the note asks for. Run the command again.")
+    return said[:how_many]
+
+
+def direction_text(idea: dict[str, Any]) -> str:
+    """What the maker of this idea gets from the director."""
+    told = idea.get("direction")
+    if not told:
+        return ""
+    lines = [f"\nIt says: {told.get('says', '')}"]
+    if told.get("look"):
+        lines.append(f"How it looks, like this and like nothing else: {told['look']}")
+    for number, view in enumerate(told["views"], start=1):
+        if isinstance(view, dict):
+            words = view.get("words") or []
+            words = [words] if isinstance(words, str) else words
+            lines.append(f"View {number}: {view.get('shows', '')} {view.get('does') or ''}".rstrip())
+            lines.append(f"  Words: {' / '.join(map(str, words)) or 'none'}")
+    lines.append(f"Only for those who look: {told.get('opened') or 'nothing'}")
+    lines.append(
+        "These words are all the words. You may take some away or make one better, and you may not add any: no label, hint, "
+        "number, heading, menu or note. If a view looks bare, make what is in it larger or better."
+    )
+    return "\n".join(lines) + "\n"
+
+
+def edit_note(brief: str, idea: str, names: Sequence[str], alive: str, counts: str, taste: str, tool: bool) -> str:
+    """For somebody who has not made it. They get neither the code nor the reasons, only what people will see."""
+    feeling = (
+        ""
+        if tool
+        else " Then say what you feel, and what in the view does that. If it is only the light, the place or the material, it "
+        "leaves people cold, however handsome it is: say what would have to happen there, and to whom."
+    )
+    return f"""You are the editor. Somebody else made this, and you have never seen it before: {", ".join(names)}.{alive} There are two versions, v1 and v2, for the same request:
+{brief}
+{taste}
+The idea was: {idea}
+
+You do not make it safe. You protect the one thing that nobody else would have done, and take away what stands in its way. What is odd, loud, large, dark or slow is not a fault. What is weak, usual or too much is.
+1. Which version would you still remember tomorrow? Not which one is tidier. If you waver, take the one that you are less sure about.
+2. What is the one thing in it that has to stay, whatever else happens? Name it.{feeling}
+3. Go through every view, not only the first, laptop and phone. Cover the rest and look at this one alone: would you print it? If it is weaker than the first, it has usually gone back to what pages always look like: a list, a form, a row of boxes, small text on an empty ground. Say what would have to fill it instead, out of the same idea, or that it goes, and where its one important fact then stands.
+4. What has to go? Name each thing by its words: what is said twice, labels, hints, counters, boxes, lines, small print, a second accent, anything that wants attention without being the point.
+5. What looks careless? Words over something that makes them hard to read, edges that nearly meet, a size that is almost the same as another, a movement that jumps.
+{counts}
+Answer with this JSON and nothing else: {{"go_on_from": "v1 or v2", "take_over": "what is better in the other one and belongs here too, or an empty text", "stays": "the one thing", "views": [{{"view": "laptop, third view", "now": "why it is weaker", "instead": "what fills it, or 'cut'"}}], "goes": ["..."], "careless": ["..."]}}"""
+
+
+def read_edit(answer: str) -> dict[str, Any]:
+    """An editor who says nothing usable is no reason to stop: the maker then judges alone."""
+    try:
+        return _json(answer)
+    except ValueError:
+        return {}
+
+
+def edit_text(edit: dict[str, Any]) -> str:
+    if not edit:
+        return ""
+
+    def several(value: Any) -> list[Any]:
+        return value if isinstance(value, list) else [value] if value else []
+
+    lines = ["\nAn editor who had never seen it has looked at every view. This is decided:"]
+    lines += [f"- Go on from {edit['go_on_from']}."] if edit.get("go_on_from") else []
+    lines += [f"- Take over from the other version: {edit['take_over']}"] if edit.get("take_over") else []
+    lines += [f"- This stays, and gets the room that the rest gives up: {edit['stays']}"] if edit.get("stays") else []
+    lines += [
+        f"- {view.get('view')}: {view.get('now')} Instead: {view.get('instead')}"
+        for view in several(edit.get("views"))
+        if isinstance(view, dict)
+    ]
+    lines += [f"- Goes: {one}" for one in several(edit.get("goes"))]
+    lines += [f"- Careless: {one}" for one in several(edit.get("careless"))]
+    lines.append("What goes is really gone, and nothing comes in its place. How you do the rest is yours.\n")
+    return "\n".join(lines)
+
+
+def _json(answer: str) -> dict[str, Any]:
+    found = re.search(r"\{.*\}", answer, re.S)
+    try:
+        said = json.loads(found[0]) if found else None
+    except json.JSONDecodeError:
+        said = None
+    if not isinstance(said, dict):
+        raise ValueError("The answer is not the JSON that the note asks for. Run the command again.")
+    return said
