@@ -299,7 +299,12 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     assert (draft / "1/v2/meant-1-phone.jpg").is_file()  # so that a picture can be made out of the sheet
     page = (draft / "1/v2/index.html").read_text()
     assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
-    ((prompt, shape, shown),) = prompts
+    (prompt, shape, shown), (wordless, _, base) = prompts
+    assert "without any word" in wordless and base == ["the picture"]
+    assert (
+        "ground-1-phone.jpg are these sheets" in asked[0][0]
+        and "ground-1-phone.jpg is not on the page yet" in asked[2][0]
+    )
     assert (
         "Toulouse-Lautrec" in prompt
         and "“Stay”" in prompt

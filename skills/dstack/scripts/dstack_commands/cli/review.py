@@ -222,7 +222,7 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
                 "choices": ("local", "gemini"),
                 "default": "local",
                 "help": "local measures it and writes the notes for your own agents. gemini does it all, sends the request and "
-                "the piece to Google and costs about 1 dollar (default: local).",
+                "the piece to Google and costs about 10 dollars and 45 minutes (default: local).",
             },
             "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model for it (default: {DEFAULT_MAKER})."},
         },

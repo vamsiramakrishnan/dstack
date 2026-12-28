@@ -320,8 +320,9 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. Order the sheet itself without its words: "from": "meant-1.jpg", and as the prompt "Exactly this picture, only without any word, number or letter. What lies behind them goes on as it does around them." This is what the view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them. What moves, or what somebody can use, is its own picture out of the same sheet, with "cut": true, and is left out of the first one. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
+_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. The files {grounds} are these sheets without their words, and lie next to the page already. Each of them is what its view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them. All of them are on the page when you are done, because that is checked. Boxes, cards and bars of the old layout that stood there go. If a view is longer than its sheet, like a list, the sheet opens it, and what follows is composed out of its parts. What moves, or what somebody can use, is its own picture that you order out of the same sheet, "from": "meant-1.jpg", with "cut": true. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
 """
+_WORDLESS = "Exactly this picture, with nothing moved and nothing added, only without any word, number or letter. What lies behind them goes on as it does around them, calm enough that other words can stand there."
 _LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
 """
 _CSS = """ If most of the style changes, do not patch it: add "css" to the JSON, the whole new content of the style element, which then takes the place of the old one. The passages are then only for what stands outside of it. Every class that the page or its script uses still has its rules."""
@@ -336,6 +337,8 @@ def _draw(plan: dict[str, Any], here: Path, views: Sequence[Path], model: str, s
 
     works, folder = here / originals.FOLDER, here / "hand"
     if there := sorted(folder.glob("meant-*.jpg")):
+        with ThreadPoolExecutor(4) as pool:
+            spent["pictures"] += sum(pool.map(_wordless, there))
         return there
     seen = [*originals.there(works), *views]
     names = [one.stem for one in seen]
@@ -358,10 +361,36 @@ def _draw(plan: dict[str, Any], here: Path, views: Sequence[Path], model: str, s
         except (RuntimeError, ValueError, OSError):
             return None
         spent["pictures"] += 1
+        spent["pictures"] += _wordless(file)
         return file
 
     with ThreadPoolExecutor(4) as pool:
         return [file for file in pool.map(draw, enumerate(asked, start=1)) if file]
+
+
+def _ground(sheet: Path) -> Path:
+    return sheet.with_name(sheet.name.replace("meant", "ground"))
+
+
+def _wordless(sheet: Path) -> int:
+    """The sheet without its words, for the page. The engineer would leave it out, or build it again in weaker shapes."""
+    from dstack_media import generate_nb3_image
+    from PIL import Image
+
+    if _ground(sheet).is_file():
+        return 0
+    try:
+        with Image.open(sheet) as picture:
+            wide = picture.width / picture.height
+        shape = "16:9" if wide > 1 else "2:3" if wide > 0.6 else "9:16"
+        generate_nb3_image(_WORDLESS, _ground(sheet), aspect_ratio=shape, fmt="JPEG", image_size="2K", ref_images=[("the picture", sheet)])  # fmt: skip
+    except (RuntimeError, ValueError, OSError):
+        return 0
+    return 1
+
+
+def _grounds(sheets: Sequence[Path]) -> list[Path]:
+    return [ground for sheet in sheets if (ground := _ground(sheet)).is_file()]
 
 
 def _new_css(html: str, answer: str) -> str:
@@ -469,12 +498,12 @@ def polish_draft(
         spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
         if not isinstance(spec.get("system"), dict):
             raise ValueError("The designer did not decide on a system. Run the same command again.")
-        if turn and not spec.get("views") and not spec.get("goes"):
+        if turn and not spec.get("views") and not spec.get("goes") and not lost:
             break
         html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
         text = json.dumps(spec, ensure_ascii=False, indent=1)
         note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html,
-                             drawn=(_DRAWN if drawn else "") + (_LETTERS if masters else ""), css=_CSS if masters else "")  # fmt: skip
+                             drawn=(_DRAWN.format(grounds=", ".join(one.name for one in _grounds(drawn))) if drawn else "") + (_LETTERS if masters else ""), css=_CSS if masters else "")  # fmt: skip
         try:
             answer = d._ask_maker(note, [*masters, *drawn, *views], model, spent, shown)
         except RuntimeError as error:
@@ -496,10 +525,15 @@ def polish_draft(
         )
         if not turn:  # not before there is something to change, or a run that stopped would leave a copy as a version
             d._copy(start, new, None)
-            for sheet in drawn:  # an order can be made out of a sheet
+            for sheet in (*drawn, *_grounds(drawn)):  # an order can be made out of a sheet
                 shutil.copyfile(sheet, new / sheet.name)
         lost += "".join(
             f"- This picture could not be made: {one}\n" for one in d._take_pictures(new, better, spent, 24)
+        )
+        lost += "".join(
+            f"- {one.name} is not on the page yet. Its view is still the old layout. Build it now.\n"
+            for one in _grounds(drawn)
+            if one.name not in better
         )
         page.write_text(better, encoding="utf-8")
         if len(d._seen(plan, new, fresh=True)[1]) > len(broken) and turn:  # the second look must not spoil the first
