@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import threading
 from pathlib import Path
 
@@ -254,6 +255,11 @@ def test_the_finished_version_is_seen_and_repaired_but_not_redesigned(tmp_path, 
     assert "One whole night" in page.read_text() and "<title>One night" in page.read_text() and not answers
     drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")  # it does not ask again
 
+    answers[:] = [json.dumps({"repairs": repairs[:1]}), "All is well."]  # a change is looked at like everything else
+    drafts.change_draft(tmp_path / "d", "1", "Make it bigger", backend="gemini")
+    assert not answers and "One whole night" in (tmp_path / "d/1/v4/index.html").read_text()
+    shutil.rmtree(tmp_path / "d/1/v4")
+
     (page.parent / drafts.PROOF).unlink()
     before, answers[:] = page.read_text(), [json.dumps({"repairs": [{"wrong": "?", "old": "<h1>", "new": "<h2>"}]})]
     monkeypatch.setattr(drafts, "_render", lambda plan, folder: ([folder / "laptop.jpg"], ["a", "b"]))
@@ -440,6 +446,82 @@ def test_a_wrong_request_says_what_is_wrong_before_it_costs_anything(tmp_path, m
     with pytest.raises((ValueError, OSError), match=said):
         drafts.make_drafts(tmp_path / "d", medium, BRIEF, backend="gemini", **options)
     assert maker.asked == []
+
+
+@pytest.mark.parametrize("changed", ["html", "asset", "view", "size"])
+def test_a_cached_look_matches_the_current_piece(tmp_path, monkeypatch, changed):
+    version = tmp_path / "v1"
+    version.mkdir()
+    (version / "index.html").write_text(PAGE)
+    (version / "beam.png").write_bytes(b"original picture")
+    plan = {"medium": "page", "size": None}
+    rendered = []
+
+    def render(plan, folder):
+        rendered.append(((folder / "index.html").read_text(), (folder / "beam.png").read_bytes(), plan["size"]))
+        Image.new("RGB", (8, 8), "white").save(folder / "first.jpg")
+        return [folder / "first.jpg"], []
+
+    monkeypatch.setattr(drafts, "_render", render)
+    drafts._seen(plan, version)
+    drafts._seen(plan, version)
+    assert len(rendered) == 1  # identical sources still reuse the look
+    if changed == "html":
+        (version / "index.html").write_text(PAGE.replace("One night", "Two nights"))
+    elif changed == "asset":
+        (version / "beam.png").write_bytes(b"replacement picture")
+    elif changed == "view":
+        (version / "first.jpg").unlink()
+    else:
+        plan["size"] = (2400, 3400)
+    views, _ = drafts._seen(plan, version)
+    assert len(rendered) == 2
+    assert all(view.is_file() for view in views)
+    drafts._seen(plan, version)
+    assert len(rendered) == 2
+
+
+def test_a_cached_look_without_source_identity_is_taken_again(tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text(PAGE)
+    (tmp_path / "seen.json").write_text(json.dumps({"views": ["missing.jpg"], "broken": []}))
+    rendered = []
+
+    def render(plan, folder):
+        rendered.append(folder)
+        return [], ["current faults"]
+
+    monkeypatch.setattr(drafts, "_render", render)
+    assert drafts._seen({"medium": "page", "size": None}, tmp_path) == ([], ["current faults"])
+    assert rendered == [tmp_path]
+
+
+def test_incomplete_and_failed_renders_cannot_supply_old_views(tmp_path, monkeypatch):
+    plan = {"medium": "picture", "size": (1200, 1700)}
+    html = tmp_path / "index.html"
+    html.write_text("first")
+    calls = []
+
+    def render(plan, folder):
+        calls.append(html.read_text())
+        (folder / "first.jpg").write_text(html.read_text())
+        if html.read_text() == "failure":
+            raise OSError("interrupted")
+        (folder / "picture.png").write_text(html.read_text())
+        return [folder / "first.jpg"], []
+
+    monkeypatch.setattr(drafts, "_render", render)
+    (tmp_path / "seen.json").write_text("{")
+    drafts._seen(plan, tmp_path)
+    (tmp_path / "picture.png").unlink()
+    drafts._seen(plan, tmp_path)
+    assert (tmp_path / "picture.png").is_file()
+    html.write_text("failure")
+    with pytest.raises(OSError, match="interrupted"):
+        drafts._seen(plan, tmp_path)
+    html.write_text("first")
+    drafts._seen(plan, tmp_path)
+    assert calls == ["first", "first", "failure", "first"]
+    assert (tmp_path / "first.jpg").read_text() == "first"
 
 
 @pytest.mark.browser
