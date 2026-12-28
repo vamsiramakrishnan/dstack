@@ -185,6 +185,30 @@ def test_the_browser_says_what_makes_a_page_look_put_together(draft):
     assert (draft / "close/laptop-01.jpg").is_file() and (draft / "close/phone-01.jpg").is_file()
 
 
+def test_a_picture_that_became_a_stamp_and_words_that_shrank_are_told(draft):
+    plan = json.loads((draft / drafts.RECORD).read_text())
+    version = draft / "1/v1"
+    for name in ("part-2-01.jpg", "part-2-02.jpg", "ground-1.jpg"):
+        Image.new("RGB", (1500, 1000), "gray").save(version / name)
+    page = version / "index.html"
+    page.write_text(
+        page.read_text().replace(
+            "</body>",
+            """<nav style="position:fixed;top:0;left:0;right:0;height:30px;z-index:9;background:#111"></nav>
+<p style="left:700px;top:4px;color:#111">Under the bar</p><p style="left:20px;top:680px;font-size:200px"><b>Loud</b> <i>words</i></p><div style="position:absolute;top:900px;left:0;width:100%">
+<img src="part-2-01.jpg" style="width:300px;height:80px;object-fit:cover"><img src="part-2-02.jpg" style="display:block;width:100%">
+<div style="height:100vh;background:url(ground-1.jpg) center/cover"></div></div></body>""",
+        )
+    )
+    system = {"enormous": [{"line": "above the sea, alone", "window": "laptop", "wide": 0.9}, {"line": "One lamp", "window": "laptop", "wide": 0.05}, {"line": "Loud words", "window": "laptop", "wide": 0.6}]}  # fmt: skip
+    said = polish.report(polish.measure(plan, version), system)
+    laptop = said.partition("phone,")[0]
+    (stamps,) = [line for line in laptop.splitlines() if "a strip or a stamp" in line]
+    assert "part-2-01.jpg (21% of the width" in stamps and "part-2-02" not in stamps and "ground-1" not in stamps
+    assert "“above the sea, alone” takes" in laptop and "90% on its sheet" in laptop and "“One lamp” takes" not in said
+    assert "Under the bar" not in laptop and "“Loud words” takes" not in laptop
+
+
 def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, monkeypatch, museum):
     asked, broken = [], []
 
@@ -311,7 +335,10 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
     (part,) = [one for one in prompts if "“Two guests”" in one[0]]
     assert "Two cups" in part[0] and part[2] == ["the work"]
-    assert "part-2-01.jpg is “Two guests”" in asked[0][0] and "part-2-01.jpg is not on the page yet" in asked[2][0]
+    assert (
+        "part-2-01.jpg is “Two guests”, calm in its right third" in asked[0][0]
+        and "part-2-01.jpg is not on the page yet" in asked[2][0]
+    )
     assert (draft / "1/v2/part-2-01.jpg").is_file()
     prompt, shape, shown = next(one for one in prompts if one[1] == "9:16")
     wordless, _, base = next(one for one in prompts if one[0].startswith("Exactly this picture"))

@@ -17,15 +17,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from . import drafts as d
 from . import originals
 from .direction import SYSTEM, read_json
 
 POLISHED = "polished.json"
+ROW = "row.jpg"  # all of them small, for whoever builds the page
 PARTS = "parts.json"  # which picture belongs to which of the things that come back
 MOST_PARTS = 24
+_STAMPS = "Composed to fill a view, and put into the old layout as a strip or a stamp"
 # Every line of words in the window: what it is set in, and where it stands.
 _WORDS = """() => {
   const found = [], unseen = one => { for (let box = one; box; box = box.parentElement) { const look = getComputedStyle(box);
@@ -44,6 +46,9 @@ _WORDS = """() => {
       if (last && Math.abs(last[1] - r.top) < r.height / 2) { last[2] = Math.max(last[2], r.right); last[0] = Math.min(last[0], r.left); }
       else lines.push([r.left, r.top, r.right, r.bottom]);
     }
+    // what has slid under a bar that stays is neither seen nor hard to read
+    const under = l => { const top = document.elementFromPoint((l[0] + l[2]) / 2, (l[1] + l[3]) / 2), bar = top && pinned(top); return bar && !bar.contains(holder) && !top.contains(holder); };
+    for (let i = lines.length - 1; i >= 0; i--) if (under(lines[i])) lines.splice(i, 1);
     if (!lines.length || !lines.some(l => l[3] > 0 && l[1] < innerHeight && l[2] > 0 && l[0] < innerWidth)) continue;
     let seen = 1; for (let box = holder; box; box = box.parentElement) seen *= parseFloat(getComputedStyle(box).opacity);
     if (seen < .06) continue;
@@ -56,6 +61,19 @@ _WORDS = """() => {
       leading: Math.round(parseFloat(look.lineHeight) / parseFloat(look.fontSize) * 100) / 100 || 0,
       tracking: Math.round(parseFloat(look.letterSpacing) / parseFloat(look.fontSize) * 1000) / 1000 || 0,
       colour: look.color, seen, align: look.textAlign, lines});
+  }
+  return found;
+}"""
+_PICTURES = """() => {
+  const found = [];
+  for (const one of document.querySelectorAll('body *')) {
+    const look = getComputedStyle(one), drawn = one.tagName === 'IMG' ? one.currentSrc || one.src : (look.backgroundImage.match(/url\\("?([^")]+)/) || [])[1];
+    const name = drawn && !drawn.startsWith('data:') && drawn.split(/[?#]/)[0].split('/').at(-1), box = one.getBoundingClientRect();
+    if (!name || !/^(ground|part)-/.test(name) || !one.checkVisibility() || box.width < 2 || box.height < 2) continue;
+    let [left, top, right, bottom] = [box.left, box.top, box.right, box.bottom];
+    for (let out = one.parentElement; out && out !== document.body; out = out.parentElement) if (getComputedStyle(out).overflow !== 'visible') {
+      const cut = out.getBoundingClientRect(); left = Math.max(left, cut.left); top = Math.max(top, cut.top); right = Math.min(right, cut.right); bottom = Math.min(bottom, cut.bottom); }
+    found.push({name, box: [box.width, box.height], seen: [Math.max(0, Math.min(right, innerWidth) - Math.max(left, 0)), Math.max(0, bottom - top)], whole: (one.tagName === 'IMG' ? look.objectFit : look.backgroundSize) === 'contain'});
   }
   return found;
 }"""
@@ -107,6 +125,61 @@ def _strokes(ground: Image.Image, line: Sequence[float], colour: str) -> float:
     return sum(one < middle**0.5 for one in away) / len(away) if middle >= 4.5 else 0
 
 
+def _shown(file: Path, one: dict[str, Any], width: int, height: int) -> tuple[float, float, float]:
+    """How much of the window's width and of the window a picture takes, and how much of the picture can be seen."""
+    seen = one["seen"][0] * one["seen"][1]
+    wide, share = one["seen"][0] / width, seen / (width * height)
+    if one["whole"] or not file.is_file():
+        return wide, share, 1
+    with Image.open(file) as picture:
+        scale = max(one["box"][0] / picture.width, one["box"][1] / picture.height)
+        return wide, share, min(1, seen / (picture.width * picture.height * scale**2))
+
+
+def _stamps(pictures: list[dict[str, Any]], window: str) -> list[str]:
+    """Pictures that were composed to be a view, and that were put into the old layout as small strips."""
+    best: dict[str, dict[str, Any]] = {}
+    for one in pictures:
+        if (
+            one["share"] * one["shown"]
+            > best.get(one["name"], {"share": 0, "shown": 0})["share"] * best.get(one["name"], {"shown": 0})["shown"]
+        ):
+            best[one["name"]] = one
+    phone = window == "phone"
+    return [
+        f"{name} ({one['wide']:.0%} of the width, {one['share']:.0%} of the window, {one['shown']:.0%} of it in view)"
+        for name, one in sorted(best.items())
+        if ("phone" in name) <= phone
+        and (one["wide"] < 0.85 or one["shown"] < 0.5 or one["share"] < (0.2 if phone else 0.45))
+        and not (phone and name.startswith("ground") and "phone" not in name)
+    ]
+
+
+def _shrunk(views: list[list[dict[str, Any]]], width: int, window: str, system: dict[str, Any] | None) -> list[str]:
+    """The enormous words, held against the share of the width that they have on their sheet."""
+    plain = lambda text: re.sub(r"\W+", " ", str(text)).strip().casefold()  # noqa: E731
+    out = []
+    for one in (system or {}).get("enormous") or ():
+        if not isinstance(one, dict) or not isinstance(one.get("wide"), (int, float)) or one.get("window") != window:
+            continue
+        line, best = plain(one.get("line")), 0.0
+        for view in views if line else ():
+            rows = [
+                (*row, word["size"])
+                for word in view
+                if (text := plain(word["text"])) and (line in text or f" {text} " in f" {line} ")
+                for row in word["lines"]
+            ]
+            run: tuple[float, ...] | None = None
+            for row in sorted(rows, key=lambda row: (round((row[1] + row[3]) / 2 / row[4]), row[0])):
+                goes_on = run and abs(run[1] - row[1]) < row[4] / 2 and row[0] - run[2] < row[4]
+                run = (run[0], run[1], max(run[2], row[2])) if run and goes_on else (row[0], row[1], row[2])
+                best = max(best, (run[2] - run[0]) / width)
+        if best and best < 0.8 * one["wide"]:
+            out.append(f"“{one['line']}” takes {best:.0%} of the width, and {one['wide']:.0%} on its sheet")
+    return out
+
+
 def _windows(plan: dict[str, Any]) -> list[tuple[str, int, int]]:
     if plan["size"]:
         width, height = plan["size"]
@@ -154,7 +227,16 @@ def measure(plan: dict[str, Any], version: Path, close: Path | None = None) -> d
                     one["contrast"] = min((round(low, 1) for low, _ in filter(None, ratios)), default=None)
                     one["strokes"] = max((_strokes(ground, core, one["colour"]) for core in _cores(one)), default=0)
                 views.append(words)
-            result[name] = {"views": views, "pace": page.evaluate(_PACE), "width": width, "height": height}
+            pictures = page.evaluate(_PICTURES)
+            for one in pictures:
+                one["wide"], one["share"], one["shown"] = _shown(version / one["name"], one, width, height)
+            result[name] = {
+                "pictures": pictures,
+                "views": views,
+                "pace": page.evaluate(_PACE),
+                "width": width,
+                "height": height,
+            }
             page.close()
         browser.close()
     return result
@@ -184,6 +266,10 @@ def report(measured: dict[str, Any], system: dict[str, Any] | None = None) -> st
             out.append(f"- Sizes that nobody can tell apart: {', '.join(near[:8])}")
         if outside := _outside(every, name, system):
             out.append(f"- Outside the system that you decided: {', '.join(outside[:14])}")
+        if stamps := _stamps(seen.get("pictures", []), name):
+            out.append(f"- {_STAMPS}: {', '.join(stamps)}")
+        if shrunk := _shrunk(views, width, name, system):
+            out.append(f"- Enormous on the sheet and not here: {'; '.join(shrunk)}")
         colours = Counter((one["colour"], round(one["seen"], 1)) for one in every)
         out.append(
             f"- {len(colours)} colours of letters: "
@@ -287,10 +373,11 @@ The browser has measured it:
 
 Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
 
-Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]}}{enough}"""
+Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"{large}}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]}}{enough}"""
 _SIZES = """As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves."""
 _OWN = "Read it out of that view, not out of a book, and not a calmer one than the piece has. "
-_FROM_WORK = "It comes out of original-1 and the sheets called meant, which were composed in that hand for this piece, and not out of how the piece looks now. What the piece has of its own in ground, colour, line, texture and letters goes, also where it is tidy or has been praised: two hands in one piece are none. Whoever knows the work has to know it again in any view, also in one without a picture, in a list and in a button. Ask of each part what this person would have made of it with their tools. Something that would only be a quotation of the work, or a costume over the old layout, is worse than nothing. What the piece says, and what people do in it, stays. "
+_LARGE = ', "enormous": [{"line": "one line of the enormous words, as it breaks on the sheet", "window": "laptop or phone", "wide": 0.85}]'
+_FROM_WORK = "It comes out of original-1 and the sheets called meant, which were composed in that hand for this piece, and not out of how the piece looks now. What the piece has of its own in ground, colour, line, texture and letters goes, also where it is tidy or has been praised: two hands in one piece are none. Whoever knows the work has to know it again in any view, also in one without a picture, in a list and in a button. Ask of each part what this person would have made of it with their tools. Something that would only be a quotation of the work, or a costume over the old layout, is worse than nothing. What the piece says, and what people do in it, stays. Measure on each sheet which share of its width every line of the enormous words takes, and write it under enormous. The browser holds the page against it. "
 _SHEETS = """You see {names}. The request was:
 {brief}
 
@@ -347,8 +434,8 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_EACH = """What comes back has a picture of its own for each: {parts}. Each stands with its own one, large, and the place, the crop and the side of the words change from one to the next. Every file name stands written out in the page, and a picture further down loads lazily. It stays easy to run through, to search and to jump in. """
-_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. {parts}The files {grounds} are these sheets without their words, and lie next to the page already. Each of them is what its view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them, without a patch behind them. Measure which share of the width of the sheet the enormous words take, and give them the same share of the window. All of them are on the page when you are done, because that is checked. Boxes, cards and bars of the old layout that stood there go. If a view is longer than its sheet, like a list, the sheet opens it, and what follows is composed out of its parts. What moves, or what somebody can use, is its own picture that you order out of the same sheet, "from": "meant-1.jpg", with "cut": true. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
+_EACH = """What comes back has a picture of its own for each, and you see all of them small, in this order, in "row": {parts}. Each picture is the ground of its own section, as wide as the window, with its one large thing whole, and the title of the section stands large on its calm side. What does not fit there follows below it. The old columns, cards and strips of these sections go, because a picture that is put into them as a stamp tells nothing. The browser measures how large each one is. Every file name stands written out in the page, and a picture further down loads lazily. It stays easy to run through, to search and to jump in. """
+_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. {parts}The files {grounds} are these sheets without their words, and lie next to the page already. Each of them is what its view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them, without a patch behind them. The enormous words take the same share of the width as on the sheet, which stands in the system. All of them are on the page when you are done, because that is checked. Boxes, cards and bars of the old layout that stood there go. If a view is longer than its sheet, like a list, the sheet opens it, and what follows is composed out of its parts. What moves, or what somebody can use, is its own picture that you order out of the same sheet, "from": "meant-1.jpg", with "cut": true. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
 """
 _WORDLESS = "Exactly this picture, with nothing moved and nothing added, only without any word, number or letter. What lies behind them goes on as it does around them, calm enough that other words can stand there."
 _LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
@@ -418,12 +505,17 @@ def _repeat(folder: Path, works: Path, asked: Sequence[dict[str, Any]], spent: d
         except (RuntimeError, ValueError, OSError):
             return None
         spent["pictures"] += 1
-        return file.name, one["name"]
+        return file.name, f"“{one['name']}”, calm in its {calm.split()[1]} third"
 
     with ThreadPoolExecutor(4) as pool:
         made = dict(filter(None, pool.map(draw, rows[:MOST_PARTS])))
     if made:
         (folder / PARTS).write_text(json.dumps(made, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        row = Image.new("RGB", (4 * 390, (len(made) + 3) // 4 * 270), "white")
+        for at, name in enumerate(made):
+            with Image.open(folder / name) as picture:
+                row.paste(ImageOps.fit(picture.convert("RGB"), (380, 254)), (at % 4 * 390, at // 4 * 270))
+        row.save(folder / ROW, quality=88)
 
 
 def _parts(folder: Path) -> dict[str, str]:
@@ -479,7 +571,7 @@ def _design_note(
             f"\nThis is what you decided when you saw it first. It has been built, and you see the result:\n{earlier}\n"
         )
     return _DESIGN.format(names=", ".join(names), brief=plan["brief"], taste=d._taste_note(plan), idea=idea["idea"], numbers=numbers,
-                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES)  # fmt: skip
+                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, large=_LARGE if hand else "", enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES)  # fmt: skip
 
 
 def _school_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str]) -> str:
@@ -553,28 +645,29 @@ def polish_draft(
     masters = originals.there(works)
     drawn = _draw(plan, here, views, model, spent) if masters else []
     parts = _parts(here / "hand") if drawn else {}
+    row = [here / "hand" / ROW] if parts else []
     given = [*_grounds(drawn), *(here / "hand" / name for name in parts)]
-    each = _EACH.format(parts="; ".join(f"{file} is “{name}”" for file, name in parts.items())) if parts else ""
+    each = _EACH.format(parts="; ".join(f"{file} is {name}" for file, name in parts.items())) if parts else ""
     for turn in range(3 if masters else 2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
-        shown = [*(one.stem for one in (*masters, *drawn)), *names]
+        shown = [*(one.stem for one in (*masters, *drawn, *row)), *names]
         note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works), bool(masters))
-        said = read_json(d._ask_maker(note, [*masters, *drawn, *views], model, spent, shown))
+        said = read_json(d._ask_maker(note, [*masters, *drawn, *row, *views], model, spent, shown))
         spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
         if not isinstance(spec.get("system"), dict):
             raise ValueError("The designer did not decide on a system. Run the same command again.")
-        if turn and not spec.get("views") and not spec.get("goes") and not lost:
+        if turn and not spec.get("views") and not spec.get("goes") and not lost and _STAMPS not in numbers:
             break
         html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
         text = json.dumps(spec, ensure_ascii=False, indent=1)
         note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html,
                              drawn=(_DRAWN.format(grounds=", ".join(one.name for one in _grounds(drawn)), parts=each) if drawn else "") + (_LETTERS if masters else ""), css=_CSS if masters else "")  # fmt: skip
         try:
-            answer = d._ask_maker(note, [*masters, *drawn, *views], model, spent, shown)
+            answer = d._ask_maker(note, [*masters, *drawn, *row, *views], model, spent, shown)
         except RuntimeError as error:
             if "MAX_TOKENS" not in str(error):
                 raise
-            answer = d._ask_maker(note + _SHORTER, [*masters, *drawn, *views], model, spent, shown)
+            answer = d._ask_maker(note + _SHORTER, [*masters, *drawn, *row, *views], model, spent, shown)
         better, repaired = d._repair(html, answer)
         if masters:
             better = _new_css(better, answer)
