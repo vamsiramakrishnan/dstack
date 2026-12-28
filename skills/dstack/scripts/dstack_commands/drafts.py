@@ -758,10 +758,13 @@ def _sheet(pictures: Sequence[Image.Image], width: int, columns: int) -> Image.I
     return sheet
 
 
+_TOO_HEAVY = "It is so heavy that the browser stood still and could not draw it. A view that is only grey is one of these. Do the same with far less work for each frame"
+
+
 def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     """Look at a piece the way people will: opened from the disk, on each of its screens. Also what the browser reports."""
     from dstack_tooling import launch_chromium, listen_for_errors
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import TimeoutError, sync_playwright
 
     page_file, medium, device = folder / "index.html", plan["medium"], plan.get("device") or PHONE
     views: list[Path] = []
@@ -769,7 +772,13 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     counted: dict[str, Any] = {}
 
     def shot(page: Any) -> Image.Image:
-        return Image.open(io.BytesIO(page.screenshot(timeout=90000))).convert("RGB")
+        try:
+            return Image.open(io.BytesIO(page.screenshot(timeout=8000 if _TOO_HEAVY in broken else 40000))).convert(
+                "RGB"
+            )
+        except TimeoutError:  # its maker has to know, and all other views are still worth a look
+            broken.append(_TOO_HEAVY)
+            return Image.new("RGB", (page.viewport_size["width"], page.viewport_size["height"]), "#777")
 
     def keep(picture: Image.Image, name: str) -> None:
         picture.save(folder / name, quality=88)

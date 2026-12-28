@@ -771,3 +771,22 @@ def test_a_new_wording_in_dstack_does_not_orphan_drafts_that_are_half_done(tmp_p
     (tmp_path / "x.json").write_text('{"nights": 2}')
     with pytest.raises(ValueError, match="another request"):
         drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)
+
+
+def test_a_page_that_freezes_is_reported_to_its_maker(tmp_path, monkeypatch):
+    from playwright.sync_api import Page
+    from playwright.sync_api import TimeoutError as TooSlow
+
+    take, asked = Page.screenshot, []
+
+    def slow(self, **options):
+        asked.append(options["timeout"])
+        if len(asked) == 2:
+            raise TooSlow("Timeout exceeded")
+        return take(self, **options)
+
+    monkeypatch.setattr(Page, "screenshot", slow)
+    (tmp_path / "index.html").write_text(PAGE.replace('src="beam.png"', ""))
+    views, broken = drafts._render({"medium": "page", "size": None}, tmp_path)
+    assert broken == [drafts._TOO_HEAVY] and (tmp_path / "phone.jpg") in views
+    assert asked[2] < asked[1]
