@@ -521,6 +521,12 @@ def _ordered(html: str) -> dict[str, dict[str, str]]:
     }
 
 
+def _bring_data(folder: Path) -> None:
+    """The data of a page lies next to it, in a file that can be replaced by a newer one without touching the design."""
+    if (given := folder.parents[1] / DATA).is_file():
+        shutil.copyfile(given, folder / DATA)
+
+
 def _readable(folder: Path, html: str) -> None:
     """Pictures that code may read. A page that is opened from a disk cannot read a file next to it, but it can run one."""
     names = [name for name, wish in _ordered(html).items() if wish.get("pixels") and not name.lower().endswith(".mp4")]
@@ -847,8 +853,15 @@ def make_drafts(
     target = Path(folder)
     sheet = _stylesheet(fonts)
     whole = brief.strip()
+    fresh = None
     if data is not None:
-        whole += "\n\nThe data:\n" + _text(data)
+        table = _text(data)
+        if medium in ALIVE and Path(data).suffix.lower() == ".json":
+            try:
+                fresh = f"window.DATA = {json.dumps(json.loads(table), ensure_ascii=False)};\n"
+            except ValueError as error:
+                raise ValueError(f"{data} is not valid JSON: {error}") from None
+        whole += f"\n\n{_LIVE_DATA if fresh else 'The data:'}\n{table}"
     plan: dict[str, Any] = {
         "medium": medium,
         "brief": whole,
@@ -871,6 +884,8 @@ def make_drafts(
                 f"The ideas in {record} are chosen already, and none is told as {way}. Take another folder."
             )
     target.mkdir(parents=True, exist_ok=True)
+    if fresh:
+        (target / DATA).write_text(fresh, encoding="utf-8")
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
 
     plan["ideas"] += [look for look in chosen if look["look"] not in {one.get("look") for one in plan["ideas"]}]
@@ -967,6 +982,7 @@ def _go_on_by_hand(target: Path, plan: dict[str, Any], sheet: Path | None) -> di
         if not (first / "index.html").is_file():
             first.mkdir(parents=True, exist_ok=True)
             _link_fonts(first, sheet)
+            _bring_data(first)
             _bring_sketch(target, idea, first)
             note = _make_note(plan, idea, sheet, first / "index.html")
             (first / "note.txt").write_text(note, encoding="utf-8")
@@ -1044,6 +1060,8 @@ Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what does not 
 The file is:
 {html}"""
 PROOF = "repaired.json"
+DATA = "data.js"
+_LIVE_DATA = """The data lies next to your file as data.js, which sets window.DATA. Load it with <script src="data.js"></script> before your own script, and build everything that comes from it out of window.DATA when the page opens: every entry, count, date and link. Do not copy it into your file. It is replaced by a newer one without you, with more in it or less, and the design has to hold then too. This is what is in it now, so that you know it well:"""
 
 
 def _proof(plan: dict[str, Any], version: Path, model: str, spent: dict[str, int]) -> None:
@@ -1144,6 +1162,7 @@ def _write(folder: Path, answer: str, sheet: Path | None, spent: dict[str, int])
         raise RuntimeError("The answer holds no complete HTML document. Run the command again.")
     folder.mkdir(parents=True, exist_ok=True)
     _link_fonts(folder, sheet)
+    _bring_data(folder)
     html, decided = _take_decisions(found[0])
     if decided:
         (folder / DECIDED).write_text(json.dumps(decided, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -317,6 +317,29 @@ def test_cut_outs_films_and_pictures_that_code_can_read(tmp_path, monkeypatch):
     assert (tmp_path / "pixels.js").read_text().startswith('window.PICTURES = {"ring.webp": "data:image/webp;base64,')
 
 
+def test_a_page_reads_its_data_from_a_file_that_can_be_replaced(tmp_path, maker):
+    table = tmp_path / "guests.json"
+    table.write_text('[{"guest": "Åsa", "night": 3}]', encoding="utf-8")
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, data=table, ideas=1, backend="gemini")
+    for version in ("v1", "v2", "v3"):
+        assert (
+            (tmp_path / f"d/1/{version}/data.js")
+            .read_text(encoding="utf-8")
+            .startswith('window.DATA = [{"guest": "Åsa"')
+        )
+    assert any('<script src="data.js"></script>' in note and "Åsa" in note for note, _ in maker.asked)
+    by_hand = tmp_path / "hand"
+    by_hand.mkdir()
+    (by_hand / "ideas.json").write_text(json.dumps(IDEAS))
+    drafts.make_drafts(by_hand, "page", BRIEF, data=table, ideas=1)
+    assert (by_hand / "1/v1/data.js").is_file()
+    table.write_text("[1,")
+    with pytest.raises(ValueError, match="not valid JSON"):
+        drafts.make_drafts(tmp_path / "e", "page", BRIEF, data=table, backend="gemini")
+    drafts.make_drafts(tmp_path / "f", "picture", BRIEF, data=table, ideas=1, backend="gemini")
+    assert not list((tmp_path / "f").rglob("data.js"))
+
+
 def test_the_maker_sees_what_moves(tmp_path):
     pytest.importorskip("playwright.sync_api")
     (tmp_path / "index.html").write_text(

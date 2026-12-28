@@ -159,7 +159,10 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
                 "required": True,
                 "help": "The whole request with its facts, or a text file that holds it. Not a summary.",
             },
-            "--data": {"help": "The table behind it, as text such as CSV. A chart needs it."},
+            "--data": {
+                "help": "The table behind it, as text such as CSV. A chart needs it. A page, screen or story reads a .json file "
+                "while it runs, as data.js next to it, so you can replace the data later without a new design."
+            },
             "--taste": {"help": "What this user liked and disliked before, such as TASTE.md. It goes to the makers."},
             "--ideas": {"type": int, "default": 4, "help": "How many drafts, 1 to 6 (default: 4)."},
             "--looks": {"help": "Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7."},
