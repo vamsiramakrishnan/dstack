@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from dstack_commands import direction, drafts, polish
+from dstack_commands import direction, drafts, originals, polish
 
 PAGE = """<!DOCTYPE html><html lang="en"><head><title>One night</title><style>
 body{margin:0;background:#fff;color:#111;font-family:Arial}h1,p{margin:0;position:absolute}
@@ -23,6 +25,101 @@ SPEC = {
     "views": [{"view": "laptop-01", "do": ["“Two guests” as dark as the rest"]}],
     "goes": ["One bell"],
 }
+
+
+SCHOOL = {
+    "name": "Paris posters",
+    "originals": [
+        {
+            "who": "Henri de Toulouse-Lautrec",
+            "work": "Divan Japonais",
+            "year": "1893",
+            "decided": "Black that runs off",
+        },
+        {"who": "Lucian Bernhard", "work": "Priester", "year": "1905", "decided": "Two matches, one word"},
+    ],
+}
+HELD = [
+    {
+        "by": "Henri de Toulouse-Lautrec (French)",
+        "title": "The Laundress",
+        "year": "1888",
+        "picture": "l",
+        "page": "p",
+        "museum": "A",
+    },
+    {
+        "by": "Henri de Toulouse-Lautrec",
+        "title": "Divan Japonais",
+        "year": "1893",
+        "picture": "d",
+        "page": "p",
+        "museum": "A",
+    },
+    {
+        "by": "Copy after Henri de Toulouse-Lautrec",
+        "title": "Divan Japonais",
+        "year": "1950",
+        "picture": "x",
+        "page": "p",
+        "museum": "A",
+    },
+    {"by": "Bernhard Rode", "title": "Priester", "year": "1776", "picture": "r", "page": "p", "museum": "A"},
+]
+
+
+@pytest.fixture
+def museum(monkeypatch):
+    """One museum that has everything, and one that is closed."""
+
+    def closed(who, work):
+        raise OSError("closed")
+
+    picture = io.BytesIO()
+    Image.new("RGB", (3000, 2000), "black").save(picture, "JPEG")
+    monkeypatch.setattr(originals, "MUSEUMS", (lambda who, work: iter(HELD), closed))
+    monkeypatch.setattr(originals, "_get", lambda url: picture.getvalue())
+
+
+def test_the_named_work_is_found_and_not_one_by_a_namesake(tmp_path, museum):
+    assert [one["title"] for one in originals.look_up("Henri de Toulouse-Lautrec", "Divan Japonais")] == [
+        "Divan Japonais",
+        "The Laundress",
+    ]
+    found = originals.bring(SCHOOL, tmp_path / "originals")
+    assert [one.name for one in found] == ["original-1.jpg"] and max(Image.open(found[0]).size) == originals.LARGEST
+    said = originals.text(tmp_path / "originals")
+    assert "original-1 is Henri de Toulouse-Lautrec, Divan Japonais, 1893: Black that runs off" in said
+    assert "(no picture, from memory) Lucian Bernhard" in said  # rather a name than somebody else's picture
+    credit = json.loads((tmp_path / "originals" / originals.CREDITS).read_text())
+    assert credit["works"][0]["held"]["museum"] == "A"
+    assert originals.bring(None, tmp_path / "none") == [] and originals.text(tmp_path / "none") == ""
+
+
+def test_the_register_and_commons_give_only_what_is_free(monkeypatch):
+    homer = list(originals._smithsonian("Winslow Homer", "Snap the Whip"))
+    assert len(homer) > 100 and all("Homer" in one["by"] and "id=" in one["picture"] for one in homer)
+
+    def page(title, licence):
+        told = {"Artist": {"value": "<b>Kurt Schwitters</b>"}, "LicenseShortName": {"value": licence}}
+        return {"title": f"File:{title}.tif", "imageinfo": [{"thumburl": title, "extmetadata": told}]}
+
+    answers = [
+        OSError("429"),
+        {"query": {"pages": {"1": page("Merz", "Public domain"), "2": page("New", "CC BY-SA 4.0")}}},
+        {},
+    ]
+
+    def ask(url, **query):
+        answer = answers.pop(0)
+        if isinstance(answer, OSError):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(originals, "_json", ask)
+    monkeypatch.setattr(originals.time, "sleep", lambda seconds: None)
+    found = list(originals._commons("Kurt Schwitters", "Merz"))
+    assert [one["title"] for one in found] == ["Merz"] and "Kurt Schwitters" in found[0]["by"] and not answers
 
 
 @pytest.fixture
@@ -47,11 +144,14 @@ def test_the_browser_says_what_makes_a_page_look_put_together(draft):
     assert (draft / "close/laptop-01.jpg").is_file() and (draft / "close/phone-01.jpg").is_file()
 
 
-def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, monkeypatch):
+def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, monkeypatch, museum):
     asked, broken = [], []
 
     def ask(note, pictures, model, spent, names=()):
+        if '"school"' in note:
+            return json.dumps({"school": SCHOOL})
         asked.append(note)
+        assert names[0] == "original-1" and pictures[0].is_file()  # whoever decides and whoever builds sees the work
         if '{"bar"' in note:
             return json.dumps(SPEC if len(asked) == 1 else {**SPEC, "system": {"sizes": {}}, "goes": []})
         if len(asked) == 2:
@@ -82,8 +182,12 @@ def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, mon
     assert "0.3s ease" in direction.system_text(draft / "1") and not direction.system_text(draft)
 
 
-def test_agents_get_the_numbers_and_both_roles(draft, monkeypatch):
+def test_agents_get_the_numbers_and_both_roles(draft, monkeypatch, museum):
     monkeypatch.setattr(polish, "_looked", lambda *_: ([Path("laptop-01.jpg")], "NUMBERS"))
+    first = polish.polish_draft(draft, "1/v1")
+    assert "historian of design" in Path(first["note"]).read_text() and "school.json" in first["next"]
+    (draft / "1/school.json").write_text(json.dumps({"school": SCHOOL}))
     note = Path(polish.polish_draft(draft, "1/v1")["note"])
+    assert "original-1.jpg" in note.read_text() and "What do they dare" in note.read_text()
     assert note.parent.name == "v2" and (note.parent / "index.html").read_text() == PAGE
     assert all(one in note.read_text() for one in ("NUMBERS", "head of design", "custom properties", "system.json"))

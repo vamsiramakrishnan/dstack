@@ -39,6 +39,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
+from . import originals
 from .common import _load_font
 from .direction import (
     EDITED,
@@ -715,6 +716,7 @@ def _ordered(html: str) -> dict[str, dict[str, str]]:
         and isinstance(order, dict)
         and order.get("prompt")
         and (not order.get("from") or plain(order["from"]))
+        and (not order.get("like") or re.fullmatch(r"original-\d", str(order["like"])))
     }
 
 
@@ -739,6 +741,9 @@ def _readable(folder: Path, html: str) -> None:
         (folder / "pixels.js").write_text(f"window.PICTURES = {json.dumps(data)};\n", encoding="utf-8")
 
 
+_LIKE = "a work whose hand this picture has: its line, ink, light and way of cropping. Nothing that it shows may appear"
+
+
 def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
     """Make the pictures that are not there yet. Returns those that could not be made.
 
@@ -749,6 +754,8 @@ def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
         name, wish = order
         kind = {"jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP"}.get(name.rpartition(".")[2].lower(), "PNG")
         base = folder / wish["from"] if wish.get("from") else None
+        like = folder.parent / originals.FOLDER / f"{wish.get('like')}.jpg"
+        like = like if like.is_file() else None
         try:
             if name.lower().endswith(".mp4"):
                 generate_omni_video(
@@ -769,7 +776,7 @@ def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
                 image_size="2K",
                 fmt="PNG" if wish.get("cut") and kind == "JPEG" else kind,
                 background="transparent" if wish.get("cut") else None,
-                ref_images=[("base", base)] if base else None,
+                ref_images=([("base", base)] if base else []) + ([(_LIKE, like)] if like else []) or None,
             )
         except (RuntimeError, ValueError, OSError) as error:
             return f"{name}: {error}"[:200]
@@ -1190,9 +1197,12 @@ def make_drafts(
         try:
             if not _versions(here):
                 shown = _bring_sketch(target, idea, here / "v1")
+                works = here / originals.FOLDER
+                masters = originals.bring((idea.get("direction") or {}).get("school"), works)
                 shown += _bring_frames(_drawn(target, plan, number, spent), here / "v1")
                 note = _make_note(plan, idea, sheet, drawn=any(one.stem.startswith("meant") for one in shown))
-                _write(here / "v1", _ask_maker(note, shown, model, spent), sheet, spent)
+                note = f"{originals.text(works)}{_ORDER_LIKE if masters else ''}\n{note}"
+                _write(here / "v1", _ask_maker(note, [*masters, *shown], model, spent), sheet, spent)
             if len(_versions(here)) == 1:
                 _dare(plan, here, _versions(here)[0], idea, sheet, model, spent)
             if len(_versions(here)) == 2:
@@ -1270,6 +1280,9 @@ def _go_on_by_hand(target: Path, plan: dict[str, Any], sheet: Path | None) -> di
             _bring_data(first)
             _bring_sketch(target, idea, first)
             note = _make_note(plan, idea, sheet, first / "index.html")
+            works = target / str(number) / originals.FOLDER
+            masters = originals.bring((idea.get("direction") or {}).get("school"), works)
+            note = originals.text(works) + "".join(f"{one}\n" for one in masters) + note
             (first / "note.txt").write_text(note, encoding="utf-8")
             todo.append(str(first / "note.txt"))
     if todo:
@@ -1430,6 +1443,7 @@ def _look_again(
     html = (start / "index.html").read_text(encoding="utf-8")
     names = [view.stem for view in views]
     both, edit = "", None
+    masters, works = originals.there(here / originals.FOLDER), originals.text(here / originals.FOLDER)
     if dared:
         first = here / "v1"
         before = _seen(plan, first)[0]
@@ -1438,13 +1452,16 @@ def _look_again(
         frames = sorted((here / "frames").glob("meant-*.jpg"), key=lambda file: file.stem)
         names, views = [*(frame.stem for frame in frames), *names], [*frames, *views]
         both = f"\n\nYour file of v1 was:\n{(first / 'index.html').read_text(encoding='utf-8')}\n\nYour file of v2 is:\n{html}"
+        names, views = [*(one.stem for one in masters), *names], [*masters, *views]
         kept = here / EDITED
         if not kept.is_file():
             kept.write_text(
-                _ask_maker(_edit_note(plan, idea, here, names), views, model, spent, names), encoding="utf-8"
+                _ask_maker(works + _edit_note(plan, idea, here, names), views, model, spent, names), encoding="utf-8"
             )
         edit = read_edit(kept.read_text(encoding="utf-8"))
-    note = _look_note(plan, idea, names, broken, said, sheet, edit=edit)
+    elif masters:
+        names, views = [*(one.stem for one in masters), *names], [*masters, *views]
+    note = works + (_ORDER_LIKE if masters else "") + _look_note(plan, idea, names, broken, said, sheet, edit=edit)
     note += "" if dared else _count_note({"": start}) + system_text(here)  # the editor had the numbers
     answer = _ask_maker(
         f"{note}\n{_WHOLE}{both or f'{chr(10)}{chr(10)}Your file is:{chr(10)}{html}'}", views, model, spent, names
@@ -1523,6 +1540,11 @@ def _take_decisions(html: str) -> tuple[str, list[dict[str, Any]]]:
     block = r"[ \t]*<script[^>]*id=[\"']decisions[\"'][^>]*>(.*?)</script>\n?"
     found = re.search(block, html, re.S)
     return (re.sub(block, "", html, flags=re.S), _read_decisions(found[1])) if found else (html, [])
+
+
+_ORDER_LIKE = (
+    'If a picture that you order should have the hand of one of them, add "like": "original-1" to the order.\n'
+)
 
 
 def _take_steps(folder: Path, html: str) -> str:
@@ -1708,17 +1730,21 @@ def _drawn(target: Path, plan: dict[str, Any], number: int, spent: dict[str, int
         phone = name.endswith("phone")
         try:
             generate_nb3_image(
-                frame_prompt(idea["direction"], idea["idea"], view, KINDS[plan["medium"]][0], first is not None, phone),
+                frame_prompt(
+                    idea["direction"], idea["idea"], view, KINDS[plan["medium"]][0], first is not None, phone, told
+                ),
                 file,
                 aspect_ratio="9:16" if phone else "2:3" if upright else "16:9",
                 fmt="JPEG",
-                ref_images=[("the first view", first)] if first else None,
+                ref_images=([("the first view", first)] if first else []) + masters or None,
             )
             spent["pictures"] += 1
         except (RuntimeError, ValueError, OSError):
             return
 
     folder.mkdir(parents=True, exist_ok=True)
+    works = target / str(number) / originals.FOLDER
+    masters, told = [(f"{one.stem}. {_LIKE}", one) for one in originals.there(works)], originals.text(works)
     draw("meant-1", views[0])
     first = folder / "meant-1.jpg"
     if first.is_file():

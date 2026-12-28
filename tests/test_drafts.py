@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from dstack_commands import direction, drafts
+from dstack_commands import direction, drafts, originals
 
 BRIEF = "A page for a lighthouse that takes two guests for one night. The bed is 31 steps below the lamp."
 IDEAS = {
@@ -50,6 +50,8 @@ def maker(monkeypatch):
     asked: list[tuple[str, list[str]]] = []
     fails: set[str] = set()
     lock = threading.Lock()
+
+    monkeypatch.setattr(originals, "MUSEUMS", ())
 
     def ask(note, pictures, model, spent, names=()):
         with lock:

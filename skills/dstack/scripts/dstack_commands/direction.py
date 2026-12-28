@@ -11,6 +11,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from . import originals
+
 SYSTEM = "system.json"
 EDITED = "edit.json"
 
@@ -40,16 +42,18 @@ You are the director. You build nothing. {len(ideas)} makers will each build one
 What everybody makes for this, and what none of them may become:
 {chr(10).join(f"- {one}" for one in forbidden)}
 
-Decide three things for each.
+Decide four things for each.
 
 What it says. The request holds everything that is known, and that is far more than anybody wants to hear. Write one sentence that somebody would repeat to a friend the next day. Everything in the piece serves that sentence. A fact that does not is opened by those who look for it, or is left out, and you say which.
 
 The views. {_VIEWS[medium]} {"" if medium in ("picture", "chart") else "Take as few as it needs. In each one the idea does something that it has not done before, so that the last is as strong as the first, and none could be cut out and put under another idea. What people came to do is one of these views, in the same world and with the same care, and never an ordinary form or list below the good part. "}Write the words of each view as they will stand there, all of them, buttons too. Read them aloud: a person talks to another one, in sentences, and says each thing once in the whole piece. No label over what speaks for itself, no word about the design or how to use it. If a view still works without a word, the word goes. Where the words come out of a data file that will be replaced, write them with what is in it now, in {{curly brackets}}.
 Use only what the request says. When a view needs something that nobody gave, such as names, dates, places or a number to call, do not make it up and do not give an example that looks real: first try a view that does not need it, and else write [what is missing] in square brackets, so that everybody sees that it is still to come. List all of these under "missing", as questions to the person who asks.
 
-The look. It comes out of the idea and belongs to no other subject. Say what is how large first: in each view one thing fills most of the window or runs over its edges, so near that one sees what it is made of, and its few words are huge or stand in the room that it leaves. A small thing on a wide ground is a catalogue. Then say what the ground is, which letters, how large against the window, which colours with their values and how much room each one takes, and what is empty. What nobody decides always comes out the same: an off-white ground, a fine serif with italics, one red or orange accent, small grey captions, or all that on near-black with a monospaced face. If one of yours looks like that, somebody has to be able to say why. Side by side, no two may look as if the same person had made them. {fonts} Name the real families.
+{originals.ASK} No two of these ideas share a school.
 
-Answer with this JSON and nothing else: {{"directions": [{{"says": "the sentence", "look": "60 to 120 words that a stranger can build from", "views": [{{"shows": "the one thing that fills it, and what happens to it", "does": "what the hand does there and how it answers, or an empty text", "words": ["every word that stands there, in order"]}}], "opened": "which facts are there only for those who look, and what they open", "left_out": "which facts are nowhere, and why nobody misses them", "missing": ["what the person who asks still has to tell"]}}]}}, one for each idea, in the same order."""
+The look. It comes out of the idea and the school and belongs to no other subject. Say what is how large first: in each view one thing fills most of the window or runs over its edges, so near that one sees what it is made of, and its few words are huge or stand in the room that it leaves. A small thing on a wide ground is a catalogue. Then say what the ground is, which letters, how large against the window, which colours with their values and how much room each one takes, and what is empty. What nobody decides always comes out the same: an off-white ground, a fine serif with italics, one red or orange accent, small grey captions, or all that on near-black with a monospaced face. If one of yours looks like that, somebody has to be able to say why. Side by side, no two may look as if the same person had made them. {fonts} Name the real families.
+
+Answer with this JSON and nothing else: {{"directions": [{{"says": "the sentence", {originals.AS_JSON}, "look": "60 to 120 words that a stranger can build from", "views": [{{"shows": "the one thing that fills it, and what happens to it", "does": "what the hand does there and how it answers, or an empty text", "words": ["every word that stands there, in order"]}}], "opened": "which facts are there only for those who look, and what they open", "left_out": "which facts are nowhere, and why nobody misses them", "missing": ["what the person who asks still has to tell"]}}]}}, one for each idea, in the same order."""
 
 
 def read_directions(answer: str, how_many: int) -> list[dict[str, Any]]:
@@ -92,7 +96,9 @@ Before you build, draw each view with the image tool that you have, in the look 
 """
 
 
-def frame_prompt(told: dict[str, Any], idea: str, view: dict[str, Any], kind: str, again: bool, phone: bool) -> str:
+def frame_prompt(
+    told: dict[str, Any], idea: str, view: dict[str, Any], kind: str, again: bool, phone: bool, masters: str = ""
+) -> str:
     """One view of the finished piece, for a model that draws. It composes better than code that cannot see."""
     words = view.get("words") or []
     words = [words] if isinstance(words, str) else words
@@ -112,6 +118,7 @@ def frame_prompt(told: dict[str, Any], idea: str, view: dict[str, Any], kind: st
             if again
             else ""
         )
+        + (f"{masters}\nThis is a new image of its own, as good as those.\n" if masters else "")
         + f"The idea: {idea}\nThis view: {view.get('shows', '')}\nThe look: {told.get('look') or 'as in the idea'}\n"
         + (
             f"The only text in it, spelled exactly like this: {written}. No other letters, numbers or labels.\n"

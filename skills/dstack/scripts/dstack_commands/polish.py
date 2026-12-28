@@ -17,6 +17,7 @@ from typing import Any
 from PIL import Image
 
 from . import drafts as d
+from . import originals
 from .direction import SYSTEM, read_json
 
 POLISHED = "polished.json"
@@ -255,15 +256,16 @@ The idea is: {idea}
 
 The browser has measured it:
 {numbers}
-{earlier}
-1. **The bar.** Which one view is the best, and what exactly makes it so? The others have to stand next to it as if the same hand had made them on the same day.
+{originals}{earlier}
+1. **The bar.** {bar}Which one view of the piece is the best, and what exactly makes it so? The others have to stand next to it as if the same hand had made them on the same day.
 2. **The system.** Read it out of that view, not out of a book, and not a calmer one than the piece has. As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves.
-3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
+3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? If its composition is only decent, compose it anew out of what is there: say what becomes how large, what is cropped where, what runs over the edge, where the words stand. Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
 4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
+5. **The pictures**, at most four of them. Where one is only handsome, or made by another hand than the rest, it is made anew out of itself: the same thing and the same people, and you say what changes in crop, light, line, ink and colour, and which original has the hand that it is missing.
 
-Leave the idea, the pictures, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
+Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
 
-Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "goes": ["..."]}}{enough}"""
+Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "...", "like": "original-1, or an empty text"}}], "goes": ["..."]}}{enough}"""
 _ENOUGH = """
 This is the second look. Say only what still falls short of what you decided, or what the changes have spoiled. If a view is there, leave it out."""
 _BUILD = """You are the engineer of the studio. The head of design has written down how this piece gets finished, and you make the file do exactly that. You see {names}.
@@ -277,6 +279,7 @@ How you do it:
 - Repair the cause where it stands. Do not lay new rules over old ones: a rule that no longer does anything goes.
 - What goes is taken out of the page, its style and its script. Whatever is left there still has to work, with a finger, a mouse and the keyboard.
 - Large lines get `text-wrap: balance`, or a break where the sentence breathes. No word stands alone in the last line.
+- A picture that is made anew is an order in the head: <script type="application/json" id="pictures">{{"new-name.webp": {{"prompt": "what changes, and that all else stays", "aspect": "16:9", "from": "the-old-one.webp", "like": "original-1"}}}}</script>. Leave "like" out where the specification names no original. Add "cut": true if the old one stands on a transparent ground. Then use the new name wherever the old one stood. If there is such a block, put the order into it.
 - Change nothing that the specification does not ask for.
 {lost}
 Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what this does, in a few words", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place, or an empty text"}}]}}. Take whole rules or lines as a passage, so that it stands there only once. Passages must not overlap.
@@ -285,14 +288,33 @@ The file is:
 {html}"""
 
 
-def _design_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str], numbers: str, earlier: str = "") -> str:
+_SCHOOL = """You are a historian of design with a merciless eye. You see {names}, a piece for this request:
+{brief}
+
+The idea is: {idea}
+
+{ask}
+
+Answer with this JSON and nothing else: {{{as_json}}}"""
+_BAR = "First look long at the originals, and then at the piece. What do they dare, and with what certainty, that the piece only hints at? Name it for each. That difference is your work here. "
+
+
+def _design_note(
+    plan: dict[str, Any], idea: dict[str, Any], names: list[str], numbers: str, earlier: str = "", school: str = ""
+) -> str:
     windows = ", ".join(f'"{name}": [{{"px": 0, "for": "..."}}]' for name, _, _ in _windows(plan))
     if earlier:
         earlier = (
             f"\nThis is what you decided when you saw it first. It has been built, and you see the result:\n{earlier}\n"
         )
     return _DESIGN.format(names=", ".join(names), brief=plan["brief"], taste=d._taste_note(plan), idea=idea["idea"], numbers=numbers,
-                          earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "")  # fmt: skip
+                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "")  # fmt: skip
+
+
+def _school_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str]) -> str:
+    return _SCHOOL.format(
+        names=", ".join(names), brief=plan["brief"], idea=idea["idea"], ask=originals.ASK, as_json=originals.AS_JSON
+    )
 
 
 def _looked(plan: dict[str, Any], version: Path, system: dict[str, Any] | None = None) -> tuple[list[Path], str]:
@@ -317,9 +339,20 @@ def polish_draft(
     new = here / f"v{int(d._versions(here)[-1].name[1:]) + 1}"
     views, numbers = _looked(plan, start)
     names = [view.stem for view in views]
+    works = here / originals.FOLDER
+    school = (idea.get("direction") or {}).get("school")
     if backend == "local":
+        if not (works / originals.CREDITS).is_file() and not school:
+            given = here / "school.json"
+            if not given.is_file():
+                note = _school_note(plan, idea, [str(view) for view in views])
+                (here / "school-note.txt").write_text(note, encoding="utf-8")
+                return {"ok": True, "note": str(here / "school-note.txt"),
+                        "next": f"Give this note to an agent that can see pictures. Save its JSON as {given}. Then run this command again."}  # fmt: skip
+            school = read_json(given.read_text(encoding="utf-8")).get("school")
+        seen = originals.bring(school, works)
         d._copy(start, new, None)
-        note = _design_note(plan, idea, [str(view) for view in views], numbers)
+        note = _design_note(plan, idea, [str(view) for view in [*seen, *views]], numbers, school=originals.text(works))
         note += (
             f"\n\nWrite the answer to {here / 'polish.json'}, and its 'system' alone to {here / SYSTEM}. Then be the engineer, or "
             "give it to another agent, and change the file until it follows:\n"
@@ -333,9 +366,16 @@ def polish_draft(
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
     page, spec, done, lost = new / "index.html", {}, [], ""
     broken = d._seen(plan, start)[1]
+    if not (works / originals.CREDITS).is_file():
+        if not school:
+            school = read_json(d._ask_maker(_school_note(plan, idea, names), views, model, spent, names)).get("school")
+        originals.bring(school, works)
+    masters = originals.there(works)
     for turn in range(2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
-        said = read_json(d._ask_maker(_design_note(plan, idea, names, numbers, earlier), views, model, spent, names))
+        shown = [*(one.stem for one in masters), *names]
+        note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works))
+        said = read_json(d._ask_maker(note, [*masters, *views], model, spent, shown))
         spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
         if not isinstance(spec.get("system"), dict):
             raise ValueError("The designer did not decide on a system. Run the same command again.")
@@ -343,8 +383,8 @@ def polish_draft(
             break
         html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
         text = json.dumps(spec, ensure_ascii=False, indent=1)
-        note = _BUILD.format(names=", ".join(names), spec=text, numbers=numbers, lost=lost, html=html)
-        answer = d._ask_maker(note, views, model, spent, names)
+        note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html)
+        answer = d._ask_maker(note, [*masters, *views], model, spent, shown)
         better, repaired = d._repair(html, answer)
         missed = [
             str(one.get("wrong")) for one in read_json(answer).get("repairs", []) if one.get("wrong") not in repaired
@@ -358,6 +398,7 @@ def polish_draft(
         )
         if not turn:  # not before there is something to change, or a run that stopped would leave a copy as a version
             d._copy(start, new, None)
+        lost += "".join(f"- This picture could not be made: {one}\n" for one in d._take_pictures(new, better, spent))
         page.write_text(better, encoding="utf-8")
         if len(d._seen(plan, new, fresh=True)[1]) > len(broken) and turn:  # the second look must not spoil the first
             page.write_text(html, encoding="utf-8")
@@ -369,6 +410,6 @@ def polish_draft(
     d._proof(plan, new, model, spent)
     (new / POLISHED).write_text(json.dumps(done, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     views, numbers = _looked(plan, new, spec["system"])
-    return {"ok": True, "version": str(page), "before": str(start / "index.html"), "system": str(here / SYSTEM), "changed": len(done),
+    return {"ok": True, "version": str(page), "before": str(start / "index.html"), "system": str(here / SYSTEM), "changed": len(done), "originals": str(works / originals.CREDITS),
             "views": str(views[0].parent), "measured": numbers, "used": spent,
             "next": "Open both, all the way down, and show the user both. If the piece became quieter than it was, say so."}  # fmt: skip
