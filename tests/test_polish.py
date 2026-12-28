@@ -296,6 +296,7 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     monkeypatch.setattr(drafts, "_proof", lambda *_: None)
     monkeypatch.setattr(polish, "_looked", lambda *_: ([draft / "close/laptop-01.jpg"], "NUMBERS"))
     polish.polish_draft(draft, "1", backend="gemini")
+    assert (draft / "1/v2/meant-1-phone.jpg").is_file()  # so that a picture can be made out of the sheet
     page = (draft / "1/v2/index.html").read_text()
     assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
     ((prompt, shape, shown),) = prompts

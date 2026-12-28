@@ -320,7 +320,7 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. What a drawing has in flat shapes, lines and letters you make in code, and real text stays text. What code cannot make is a picture that you order. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
+_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. Order the sheet itself without its words: "from": "meant-1.jpg", and as the prompt "Exactly this picture, only without any word, number or letter. What lies behind them goes on as it does around them." This is what the view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them. What moves, or what somebody can use, is its own picture out of the same sheet, with "cut": true, and is left out of the first one. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
 """
 _LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
 """
@@ -496,6 +496,8 @@ def polish_draft(
         )
         if not turn:  # not before there is something to change, or a run that stopped would leave a copy as a version
             d._copy(start, new, None)
+            for sheet in drawn:  # an order can be made out of a sheet
+                shutil.copyfile(sheet, new / sheet.name)
         lost += "".join(
             f"- This picture could not be made: {one}\n" for one in d._take_pictures(new, better, spent, 24)
         )
