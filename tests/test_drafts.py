@@ -798,3 +798,8 @@ def test_a_page_that_freezes_is_reported_to_its_maker(tmp_path, monkeypatch):
     views, broken = drafts._render({"medium": "page", "size": None}, tmp_path)
     assert broken == [drafts._TOO_HEAVY] and (tmp_path / "phone.jpg") in views
     assert asked[2] < asked[1]
+
+    asked.clear()
+    monkeypatch.setattr(drafts, "_LONG_ENOUGH", 0)
+    views, broken = drafts._render({"medium": "page", "size": None}, tmp_path)
+    assert broken == [drafts._TOO_HEAVY] and [view.name for view in views] == ["laptop.jpg", "phone.jpg"]

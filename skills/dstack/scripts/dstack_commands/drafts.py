@@ -616,7 +616,8 @@ def _ask_maker(
     while waits:
         text, used, ended, begun = "", {}, "", False
         try:
-            with urllib.request.urlopen(request, timeout=_START) as response:
+            # A big question with many pictures may honestly need longer to begin, so it gets more time later on.
+            with urllib.request.urlopen(request, timeout=_START * (1 + stuck // 3)) as response:
                 begun = True
                 _be_patient(response)
                 for line in response:
@@ -638,7 +639,7 @@ def _ask_maker(
         except (OSError, http.client.HTTPException, ValueError) as error:
             said = f"Gemini did not {'finish' if begun else 'begin'} its answer: {error}"
             slow = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
-            if slow and not begun and stuck < 12:
+            if slow and not begun and stuck < 9:
                 stuck += 1  # nothing is wrong with the question, so it is asked again at once
                 continue
         finally:
@@ -758,6 +759,7 @@ def _sheet(pictures: Sequence[Image.Image], width: int, columns: int) -> Image.I
     return sheet
 
 
+_LONG_ENOUGH = 240  # seconds for all looks at one piece. A light one needs less than one minute.
 _TOO_HEAVY = "It is so heavy that the browser stood still and could not draw it. A view that is only grey is one of these. Do the same with far less work for each frame"
 
 
@@ -770,6 +772,13 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     views: list[Path] = []
     broken: list[str] = []
     counted: dict[str, Any] = {}
+    began = time.monotonic()
+
+    def late() -> bool:
+        if time.monotonic() - began < _LONG_ENOUGH:
+            return False
+        broken.append(_TOO_HEAVY)
+        return True
 
     def shot(page: Any) -> Image.Image:
         try:
@@ -825,6 +834,8 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
                 rows.append(("under a pointer that crosses the first view", pointer))
             whole = page.evaluate("document.documentElement.scrollHeight") - height
             for start in (0.0, 0.5) if whole > height else (0.0,) if whole > 0 else ():
+                if late():
+                    break
                 moving = []
                 for step in range(5):
                     page.evaluate(
@@ -835,7 +846,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
                 rows.append((f"while somebody scrolls, {'from the top' if not start else 'from the middle'}", moving))
             taps = page.locator("button:visible, [role=button]:visible, summary:visible, canvas:visible, video:visible")
             tapped = []
-            for number in range(min(5, taps.count())):
+            for number in range(0 if late() else min(5, taps.count())):
                 try:
                     taps.nth(number).click(timeout=800, no_wait_after=True)
                     page.wait_for_timeout(500)
@@ -845,7 +856,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             if tapped:
                 rows.append(("after a tap on each thing that takes one", tapped))
             tried = folder / TRIED
-            if tried.is_file():
+            if tried.is_file() and not late():
                 page.goto(page_file.resolve().as_uri(), wait_until="load", timeout=45000)
                 page.wait_for_timeout(1500)
                 done: list[Image.Image] = [shot(page)]
@@ -877,6 +888,8 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
                 stops.append(whole - height)
             pictures = []
             for stop in stops[:MOST_VIEWS]:
+                if pictures and late():
+                    break
                 page.evaluate("top => window.scrollTo({top, behavior: 'instant'})", stop)
                 page.wait_for_timeout(600)
                 pictures.append(shot(page))
@@ -924,7 +937,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
         else:
             walk(opened(1440, 900), "laptop", 900, 900, 2)
             walk(opened(390, 844, phone=True), "phone", 844, 330, 6)
-        if medium in ALIVE:
+        if medium in ALIVE and not late():
             alive(*((*size, device["touch"]) if medium == "screen" else (1200, 750, False)))
         browser.close()
     (folder / COUNTED).write_text(json.dumps(counted), encoding="utf-8")
