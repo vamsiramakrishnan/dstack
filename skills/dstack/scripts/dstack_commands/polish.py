@@ -27,6 +27,8 @@ POLISHED = "polished.json"
 ROW = "row.jpg"  # all of them small, for whoever builds the page
 PARTS = "parts.json"  # which picture belongs to which of the things that come back
 MOST_PARTS = 24
+_IN_VIEW = "of it in view)"
+_SMALLER = "- Your last changes were not taken, none of them, because pictures that filled a view became stamps. Mend the same faults again, and every picture stays at least as large as it is: words move to its calm side, get a lighter or darker colour, or the picture is ordered anew with room for them.\n"
 _STAMPS = "Composed to fill a view, and put into the old layout as a strip or a stamp"
 # Every line of words in the window: what it is set in, and where it stands.
 _WORDS = """() => {
@@ -147,7 +149,7 @@ def _stamps(pictures: list[dict[str, Any]], window: str) -> list[str]:
             best[one["name"]] = one
     phone = window == "phone"
     return [
-        f"{name} ({one['wide']:.0%} of the width, {one['share']:.0%} of the window, {one['shown']:.0%} of it in view)"
+        f"{name} ({one['wide']:.0%} of the width, {one['share']:.0%} of the window, {one['shown']:.0%} {_IN_VIEW}"
         for name, one in sorted(best.items())
         if ("phone" in name) <= phone
         and (one["wide"] < 0.85 or one["shown"] < 0.5 or one["share"] < (0.2 if phone else 0.45))
@@ -316,7 +318,7 @@ def _in_view(view: list[dict[str, Any]], width: int) -> list[str]:
         said.append("hard to read on what lies behind it: " + ", ".join(faint[:6]))
     drawn = [f"“{one['text'][:30]}”" for one in view if one.get("strokes", 0) >= 0.01]
     if drawn:
-        said.append("lines or spots of the picture run through the letters, move the words or clear the picture there: " + ", ".join(drawn[:4]))  # fmt: skip
+        said.append("lines or spots of the picture run through the letters. Move the words to its calm side or order the picture anew with room there, and do not make it smaller: " + ", ".join(drawn[:4]))  # fmt: skip
     crossed = []
     for number, one in enumerate(view):
         for other in view[number + 1 :]:
@@ -698,9 +700,15 @@ def polish_draft(
         if len(d._seen(plan, new, fresh=True)[1]) > len(broken) and turn:  # the second look must not spoil the first
             page.write_text(html, encoding="utf-8")
             break
+        looked = _looked(plan, new, spec["system"])
+        if turn and looked[1].count(_IN_VIEW) > numbers.count(_IN_VIEW):  # it got rid of a fault by getting smaller
+            page.write_text(html, encoding="utf-8")
+            lost = _SMALLER
+            views, numbers = _looked(plan, new, spec["system"])
+            continue
         done += repaired
         (here / SYSTEM).write_text(json.dumps(spec["system"], indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        views, numbers = _looked(plan, new, spec["system"])
+        views, numbers = looked
         names = [view.stem for view in views]
     d._proof(plan, new, model, spent)
     (new / POLISHED).write_text(json.dumps(done, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

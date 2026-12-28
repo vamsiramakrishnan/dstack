@@ -741,6 +741,9 @@ def _readable(folder: Path, html: str) -> None:
         (folder / "pixels.js").write_text(f"window.PICTURES = {json.dumps(data)};\n", encoding="utf-8")
 
 
+_BARE = "\n\nThere is no word, number or letter in it that is not asked for above, also not as a small sign."
+
+
 def _take_pictures(folder: Path, html: str, spent: dict[str, int], most: int = MOST_PICTURES) -> list[str]:
     """Make the pictures that are not there yet. Returns those that could not be made.
 
@@ -769,7 +772,7 @@ def _take_pictures(folder: Path, html: str, spent: dict[str, int], most: int = M
                 spent["clips"] = spent.get("clips", 0) + 1
                 return None
             generate_nb3_image(
-                (originals.led(works) if like else "") + wish["prompt"],
+                (originals.led(works) if like else "") + wish["prompt"] + (_BARE if like or base else ""),
                 folder / name,
                 aspect_ratio=str(wish["aspect"]) if wish.get("aspect") in ASPECTS else "1:1",
                 image_size="2K",

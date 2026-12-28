@@ -180,7 +180,7 @@ def test_the_browser_says_what_makes_a_page_look_put_together(draft):
     assert "hard to read on what lies behind it: “Two guests” 1.9 to 1" in said
     assert "words on words: “One lamp” and “One bell”" in said and "For a reader" not in said
     assert "Outside the system that you decided: 17" in said and "0.2s ease (1)" in said
-    assert "run through the letters, move the words or clear the picture there: “One lamp”" in said
+    assert "run through the letters. Move" in said and "do not make it smaller: “One lamp”" in said
     assert "The bed is 31" not in said.split("run through the letters")[1].splitlines()[0]
     assert (draft / "close/laptop-01.jpg").is_file() and (draft / "close/phone-01.jpg").is_file()
 
@@ -266,6 +266,35 @@ def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, mon
     assert "0.3s ease" in direction.system_text(draft / "1") and not direction.system_text(draft)
 
 
+def test_a_pass_that_makes_the_pictures_smaller_is_not_taken(draft, monkeypatch, museum):
+    import dstack_media
+
+    notes, looks = [], iter([0, 0, 3, 0, 0, 0])
+
+    def ask(note, pictures, model, spent, names=()):
+        if '"school"' in note:
+            return json.dumps({"school": SCHOOL})
+        if '"hand"' in note:
+            return json.dumps({"hand": "found-1", "decided": "Black that runs off"})
+        if '{"bar"' in note:
+            return json.dumps(SPEC)
+        if '{"drawings"' in note:
+            return json.dumps({"drawings": []})
+        notes.append(note)
+        old, new = [("One bell", "A bell"), ("A bell", "A stamp"), ("A bell", "Two bells")][len(notes) - 1]
+        return json.dumps({"repairs": [{"wrong": new, "old": old, "new": new}]})
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", lambda *_, **__: None)
+    monkeypatch.setattr(drafts, "_ask_maker", ask)
+    monkeypatch.setattr(drafts, "_seen", lambda plan, version, fresh=False: ([], []))
+    monkeypatch.setattr(drafts, "_proof", lambda *_: None)
+    monkeypatch.setattr(polish, "_looked", lambda *_: ([draft / "close/laptop-01.jpg"], "of it in view)" * next(looks)))
+    polish.polish_draft(draft, "1", backend="gemini")
+    page = (draft / "1/v2/index.html").read_text()
+    assert "Two bells" in page and "A stamp" not in page
+    assert "were not taken" not in notes[1] and "were not taken" in notes[2]
+
+
 def test_agents_get_the_numbers_and_both_roles(draft, monkeypatch, museum):
     monkeypatch.setattr(polish, "_looked", lambda *_: ([Path("laptop-01.jpg")], "NUMBERS"))
     first = polish.polish_draft(draft, "1/v1")
@@ -300,7 +329,7 @@ def test_every_new_picture_gets_the_hand_and_one_out_of_another_has_it_already(t
     html = f'<script type="application/json" id="pictures">{json.dumps(orders)}</script>'
     assert drafts._take_pictures(version, html, {"pictures": 0}) == []
     assert made["a.png"][1] == ["the work"] and "is by Utagawa Hiroshige" in made["a.png"][0]
-    assert made["b.png"] == ("Night", ["base"]) and made["c.png"] == ("Map", [])
+    assert made["b.png"] == ("Night" + drafts._BARE, ["base"]) and made["c.png"] == ("Map", [])
 
 
 def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, monkeypatch, museum):
