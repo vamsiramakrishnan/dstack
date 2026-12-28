@@ -9,6 +9,7 @@ import gzip
 import io
 import json
 import re
+import shutil
 import threading
 import time
 import unicodedata
@@ -25,14 +26,33 @@ from PIL import Image
 FOLDER = "originals"
 CREDITS = "originals.json"
 REGISTER = Path(__file__).resolve().parents[2] / "runtime" / "smithsonian-makers.tsv.gz"
-MOST = 4
+MOST = 6  # masters that are looked for
+EACH = 3  # works by each of them
 LARGEST = 1400  # pixels: enough to see the ink, and quick to send
 _LOCK = threading.Lock()
 
-ASK = """The school. Which way of designing does it speak, and who were the first and the best who worked like that? Not what was made of it later, and not a name for a mood. It is the school of whatever fills the most room: photographers if it lives from photographs, people who drew or painted if it is drawn, printers and type designers only if letters carry it. New Typography, the Bauhaus and the Swiss style are what everybody answers, so they are only right if you can say which other school you turned down for them, and why. Name the school, and three or four works by the people who invented or mastered it: who, which work exactly, which year, and what this very work decided that everybody after it copied more weakly: what is how large, how the ground is cut, how few inks, how the letters stand, what is left out. That is what the piece takes from it, never its subject and never its picture. Two of the works at least are more than a hundred years old or by somebody who died more than seventy years ago, because museums can only show those. Do not take the names that everybody takes if somebody else did it better. Name only works of which you are certain."""
-AS_JSON = '"school": {"name": "...", "originals": [{"who": "first and last name", "work": "its title", "year": "...", "decided": "what exactly this piece takes from it"}]}'
+ASK = """The school. Which way of designing does it speak, and who were the first and the best who worked like that? Not what was made of it later, and not a name for a mood. It is the school of whatever fills the most room: photographers if it lives from photographs, people who drew, cut or painted if it is drawn, printers and type designers only if letters carry it. New Typography, the Bauhaus and the Swiss style are what everybody answers, so they are only right if you can say which other school you turned down for them. Name the school, and six works by six people who invented or mastered it: who, which work exactly, which year. Look for hands that one recognises from across a street, not for those that are closest to what is there already. Four of the six at least died more than seventy years ago, because museums can only show those. Do not take the names that everybody takes if somebody else did it better. Name only works of which you are certain, and do not describe them: whoever describes a master from memory describes the piece that they have in mind."""
+AS_JSON = '"school": {"name": "...", "originals": [{"who": "first and last name", "work": "its title", "year": "..."}]}'
+CHOOSE = """You see {names}: works that museums show by the masters of {school}. {works}.
+
+{piece}
+
+One of them gives this piece its hand. Every picture in it, its ground, its colours and its letters will be made as if this one person had made them, with the same tools, today. Look, and do not remember. Which work is so sure and so unmistakable that one would know the piece by it from across a street, and can still carry what the piece has to show? Do not take the one that is closest to how the piece looks now or was described: that is its average. A drawing or a print leads what is drawn, and a photograph leads photographs. A chair, a building or a plate of plants leads neither. If none of them is strong enough, say so with an empty text.
+
+Then say what you see in it, as a printer who has to make it would: how many inks and which, with their values; where black stands and how much of it; how edges are made; how large the largest shape is; what is left out; what the ground does; how letters are made, or would be with these tools. Only what is there to be seen, and not a word about the piece.
+{look}
+Answer with this JSON and nothing else: {{"hand": "found-1", "decided": "what you see in it"{as_look}}}"""
+_LOOK = """
+The look of the piece was written before anybody had seen this work: {look}
+Write it anew in 60 to 120 words, so that nothing in it argues against the work: the same things are large, but ground, colours with their values, line, light and letters come from the work. People and things are of today.
+"""
 SEEN = """
-The pictures called "original" are the works that this way of designing comes from. They are the bar, and not a decoration: {works}. Look at how they do it: what is how large, how the ground is cut, how few means they need, how the letters and the edges stand, what the hand and the ink leave behind, and how sure all of it is. A weaker memory of them is not enough. Take how they decide, never what they show: no copy, no quotation, no frame, no yellowed paper, no label with their names.
+{hand} is the work that this piece has its hand from: {who}, “{title}”. What is to be seen in it: {decided}. Everything is made as if the same person had made it with the same tools: every picture, the ground, the colours, how letters are made and how sure all of it is. It is the bar, not a decoration, and it counts more than any description of a look. A weaker memory of it is not enough. Take the hand, never what the work shows: no copy, no quotation, no frame, no yellowed paper, no label with a name. People and things are of today.
+"""
+HAND = """The image called "the work" is by {who}. Look at it closely before you make anything: how its edges are made, how many inks or tones it has, how large and how flat its shapes are, where black stands, what is simply not there, how the main thing is cut against the ground, how letters are made and where they sit.
+
+Now the same person, with the same tools and on their best day, makes this one. It is as sure and as bold as the work. Nothing that the work shows appears in it, people and things are of today, and there is no frame and no old paper. Where the words below describe another line, light, colour or finish than the work has, the work is right.
+
 """
 
 
@@ -151,9 +171,9 @@ MUSEUMS: tuple[Callable[[str, str], Iterator[dict[str, str]]], ...] = (
 )
 
 
-AGAIN = """You named the masters of {school} for a piece, and nobody shows free pictures of works by {lost}. Somebody who cannot see the work only builds the average of it.
+AGAIN = """You named the masters of {school} for a piece, and among what museums show by them nothing is strong enough to give the piece its hand.
 
-Go back to the source. From whom did they learn it, or who did the same thing before them or beside them, with the same decision, and whose works are free: dead for more than seventy years, or the work more than a hundred years old, and well known enough to hang in the museums of Cleveland, Chicago, New York or Washington, or as a poster or a book in Wikimedia Commons? Name four works by four people, the closest first. The school is still the same or its older source. {piece}
+Go back to the source. From whom did they learn it, or who did the same thing before them or beside them, more boldly, and whose works are free: dead for more than seventy years, or the work more than a hundred years old, and well known enough to hang in the museums of Cleveland, Chicago, New York or Washington, or as a poster or a book in Wikimedia Commons? Name six other works by six people, the boldest first. {piece}
 
 Answer with this JSON and nothing else: {{{as_json}}}"""
 
@@ -178,6 +198,8 @@ def look_up(who: str, work: str) -> list[dict[str, Any]]:
     meant = _words(work)
     by_them = []
     for one in found:
+        if str(one.get("by")).count(";") > 3:  # a magazine or an album, and who knows whose page it shows
+            continue
         maker = " ".join(re.findall(r"[a-z]+", _plain(one.get("by"))))
         if not one.get("picture") or not all(re.search(rf"\b{name}\b", maker) for name in names):
             continue
@@ -188,85 +210,135 @@ def look_up(who: str, work: str) -> list[dict[str, Any]]:
     return sorted(by_them, key=lambda one: -one["same"])
 
 
-def bring(school: Any, folder: Path, piece: str = "", ask: Callable[[str], str] | None = None) -> list[Path]:
-    """Save the named works as ``original-1.jpg`` and so on, with who holds them. A work that nobody shows stays a name.
+def bring(
+    school: Any, folder: Path, piece: str = "", ask: Callable[..., str] | None = None, look: str = ""
+) -> list[Path]:
+    """Look for the named works, and let somebody who sees them choose the one that gives the piece its hand.
 
-    If hardly anything is to be seen, ``ask`` is asked once more, for those from whom the named ones have learned."""
-    if (folder / CREDITS).is_file():
+    One hand, because of several a model makes the average, and only from the picture, because a description from memory
+    describes the piece that is there already. The choice becomes ``original-1.jpg``. The others stay as ``found-1.jpg``
+    and so on. Without ``ask`` every found work is an original, and whoever builds has to choose."""
+    if (folder / CREDITS).is_file() or not _named(school):
         return there(folder)
-    credits = _fetch(school, folder, 0)
-    seen = [one for one in credits if one["file"]]
-    if credits and len(seen) < 2 and ask:
-        lost = ", ".join(str(one["who"]) for one in credits if not one["file"])
-        note = AGAIN.format(school=school.get("name"), lost=lost, piece=piece, as_json=AS_JSON)
-        try:
-            older = json.loads(re.search(r"\{.*\}", ask(note), re.S)[0]).get("school")
-        except (TypeError, ValueError, AttributeError):
-            older = None
-        credits += [one for one in _fetch(older, folder, len(seen)) if one["file"]]
-    if credits:
-        kept = {"school": school.get("name"), "works": credits}
-        (folder / CREDITS).write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    folder.mkdir(parents=True, exist_ok=True)
+    found = _fetch(school, folder, 0)
+    chosen: dict[str, Any] = {}
+    if ask:
+        chosen = _choose(school, found, folder, piece, ask, look)
+        if not chosen and school.get("asked"):  # by the user, so nobody else takes the place
+            if not found:
+                raise ValueError(f"No museum that dstack asks shows a free picture of a work by {school['name']}.")
+            chosen = found[0]
+        if not chosen:
+            older = _said(ask(AGAIN.format(school=school.get("name"), piece=piece, as_json=AS_JSON))).get("school")
+            more = _fetch(older, folder, len(found))
+            chosen = _choose(older, more, folder, piece, ask, look)
+            found += more
+    for number, one in enumerate([chosen] if chosen else [] if ask else found, start=1):
+        shutil.copyfile(folder / one["file"], folder / f"original-{number}.jpg")
+    kept = {"school": school.get("name"), "named": _named(school), "hand": chosen or None, "found": found}
+    (folder / CREDITS).write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return there(folder)
 
 
+def _named(school: Any) -> list[dict[str, Any]]:
+    named = school.get("originals") if isinstance(school, dict) else None
+    return [one for one in named or () if isinstance(one, dict) and one.get("who")][:MOST]
+
+
+def _said(answer: str) -> dict[str, Any]:
+    found = re.search(r"\{.*\}", answer, re.S)
+    try:
+        said = json.loads(found[0]) if found else {}
+    except json.JSONDecodeError:
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
+def _choose(
+    school: Any, found: list[dict[str, Any]], folder: Path, piece: str, ask: Callable[..., str], look: str
+) -> dict[str, Any]:
+    if not found:
+        return {}
+    pictures = [folder / one["file"] for one in found]
+    works = "; ".join(f"{Path(one['file']).stem} is {one['who']}, “{one['title']}”" for one in found)
+    note = CHOOSE.format(names=", ".join(one.stem for one in pictures), school=school.get("name"), works=works, piece=piece,
+                         look=_LOOK.format(look=look) if look else "", as_look=', "look": "the look, written anew"' if look else "")  # fmt: skip
+    said = _said(ask(note, pictures))
+    for one in found:
+        if Path(one["file"]).stem == Path(str(said.get("hand"))).stem:
+            return one | {key: str(said[key]) for key in ("decided", "look") if said.get(key)}
+    return {}
+
+
 def _fetch(school: Any, folder: Path, already: int) -> list[dict[str, Any]]:
-    named = [one for one in (school or {}).get("originals") or () if isinstance(one, dict) and one.get("who")][:MOST]
+    named = _named(school)
     if not named:
         return []
     with ThreadPoolExecutor(MOST) as pool:
-        found = list(pool.map(lambda one: look_up(str(one["who"]), str(one.get("work", ""))), named))
-    credits, used = [], set()
-    folder.mkdir(parents=True, exist_ok=True)
-    for one, by_them in zip(named, found, strict=True):
-        credit = {**one, "file": None}
-        for held in by_them[:5]:
-            if held["picture"] in used:
-                continue
-            try:
-                with Image.open(io.BytesIO(_get(held["picture"]))) as picture:
-                    seen = picture.convert("RGB")
-            except (OSError, ValueError):
-                continue
-            seen.thumbnail((LARGEST, LARGEST))
-            name = f"original-{already + len(used) + 1}.jpg"
-            seen.save(folder / name, quality=90)
-            used.add(held["picture"])
-            credit |= {
-                "file": name,
-                "exact": held["same"] >= 0.5,
-                "held": {key: held[key] for key in ("title", "by", "year", "museum", "page")},
-            }
-            break
-        credits.append(credit)
-    return credits
+        by_them = list(pool.map(lambda one: look_up(str(one["who"]), str(one.get("work", ""))), named))
+
+    def save(one: dict[str, Any]) -> Image.Image | None:
+        try:
+            with Image.open(io.BytesIO(_get(one["picture"]))) as picture:
+                seen = picture.convert("RGB")
+        except (OSError, ValueError):
+            return None
+        seen.thumbnail((LARGEST, LARGEST))
+        return seen
+
+    wanted = {one["picture"]: {**one, "who": who["who"]} for who, held in zip(named, by_them, strict=True) for one in held[:EACH]}  # fmt: skip
+    with ThreadPoolExecutor(MOST) as pool:
+        pictures = list(pool.map(save, wanted.values()))
+    found: list[dict[str, Any]] = []
+    for one, seen in zip(wanted.values(), pictures, strict=True):
+        if seen is None:
+            continue
+        name = f"found-{already + len(found) + 1}.jpg"
+        seen.save(folder / name, quality=90)
+        found.append({key: one.get(key) for key in ("who", "title", "by", "year", "museum", "page")} | {"file": name})
+    return found
 
 
 def there(folder: Path) -> list[Path]:
     return sorted(folder.glob("original-*.jpg"))
 
 
-def text(folder: Path) -> str:
-    """For everybody who sees the pictures. What is only named counts too, but nobody gets a wrong picture for it."""
+def _kept(folder: Path) -> dict[str, Any]:
     kept = folder / CREDITS
-    if not kept.is_file():
+    return json.loads(kept.read_text(encoding="utf-8")) if kept.is_file() else {}
+
+
+def look(folder: Path) -> str:
+    """The look of the piece as it was written by somebody who had the work in front of them."""
+    return str((_kept(folder).get("hand") or {}).get("look") or "")
+
+
+def hand(folder: Path, name: str = "original-1") -> list[tuple[str, Path]]:
+    """The work itself, for a model that draws. Its prompt then starts with ``led``."""
+    work = folder / f"{name}.jpg"
+    return [("the work", work)] if work.is_file() else []
+
+
+def led(folder: Path) -> str:
+    return HAND.format(who=(_kept(folder).get("hand") or {}).get("who") or "a master")
+
+
+def text(folder: Path) -> str:
+    """For everybody who sees the work. If nobody shows one, the names are all there is, and nobody gets a wrong picture."""
+    said = _kept(folder)
+    if not said:
         return ""
-    said = json.loads(kept.read_text(encoding="utf-8"))
-    works = []
-    for one in said["works"]:
-        meant = f"{one['who']}, {one.get('work', '')}, {one.get('year', '')}: {one.get('decided', '')}"
-        if not one["file"]:
-            works.append(f"(no picture, from memory) {meant}")
-        elif one["exact"]:
-            works.append(f"{Path(one['file']).stem} is {meant}")
-        else:
-            works.append(
-                f"{Path(one['file']).stem} is another work by the same hand, “{one['held']['title']}”; meant is {meant}"
+    if one := said.get("hand"):
+        return SEEN.format(hand="original-1", who=one["who"], title=one["title"], decided=one.get("decided", "").rstrip("."))  # fmt: skip
+    if there(folder):
+        works = "; ".join(f"original-{n} is {one['who']}, “{one['title']}”" for n, one in enumerate(said["found"], 1))
+        return (
+            f"\nBefore anything else: {works}. Open them, and choose the one that is surest and that one would know from across a "
+            "street. Of several you would only make the average. Then this counts for it:\n"
+            + SEEN.format(
+                hand="The one that you choose", who="its maker", title="its title", decided="write it down first"
             )
-    return (
-        SEEN.format(works="; ".join(works).rstrip("."))
-        if there(folder)
-        else (
-            f"\nThis way of designing comes from these works. They are the bar: {'; '.join(works)}. Take how they decide, never what they show.\n"
         )
-    )
+    works = "; ".join(f"{one['who']}, {one.get('work', '')}, {one.get('year', '')}" for one in said["named"])
+    return f"\nThis way of designing comes from these works, and nobody shows them freely: {works}. They are the bar. Take how they decide, never what they show.\n"

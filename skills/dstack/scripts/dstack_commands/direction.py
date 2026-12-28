@@ -106,7 +106,8 @@ def frame_prompt(
     words = [re.sub(r"[{}]", "", str(one)) for one in words if "[" not in str(one)]
     written = " / ".join(f"“{one}”" for one in words)
     return (
-        f"One view of a finished {kind}, {'on a phone, upright' if phone else 'seen flat and straight on'}. It fills the frame "
+        masters
+        + f"One view of a finished {kind}, {'on a phone, upright' if phone else 'seen flat and straight on'}. It fills the frame "
         "to its edges: no browser, no device, no frame, not a photo of a design.\n"
         + (
             "The image that you get is its first view. This is the same piece, by the same hand, with the same things in it"
@@ -118,7 +119,6 @@ def frame_prompt(
             if again
             else ""
         )
-        + (f"{masters}\nThis is a new image of its own, as good as those.\n" if masters else "")
         + f"The idea: {idea}\nThis view: {view.get('shows', '')}\nThe look: {told.get('look') or 'as in the idea'}\n"
         + (
             f"The only text in it, spelled exactly like this: {written}. No other letters, numbers or labels.\n"

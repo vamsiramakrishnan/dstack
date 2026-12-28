@@ -867,6 +867,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>sketch --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --after UNUSED:--AFTER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>play</code></dt><dd>Build small things to play with, each from one act of the hand, before anybody designs the page</dd>
 <dt><code>play FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
 <dt><code>play --medium {page,story,screen}</code></dt><dd>Required. What you are making.</dd>
@@ -883,6 +884,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>play --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>play --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>play --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play --after UNUSED:--AFTER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>make</code></dt><dd>Make several complete pieces from different ideas, each built twice, compared and repaired</dd>
 <dt><code>make FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
 <dt><code>make --medium {picture,page,screen,slides,story,chart}</code></dt><dd>Required. What you are making. A screen is one view of an app, and a story is a visual essay.</dd>
@@ -899,6 +901,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>make --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
 <dt><code>make --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>make --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>make --after UNUSED:--AFTER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change</code></dt><dd>Make the next version of one draft from what the user says</dd>
 <dt><code>change FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
 <dt><code>change --draft DRAFT</code></dt><dd>Required. The number of the draft, such as 2, or one version of it, such as 2/v1.</dd>
@@ -915,9 +918,11 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>change --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --after UNUSED:--AFTER</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>polish</code></dt><dd>Finish a draft that exists: measure it, decide one system out of it, and bring every part into it</dd>
 <dt><code>polish FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
 <dt><code>polish --draft DRAFT</code></dt><dd>Required. The number of the draft, such as 2, or one version of it, such as 2/v3.</dd>
+<dt><code>polish --after AFTER</code></dt><dd>The master whose hand it gets, and a work if you have one in mind, such as 'William Nicholson, An Alphabet'. Without it, dstack looks at works in museums and chooses.</dd>
 <dt><code>polish --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md.</dd>
 <dt><code>polish --backend {local,gemini}</code></dt><dd>local measures it and writes the notes for your own agents. gemini does it all, sends the request and the piece to Google and costs about 1 dollar (default: local).</dd>
 <dt><code>polish --model MODEL</code></dt><dd>Gemini model for it (default: gemini-4-neon).</dd>

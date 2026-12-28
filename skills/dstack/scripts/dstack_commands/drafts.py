@@ -741,10 +741,7 @@ def _readable(folder: Path, html: str) -> None:
         (folder / "pixels.js").write_text(f"window.PICTURES = {json.dumps(data)};\n", encoding="utf-8")
 
 
-_LIKE = "a work whose hand this picture has: its line, ink, light and way of cropping. Nothing that it shows may appear"
-
-
-def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
+def _take_pictures(folder: Path, html: str, spent: dict[str, int], most: int = MOST_PICTURES) -> list[str]:
     """Make the pictures that are not there yet. Returns those that could not be made.
 
     A picture 'from' another one is made after it and out of it. So the same thing stays the same thing."""
@@ -754,8 +751,10 @@ def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
         name, wish = order
         kind = {"jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP"}.get(name.rpartition(".")[2].lower(), "PNG")
         base = folder / wish["from"] if wish.get("from") else None
-        like = folder.parent / originals.FOLDER / f"{wish.get('like')}.jpg"
-        like = like if like.is_file() else None
+        works = folder.parent / originals.FOLDER
+        # a picture out of another one has its hand already, and the old one beside the work would win against it
+        leads = "" if base or wish.get("like") is False else "original-1"
+        like = originals.hand(works, str(wish.get("like") or leads))
         try:
             if name.lower().endswith(".mp4"):
                 generate_omni_video(
@@ -770,13 +769,13 @@ def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
                 spent["clips"] = spent.get("clips", 0) + 1
                 return None
             generate_nb3_image(
-                wish["prompt"],
+                (originals.led(works) if like else "") + wish["prompt"],
                 folder / name,
                 aspect_ratio=str(wish["aspect"]) if wish.get("aspect") in ASPECTS else "1:1",
                 image_size="2K",
                 fmt="PNG" if wish.get("cut") and kind == "JPEG" else kind,
                 background="transparent" if wish.get("cut") else None,
-                ref_images=([("base", base)] if base else []) + ([(_LIKE, like)] if like else []) or None,
+                ref_images=([("base", base)] if base else []) + like or None,
             )
         except (RuntimeError, ValueError, OSError) as error:
             return f"{name}: {error}"[:200]
@@ -785,7 +784,7 @@ def _take_pictures(folder: Path, html: str, spent: dict[str, int]) -> list[str]:
 
     orders = [(name, wish) for name, wish in _ordered(html).items() if not (folder / name).exists()]
     clips = [order for order in orders if order[0].lower().endswith(".mp4")]
-    wanted = [order for order in orders if order not in clips][:MOST_PICTURES] + clips[:MOST_CLIPS]
+    wanted = [order for order in orders if order not in clips][:most] + clips[:MOST_CLIPS]
     lost: list[str] = []
     with ThreadPoolExecutor(4) as pool:
         while wanted:
@@ -1198,9 +1197,13 @@ def make_drafts(
             if not _versions(here):
                 shown = _bring_sketch(target, idea, here / "v1")
                 works = here / originals.FOLDER
-                ask = lambda note: _ask_maker(note, (), model, spent)  # noqa: E731
-                school = (idea.get("direction") or {}).get("school")
-                masters = originals.bring(school, works, f"The piece: {idea['idea']}", ask)
+                told = idea.get("direction") or {}
+                ask = lambda note, seen=(): _ask_maker(note, seen, model, spent)  # noqa: E731
+                masters = originals.bring(
+                    told.get("school"), works, f"The piece: {idea['idea']}", ask, told.get("look", "")
+                )
+                if said := originals.look(works):  # by somebody who had the work in front of them
+                    told["look"] = said
                 shown += _bring_frames(_drawn(target, plan, number, spent), here / "v1")
                 note = _make_note(plan, idea, sheet, drawn=any(one.stem.startswith("meant") for one in shown))
                 note = f"{originals.text(works)}{_ORDER_LIKE if masters else ''}\n{note}"
@@ -1545,7 +1548,8 @@ def _take_decisions(html: str) -> tuple[str, list[dict[str, Any]]]:
 
 
 _ORDER_LIKE = (
-    'If a picture that you order should have the hand of one of them, add "like": "original-1" to the order.\n'
+    "Every picture that you order gets this work beside its prompt, so say what it shows and how it is cropped, and not in which "
+    'style. A picture that needs another hand gets "like": false.\n'
 )
 
 
@@ -1746,7 +1750,8 @@ def _drawn(target: Path, plan: dict[str, Any], number: int, spent: dict[str, int
 
     folder.mkdir(parents=True, exist_ok=True)
     works = target / str(number) / originals.FOLDER
-    masters, told = [(f"{one.stem}. {_LIKE}", one) for one in originals.there(works)], originals.text(works)
+    masters = originals.hand(works)
+    told = originals.led(works) if masters else ""
     draw("meant-1", views[0])
     first = folder / "meant-1.jpg"
     if first.is_file():

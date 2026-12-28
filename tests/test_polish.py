@@ -81,38 +81,58 @@ def museum(monkeypatch):
     monkeypatch.setattr(originals, "_get", lambda url: picture.getvalue())
 
 
-def test_the_named_work_is_found_and_not_one_by_a_namesake(tmp_path, museum):
+def test_the_named_work_is_found_and_not_one_by_a_namesake(museum):
     assert [one["title"] for one in originals.look_up("Henri de Toulouse-Lautrec", "Divan Japonais")] == [
         "Divan Japonais",
         "The Laundress",
     ]
-    found = originals.bring(SCHOOL, tmp_path / "originals")
-    assert [one.name for one in found] == ["original-1.jpg"] and max(Image.open(found[0]).size) == originals.LARGEST
-    said = originals.text(tmp_path / "originals")
-    assert "original-1 is Henri de Toulouse-Lautrec, Divan Japonais, 1893: Black that runs off" in said
-    assert "(no picture, from memory) Lucian Bernhard" in said  # rather a name than somebody else's picture
-    credit = json.loads((tmp_path / "originals" / originals.CREDITS).read_text())
-    assert credit["works"][0]["held"]["museum"] == "A"
-    museum_of = [{**HELD[0], "by": name, "title": "Bois du Monde"} for name in ("Louis Bois", "W. E. B. Du Bois")]
-    originals.MUSEUMS = (lambda who, work: iter(museum_of),)  # the fixture puts it back
+    others = ("Louis Bois", "W. E. B. Du Bois", "A. One; B. Two; C. Three; D. Four; W. E. B. Du Bois")
+    originals.MUSEUMS = (
+        lambda who, work: iter([{**HELD[0], "by": name} for name in others]),
+    )  # the fixture puts it back
     assert [one["by"] for one in originals.look_up("W. E. B. Du Bois", "Income")] == ["W. E. B. Du Bois"]
+
+
+def test_somebody_who_sees_the_works_chooses_one_hand(tmp_path, museum):
+    asked = []
+
+    def ask(note, pictures=()):
+        asked.append((note, [one.name for one in pictures]))
+        said = {"hand": "found-1", "decided": "Three inks, and black runs off", "look": "A red ground"}
+        return "Here: " + json.dumps(said)
+
+    works = tmp_path / "originals"
+    found = originals.bring(SCHOOL, works, "The piece: a beam", ask, "Cream paper")
+    assert [one.name for one in found] == ["original-1.jpg"] and max(Image.open(found[0]).size) == originals.LARGEST
+    note, seen = asked[0]
+    assert seen == ["found-1.jpg", "found-2.jpg"] and "Cream paper" in note and "“The Laundress”" in note
+    said = originals.text(works)
+    assert "Henri de Toulouse-Lautrec, “Divan Japonais”" in said and "Three inks, and black runs off." in said
+    assert "Bernhard" not in said and originals.look(works) == "A red ground"  # of several one gets the average
+    assert "is by Henri de Toulouse-Lautrec." in originals.led(works) and originals.hand(works) == [
+        ("the work", found[0])
+    ]
+    assert originals.bring(SCHOOL, works, "", ask) == found and len(asked) == 1
+    assert json.loads((works / originals.CREDITS).read_text())["hand"]["museum"] == "A"
     assert originals.bring(None, tmp_path / "none") == [] and originals.text(tmp_path / "none") == ""
 
 
 def test_who_is_nowhere_to_be_seen_is_followed_back_to_the_source(tmp_path, museum):
     asked = []
 
-    def ask(note):
+    def ask(note, pictures=()):
         asked.append(note)
-        return json.dumps({"school": SCHOOL})
+        return json.dumps({"hand": "found-2", "decided": "Flat"} if pictures else {"school": SCHOOL})
 
     modern = {"name": "Swiss posters", "originals": [{"who": "Josef Müller-Brockmann", "work": "Beethoven"}]}
-    found = originals.bring(modern, tmp_path / "originals", "The piece: a beam", ask)
-    assert [one.name for one in found] == ["original-1.jpg"] and len(asked) == 1
-    assert "Josef Müller-Brockmann" in asked[0] and "a beam" in asked[0]
-    said = originals.text(tmp_path / "originals")
-    assert "(no picture, from memory) Josef Müller-Brockmann" in said and "Divan Japonais" in said
-    assert originals.bring(modern, tmp_path / "originals", "", ask) == found and len(asked) == 1
+    assert len(originals.bring(modern, tmp_path / "originals", "The piece: a beam", ask)) == 1
+    assert len(asked) == 2 and "masters of Swiss posters" in asked[0] and "a beam" in asked[0]
+    assert "“The Laundress”" in originals.text(tmp_path / "originals")
+    nobody = lambda note, pictures=(): "{}"  # noqa: E731
+    assert originals.bring(modern, tmp_path / "names", "", nobody) == [] and not originals.hand(tmp_path / "names")
+    assert "nobody shows them freely: Josef Müller-Brockmann, Beethoven" in originals.text(tmp_path / "names")
+    with pytest.raises(ValueError, match="shows a free picture of a work by Josef"):
+        originals.bring({**modern, "name": "Josef Müller-Brockmann", "asked": True}, tmp_path / "no", "", nobody)
 
 
 def test_the_register_and_commons_give_only_what_is_free(monkeypatch):
@@ -169,6 +189,8 @@ def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, mon
     def ask(note, pictures, model, spent, names=()):
         if '"school"' in note:
             return json.dumps({"school": SCHOOL})
+        if '"hand"' in note:
+            return json.dumps({"hand": "found-1", "decided": "Black that runs off"})
         asked.append(note)
         assert names[0] == "original-1" and pictures[0].is_file()  # whoever decides and whoever builds sees the work
         if '{"bar"' in note:
@@ -207,6 +229,32 @@ def test_agents_get_the_numbers_and_both_roles(draft, monkeypatch, museum):
     assert "historian of design" in Path(first["note"]).read_text() and "school.json" in first["next"]
     (draft / "1/school.json").write_text(json.dumps({"school": SCHOOL}))
     note = Path(polish.polish_draft(draft, "1/v1")["note"])
-    assert "original-1.jpg" in note.read_text() and "What do they dare" in note.read_text()
+    assert "original-1.jpg" in note.read_text() and "What does the work dare" in note.read_text()
     assert note.parent.name == "v2" and (note.parent / "index.html").read_text() == PAGE
     assert all(one in note.read_text() for one in ("NUMBERS", "head of design", "custom properties", "system.json"))
+
+
+def test_every_new_picture_gets_the_hand_and_one_out_of_another_has_it_already(tmp_path, monkeypatch):
+    import dstack_media
+
+    made = {}
+
+    def draw(prompt, file, ref_images=None, **_):
+        made[file.name] = (prompt, [name for name, _ in ref_images or ()])
+        Image.new("RGB", (8, 8)).save(file)
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", draw)
+    works, version = tmp_path / "originals", tmp_path / "v2"
+    works.mkdir()
+    version.mkdir()
+    Image.new("RGB", (8, 8)).save(works / "original-1.jpg")
+    (works / originals.CREDITS).write_text(json.dumps({"hand": {"who": "Utagawa Hiroshige"}}))
+    orders = {
+        "a.png": {"prompt": "Rain"},
+        "b.png": {"prompt": "Night", "from": "a.png"},
+        "c.png": {"prompt": "Map", "like": False},
+    }
+    html = f'<script type="application/json" id="pictures">{json.dumps(orders)}</script>'
+    assert drafts._take_pictures(version, html, {"pictures": 0}) == []
+    assert made["a.png"][1] == ["the work"] and "is by Utagawa Hiroshige" in made["a.png"][0]
+    assert made["b.png"] == ("Night", ["base"]) and made["c.png"] == ("Map", [])

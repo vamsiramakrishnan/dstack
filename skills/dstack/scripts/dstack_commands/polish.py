@@ -261,11 +261,11 @@ The browser has measured it:
 2. **The system.** Read it out of that view, not out of a book, and not a calmer one than the piece has. As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves.
 3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? If its composition is only decent, compose it anew out of what is there: say what becomes how large, what is cropped where, what runs over the edge, where the words stand. Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
 4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
-5. **The pictures**, at most four of them. Where one is only handsome, or made by another hand than the rest, it is made anew out of itself: the same thing and the same people, and you say what changes in crop, light, line, ink and colour, and which original has the hand that it is missing.
+5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.
 
 Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
 
-Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "...", "like": "original-1, or an empty text"}}], "goes": ["..."]}}{enough}"""
+Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]}}{enough}"""
 _ENOUGH = """
 This is the second look. Say only what still falls short of what you decided, or what the changes have spoiled. If a view is there, leave it out."""
 _BUILD = """You are the engineer of the studio. The head of design has written down how this piece gets finished, and you make the file do exactly that. You see {names}.
@@ -279,7 +279,7 @@ How you do it:
 - Repair the cause where it stands. Do not lay new rules over old ones: a rule that no longer does anything goes.
 - What goes is taken out of the page, its style and its script. Whatever is left there still has to work, with a finger, a mouse and the keyboard.
 - Large lines get `text-wrap: balance`, or a break where the sentence breathes. No word stands alone in the last line.
-- A picture that is made anew is an order in the head: <script type="application/json" id="pictures">{{"new-name.webp": {{"prompt": "what changes, and that all else stays", "aspect": "16:9", "from": "the-old-one.webp", "like": "original-1"}}}}</script>. Leave "like" out where the specification names no original. Add "cut": true if the old one stands on a transparent ground. Then use the new name wherever the old one stood. If there is such a block, put the order into it.
+- A picture that is made anew is an order in the head: <script type="application/json" id="pictures">{{"new-name.webp": {{"prompt": "all that it shows, and how it is composed", "aspect": "16:9"}}}}</script>. If there is an original-1, it goes along by itself, so say no style, and do not name the old picture: it would win against the work. "from": "another-new-name.webp" makes one out of another, and its prompt then says what changes and that all else stays. Without an original, "from" is the old picture. Add "cut": true if the old one stands on a transparent ground. Then use the new name wherever the old one stood. If there is such a block, put the order into it.
 - Change nothing that the specification does not ask for.
 {lost}
 Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what this does, in a few words", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place, or an empty text"}}]}}. Take whole rules or lines as a passage, so that it stands there only once. Passages must not overlap.
@@ -296,7 +296,7 @@ The idea is: {idea}
 {ask}
 
 Answer with this JSON and nothing else: {{{as_json}}}"""
-_BAR = "First look long at the originals, and then at the piece. What do they dare, and with what certainty, that the piece only hints at? Name it for each. That difference is your work here. "
+_BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
 def _design_note(
@@ -329,6 +329,7 @@ def polish_draft(
     draft: str,
     *,
     taste: str | Path | None = None,
+    after: str | None = None,
     backend: str = "local",
     model: str = d.DEFAULT_MAKER,
 ) -> dict[str, Any]:
@@ -341,6 +342,10 @@ def polish_draft(
     names = [view.stem for view in views]
     works = here / originals.FOLDER
     school = (idea.get("direction") or {}).get("school")
+    if after:  # the user knows whose hand they want
+        who, _, work = (part.strip() for part in after.partition(","))
+        school = {"name": who, "asked": True, "originals": [{"who": who, "work": work}]}
+        shutil.rmtree(works, ignore_errors=True)
     if backend == "local":
         if not (works / originals.CREDITS).is_file() and not school:
             given = here / "school.json"
@@ -369,7 +374,7 @@ def polish_draft(
     if not (works / originals.CREDITS).is_file():
         if not school:
             school = read_json(d._ask_maker(_school_note(plan, idea, names), views, model, spent, names)).get("school")
-        ask = lambda note: d._ask_maker(note, views, model, spent, names)  # noqa: E731
+        ask = lambda note, seen=(): d._ask_maker(note, seen, model, spent, [one.stem for one in seen])  # noqa: E731
         originals.bring(school, works, f"The piece: {idea['idea']}", ask)
     masters = originals.there(works)
     for turn in range(2):  # what is built is looked at once more, by whoever decided it
@@ -399,7 +404,9 @@ def polish_draft(
         )
         if not turn:  # not before there is something to change, or a run that stopped would leave a copy as a version
             d._copy(start, new, None)
-        lost += "".join(f"- This picture could not be made: {one}\n" for one in d._take_pictures(new, better, spent))
+        lost += "".join(
+            f"- This picture could not be made: {one}\n" for one in d._take_pictures(new, better, spent, 24)
+        )
         page.write_text(better, encoding="utf-8")
         if len(d._seen(plan, new, fresh=True)[1]) > len(broken) and turn:  # the second look must not spoil the first
             page.write_text(html, encoding="utf-8")

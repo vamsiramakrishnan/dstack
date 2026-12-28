@@ -213,6 +213,10 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
                 "required": True,
                 "help": "The number of the draft, such as 2, or one version of it, such as 2/v3.",
             },
+            "--after": {
+                "help": "The master whose hand it gets, and a work if you have one in mind, such as 'William Nicholson, An Alphabet'. "
+                "Without it, dstack looks at works in museums and chooses."
+            },
             "--taste": {"help": "What this user liked and disliked before, such as TASTE.md."},
             "--backend": {
                 "choices": ("local", "gemini"),
@@ -240,7 +244,9 @@ def _run_drafts(args: argparse.Namespace) -> int | None:
     if args.action == "polish":
         return emit_action(
             args,
-            polish_draft(args.folder, args.draft, taste=args.taste, backend=args.backend, model=args.model),
+            polish_draft(
+                args.folder, args.draft, taste=args.taste, after=args.after, backend=args.backend, model=args.model
+            ),
             gate=True,
         )
     common = {"fonts": args.fonts, "backend": args.backend, "model": args.model}
