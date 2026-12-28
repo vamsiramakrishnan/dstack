@@ -636,9 +636,10 @@ def _ask_maker(
                 return text
             said = f"Gemini stopped before the end ({ended or 'no reason given'})."
             if ended == "MAX_TOKENS":  # it thought until no room was left for the answer, and would do so again
-                if body["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "low":
+                thinking = body["generationConfig"]["thinkingConfig"]
+                if thinking["thinkingLevel"] == "medium":
                     break
-                body["generationConfig"]["thinkingConfig"]["thinkingLevel"] = "low"
+                thinking["thinkingLevel"] = "medium"  # with "low" it found nothing wrong where words lay on a picture
                 continue
         except urllib.error.HTTPError as error:
             said = f"Gemini answered {error.code}: {error.read().decode(errors='replace')[:300]}"

@@ -833,4 +833,4 @@ def test_an_answer_that_ran_out_of_room_is_asked_for_with_less_thinking(monkeypa
     with pytest.raises(RuntimeError, match="MAX_TOKENS"):
         drafts._ask_maker("What is wrong?", [], "m", spent)
     server.shutdown()
-    assert levels == ["high", "low", "high", "low"]  # and not five times the same, for five dollars
+    assert levels == ["high", "medium", "high", "medium"]  # and not five times the same, for five dollars
