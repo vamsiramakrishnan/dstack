@@ -1,12 +1,13 @@
 /**
- * dstack Atomic Block: one small part builds every picture, figure and large word of a piece
+ * dstack Atomic Block: one small part builds the drawings, amounts and large words of a piece
  *
  * Draw something as you always would, with plain fills on a canvas. It is read as a grid, and a part is set at each
  * place of the grid. The part comes from the story: a stitch, a brick, a seed, a letter, a key of a keyboard, a dot. A dark
  * place gets a large part and a light place a small one, or every part keeps its size and only the ink changes.
  *
  * Use it when: the parts are the subject, or an amount has to be counted, and one thing has to hold a long piece together.
- * Wrong when: the thing has to be seen in its own surface, as food, skin and cloth do, or when the part means nothing here.
+ * Wrong when: the thing has to be seen in its own surface, as food, skin and cloth do, when the part means nothing here,
+ * or when every fact gets its pile of parts: 30 of them say nothing about 30 degrees. Never draw an amount that nobody gave.
  *
  *   const dog = readDrawing((ctx, w, h) => { ctx.fillStyle = "#111"; ctx.fill(new Path2D(outline)); }, 60, 40);
  *   setParts(ctx, dog, { pitch: 12, part: PARTS.dot });

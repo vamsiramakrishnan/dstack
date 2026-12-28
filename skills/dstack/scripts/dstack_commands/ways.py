@@ -117,8 +117,9 @@ WAYS: dict[str, How] = {
     "one-part-builds-all": How(
         "page",
         ("too-much", "changed"),
-        "Take one small thing out of the story, and build every picture, figure and large word from it. An amount is that "
-        "many of them, so that it can be counted, and what changes is where they stand",
+        "Take one small thing out of the story, and build the great sight of the piece from it. Where something comes in "
+        "numbers, such as people, places or metres, there are exactly that many of them to count. A temperature, a price or "
+        "an age is no crowd: say it in words",
         block="one-part-builds-all.js",
     ),
     # A chart
