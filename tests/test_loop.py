@@ -6,6 +6,7 @@ import io
 import json
 import shutil
 import subprocess
+import sys
 import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from email.message import Message
@@ -850,3 +851,191 @@ def test_a_way_that_the_user_asked_for_stays(piece):
     change(piece, "crowd", "red")
     rewrite(piece, made="drawn, as asked")
     assert play(piece, sketch=True, changed="all", why="Another")["kept"]
+
+
+@pytest.mark.parametrize("mode", ["all", "crowd", "cut", "fix"])
+def test_rejection_removes_only_files_owned_by_the_other_version(piece, mode):
+    play(piece)
+    before = json.loads(piece.read_text())
+    original = {name: (piece.parent / name).read_bytes() for name in goldfish._files(before)}
+    addition = piece.parent / "rival/extra.css"
+    addition.parent.mkdir()
+    addition.write_text("rival")
+    (piece.parent / "rival/notes.txt").write_text("unregistered work")
+    parts = json.loads(json.dumps(before["parts"]))
+    parts[-1]["files"].append("rival/extra.css")
+    rewrite(piece, parts=parts)
+    change(piece, "crowd", "red")
+    ask = {mode: True} if mode in ("cut", "fix") else {"changed": mode}
+    result = play(piece, better="old", closer="old", why="Try it", **ask)
+
+    assert not result["kept"]
+    assert not addition.exists()
+    assert result["removed"] == ["rival/extra.css"]
+    assert json.loads(piece.read_text())["parts"] == before["parts"]
+    assert all((piece.parent / name).read_bytes() == data for name, data in original.items())
+    assert (piece.parent / "rival/notes.txt").read_text() == "unregistered work"
+    assert (piece.parent / ".piece/2/rival/extra.css").read_text() == "rival"
+    assert (piece.parent / "packet-2/1/A_1.png").is_file()
+
+
+def test_a_rejected_plugin_cannot_break_the_next_glob_build(piece):
+    plugins = piece.parent / "plugins"
+    plugins.mkdir()
+    (plugins / "base.py").write_text("value = 1\n")
+    rewrite(piece, shared=["frame.css", "plugins/base.py"])
+
+    def build():
+        return subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "from pathlib import Path\nfor p in Path('plugins').glob('*.py'): compile(p.read_text(), str(p), 'exec')",
+            ],
+            cwd=piece.parent,
+            capture_output=True,
+            text=True,
+        )
+
+    assert build().returncode == 0
+    play(piece)
+    (plugins / "rejected.py").write_text("this cannot compile !!!")
+    rewrite(piece, shared=["frame.css", "plugins/base.py", "plugins/rejected.py"])
+    change(piece, "crowd", "red")
+    assert build().returncode != 0
+    assert not play(piece, better="old", changed="all", why="Plugin experiment")["kept"]
+    built = build()
+    assert built.returncode == 0, built.stderr
+
+
+def test_renamed_deliverables_and_views_follow_the_selected_version_in_both_directions(piece):
+    play(piece)
+    old = json.loads(piece.read_text())
+    rival = piece.parent / "rival.png"
+    Image.new("RGB", (60, 40), "red").save(rival)
+    change(piece, "crowd", "red")
+    rewrite(piece, deliver=["rival.png"], views=["rival.png"], does="too-much")
+    result = play(piece, better="old", changed="all", why="Another output")
+    assert not result["kept"]
+    restored = json.loads(piece.read_text())
+    assert (restored["deliver"], restored["views"], restored["does"]) == (old["deliver"], old["views"], old["does"])
+    assert not rival.exists()
+
+    accepted = goldfish.judge(piece, piece.parent / "answers-2.json", closer="new")
+    assert accepted["kept"] and rival.is_file()
+    assert json.loads(piece.read_text())["deliver"] == ["rival.png"]
+    assert not (piece.parent / "view.png").exists()
+    assert not goldfish.judge(piece, piece.parent / "answers-2.json", closer="old")["kept"]
+    assert (piece.parent / "view.png").is_file() and not rival.exists()
+
+
+def test_rejudging_the_same_decision_preserves_newer_files_and_edits(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    rewrite(piece, shared=["frame.css", "extra.css"])
+    (piece.parent / "extra.css").write_text("rival")
+    assert not play(piece, better="old", changed="all", why="Another")["kept"]
+    change(piece, "crowd", "blue")
+    (piece.parent / "extra.css").write_text("newer work")
+    result = goldfish.judge(piece, piece.parent / "answers-2.json", story="fits")
+    assert not result["kept"] and "removed" not in result and "put_back" not in result
+    assert (piece.parent / "crowd.css").read_text() == "blue"
+    assert (piece.parent / "extra.css").read_text() == "newer work"
+
+
+def test_incomplete_answers_do_not_start_rolling_back(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    goldfish.ask_goldfish(piece, piece.parent / "packet-2", changed="all", why="Another")
+    before = {file: file.read_bytes() for file in piece.parent.rglob("*") if file.is_file()}
+    answers = piece.parent / "incomplete.json"
+    answers.write_text("[]")
+    with pytest.raises(ValueError, match="no answers"):
+        goldfish.judge(piece, answers)
+    assert all(file.read_bytes() == content for file, content in before.items())
+
+
+def test_a_missing_archive_stops_recovery_before_removing_working_files(piece, monkeypatch):
+    play(piece)
+    change(piece, "crowd", "red")
+    (piece.parent / "extra.css").write_text("rival")
+    rewrite(piece, shared=["frame.css", "extra.css"])
+    goldfish.ask_goldfish(piece, piece.parent / "packet-2", changed="all", why="Another")
+    (piece.parent / ".piece/1/hero.css").unlink()
+    before = {name: (piece.parent / name).read_bytes() for name in goldfish._files(json.loads(piece.read_text()))}
+    # Reuse the ordinary offline answer writer for the pending round.
+    monkeypatch.setattr(goldfish, "ask_goldfish", lambda *args, **kwargs: None)
+    with pytest.raises(ValueError, match="Cannot restore round 1.*hero.css"):
+        play(piece, number=2, better="old", changed="all", why="Another")
+    assert all((piece.parent / name).read_bytes() == data for name, data in before.items())
+
+
+@pytest.mark.parametrize("name", ["extra.css", "crowd.css"])
+def test_a_later_edit_stops_a_reversal_before_any_working_file_changes(piece, name):
+    play(piece)
+    change(piece, "crowd", "red")
+    (piece.parent / "extra.css").write_text("rival")
+    rewrite(piece, shared=["frame.css", "extra.css"])
+    assert play(piece, changed="all", why="Another")["kept"]
+    (piece.parent / name).write_text("newer work")
+    before = {file: file.read_bytes() for file in piece.parent.glob("*.css")}
+    with pytest.raises(ValueError, match="newer work"):
+        goldfish.judge(piece, piece.parent / "answers-2.json", closer="old")
+    assert all(file.read_bytes() == data for file, data in before.items())
+    assert json.loads(piece.read_text())["rounds"][-1]["kept"]
+
+
+@pytest.mark.parametrize("name", ["piece.json", ".piece/1/hero.css", ".piece/rounds.json"])
+def test_the_loop_cannot_treat_its_plan_or_archive_as_rival_files(piece, name):
+    play(piece)
+    change(piece, "crowd", "red")
+    rewrite(piece, shared=[name])
+    with pytest.raises(ValueError, match="working file"):
+        goldfish.ask_goldfish(piece, piece.parent / "packet-2", changed="all", why="Another")
+    assert (piece.parent / ".piece/1/hero.css").read_text() == "hero"
+    assert not (piece.parent / ".piece/2").exists()
+
+
+def test_a_deferred_sketch_output_created_after_ask_is_left_alone(piece, monkeypatch):
+    rewrite(piece, deliver=["movie.mp4"])
+    play(piece, sketch=True)
+    change(piece, "crowd", "red")
+    goldfish.ask_goldfish(piece, piece.parent / "packet-2", sketch=True, changed="all", why="Another")
+    (piece.parent / "movie.mp4").write_text("finished after ask")
+    monkeypatch.setattr(goldfish, "ask_goldfish", lambda *args, **kwargs: None)
+    assert not play(piece, number=2, better="old")["kept"]
+    assert (piece.parent / "movie.mp4").read_text() == "finished after ask"
+
+
+def test_old_rounds_without_a_file_manifest_still_restore_and_remove_declared_additions(piece):
+    play(piece)
+    record = piece.parent / ".piece/rounds.json"
+    rounds = json.loads(record.read_text())
+    rounds[0].pop("files", None)
+    for key in ("deliver", "does", "keep"):
+        rounds[0]["plan"].pop(key, None)
+    record.write_text(json.dumps(rounds))
+    change(piece, "crowd", "red")
+    (piece.parent / "extra.css").write_text("rival")
+    rewrite(piece, shared=["frame.css", "extra.css"])
+    assert not play(piece, better="old", changed="all", why="Another")["kept"]
+    assert not (piece.parent / "extra.css").exists()
+    assert (piece.parent / "crowd.css").read_text() == "crowd"
+
+
+def test_originality_never_overrides_losing_the_first_look(piece):
+    play(piece)
+    change(piece, "crowd", "red")
+    result = play(piece, better="new", friend=("yes", "no"), new=(CROWD, SECOND), changed="all", why="Bolder")
+    assert not result["kept"] and "Fewer of them look at the right thing" in result["reason"]
+
+
+@pytest.mark.parametrize("medium", goldfish.FREE)
+def test_the_second_sketch_requires_another_declared_way_before_a_packet_is_written(piece, medium):
+    rewrite(piece, medium=medium, made="drawn")
+    play(piece, sketch=True)
+    change(piece, "crowd", "red")
+    with pytest.raises(ValueError, match="Both sketches are drawn"):
+        goldfish.ask_goldfish(piece, piece.parent / "packet-2", sketch=True, changed="all", why="Another")
+    assert not (piece.parent / "packet-2").exists()
+    assert len(json.loads(piece.read_text())["rounds"]) == 1

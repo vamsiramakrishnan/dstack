@@ -146,12 +146,7 @@ def _load(path: str | Path, sketch: bool | None = None) -> tuple[Path, dict[str,
         *(file for part in plan.get("parts") or [] for file in part.get("files") or ()),
         *_shared(plan),
     ]
-    root = source.parent.resolve()
-    wrong += [
-        f"{file} is outside the folder of the plan."
-        for file in every
-        if not (root / file).resolve().is_relative_to(root)
-    ]
+    _check_files(source, every)
     later = set(plan.get("deliver") or ()) - set(views) if sketch else set()
     wrong += [f"{file} does not exist." for file in every if file not in later and not (source.parent / file).is_file()]
     if len(set(names)) != len(names) or not all(names):
@@ -226,12 +221,40 @@ def _files(plan: dict[str, Any]) -> list[str]:
     )
 
 
+def _check_files(source: Path, files: Sequence[str]) -> None:
+    """Keep working files separate from the plan, round records and archived copies."""
+    root, store = source.parent.resolve(), _store(source)
+    if store.is_symlink():
+        raise ValueError(f"{store} must be a local archive directory.")
+    for file in files:
+        path = Path(file)
+        target = (root / path).resolve()
+        if path.is_absolute() or ".." in path.parts or not target.is_relative_to(root):
+            raise ValueError(f"{file} is outside the folder of the plan.")
+        if target == source.resolve() or target.is_relative_to(root / store.name) or target != root / path:
+            raise ValueError(f"{file} must be a working file, separate from the plan, archive and symbolic links.")
+
+
 def _best(plan: dict[str, Any]) -> dict[str, Any] | None:
     return next((entry for entry in reversed(plan["rounds"]) if entry.get("kept")), None)
 
 
 ALSO = {"idea": 2, "proof": 2, "numbers": 3}  # packets of their own, and how many read each
-_IDEA = ("say", "turn", "idea", "breaks", "made", "fades", "look_from", "views", "shared", "parts")
+_IDEA = (
+    "say",
+    "turn",
+    "idea",
+    "breaks",
+    "does",
+    "made",
+    "fades",
+    "look_from",
+    "deliver",
+    "views",
+    "shared",
+    "parts",
+    "keep",
+)
 
 
 def _proof_note(brief: str, views: int, sketch: bool) -> str:
@@ -452,12 +475,14 @@ def ask_goldfish(
         if stale and not sketch:
             raise ValueError(f"{', '.join(stale)} still shows the version before this change. Render it again.")
     number = len(plan["rounds"]) + 1
+    saved_files = []
     for file in _files(plan):
         if not (folder / file).is_file() or _mark(folder / file) in _stand_ins(plan):
             continue  # a sketch has no finished files yet, or only the copy of an earlier one
         copy = _store(source) / str(number) / file
         copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / file, copy)
+        saved_files.append(file)
 
     # Critics often take the version that they see first. So half of them get the new one as A, and half as B.
     sides = [{"A": number}]
@@ -483,6 +508,7 @@ def ask_goldfish(
         (packet / "NOTE.txt").write_text(note, encoding="utf-8")
         packets.append((pictures, note))
     entry = {"round": number, "changed": changed, "why": why.strip(), "sides": sides, "boxes": _boxes(plan)}
+    entry["files"] = saved_files
     entry |= {name: True for name, on in (("cut", cut), ("fix", fix), ("sketch", sketch)) if on}
     # A rival has another idea and other parts. If it loses, the plan has to go back with the files.
     entry["plan"] = json.loads(json.dumps({key: plan[key] for key in _IDEA if key in plan}))
@@ -742,6 +768,68 @@ def _seen(plan: dict[str, Any], answers: Sequence[dict[str, Any]], which: str, n
     }
 
 
+def _restore(
+    source: Path, plan: dict[str, Any], stored: dict[str, Any], outgoing: dict[str, Any]
+) -> tuple[list[str], list[str]]:
+    """Switch between saved rounds. Only the outgoing round's own unchanged files may be removed."""
+    root = source.parent
+    snapshot, other = (_store(source) / str(one["round"]) for one in (stored, outgoing))
+    outgoing_files = outgoing.get("files")
+    if outgoing_files is None:
+        outgoing_files = [file for file in _files(plan) if (other / file).is_file()]
+    saved_plan = stored.get("plan") or {}
+    if "files" in stored:
+        for key in _IDEA:
+            plan.pop(key, None)
+    plan.update(json.loads(json.dumps(saved_plan)))
+    wanted = _files(plan)
+    _check_files(source, [*outgoing_files, *wanted])
+    # Older rounds did not record which sketch deliverables were already on disk.
+    saved = stored.get("files")
+    if saved is None:
+        saved = [
+            file
+            for file in wanted
+            if not stored.get("sketch")
+            or file not in plan["deliver"]
+            or file in plan["views"]
+            or (snapshot / file).is_file()
+        ]
+    if not set(saved).issubset(wanted):
+        raise ValueError(f"Cannot restore round {stored['round']}: files do not match its plan.")
+    for folder, names in ((snapshot, saved), (other, outgoing_files)):
+        if folder.is_symlink() or any((folder / name).resolve() != folder.resolve() / name for name in names):
+            raise ValueError(f"Cannot restore through a symbolic link in {folder}.")
+    missing = [file for file in saved if not (snapshot / file).is_file()]
+    if missing:
+        raise ValueError(f"Cannot restore round {stored['round']}: saved files are missing: {', '.join(missing)}.")
+
+    # Check before touching working files. A new edit may have landed while the critics were looking.
+    selected = {Path(file) for file in saved}
+    removed, restored = [], []
+    for file in outgoing_files:
+        target, copy = root / file, other / file
+        if not target.is_file():
+            continue
+        if Path(file) in selected and _digest(target) == _digest(snapshot / file):
+            continue
+        if not copy.is_file() or _digest(target) != _digest(copy):
+            raise ValueError(f"Cannot restore over newer work in {file}. Save it separately before judging again.")
+        if Path(file) not in selected:
+            removed.append(file)
+    for file in saved:
+        copy, target = snapshot / file, root / file
+        if not target.is_file() or _digest(copy) != _digest(target):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(copy, target)
+            restored.append(file)
+    for file in removed:
+        (root / file).unlink()
+    for part in plan["parts"]:
+        part["boxes"] = stored["boxes"].get(part["name"], part.get("boxes"))
+    return restored, removed
+
+
 def judge(
     path: str | Path,
     answers_file: str | Path,
@@ -833,27 +921,12 @@ def judge(
             reason += " All of them took the version that they saw first, so they see no real difference."
         if closer in ("new", "old") and not fell:
             reason += f" What the {closer} one tells is closer to what you meant, and that comes first."
+    previous = _best(plan)
     entry["kept"], entry["reason"] = kept, reason
-    restored = []
+    restored, removed = [], []
     if kept != (before is not False):  # the folder holds the other version. Do not touch newer work without a reason
-        stored = _best(plan)
-        if entry.get("changed") == "all":
-            plan |= json.loads(json.dumps(stored.get("plan") or {}))
-        elif entry.get("cut"):  # a part that was taken out comes back whole, with its files and its place
-            plan |= {
-                key: json.loads(json.dumps(stored["plan"][key]))
-                for key in ("parts", "shared")
-                if key in stored.get("plan", {})
-            }
-        for file in _files(plan):
-            copy = _store(source) / str(stored["round"]) / file
-            target = source.parent / file
-            if copy.is_file() and not (target.is_file() and _digest(copy) == _digest(target)):
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(copy, target)
-                restored.append(file)
-        for part in plan["parts"]:
-            part["boxes"] = stored["boxes"].get(part["name"], part.get("boxes"))
+        stored, outgoing = (entry, previous) if kept else (previous, entry)
+        restored, removed = _restore(source, plan, stored, outgoing)
     now = seen[_best(plan)["round"]]
     entry |= {"first_right": now["first_right"], "then_right": now["then_right"]}
 
@@ -938,6 +1011,7 @@ def judge(
         "kept": kept,
         "reason": reason,
         **({"put_back": restored} if restored else {}),
+        **({"removed": removed} if removed else {}),
         "would_tell_a_friend": now["friend"],
         **({"idea_fills": filled} if filled else {}),
         "looked_first_at": now["first"],

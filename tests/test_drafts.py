@@ -211,6 +211,82 @@ def test_a_wrong_request_says_what_is_wrong_before_it_costs_anything(tmp_path, m
     assert maker.asked == []
 
 
+@pytest.mark.parametrize("changed", ["html", "asset", "view", "size"])
+def test_a_cached_look_matches_the_current_piece(tmp_path, monkeypatch, changed):
+    version = tmp_path / "v1"
+    version.mkdir()
+    (version / "index.html").write_text(PAGE)
+    (version / "beam.png").write_bytes(b"original picture")
+    plan = {"medium": "page", "size": None}
+    rendered = []
+
+    def render(plan, folder):
+        rendered.append(((folder / "index.html").read_text(), (folder / "beam.png").read_bytes(), plan["size"]))
+        Image.new("RGB", (8, 8), "white").save(folder / "first.jpg")
+        return [folder / "first.jpg"], []
+
+    monkeypatch.setattr(drafts, "_render", render)
+    drafts._seen(plan, version)
+    drafts._seen(plan, version)
+    assert len(rendered) == 1  # identical sources still reuse the look
+    if changed == "html":
+        (version / "index.html").write_text(PAGE.replace("One night", "Two nights"))
+    elif changed == "asset":
+        (version / "beam.png").write_bytes(b"replacement picture")
+    elif changed == "view":
+        (version / "first.jpg").unlink()
+    else:
+        plan["size"] = (2400, 3400)
+    views, _ = drafts._seen(plan, version)
+    assert len(rendered) == 2
+    assert all(view.is_file() for view in views)
+    drafts._seen(plan, version)
+    assert len(rendered) == 2
+
+
+def test_a_cached_look_without_source_identity_is_taken_again(tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text(PAGE)
+    (tmp_path / "seen.json").write_text(json.dumps({"views": ["missing.jpg"], "broken": []}))
+    rendered = []
+
+    def render(plan, folder):
+        rendered.append(folder)
+        return [], ["current faults"]
+
+    monkeypatch.setattr(drafts, "_render", render)
+    assert drafts._seen({"medium": "page", "size": None}, tmp_path) == ([], ["current faults"])
+    assert rendered == [tmp_path]
+
+
+def test_incomplete_and_failed_renders_cannot_supply_old_views(tmp_path, monkeypatch):
+    plan = {"medium": "picture", "size": (1200, 1700)}
+    html = tmp_path / "index.html"
+    html.write_text("first")
+    calls = []
+
+    def render(plan, folder):
+        calls.append(html.read_text())
+        (folder / "first.jpg").write_text(html.read_text())
+        if html.read_text() == "failure":
+            raise OSError("interrupted")
+        (folder / "picture.png").write_text(html.read_text())
+        return [folder / "first.jpg"], []
+
+    monkeypatch.setattr(drafts, "_render", render)
+    (tmp_path / "seen.json").write_text("{")
+    drafts._seen(plan, tmp_path)
+    (tmp_path / "picture.png").unlink()
+    drafts._seen(plan, tmp_path)
+    assert (tmp_path / "picture.png").is_file()
+    html.write_text("failure")
+    with pytest.raises(OSError, match="interrupted"):
+        drafts._seen(plan, tmp_path)
+    html.write_text("first")
+    drafts._seen(plan, tmp_path)
+    assert calls == ["first", "first", "failure", "first"]
+    assert (tmp_path / "first.jpg").read_text() == "first"
+
+
 @pytest.mark.browser
 def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp_path):
     folder = tmp_path / "v1"

@@ -18,6 +18,7 @@ What the first tries taught:
 from __future__ import annotations
 
 import base64
+import hashlib
 import http.client
 import io
 import json
@@ -111,6 +112,20 @@ _CUT_OFF = """() => {
 }"""
 _BROWSERS = threading.Semaphore(2)  # each one takes a processor and a gigabyte
 _CSS_WIDTH = 1200  # a fixed piece is laid out at this width and photographed larger
+_GENERATED = (
+    "seen.json",
+    "note.txt",
+    "missing.txt",
+    "first.jpg",
+    "first-phone.jpg",
+    "laptop.jpg",
+    "phone.jpg",
+    "screen.jpg",
+    "states.jpg",
+    "slides.jpg",
+    "picture.png",
+    "chart.png",
+)
 
 _CONVICTION = """Make it with conviction:
 - One thing is far bigger, stranger or more beautiful than all the rest. Everything else serves it and stays quiet.
@@ -482,7 +497,7 @@ def _overview(folder: Path, plan: dict[str, Any]) -> Path | None:
     """All first looks on one sheet: a row for each draft, a column for each version."""
     rows = [
         [(f"{number} / {one.name}", Image.open(one / "first.jpg").convert("RGB")) for one in _versions(folder / str(number))
-         if (one / "first.jpg").is_file()][-3:]
+         if (one / "seen.json").is_file() and (one / "first.jpg").is_file()][-3:]
         for number in range(1, len(plan["ideas"]) + 1)
     ]  # fmt: skip
     rows = [row for row in rows if row]
@@ -721,14 +736,33 @@ def _look_again(
 
 
 def _seen(plan: dict[str, Any], version: Path, *, fresh: bool = False) -> tuple[list[Path], list[str]]:
-    """The pictures of a version. They are taken once, because looking takes longer than reading."""
+    """Reuse a look only while its sources, render size and saved views are still there."""
+    digest = hashlib.sha256(json.dumps([plan["medium"], plan["size"]]).encode())
+    for file in sorted(version.rglob("*")):
+        if file.is_file() and file.relative_to(version).as_posix() not in _GENERATED:
+            digest.update(json.dumps(file.relative_to(version).as_posix()).encode())
+            with file.open("rb") as asset:
+                digest.update(hashlib.file_digest(asset, "sha256").digest())
+    inputs = digest.hexdigest()
     kept = version / "seen.json"
     if kept.is_file() and not fresh:
-        old = json.loads(kept.read_text(encoding="utf-8"))
-        return [version / name for name in old["views"]], old["broken"]
+        try:
+            old = json.loads(kept.read_text(encoding="utf-8"))
+        except ValueError:
+            old = None
+        if isinstance(old, dict) and old.get("inputs") == inputs and old.get("views") and "broken" in old:
+            required = [*old["views"], "first.jpg"]
+            if plan["medium"] in _CANVAS:
+                required.append(f"{plan['medium']}.png")
+            if all(name in _GENERATED and (version / name).is_file() for name in required):
+                return [version / name for name in old["views"]], old["broken"]
+    # A partial render must not leave a valid-looking cache for the previous contents.
+    kept.unlink(missing_ok=True)
     with _BROWSERS:
         views, broken = _render(plan, version)
-    kept.write_text(json.dumps({"views": [view.name for view in views], "broken": broken}), encoding="utf-8")
+    kept.write_text(
+        json.dumps({"inputs": inputs, "views": [view.name for view in views], "broken": broken}), encoding="utf-8"
+    )
     return views, broken
 
 
@@ -746,16 +780,7 @@ def _write(folder: Path, answer: str, sheet: Path | None, spent: dict[str, int])
 
 def _copy(old: Path, new: Path, sheet: Path | None, *, without_page: bool = False) -> None:
     """The pictures and fonts of the last version, and its page. Not what was seen or noted then."""
-    made = ("seen.json", "note.txt", "missing.txt", "first.jpg", "first-phone.jpg", "laptop.jpg", "phone.jpg")
-    skip = [
-        *made,
-        "screen.jpg",
-        "states.jpg",
-        "slides.jpg",
-        "picture.png",
-        "chart.png",
-        *(["index.html"] if without_page else []),
-    ]
+    skip = [*_GENERATED, *(["index.html"] if without_page else [])]
     shutil.copytree(old, new, ignore=shutil.ignore_patterns(*skip), dirs_exist_ok=True)
     _link_fonts(new, sheet)
 
