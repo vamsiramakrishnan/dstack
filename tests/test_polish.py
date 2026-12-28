@@ -267,7 +267,9 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
 
     prompts, asked = [], []
     css = "body{background:#111}" + "p{color:#eee}" * 20
-    sheets = {"drawings": [{"view": "phone-01", "says": "One lamp in the dark", "words": ["Stay"]}]}
+    sheets = {
+        "drawings": [{"view": "phone-01", "says": "One lamp in the dark", "enormous": "31 steps", "words": ["Stay"]}]
+    }
 
     def draw(prompt, file, ref_images=None, aspect_ratio=None, **_):
         prompts.append((prompt, aspect_ratio, [name for name, _ in ref_images]))
@@ -306,4 +308,4 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
         and shown == ["the work"]
     )
     assert "meant-1-phone" in asked[0][1] and "Build these views as they are drawn" in asked[0][0]
-    assert "too long to arrive" in asked[1][0]
+    assert "too long to arrive" in asked[1][0] and "Enormous on it: “31 steps”" in prompt
