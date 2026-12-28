@@ -272,6 +272,14 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     sheets = {
         "drawings": [{"view": "phone-01", "says": "One lamp in the dark", "enormous": "31 steps", "words": ["Stay"]}]
     }
+    sheets["drawings"].append(
+        {
+            "view": "laptop-02",
+            "says": "A night",
+            "words": ["One"],
+            "repeats": [{"name": "Two guests", "says": "Two cups"}],
+        }
+    )
 
     def draw(prompt, file, ref_images=None, aspect_ratio=None, **_):
         prompts.append((prompt, aspect_ratio, [name for name, _ in ref_images]))
@@ -301,10 +309,15 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     assert (draft / "1/v2/meant-1-phone.jpg").is_file()  # so that a picture can be made out of the sheet
     page = (draft / "1/v2/index.html").read_text()
     assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
-    (prompt, shape, shown), (wordless, _, base) = prompts
+    (part,) = [one for one in prompts if "“Two guests”" in one[0]]
+    assert "Two cups" in part[0] and part[2] == ["the work", "the sheet"]
+    assert "part-2-01.jpg is “Two guests”" in asked[0][0] and "part-2-01.jpg is not on the page yet" in asked[2][0]
+    assert (draft / "1/v2/part-2-01.jpg").is_file()
+    prompt, shape, shown = next(one for one in prompts if one[1] == "9:16")
+    wordless, _, base = next(one for one in prompts if one[0].startswith("Exactly this picture"))
     assert "without any word" in wordless and base == ["the picture"]
     assert (
-        "ground-1-phone.jpg are these sheets" in asked[0][0]
+        "ground-1-phone.jpg, ground-2.jpg are these sheets" in asked[0][0]
         and "ground-1-phone.jpg is not on the page yet" in asked[2][0]
     )
     assert (

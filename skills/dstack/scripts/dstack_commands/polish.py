@@ -24,6 +24,8 @@ from . import originals
 from .direction import SYSTEM, read_json
 
 POLISHED = "polished.json"
+PARTS = "parts.json"  # which picture belongs to which of the things that come back
+MOST_PARTS = 24
 # Every line of words in the window: what it is set in, and where it stands.
 _WORDS = """() => {
   const found = [], unseen = one => { for (let box = one; box; box = box.parentElement) { const look = getComputedStyle(box);
@@ -294,9 +296,12 @@ _SHEETS = """You see {names}. The request was:
 
 The idea is: {idea}
 {originals}
-The piece is made anew in this hand, and before anybody builds it, a painter who has the work in front of them composes up to four sheets: the first view, the ones that carry most, and one for a phone. Choose them from the whole length of the piece, one of each kind that it has, also a list or a table. For each say what one has to understand or feel there without reading, which few words are the enormous ones, and which other words lead, exactly as they are in the piece. The enormous ones are what the view has to tell, never a name of the site, a menu or a label. Leave out everything that is only there to be used, such as menus, search, buttons and links: the engineer puts it in later, in the same hand. Seldom more than thirty words on a sheet. The painter composes. So do not say where anything stands, how large it is or how the piece does it now: whoever gets a layout draws the old page in new colours.
+The piece is made anew in this hand, and before anybody builds it, a painter who has the work in front of them composes up to five sheets: the first view, the ones that carry most, and one for a phone. Choose them from the whole length of the piece, one of each kind that it has, also a list or a table. What comes back three times or more, like entries, steps or chapters, is most of a long piece: draw one of them as its sheet, and list all of them under \"repeats\", because each gets a picture that shows only what this one is about, as a thing or an event that can be seen. For each sheet say what one has to understand or feel there without reading, which few words are the enormous ones, and which other words lead, exactly as they are in the piece. The enormous ones are what the view has to tell, never a name of the site, a menu or a label. Leave out everything that is only there to be used, such as menus, search, buttons and links: the engineer puts it in later, in the same hand. Seldom more than thirty words on a sheet. The painter composes. So do not say where anything stands, how large it is or how the piece does it now: whoever gets a layout draws the old page in new colours.
 
-Answer with this JSON and nothing else: {{"drawings": [{{"view": "laptop-01", "says": "what one understands there without reading, and what stands against what", "enormous": "the few words that are enormous", "words": ["the other words that lead, in order"]}}]}}"""
+Answer with this JSON and nothing else: {{"drawings": [{{"view": "laptop-01", "says": "what one understands there without reading, and what stands against what", "enormous": "the few words that are enormous", "words": ["the other words that lead, in order"], "repeats": [{{"name": "its title, as in the piece", "says": "what one sees that is true of this one alone"}}]}}]}}"""
+_PART = """{hand}The picture called "the sheet" is one of a row of things in the same piece, already drawn in this hand. Draw another one of the row, for “{name}”. What one sees: {says}
+
+It is recognised as the same hand and the same row, and still nobody would take one for the other: its main thing, its scale, its crop and where it is heavy and where it is empty are its own. Full to the edges, seen flat, without any word, number or letter. Leave one part of the scene calm, where words will stand."""
 _SHEET = """{hand}Make one full sheet, seen flat, filled to its edges{phone}. It belongs to a piece whose idea is: {idea}
 
 What one understands here without reading: {says}
@@ -337,7 +342,8 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. The files {grounds} are these sheets without their words, and lie next to the page already. Each of them is what its view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them. All of them are on the page when you are done, because that is checked. Boxes, cards and bars of the old layout that stood there go. If a view is longer than its sheet, like a list, the sheet opens it, and what follows is composed out of its parts. What moves, or what somebody can use, is its own picture that you order out of the same sheet, "from": "meant-1.jpg", with "cut": true. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
+_EACH = """What comes back has a picture of its own for each: {parts}. Each stands with its own one, large, and the place, the crop and the side of the words change from one to the next. Every file name stands written out in the page, and a picture further down loads lazily. It stays easy to run through, to search and to jump in. """
+_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. Do not rebuild in code what the painter has drawn, because shapes in code are always weaker. {parts}The files {grounds} are these sheets without their words, and lie next to the page already. Each of them is what its view shows, over the whole window, and the words stand on it as real text, as large and exactly where the painter has put them, without a patch behind them. Measure which share of the width of the sheet the enormous words take, and give them the same share of the window. All of them are on the page when you are done, because that is checked. Boxes, cards and bars of the old layout that stood there go. If a view is longer than its sheet, like a list, the sheet opens it, and what follows is composed out of its parts. What moves, or what somebody can use, is its own picture that you order out of the same sheet, "from": "meant-1.jpg", with "cut": true. A view without a sheet of its own gets a picture out of the sheet that is closest to it. Make sure that text on a picture can be read, that it is never cut off, and that a phone gets the upright sheet. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
 """
 _WORDLESS = "Exactly this picture, with nothing moved and nothing added, only without any word, number or letter. What lies behind them goes on as it does around them, calm enough that other words can stand there."
 _LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
@@ -382,7 +388,42 @@ def _draw(plan: dict[str, Any], here: Path, views: Sequence[Path], model: str, s
         return file
 
     with ThreadPoolExecutor(4) as pool:
-        return [file for file in pool.map(draw, enumerate(asked, start=1)) if file]
+        sheets = [file for file in pool.map(draw, enumerate(asked, start=1)) if file]
+    _repeat(folder, works, asked, spent)
+    return sheets
+
+
+def _repeat(folder: Path, works: Path, asked: Sequence[dict[str, Any]], spent: dict[str, int]) -> None:
+    """A picture for each of the things that come back. Without one, the longest part of a piece stays a plain list."""
+    from dstack_media import generate_nb3_image
+
+    rows = [
+        (folder / f"part-{number}-{at:02}.jpg", folder / f"meant-{number}.jpg", one)
+        for number, view in enumerate(asked, start=1)
+        for at, one in enumerate(view.get("repeats") or (), start=1)
+        if isinstance(one, dict) and one.get("name") and one.get("says")
+    ]
+
+    def draw(row: tuple[Path, Path, dict[str, Any]]) -> tuple[str, str] | None:
+        file, sheet, one = row
+        if not sheet.is_file():
+            return None
+        note = _PART.format(hand=originals.led(works), name=one["name"], says=one["says"])
+        try:
+            generate_nb3_image(note, file, aspect_ratio="3:2", fmt="JPEG", ref_images=[*originals.hand(works), ("the sheet", sheet)])  # fmt: skip
+        except (RuntimeError, ValueError, OSError):
+            return None
+        spent["pictures"] += 1
+        return file.name, one["name"]
+
+    with ThreadPoolExecutor(4) as pool:
+        made = dict(filter(None, pool.map(draw, rows[:MOST_PARTS])))
+    if made:
+        (folder / PARTS).write_text(json.dumps(made, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _parts(folder: Path) -> dict[str, str]:
+    return read_json((folder / PARTS).read_text(encoding="utf-8")) if (folder / PARTS).is_file() else {}
 
 
 def _ground(sheet: Path) -> Path:
@@ -507,6 +548,9 @@ def polish_draft(
         originals.bring(school, works, f"The piece: {idea['idea']}", ask)
     masters = originals.there(works)
     drawn = _draw(plan, here, views, model, spent) if masters else []
+    parts = _parts(here / "hand") if drawn else {}
+    given = [*_grounds(drawn), *(here / "hand" / name for name in parts)]
+    each = _EACH.format(parts="; ".join(f"{file} is “{name}”" for file, name in parts.items())) if parts else ""
     for turn in range(3 if masters else 2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
         shown = [*(one.stem for one in (*masters, *drawn)), *names]
@@ -520,7 +564,7 @@ def polish_draft(
         html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
         text = json.dumps(spec, ensure_ascii=False, indent=1)
         note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html,
-                             drawn=(_DRAWN.format(grounds=", ".join(one.name for one in _grounds(drawn))) if drawn else "") + (_LETTERS if masters else ""), css=_CSS if masters else "")  # fmt: skip
+                             drawn=(_DRAWN.format(grounds=", ".join(one.name for one in _grounds(drawn)), parts=each) if drawn else "") + (_LETTERS if masters else ""), css=_CSS if masters else "")  # fmt: skip
         try:
             answer = d._ask_maker(note, [*masters, *drawn, *views], model, spent, shown)
         except RuntimeError as error:
@@ -542,15 +586,16 @@ def polish_draft(
         )
         if not turn:  # not before there is something to change, or a run that stopped would leave a copy as a version
             d._copy(start, new, None)
-            for sheet in (*drawn, *_grounds(drawn)):  # an order can be made out of a sheet
-                shutil.copyfile(sheet, new / sheet.name)
+            for sheet in (*drawn, *given):  # an order can be made out of a sheet
+                with Image.open(sheet) as picture:
+                    picture.convert("RGB").save(new / sheet.name, "JPEG", quality=82, progressive=True)
         lost += "".join(
             f"- This picture could not be made: {one}\n" for one in d._take_pictures(new, better, spent, 24)
         )
         lost += "".join(
             f"- {one.name} is not on the page yet. Its view is still the old layout. Build it now.\n"
-            for one in _grounds(drawn)
-            if one.name not in better
+            for one in given
+            if one.name not in better and one.stem not in better
         )
         page.write_text(better, encoding="utf-8")
         if len(d._seen(plan, new, fresh=True)[1]) > len(broken) and turn:  # the second look must not spoil the first
