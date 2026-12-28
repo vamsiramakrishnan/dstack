@@ -93,7 +93,26 @@ def test_the_named_work_is_found_and_not_one_by_a_namesake(tmp_path, museum):
     assert "(no picture, from memory) Lucian Bernhard" in said  # rather a name than somebody else's picture
     credit = json.loads((tmp_path / "originals" / originals.CREDITS).read_text())
     assert credit["works"][0]["held"]["museum"] == "A"
+    museum_of = [{**HELD[0], "by": name, "title": "Bois du Monde"} for name in ("Louis Bois", "W. E. B. Du Bois")]
+    originals.MUSEUMS = (lambda who, work: iter(museum_of),)  # the fixture puts it back
+    assert [one["by"] for one in originals.look_up("W. E. B. Du Bois", "Income")] == ["W. E. B. Du Bois"]
     assert originals.bring(None, tmp_path / "none") == [] and originals.text(tmp_path / "none") == ""
+
+
+def test_who_is_nowhere_to_be_seen_is_followed_back_to_the_source(tmp_path, museum):
+    asked = []
+
+    def ask(note):
+        asked.append(note)
+        return json.dumps({"school": SCHOOL})
+
+    modern = {"name": "Swiss posters", "originals": [{"who": "Josef Müller-Brockmann", "work": "Beethoven"}]}
+    found = originals.bring(modern, tmp_path / "originals", "The piece: a beam", ask)
+    assert [one.name for one in found] == ["original-1.jpg"] and len(asked) == 1
+    assert "Josef Müller-Brockmann" in asked[0] and "a beam" in asked[0]
+    said = originals.text(tmp_path / "originals")
+    assert "(no picture, from memory) Josef Müller-Brockmann" in said and "Divan Japonais" in said
+    assert originals.bring(modern, tmp_path / "originals", "", ask) == found and len(asked) == 1
 
 
 def test_the_register_and_commons_give_only_what_is_free(monkeypatch):

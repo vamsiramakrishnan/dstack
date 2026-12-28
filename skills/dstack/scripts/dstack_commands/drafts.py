@@ -1198,7 +1198,9 @@ def make_drafts(
             if not _versions(here):
                 shown = _bring_sketch(target, idea, here / "v1")
                 works = here / originals.FOLDER
-                masters = originals.bring((idea.get("direction") or {}).get("school"), works)
+                ask = lambda note: _ask_maker(note, (), model, spent)  # noqa: E731
+                school = (idea.get("direction") or {}).get("school")
+                masters = originals.bring(school, works, f"The piece: {idea['idea']}", ask)
                 shown += _bring_frames(_drawn(target, plan, number, spent), here / "v1")
                 note = _make_note(plan, idea, sheet, drawn=any(one.stem.startswith("meant") for one in shown))
                 note = f"{originals.text(works)}{_ORDER_LIKE if masters else ''}\n{note}"

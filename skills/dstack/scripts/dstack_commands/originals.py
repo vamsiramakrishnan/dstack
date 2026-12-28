@@ -29,7 +29,7 @@ MOST = 4
 LARGEST = 1400  # pixels: enough to see the ink, and quick to send
 _LOCK = threading.Lock()
 
-ASK = """The school. Which way of designing does it speak, and who were the first and the best who worked like that? Not what was made of it later, and not a name for a mood. Name the school, and three or four works by the people who invented or mastered it: who, which work exactly, which year, and what this very work decided that everybody after it copied more weakly: what is how large, how the ground is cut, how few inks, how the letters stand, what is left out. That is what the piece takes from it, never its subject and never its picture. Two of the works at least are more than a hundred years old or by somebody who died more than seventy years ago, because museums can only show those. Do not take the names that everybody takes if somebody else did it better. Name only works of which you are certain."""
+ASK = """The school. Which way of designing does it speak, and who were the first and the best who worked like that? Not what was made of it later, and not a name for a mood. It is the school of whatever fills the most room: photographers if it lives from photographs, people who drew or painted if it is drawn, printers and type designers only if letters carry it. New Typography, the Bauhaus and the Swiss style are what everybody answers, so they are only right if you can say which other school you turned down for them, and why. Name the school, and three or four works by the people who invented or mastered it: who, which work exactly, which year, and what this very work decided that everybody after it copied more weakly: what is how large, how the ground is cut, how few inks, how the letters stand, what is left out. That is what the piece takes from it, never its subject and never its picture. Two of the works at least are more than a hundred years old or by somebody who died more than seventy years ago, because museums can only show those. Do not take the names that everybody takes if somebody else did it better. Name only works of which you are certain."""
 AS_JSON = '"school": {"name": "...", "originals": [{"who": "first and last name", "work": "its title", "year": "...", "decided": "what exactly this piece takes from it"}]}'
 SEEN = """
 The pictures called "original" are the works that this way of designing comes from. They are the bar, and not a decoration: {works}. Look at how they do it: what is how large, how the ground is cut, how few means they need, how the letters and the edges stand, what the hand and the ink leave behind, and how sure all of it is. A weaker memory of them is not enough. Take how they decide, never what they show: no copy, no quotation, no frame, no yellowed paper, no label with their names.
@@ -151,11 +151,21 @@ MUSEUMS: tuple[Callable[[str, str], Iterator[dict[str, str]]], ...] = (
 )
 
 
+AGAIN = """You named the masters of {school} for a piece, and nobody shows free pictures of works by {lost}. Somebody who cannot see the work only builds the average of it.
+
+Go back to the source. From whom did they learn it, or who did the same thing before them or beside them, with the same decision, and whose works are free: dead for more than seventy years, or the work more than a hundred years old, and well known enough to hang in the museums of Cleveland, Chicago, New York or Washington, or as a poster or a book in Wikimedia Commons? Name four works by four people, the closest first. The school is still the same or its older source. {piece}
+
+Answer with this JSON and nothing else: {{{as_json}}}"""
+
+
 def look_up(who: str, work: str) -> list[dict[str, Any]]:
     """What museums really have by this person, the work that was meant first. The name has to be the maker's, not a guess."""
-    names = [part for part in re.findall(r"[a-z]+", _plain(who)) if len(part) > 2]
+    whole = " ".join(re.findall(r"[a-z]+", _plain(who)))
+    names = [part for part in whole.split() if len(part) > 2]
     if not names:
         return []
+    if len(names) < 2 or " du " in f" {whole}" or " de " in f" {whole}":
+        names = [whole]  # “W. E. B. Du Bois” is not everybody who has a “bois” in the name
 
     def ask(museum: Callable[[str, str], Iterator[dict[str, str]]]) -> list[dict[str, Any]]:
         try:
@@ -168,7 +178,7 @@ def look_up(who: str, work: str) -> list[dict[str, Any]]:
     meant = _words(work)
     by_them = []
     for one in found:
-        maker = _plain(one.get("by"))
+        maker = " ".join(re.findall(r"[a-z]+", _plain(one.get("by"))))
         if not one.get("picture") or not all(re.search(rf"\b{name}\b", maker) for name in names):
             continue
         if re.search(r"\b(after|follower|school of|copy|copyist|imitator|attributed)\b", maker):
@@ -178,11 +188,29 @@ def look_up(who: str, work: str) -> list[dict[str, Any]]:
     return sorted(by_them, key=lambda one: -one["same"])
 
 
-def bring(school: Any, folder: Path) -> list[Path]:
-    """Save the named works as ``original-1.jpg`` and so on, with who holds them. A work that no museum shows stays a name."""
-    kept = folder / CREDITS
-    if kept.is_file():
+def bring(school: Any, folder: Path, piece: str = "", ask: Callable[[str], str] | None = None) -> list[Path]:
+    """Save the named works as ``original-1.jpg`` and so on, with who holds them. A work that nobody shows stays a name.
+
+    If hardly anything is to be seen, ``ask`` is asked once more, for those from whom the named ones have learned."""
+    if (folder / CREDITS).is_file():
         return there(folder)
+    credits = _fetch(school, folder, 0)
+    seen = [one for one in credits if one["file"]]
+    if credits and len(seen) < 2 and ask:
+        lost = ", ".join(str(one["who"]) for one in credits if not one["file"])
+        note = AGAIN.format(school=school.get("name"), lost=lost, piece=piece, as_json=AS_JSON)
+        try:
+            older = json.loads(re.search(r"\{.*\}", ask(note), re.S)[0]).get("school")
+        except (TypeError, ValueError, AttributeError):
+            older = None
+        credits += [one for one in _fetch(older, folder, len(seen)) if one["file"]]
+    if credits:
+        kept = {"school": school.get("name"), "works": credits}
+        (folder / CREDITS).write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return there(folder)
+
+
+def _fetch(school: Any, folder: Path, already: int) -> list[dict[str, Any]]:
     named = [one for one in (school or {}).get("originals") or () if isinstance(one, dict) and one.get("who")][:MOST]
     if not named:
         return []
@@ -201,7 +229,7 @@ def bring(school: Any, folder: Path) -> list[Path]:
             except (OSError, ValueError):
                 continue
             seen.thumbnail((LARGEST, LARGEST))
-            name = f"original-{len(used) + 1}.jpg"
+            name = f"original-{already + len(used) + 1}.jpg"
             seen.save(folder / name, quality=90)
             used.add(held["picture"])
             credit |= {
@@ -211,11 +239,7 @@ def bring(school: Any, folder: Path) -> list[Path]:
             }
             break
         credits.append(credit)
-    kept.write_text(
-        json.dumps({"school": (school or {}).get("name"), "works": credits}, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    return there(folder)
+    return credits
 
 
 def there(folder: Path) -> list[Path]:

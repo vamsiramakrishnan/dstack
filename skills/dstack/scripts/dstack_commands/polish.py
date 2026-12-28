@@ -369,7 +369,8 @@ def polish_draft(
     if not (works / originals.CREDITS).is_file():
         if not school:
             school = read_json(d._ask_maker(_school_note(plan, idea, names), views, model, spent, names)).get("school")
-        originals.bring(school, works)
+        ask = lambda note: d._ask_maker(note, views, model, spent, names)  # noqa: E731
+        originals.bring(school, works, f"The piece: {idea['idea']}", ask)
     masters = originals.there(works)
     for turn in range(2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
