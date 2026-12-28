@@ -21,7 +21,7 @@ from PIL import Image
 
 from . import drafts as d
 from . import originals
-from .direction import SYSTEM, frame_prompt, read_json
+from .direction import SYSTEM, read_json
 
 POLISHED = "polished.json"
 # Every line of words in the window: what it is set in, and where it stands.
@@ -260,21 +260,32 @@ The idea is: {idea}
 The browser has measured it:
 {numbers}
 {originals}{earlier}
-1. **The bar.** {bar}Which one view of the piece is the best, and what exactly makes it so? The others have to stand next to it as if the same hand had made them on the same day.
+1. **The bar.** {bar}Which one view of the piece is the best, and what exactly makes it so? If there are sheets called meant, they are the bar, and the old layout gives way to them. The others have to stand next to it as if the same hand had made them on the same day.
 2. **The system.** {source}
 3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? If its composition is only decent, compose it anew out of what is there: say what becomes how large, what is cropped where, what runs over the edge, where the words stand. Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
 4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
-5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.{draw}
+5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.
 
 Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
 
-Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]{as_draw}}}{enough}"""
+Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]}}{enough}"""
 _SIZES = """As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves."""
 _OWN = "Read it out of that view, not out of a book, and not a calmer one than the piece has. "
-_FROM_WORK = "It comes out of original-1, and not out of the piece. What the piece has of its own in ground, colour, line, texture and letters goes, also where it is tidy or has been praised: two hands in one piece are none. Whoever knows the work has to know it again in any view, also in one without a picture, in a list and in a button. Ask of each part what this person would have made of it with their tools. Something that would only be a quotation of the work, or a costume over the old layout, is worse than nothing. What the piece says, and what people do in it, stays. "
-_DRAW = """
-6. **The drawings.** A painter who has the work in front of them draws up to four views for you before the engineer builds: the first one, the ones that carry most, and one on a phone. Compose them as this person would fill a sheet, not as a page is laid out: what is how large, what runs over the edge, where it is empty, where the words stand and how large. Give every word that stands in the view, exactly as it is in the piece."""
-_AS_DRAW = ', "drawings": [{"view": "laptop-01", "shows": "all that is in it, what is how large, and where it stands", "words": ["every word that stands there"]}]'
+_FROM_WORK = "It comes out of original-1 and the sheets called meant, which were composed in that hand for this piece, and not out of how the piece looks now. What the piece has of its own in ground, colour, line, texture and letters goes, also where it is tidy or has been praised: two hands in one piece are none. Whoever knows the work has to know it again in any view, also in one without a picture, in a list and in a button. Ask of each part what this person would have made of it with their tools. Something that would only be a quotation of the work, or a costume over the old layout, is worse than nothing. What the piece says, and what people do in it, stays. "
+_SHEETS = """You see {names}. The request was:
+{brief}
+
+The idea is: {idea}
+{originals}
+The piece is made anew in this hand, and before anybody builds it, a painter who has the work in front of them composes up to four sheets: the first view, the ones that carry most, and one for a phone. Choose them from the whole length of the piece, one of each kind that it has, also a list or a table. For each say what one has to understand or feel there without reading, and give every word that stands on it, exactly as it is in the piece. Where a view has very many words, give those that lead. The painter composes. So do not say where anything stands, how large it is or how the piece does it now: whoever gets a layout draws the old page in new colours.
+
+Answer with this JSON and nothing else: {{"drawings": [{{"view": "laptop-01", "says": "what one understands there without reading, and what stands against what", "words": ["every word that stands there, in order"]}}]}}"""
+_SHEET = """{hand}Make one full sheet, seen flat, filled to its edges{phone}. It belongs to a piece whose idea is: {idea}
+
+What one understands here without reading: {says}
+Its words, spelled exactly like this, and no others: {words}
+
+You get no layout, and what you make does not look like a web page: no menu, no rows of boxes, no columns of equal cards. You compose the sheet as this person composed the work, out of the means that the work has. One thing is enormous. Things may run over the edges, stand upright or be cut off, and all of it is certain. The words can be read at once, because their size says in what order."""
 _ENOUGH = """
 This is the second look. Say only what still falls short of what you decided, or what the changes have spoiled. If a view is there, leave it out."""
 _BUILD = """You are the engineer of the studio. The head of design has written down how this piece gets finished, and you make the file do exactly that. You see {names}.
@@ -308,7 +319,7 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_DRAWN = """- The pictures called "meant" are drawings of views, made after the work. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. What a drawing has in flat shapes, lines and letters you make in code, and real text stays text. What code cannot make is a picture that you order. A drawing gives no facts: words and numbers come from the file, and everything that one can use there still works.
+_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. What a drawing has in flat shapes, lines and letters you make in code, and real text stays text. What code cannot make is a picture that you order. A drawing gives no facts: words and numbers come from the file, and everything that one can use there still works.
 """
 _LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
 """
@@ -316,27 +327,31 @@ _CSS = """ If most of the style changes, do not patch it: add "css" to the JSON,
 _SHORTER = "\n\nYour last answer was too long to arrive. Give the css as a whole, and only the passages outside of it that matter most. There is another pass for the rest."
 
 
-def _draw(plan: dict[str, Any], here: Path, spec: dict[str, Any], spent: dict[str, int]) -> list[Path]:
-    """The views that carry the piece, drawn by the hand that it gets.
+def _draw(plan: dict[str, Any], here: Path, views: Sequence[Path], model: str, spent: dict[str, int]) -> list[Path]:
+    """The views that carry the piece, composed by the hand that it gets, before anybody decides or builds anything.
 
-    An engineer who has only values builds the old page in new colours."""
+    The painter gets the words and what they have to say, and no layout. Otherwise it is the old page in new colours."""
     from dstack_media import generate_nb3_image
 
     works, folder = here / originals.FOLDER, here / "hand"
-    asked = [one for one in spec.get("drawings") or () if isinstance(one, dict) and one.get("shows")][: d.MOST_FRAMES]
-    if not asked or not originals.hand(works):
-        return []
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir()
-    look = {"look": "the hand of the work. " + "; ".join(map(str, spec["system"].get("colours") or ()))}
-    kind, idea = d.KINDS[plan["medium"]][0], plan["ideas"][int(here.name) - 1]["idea"]
+    if there := sorted(folder.glob("meant-*.jpg")):
+        return there
+    seen = [*originals.there(works), *views]
+    names = [one.stem for one in seen]
+    idea = plan["ideas"][int(here.name) - 1]["idea"]
+    note = _SHEETS.format(names=", ".join(names), brief=plan["brief"], idea=idea, originals=originals.text(works))
+    said = read_json(d._ask_maker(note, seen, model, spent, names)).get("drawings")
+    asked = [one for one in said or () if isinstance(one, dict) and one.get("words")][: d.MOST_FRAMES]
+    folder.mkdir(exist_ok=True)
 
     def draw(one: tuple[int, dict[str, Any]]) -> Path | None:
         number, view = one
         phone = "phone" in str(view.get("view"))
         file = folder / f"meant-{number}{'-phone' if phone else ''}.jpg"
         shape = "9:16" if phone else "2:3" if plan["medium"] == "picture" else "16:9"
-        note = frame_prompt(look, idea, view, kind, False, phone, originals.led(works))
+        words = view["words"] if isinstance(view["words"], list) else [view["words"]]
+        words = " / ".join(f"“{one}”" for one in words)
+        note = _SHEET.format(hand=originals.led(works), phone=", upright, for a phone" if phone else "", idea=idea, says=view.get("says", ""), words=words)  # fmt: skip
         try:
             generate_nb3_image(note, file, aspect_ratio=shape, fmt="JPEG", ref_images=originals.hand(works))
         except (RuntimeError, ValueError, OSError):
@@ -372,8 +387,7 @@ def _design_note(
             f"\nThis is what you decided when you saw it first. It has been built, and you see the result:\n{earlier}\n"
         )
     return _DESIGN.format(names=", ".join(names), brief=plan["brief"], taste=d._taste_note(plan), idea=idea["idea"], numbers=numbers,
-                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES,
-                          draw=_DRAW if hand and not earlier else "", as_draw=_AS_DRAW if hand and not earlier else "")  # fmt: skip
+                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES)  # fmt: skip
 
 
 def _school_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str]) -> str:
@@ -444,20 +458,18 @@ def polish_draft(
             school = read_json(d._ask_maker(_school_note(plan, idea, names), views, model, spent, names)).get("school")
         ask = lambda note, seen=(): d._ask_maker(note, seen, model, spent, [one.stem for one in seen])  # noqa: E731
         originals.bring(school, works, f"The piece: {idea['idea']}", ask)
-    masters, drawn = originals.there(works), []
+    masters = originals.there(works)
+    drawn = _draw(plan, here, views, model, spent) if masters else []
     for turn in range(3 if masters else 2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
-        shown = [*(one.stem for one in masters), *names]
+        shown = [*(one.stem for one in (*masters, *drawn)), *names]
         note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works), bool(masters))
-        said = read_json(d._ask_maker(note, [*masters, *views], model, spent, shown))
+        said = read_json(d._ask_maker(note, [*masters, *drawn, *views], model, spent, shown))
         spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
         if not isinstance(spec.get("system"), dict):
             raise ValueError("The designer did not decide on a system. Run the same command again.")
         if turn and not spec.get("views") and not spec.get("goes"):
             break
-        if not turn:
-            drawn = _draw(plan, here, spec, spent)
-        shown = [*(one.stem for one in (*masters, *drawn)), *names]
         html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
         text = json.dumps(spec, ensure_ascii=False, indent=1)
         note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html,

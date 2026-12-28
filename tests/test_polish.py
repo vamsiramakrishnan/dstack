@@ -191,6 +191,8 @@ def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, mon
             return json.dumps({"school": SCHOOL})
         if '"hand"' in note:
             return json.dumps({"hand": "found-1", "decided": "Black that runs off"})
+        if '{"drawings"' in note:
+            return json.dumps({"drawings": []})
         asked.append(note)
         assert names[0] == "original-1" and pictures[0].is_file()  # whoever decides and whoever builds sees the work
         if '{"bar"' in note:
@@ -265,7 +267,7 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
 
     prompts, asked = [], []
     css = "body{background:#111}" + "p{color:#eee}" * 20
-    spec = {**SPEC, "drawings": [{"view": "phone-01", "shows": "A black sheet", "words": ["Stay"]}]}
+    sheets = {"drawings": [{"view": "phone-01", "says": "One lamp in the dark", "words": ["Stay"]}]}
 
     def draw(prompt, file, ref_images=None, aspect_ratio=None, **_):
         prompts.append((prompt, aspect_ratio, [name for name, _ in ref_images]))
@@ -277,8 +279,10 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
         if '"hand"' in note:
             return json.dumps({"hand": "found-1", "decided": "Black that runs off"})
         if '{"bar"' in note:
-            assert "comes out of original-1" in note and ("The drawings" in note) == (not asked)
-            return json.dumps(spec if not asked else {"system": {}, "views": [], "goes": []})
+            assert "comes out of original-1" in note and "meant-1-phone" in names
+            return json.dumps(SPEC if not asked else {"system": {}, "views": [], "goes": []})
+        if '{"drawings"' in note:
+            return json.dumps(sheets)
         asked.append((note, list(names)))
         if len(asked) == 1:
             raise RuntimeError("Gemini stopped before the end (MAX_TOKENS).")
@@ -293,6 +297,13 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     page = (draft / "1/v2/index.html").read_text()
     assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
     ((prompt, shape, shown),) = prompts
-    assert "Toulouse-Lautrec" in prompt and "“Stay”" in prompt and shape == "9:16" and shown == ["the work"]
+    assert (
+        "Toulouse-Lautrec" in prompt
+        and "“Stay”" in prompt
+        and "One lamp" in prompt
+        and "no layout" in prompt
+        and shape == "9:16"
+        and shown == ["the work"]
+    )
     assert "meant-1-phone" in asked[0][1] and "Build these views as they are drawn" in asked[0][0]
     assert "too long to arrive" in asked[1][0]
