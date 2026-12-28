@@ -100,7 +100,11 @@ def frame_prompt(told: dict[str, Any], idea: str, view: dict[str, Any], kind: st
         "to its edges: no browser, no device, no frame, not a photo of a design.\n"
         + (
             "The image that you get is its first view. This is the same piece, by the same hand, with the same things in it"
-            + (", composed anew for the narrow upright screen.\n" if phone else ", at another moment.\n")
+            + (
+                ", composed anew for the narrow upright screen.\n"
+                if phone
+                else ", at another moment and from another distance or side: go close, step back, turn. Never the same picture with other words.\n"
+            )
             if again
             else ""
         )
