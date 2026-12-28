@@ -29,6 +29,7 @@ DIRECTIONS = [
         "views": [{"shows": "The lamp", "does": "Hold it", "words": ["31 steps", f"Stay {number}"]}],
         "opened": "The price",
         "left_out": "The year",
+        "missing": ["Which nights are free?"],
     }
     for number in range(1, 7)
 ]
@@ -97,6 +98,7 @@ def test_each_idea_becomes_a_piece_and_its_maker_builds_what_it_had_turned_down(
         note for note, _ in maker.asked if "The beam crosses the pillow" in note and "Your idea is chosen" in note
     )
     assert "Words: 31 steps / Stay 1" in build and "Look 1" in build
+    assert made["drafts"][0]["ask_the_user"] == ["Which nights are free?"]
     assert "Look 2" not in build and "The year" not in build
     direct = next(note for note, _ in maker.asked if '{"directions"' in note)
     assert "- A photo of the sea with a button on it" in direct and "31 worn steps" in direct

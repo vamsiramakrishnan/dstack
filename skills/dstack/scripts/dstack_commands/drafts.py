@@ -1580,6 +1580,8 @@ def _hand_back(
         if _borrowed(idea):
             entry["way"] = idea["way"]
         entry["versions"] = [str(one / "index.html") for one in versions]
+        if (idea.get("direction") or {}).get("missing"):
+            entry["ask_the_user"] = idea["direction"]["missing"]
         if any(broken.values()):
             entry["broken"] = {name: faults for name, faults in broken.items() if faults}
         missing = [
