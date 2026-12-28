@@ -1,16 +1,19 @@
-"""The last layer: one system for a piece that exists, read out of the piece itself, and everything brought into it.
+"""The last layer: one system for a piece that exists, and everything brought into it. It comes from the work of one master
+if there is one, or else out of the piece itself.
 
 Every part of a draft is made and repaired by itself, so each brings its own size, gap, edge and pace. Each is fine alone,
 and together they look put together. Here the browser says what is really there, somebody decides the few values that the
-piece runs on, and only the passages that do not follow are changed. The idea, the pictures and the composition stay."""
+piece runs on, and only the passages that do not follow are changed. The idea, the words and what people do in it stay."""
 
 from __future__ import annotations
 
 import io
 import json
+import re
 import shutil
 from collections import Counter
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +21,7 @@ from PIL import Image
 
 from . import drafts as d
 from . import originals
-from .direction import SYSTEM, read_json
+from .direction import SYSTEM, frame_prompt, read_json
 
 POLISHED = "polished.json"
 # Every line of words in the window: what it is set in, and where it stands.
@@ -258,14 +261,20 @@ The browser has measured it:
 {numbers}
 {originals}{earlier}
 1. **The bar.** {bar}Which one view of the piece is the best, and what exactly makes it so? The others have to stand next to it as if the same hand had made them on the same day.
-2. **The system.** Read it out of that view, not out of a book, and not a calmer one than the piece has. As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves.
+2. **The system.** {source}
 3. **Every view**, held against the bar. What does it take away, move, crop, enlarge, align, break differently? Look at it as a print on a wall: where does the eye land first, and is that the point? If its composition is only decent, compose it anew out of what is there: say what becomes how large, what is cropped where, what runs over the edge, where the words stand. Do things touch, almost touch, or almost line up? Does a line break where the sentence breathes? Is every picture cropped on purpose, does the light in it agree with the next one, and are words where the picture leaves room for them? Is the space around the main thing decided, or left over? Is anything faint because nobody dared to take it out?
 4. **What goes.** You may take away anything that is not a fact people need or a thing they use. Prefer it to mending. You add nothing: no label, no line, no box, no effect.
-5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.
+5. **The pictures.** If there is an original-1, every picture that is seen is made anew in its hand, also a good one: two hands in one piece are what makes it look put together. Each shows the same thing, people and place as before, and is composed as boldly as the work: what is how large, from where, cropped where, what is left out, where it stays empty for which words. Do not describe a style, the work stands beside it. A picture that has to fit another one, like the same room at another moment or a layer over it, is made out of the new one. Without an original, make at most four anew out of themselves, where one is only handsome or by another hand than the rest.{draw}
 
 Leave the idea, the words of the request and what people do in it as they are. What is loud, odd or huge is on purpose. Polish makes it surer, never quieter: if something is large and good, it may become larger.
 
-Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]}}{enough}"""
+Answer with this JSON and nothing else: {{"bar": "the view, and what makes it so good", "system": {{"sizes": {{{windows}}}, "families": ["family, weight, what for"], "colours": ["value, what for"], "edges": "...", "gaps": "...", "pace": "time and curve, what for"}}, "views": [{{"view": "laptop-02", "do": ["one exact change", "..."]}}], "pictures": [{{"file": "its name now", "becomes": "all that it shows, and how it is composed", "from": "the new picture that it is made out of, or an empty text"}}], "goes": ["..."]{as_draw}}}{enough}"""
+_SIZES = """As few sizes of letters as it can live with, far enough apart that each jump is meant: usually three, seldom more than four, for each window in pixels. The families, weights and colours that stay. The edges that words and pictures stand on, and the few gaps between them. One way in which things move, with its time and its curve, and one slower one only if something large moves."""
+_OWN = "Read it out of that view, not out of a book, and not a calmer one than the piece has. "
+_FROM_WORK = "It comes out of original-1, and not out of the piece. What the piece has of its own in ground, colour, line, texture and letters goes, also where it is tidy or has been praised: two hands in one piece are none. Whoever knows the work has to know it again in any view, also in one without a picture, in a list and in a button. Ask of each part what this person would have made of it with their tools. Something that would only be a quotation of the work, or a costume over the old layout, is worse than nothing. What the piece says, and what people do in it, stays. "
+_DRAW = """
+6. **The drawings.** A painter who has the work in front of them draws up to four views for you before the engineer builds: the first one, the ones that carry most, and one on a phone. Compose them as this person would fill a sheet, not as a page is laid out: what is how large, what runs over the edge, where it is empty, where the words stand and how large. Give every word that stands in the view, exactly as it is in the piece."""
+_AS_DRAW = ', "drawings": [{"view": "laptop-01", "shows": "all that is in it, what is how large, and where it stands", "words": ["every word that stands there"]}]'
 _ENOUGH = """
 This is the second look. Say only what still falls short of what you decided, or what the changes have spoiled. If a view is there, leave it out."""
 _BUILD = """You are the engineer of the studio. The head of design has written down how this piece gets finished, and you make the file do exactly that. You see {names}.
@@ -281,8 +290,8 @@ How you do it:
 - Large lines get `text-wrap: balance`, or a break where the sentence breathes. No word stands alone in the last line.
 - A picture that is made anew is an order in the head: <script type="application/json" id="pictures">{{"new-name.webp": {{"prompt": "all that it shows, and how it is composed", "aspect": "16:9"}}}}</script>. If there is an original-1, it goes along by itself, so say no style, and do not name the old picture: it would win against the work. "from": "another-new-name.webp" makes one out of another, and its prompt then says what changes and that all else stays. Without an original, "from" is the old picture. Add "cut": true if the old one stands on a transparent ground. Then use the new name wherever the old one stood. If there is such a block, put the order into it.
 - Change nothing that the specification does not ask for.
-{lost}
-Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what this does, in a few words", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place, or an empty text"}}]}}. Take whole rules or lines as a passage, so that it stands there only once. Passages must not overlap.
+{drawn}{lost}
+Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what this does, in a few words", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place, or an empty text"}}]}}. Take whole rules or lines as a passage, so that it stands there only once. Passages must not overlap.{css}
 
 The file is:
 {html}"""
@@ -299,8 +308,63 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
+_DRAWN = """- The pictures called "meant" are drawings of views, made after the work. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. What a drawing has in flat shapes, lines and letters you make in code, and real text stays text. What code cannot make is a picture that you order. A drawing gives no facts: words and numbers come from the file, and everything that one can use there still works.
+"""
+_LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
+"""
+_CSS = """ If most of the style changes, do not patch it: add "css" to the JSON, the whole new content of the style element, which then takes the place of the old one. The passages are then only for what stands outside of it. Every class that the page or its script uses still has its rules."""
+_SHORTER = "\n\nYour last answer was too long to arrive. Give the css as a whole, and only the passages outside of it that matter most. There is another pass for the rest."
+
+
+def _draw(plan: dict[str, Any], here: Path, spec: dict[str, Any], spent: dict[str, int]) -> list[Path]:
+    """The views that carry the piece, drawn by the hand that it gets.
+
+    An engineer who has only values builds the old page in new colours."""
+    from dstack_media import generate_nb3_image
+
+    works, folder = here / originals.FOLDER, here / "hand"
+    asked = [one for one in spec.get("drawings") or () if isinstance(one, dict) and one.get("shows")][: d.MOST_FRAMES]
+    if not asked or not originals.hand(works):
+        return []
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    look = {"look": "the hand of the work. " + "; ".join(map(str, spec["system"].get("colours") or ()))}
+    kind, idea = d.KINDS[plan["medium"]][0], plan["ideas"][int(here.name) - 1]["idea"]
+
+    def draw(one: tuple[int, dict[str, Any]]) -> Path | None:
+        number, view = one
+        phone = "phone" in str(view.get("view"))
+        file = folder / f"meant-{number}{'-phone' if phone else ''}.jpg"
+        shape = "9:16" if phone else "2:3" if plan["medium"] == "picture" else "16:9"
+        note = frame_prompt(look, idea, view, kind, False, phone, originals.led(works))
+        try:
+            generate_nb3_image(note, file, aspect_ratio=shape, fmt="JPEG", ref_images=originals.hand(works))
+        except (RuntimeError, ValueError, OSError):
+            return None
+        spent["pictures"] += 1
+        return file
+
+    with ThreadPoolExecutor(4) as pool:
+        return [file for file in pool.map(draw, enumerate(asked, start=1)) if file]
+
+
+def _new_css(html: str, answer: str) -> str:
+    css = read_json(answer).get("css")
+    styles = list(re.finditer(r"(<style\b[^>]*>)(.*?)(</style>)", html, re.S | re.I))
+    if not isinstance(css, str) or len(css) < 200 or "</style" in css.lower() or not styles:
+        return html
+    main = max(styles, key=lambda one: len(one[2]))
+    return html[: main.start(2)] + "\n" + css.strip() + "\n" + html[main.end(2) :]
+
+
 def _design_note(
-    plan: dict[str, Any], idea: dict[str, Any], names: list[str], numbers: str, earlier: str = "", school: str = ""
+    plan: dict[str, Any],
+    idea: dict[str, Any],
+    names: list[str],
+    numbers: str,
+    earlier: str = "",
+    school: str = "",
+    hand: bool = False,
 ) -> str:
     windows = ", ".join(f'"{name}": [{{"px": 0, "for": "..."}}]' for name, _, _ in _windows(plan))
     if earlier:
@@ -308,7 +372,8 @@ def _design_note(
             f"\nThis is what you decided when you saw it first. It has been built, and you see the result:\n{earlier}\n"
         )
     return _DESIGN.format(names=", ".join(names), brief=plan["brief"], taste=d._taste_note(plan), idea=idea["idea"], numbers=numbers,
-                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "")  # fmt: skip
+                          originals=school, bar=_BAR if school else "", earlier=earlier, windows=windows, enough=_ENOUGH if earlier else "", source=(_FROM_WORK if hand else _OWN) + _SIZES,
+                          draw=_DRAW if hand and not earlier else "", as_draw=_AS_DRAW if hand and not earlier else "")  # fmt: skip
 
 
 def _school_note(plan: dict[str, Any], idea: dict[str, Any], names: list[str]) -> str:
@@ -357,11 +422,14 @@ def polish_draft(
             school = read_json(given.read_text(encoding="utf-8")).get("school")
         seen = originals.bring(school, works)
         d._copy(start, new, None)
-        note = _design_note(plan, idea, [str(view) for view in [*seen, *views]], numbers, school=originals.text(works))
+        note = _design_note(
+            plan, idea, [str(view) for view in [*seen, *views]], numbers, school=originals.text(works), hand=bool(seen)
+        )
         note += (
             f"\n\nWrite the answer to {here / 'polish.json'}, and its 'system' alone to {here / SYSTEM}. Then be the engineer, or "
             "give it to another agent, and change the file until it follows:\n"
-            + _BUILD.partition("How you do it:\n")[2].partition("{lost}")[0]
+            + _BUILD.partition("How you do it:\n")[2].partition("{drawn}")[0]
+            + (_LETTERS if seen else "")
             + f"\nThe file is {new / 'index.html'}. Change it there."
         )
         (new / "note.txt").write_text(note, encoding="utf-8")
@@ -376,22 +444,33 @@ def polish_draft(
             school = read_json(d._ask_maker(_school_note(plan, idea, names), views, model, spent, names)).get("school")
         ask = lambda note, seen=(): d._ask_maker(note, seen, model, spent, [one.stem for one in seen])  # noqa: E731
         originals.bring(school, works, f"The piece: {idea['idea']}", ask)
-    masters = originals.there(works)
-    for turn in range(2):  # what is built is looked at once more, by whoever decided it
+    masters, drawn = originals.there(works), []
+    for turn in range(3 if masters else 2):  # what is built is looked at once more, by whoever decided it
         earlier = json.dumps(spec, ensure_ascii=False, indent=1) if turn else ""
         shown = [*(one.stem for one in masters), *names]
-        note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works))
+        note = _design_note(plan, idea, shown, numbers, earlier, originals.text(works), bool(masters))
         said = read_json(d._ask_maker(note, [*masters, *views], model, spent, shown))
         spec = said if not turn else {**said, "system": spec["system"]}  # it does not change its mind about the system
         if not isinstance(spec.get("system"), dict):
             raise ValueError("The designer did not decide on a system. Run the same command again.")
         if turn and not spec.get("views") and not spec.get("goes"):
             break
+        if not turn:
+            drawn = _draw(plan, here, spec, spent)
+        shown = [*(one.stem for one in (*masters, *drawn)), *names]
         html = ((new if turn else start) / "index.html").read_text(encoding="utf-8")
         text = json.dumps(spec, ensure_ascii=False, indent=1)
-        note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html)
-        answer = d._ask_maker(note, [*masters, *views], model, spent, shown)
+        note = _BUILD.format(names=", ".join(shown), spec=text, numbers=numbers, lost=lost, html=html,
+                             drawn=(_DRAWN if drawn else "") + (_LETTERS if masters else ""), css=_CSS if masters else "")  # fmt: skip
+        try:
+            answer = d._ask_maker(note, [*masters, *drawn, *views], model, spent, shown)
+        except RuntimeError as error:
+            if "MAX_TOKENS" not in str(error):
+                raise
+            answer = d._ask_maker(note + _SHORTER, [*masters, *drawn, *views], model, spent, shown)
         better, repaired = d._repair(html, answer)
+        if masters:
+            better = _new_css(better, answer)
         missed = [
             str(one.get("wrong")) for one in read_json(answer).get("repairs", []) if one.get("wrong") not in repaired
         ]

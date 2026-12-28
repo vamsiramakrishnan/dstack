@@ -258,3 +258,41 @@ def test_every_new_picture_gets_the_hand_and_one_out_of_another_has_it_already(t
     assert drafts._take_pictures(version, html, {"pictures": 0}) == []
     assert made["a.png"][1] == ["the work"] and "is by Utagawa Hiroshige" in made["a.png"][0]
     assert made["b.png"] == ("Night", ["base"]) and made["c.png"] == ("Map", [])
+
+
+def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, monkeypatch, museum):
+    import dstack_media
+
+    prompts, asked = [], []
+    css = "body{background:#111}" + "p{color:#eee}" * 20
+    spec = {**SPEC, "drawings": [{"view": "phone-01", "shows": "A black sheet", "words": ["Stay"]}]}
+
+    def draw(prompt, file, ref_images=None, aspect_ratio=None, **_):
+        prompts.append((prompt, aspect_ratio, [name for name, _ in ref_images]))
+        Image.new("RGB", (8, 8)).save(file)
+
+    def ask(note, pictures, model, spent, names=()):
+        if '"school"' in note:
+            return json.dumps({"school": SCHOOL})
+        if '"hand"' in note:
+            return json.dumps({"hand": "found-1", "decided": "Black that runs off"})
+        if '{"bar"' in note:
+            assert "comes out of original-1" in note and ("The drawings" in note) == (not asked)
+            return json.dumps(spec if not asked else {"system": {}, "views": [], "goes": []})
+        asked.append((note, list(names)))
+        if len(asked) == 1:
+            raise RuntimeError("Gemini stopped before the end (MAX_TOKENS).")
+        return json.dumps({"css": css, "repairs": [{"wrong": "x", "old": "One bell", "new": "A bell"}]})
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", draw)
+    monkeypatch.setattr(drafts, "_ask_maker", ask)
+    monkeypatch.setattr(drafts, "_seen", lambda plan, version, fresh=False: ([], []))
+    monkeypatch.setattr(drafts, "_proof", lambda *_: None)
+    monkeypatch.setattr(polish, "_looked", lambda *_: ([draft / "close/laptop-01.jpg"], "NUMBERS"))
+    polish.polish_draft(draft, "1", backend="gemini")
+    page = (draft / "1/v2/index.html").read_text()
+    assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
+    ((prompt, shape, shown),) = prompts
+    assert "Toulouse-Lautrec" in prompt and "“Stay”" in prompt and shape == "9:16" and shown == ["the work"]
+    assert "meant-1-phone" in asked[0][1] and "Build these views as they are drawn" in asked[0][0]
+    assert "too long to arrive" in asked[1][0]
