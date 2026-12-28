@@ -929,16 +929,13 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
 
         def walk(page: Any, name: str, height: int, width: int, columns: int) -> None:
             """Every screen on the way down, the first one also by itself."""
-            whole = page.evaluate("document.documentElement.scrollHeight")
+            stops = _stops(page, height)
             if page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
                 broken.append(f"{name} scrolls sideways")
             broken.extend(f"on the {name}, words are cut off at the right: {text}" for text in page.evaluate(_CUT_OFF))
             counted[name] = []
-            stops = list(range(0, max(1, whole - height + 1), height))
-            if stops[-1] < whole - height - 40:
-                stops.append(whole - height)
             pictures = []
-            for stop in stops[:MOST_VIEWS]:
+            for stop in stops:
                 if pictures and late():
                     break
                 page.evaluate("top => window.scrollTo({top, behavior: 'instant'})", stop)
@@ -1475,6 +1472,27 @@ def _look_again(
     _copy(start, new, sheet, without_page=True)
     _write(new, answer, sheet, spent)
     return new
+
+
+_LAZY = """async () => {
+  const late = [...document.images].filter(one => one.loading === 'lazy' && !one.complete);
+  late.forEach(one => { one.loading = 'eager'; });
+  const all = Promise.all(late.map(one => new Promise(done => { one.addEventListener('load', done); one.addEventListener('error', done); })));
+  await Promise.race([all, new Promise(done => setTimeout(done, 5000))]);
+}"""
+
+
+def _stops(page: Any, height: int) -> list[int]:
+    """Where to look on the way down. A page that is too long to see all of it is seen from its top to its end."""
+    page.evaluate(_LAZY)  # before they are there, nobody knows how long it is
+    whole = page.evaluate("document.documentElement.scrollHeight")
+    stops = list(range(0, max(1, whole - height + 1), height))
+    if stops[-1] < whole - height - 40:
+        stops.append(whole - height)
+    if len(stops) <= MOST_VIEWS:
+        return stops
+    rest = MOST_VIEWS - 3
+    return stops[:3] + [stops[2 + round(at * (len(stops) - 3) / rest)] for at in range(1, rest + 1)]
 
 
 def _seen(plan: dict[str, Any], version: Path, *, fresh: bool = False) -> tuple[list[Path], list[str]]:

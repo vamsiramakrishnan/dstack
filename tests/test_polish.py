@@ -209,6 +209,21 @@ def test_a_picture_that_became_a_stamp_and_words_that_shrank_are_told(draft):
     assert "Under the bar" not in laptop and "“Loud words” takes" not in laptop
 
 
+def test_a_long_piece_is_seen_down_to_its_end(draft):
+    plan = json.loads((draft / drafts.RECORD).read_text())
+    version = draft / "1/v1"
+    Image.new("RGB", (100, 3000), "gray").save(version / "tall.jpg")
+    page = version / "index.html"
+    rows = '<div style="height:900px"></div><img src="tall.jpg" loading="lazy" style="display:block">' * 6
+    page.write_text(
+        page.read_text().replace("</body>", f"{rows}<p style='position:static;height:200px'>The very end</p></body>")
+    )
+    measured = polish.measure(plan, version)
+    assert len(measured["laptop"]["views"]) == drafts.MOST_VIEWS
+    assert any(one["text"] == "The very end" for one in measured["laptop"]["views"][-1])
+    assert "screens long. You see 14 of them, from its top to its end." in polish.report(measured)
+
+
 def test_a_designer_decides_and_an_engineer_changes_only_the_passages(draft, monkeypatch, museum):
     asked, broken = [], []
 

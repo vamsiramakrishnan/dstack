@@ -205,12 +205,9 @@ def measure(plan: dict[str, Any], version: Path, close: Path | None = None) -> d
             page.goto((version / "index.html").resolve().as_uri(), wait_until="load", timeout=45000)
             page.evaluate("document.fonts.ready.then(() => true)")
             page.wait_for_timeout(1500)
-            whole = page.evaluate("document.documentElement.scrollHeight")
-            stops = list(range(0, max(1, whole - height + 1), height))
-            if stops[-1] < whole - height - 40:
-                stops.append(whole - height)
+            stops = d._stops(page, height)
             views = []
-            for stop in stops[: d.MOST_VIEWS]:
+            for stop in stops:
                 page.evaluate("top => window.scrollTo({top, behavior: 'instant'})", stop)
                 page.wait_for_timeout(600)
                 words = page.evaluate(_WORDS)
@@ -233,6 +230,7 @@ def measure(plan: dict[str, Any], version: Path, close: Path | None = None) -> d
             result[name] = {
                 "pictures": pictures,
                 "views": views,
+                "screens": stops[-1] / height + 1,
                 "pace": page.evaluate(_PACE),
                 "width": width,
                 "height": height,
@@ -255,6 +253,8 @@ def report(measured: dict[str, Any], system: dict[str, Any] | None = None) -> st
             )
             kind[0] += one["words"]
         out.append(f"\n{name}, {width} pixels wide")
+        if (screens := round(seen.get("screens", 1))) > len(views):
+            out.append(f"- {screens} screens long. You see {len(views)} of them, from its top to its end.")
         out.append(f"- {len(kinds)} kinds of letters (size, family, weight, line height, tracking, words, example):")
         for (size, family, weight, leading, tracking), (words, text) in sorted(
             kinds.items(), key=lambda one: -one[0][0]
