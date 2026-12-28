@@ -443,7 +443,7 @@ If you wonder whether something is too much, leave it in, and write it down as a
 def _ask_maker(
     note: str, pictures: Sequence[Path], model: str, spent: dict[str, int], names: Sequence[str] = ()
 ) -> str:
-    """One long answer. It is read as it is written, because a proxy closes a line on which nothing comes."""
+    """One long answer. It is read as it is written, with its thoughts, because a proxy closes a line on which nothing comes."""
     from dstack_darkroom import _resolve_gemini_api_key
 
     key = _resolve_gemini_api_key()
@@ -457,7 +457,10 @@ def _ask_maker(
         parts += [{"text": name}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]
     body = {
         "contents": [{"role": "user", "parts": [*parts, {"text": note}]}],
-        "generationConfig": {"maxOutputTokens": 65000, "thinkingConfig": {"thinkingLevel": "high"}},
+        "generationConfig": {
+            "maxOutputTokens": 65000,
+            "thinkingConfig": {"thinkingLevel": "high", "includeThoughts": True},
+        },
     }
     request = urllib.request.Request(
         f"{_API}/{model}:streamGenerateContent?alt=sse",
