@@ -310,7 +310,7 @@ def test_the_views_are_drawn_by_the_hand_before_an_engineer_builds_them(draft, m
     page = (draft / "1/v2/index.html").read_text()
     assert css in page and "position:absolute" not in page.partition("</style>")[0] and "A bell" in page
     (part,) = [one for one in prompts if "“Two guests”" in one[0]]
-    assert "Two cups" in part[0] and part[2] == ["the work", "the sheet"]
+    assert "Two cups" in part[0] and part[2] == ["the work"]
     assert "part-2-01.jpg is “Two guests”" in asked[0][0] and "part-2-01.jpg is not on the page yet" in asked[2][0]
     assert (draft / "1/v2/part-2-01.jpg").is_file()
     prompt, shape, shown = next(one for one in prompts if one[1] == "9:16")

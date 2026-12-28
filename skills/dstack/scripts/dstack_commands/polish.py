@@ -299,9 +299,14 @@ The idea is: {idea}
 The piece is made anew in this hand, and before anybody builds it, a painter who has the work in front of them composes up to five sheets: the first view, the ones that carry most, and one for a phone. Choose them from the whole length of the piece, one of each kind that it has, also a list or a table. What comes back three times or more, like entries, steps or chapters, is most of a long piece: draw one of them as its sheet, and list all of them under \"repeats\", because each gets a picture that shows only what this one is about, as a thing or an event that can be seen. For each sheet say what one has to understand or feel there without reading, which few words are the enormous ones, and which other words lead, exactly as they are in the piece. The enormous ones are what the view has to tell, never a name of the site, a menu or a label. Leave out everything that is only there to be used, such as menus, search, buttons and links: the engineer puts it in later, in the same hand. Seldom more than thirty words on a sheet. The painter composes. So do not say where anything stands, how large it is or how the piece does it now: whoever gets a layout draws the old page in new colours.
 
 Answer with this JSON and nothing else: {{"drawings": [{{"view": "laptop-01", "says": "what one understands there without reading, and what stands against what", "enormous": "the few words that are enormous", "words": ["the other words that lead, in order"], "repeats": [{{"name": "its title, as in the piece", "says": "what one sees that is true of this one alone"}}]}}]}}"""
-_PART = """{hand}The picture called "the sheet" is one of a row of things in the same piece, already drawn in this hand. Draw another one of the row, for “{name}”. What one sees: {says}
+_PART = """{hand}Draw “{name}”, one of a row of pictures that this person makes for the same piece. What one sees: {says}
 
-It is recognised as the same hand and the same row, and still nobody would take one for the other: its main thing, its scale, its crop and where it is heavy and where it is empty are its own. Full to the edges, seen flat, without any word, number or letter. Leave one part of the scene calm, where words will stand."""
+One large thing or event carries it, and it can be told in a second, also when it is small. It is composed for itself, out of the means of the work: which part is enormous, how it is cropped, where it is heavy and where nearly empty follow from what it shows. Nothing is there only to fill the ground. Full to the edges, seen flat, without any word, number or letter. {calm}"""
+_CALM = (
+    "The left third stays calm, because words will stand there.",
+    "The right third stays calm, because words will stand there.",
+    "The lower third stays calm, because words will stand there.",
+)
 _SHEET = """{hand}Make one full sheet, seen flat, filled to its edges{phone}. It belongs to a piece whose idea is: {idea}
 
 What one understands here without reading: {says}
@@ -370,6 +375,7 @@ def _draw(plan: dict[str, Any], here: Path, views: Sequence[Path], model: str, s
     said = read_json(d._ask_maker(note, seen, model, spent, names)).get("drawings")
     asked = [one for one in said or () if isinstance(one, dict) and one.get("words")][: d.MOST_FRAMES]
     folder.mkdir(exist_ok=True)
+    (folder / "sheets.json").write_text(json.dumps(asked, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     def draw(one: tuple[int, dict[str, Any]]) -> Path | None:
         number, view = one
@@ -398,19 +404,17 @@ def _repeat(folder: Path, works: Path, asked: Sequence[dict[str, Any]], spent: d
     from dstack_media import generate_nb3_image
 
     rows = [
-        (folder / f"part-{number}-{at:02}.jpg", folder / f"meant-{number}.jpg", one)
+        (folder / f"part-{number}-{at:02}.jpg", _CALM[at % len(_CALM)], one)
         for number, view in enumerate(asked, start=1)
         for at, one in enumerate(view.get("repeats") or (), start=1)
         if isinstance(one, dict) and one.get("name") and one.get("says")
     ]
 
-    def draw(row: tuple[Path, Path, dict[str, Any]]) -> tuple[str, str] | None:
-        file, sheet, one = row
-        if not sheet.is_file():
-            return None
-        note = _PART.format(hand=originals.led(works), name=one["name"], says=one["says"])
-        try:
-            generate_nb3_image(note, file, aspect_ratio="3:2", fmt="JPEG", ref_images=[*originals.hand(works), ("the sheet", sheet)])  # fmt: skip
+    def draw(row: tuple[Path, str, dict[str, Any]]) -> tuple[str, str] | None:
+        file, calm, one = row
+        note = _PART.format(hand=originals.led(works), name=one["name"], says=one["says"], calm=calm)
+        try:  # with a sheet beside the work, they were all painted into the ground of that sheet
+            generate_nb3_image(note, file, aspect_ratio="3:2", fmt="JPEG", ref_images=originals.hand(works))  # fmt: skip
         except (RuntimeError, ValueError, OSError):
             return None
         spent["pictures"] += 1
