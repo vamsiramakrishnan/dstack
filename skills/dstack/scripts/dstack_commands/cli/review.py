@@ -114,7 +114,7 @@ _DRAFTS_COMMON: dict[str, dict[str, Any]] = {
         "choices": ("local", "gemini"),
         "default": "local",
         "help": "local writes the notes for your own agents, one step for each call. gemini makes the pieces and their "
-        "pictures, sends the request to Google and costs about 2 dollars for each draft (default: local).",
+        "pictures, sends the request to Google and costs about 4 dollars for each draft (default: local).",
     },
     "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model that makes the pieces (default: {DEFAULT_MAKER})."},
 }
@@ -147,7 +147,7 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
         },
     ),
     "make": Action(
-        "Make several complete pieces from different ideas, each looked at once",
+        "Make several complete pieces from different ideas, each built twice, compared and repaired",
         'drafts make drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
         {
             "--medium": {

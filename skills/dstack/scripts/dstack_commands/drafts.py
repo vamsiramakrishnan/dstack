@@ -62,9 +62,9 @@ KINDS: dict[str, tuple[str, str]] = {
     ),
     "screen": (
         "product screen",
-        "The answer to the one question that people have is readable from two metres away, before any reading. What matters "
+        "The answer to the one question that people have is readable from where people stand, before any reading. What matters "
         "most looks most urgent, and you have to work out from the facts what that is. Make time, distance and amount things "
-        "that one can see. Targets are as big as a thumb and in reach of one hand, and nothing serious can be done by "
+        "that one can see. Targets are as big as the hand that uses them needs, and in its reach, and nothing serious can be done by "
         "accident. Everything works when it is tapped. Do not build a list of cards. What comes after a tap is designed as "
         "well as the first view: opened with #2, #3 and so on behind its address, the file starts in the next state that "
         "people get to, at most four, so that each can be looked at.",
@@ -141,7 +141,27 @@ def _fonts_note(fonts: Path | None) -> str:
     return f"{fonts.name} is next to the file. Link it. It offers these font families: {', '.join(names)}."
 
 
+PHONE = {"width": 390, "height": 844, "touch": True, "seen": "in one hand"}
+_DEVICE = """Before that, work out from the request on what it is used, and do not take a phone for granted: where it hangs, stands or is held, how far away the eyes are, and what the hands are like. "device": {"width": 390, "height": 844, "touch": true, "seen": "from where it is looked at, and with what hands"} belongs to the JSON too, next to the list, with the size in CSS pixels. """
+
+
+def _read_device(said: dict[str, Any]) -> dict[str, Any]:
+    device = said.get("device")
+    try:
+        width, height = int(device["width"]), int(device["height"])
+        fits = 200 <= width <= 3840 and 200 <= height <= 3840
+        return {"width": width, "height": height, "touch": bool(device["touch"]), "seen": str(device["seen"])[:300]} if fits else PHONE  # fmt: skip
+    except (KeyError, TypeError, ValueError):
+        return PHONE
+
+
 def _size_note(plan: dict[str, Any]) -> str:
+    if plan["medium"] == "screen":
+        device = plan.get("device") or PHONE
+        return (
+            f" It runs on a screen of {device['width']} x {device['height']} CSS pixels, {'touched' if device['touch'] else 'with a mouse and keys'}, "
+            f"and is seen {device['seen']}. Fill that screen. Even the smallest word has to be read from there, and every target hit."
+        )
     if not plan["size"]:
         return ""
     width, height = plan["size"]
@@ -278,7 +298,7 @@ First write down the version that every good designer or AI would make: what one
 {_borrow_note() if plan["medium"] != "chart" else ""}
 Then choose the {how_many} that you would hang on your own wall and that differ most from each other, also in how they are made. Order them by how much you want to see them made, not by how safe they are.
 
-Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "moment": "the small moment in somebody's life that it stands in, and who has the feeling", "feels": "what somebody feels in the first second and what in the picture does that, and what they understand in the next", {lives}"carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
+{_DEVICE if plan["medium"] == "screen" else ""}Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "moment": "the small moment in somebody's life that it stands in, and who has the feeling", "feels": "what somebody feels in the first second and what in the picture does that, and what they understand in the next", {lives}"carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
 
 
 _SKETCH = """The picture is sketch.jpg, the first view as the person who asks has seen and chosen it. Keep what they fell for: its composition, its scale, its colours, its hand and its humour. It is a small sketch, so make everything in it better than it is: words, figures and controls are set in code, exact, and pictures are made new and large. sketch.jpg is next to the file, and a new picture can be made "from" it. Then go on in the same world, all the way down.
@@ -583,7 +603,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     from dstack_tooling import launch_chromium, listen_for_errors
     from playwright.sync_api import sync_playwright
 
-    page_file, medium = folder / "index.html", plan["medium"]
+    page_file, medium, device = folder / "index.html", plan["medium"], plan.get("device") or PHONE
     views: list[Path] = []
     broken: list[str] = []
 
@@ -597,9 +617,14 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     with sync_playwright() as driver:
         browser = launch_chromium(driver)
 
-        def opened(width: int, height: int, *, scale: float = 1, phone: bool = False, state: str = "") -> Any:
+        def opened(
+            width: int, height: int, *, scale: float = 1, phone: bool = False, touch: bool = False, state: str = ""
+        ) -> Any:
             context = browser.new_context(
-                viewport={"width": width, "height": height}, device_scale_factor=scale, is_mobile=phone, has_touch=phone
+                viewport={"width": width, "height": height},
+                device_scale_factor=scale,
+                is_mobile=phone,
+                has_touch=phone or touch,
             )
             page = context.new_page()
             errors = listen_for_errors(page)
@@ -609,9 +634,10 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             broken.extend(message[:200] for messages in errors.values() for message in messages)
             return page
 
-        def alive(width: int, height: int, phone: bool) -> None:
+        def alive(width: int, height: int, touch: bool) -> None:
             """What stands there one moment after the other: on arrival, while scrolling, under a pointer, after a tap."""
-            context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone)
+            phone = width < 700
+            context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=touch)
             page = context.new_page()
             page.goto(page_file.resolve().as_uri(), wait_until="domcontentloaded", timeout=45000)
             rows: list[tuple[str, list[Image.Image]]] = []
@@ -625,7 +651,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
                 page.mouse.move(width * (0.15 + 0.17 * step), height * (0.35 + 0.1 * (step % 3)), steps=6)
                 page.wait_for_timeout(120)
                 pointer.append(shot(page))
-            if not phone:
+            if not touch:
                 rows.append(("under a pointer that crosses the first view", pointer))
             whole = page.evaluate("document.documentElement.scrollHeight") - height
             for start in (0.0, 0.5) if whole > height else (0.0,) if whole > 0 else ():
@@ -686,11 +712,14 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             picture.thumbnail((1600, 1600))
             keep(picture, "first.jpg")
         elif medium == "screen":
-            walk(opened(390, 844, phone=True, scale=2), "screen", 844, 780, 3)
-            seen = [shot(opened(390, 844, phone=True, scale=2, state=f"#{number}")) for number in range(1, 5)]
+            size, small = (device["width"], device["height"]), device["width"] < 700
+            look = {"phone": small, "touch": device["touch"], "scale": 2 if small else 1}
+            cell, columns = (780, 3) if small else (1200, 2)
+            walk(opened(*size, **look), "screen", device["height"], cell, columns)
+            seen = [shot(opened(*size, **look, state=f"#{number}")) for number in range(1, 5)]
             states = [one for number, one in enumerate(seen) if number and one.tobytes() != seen[0].tobytes()]
             if states:
-                keep(_sheet(states, 780, 3), "states.jpg")
+                keep(_sheet(states, cell, columns), "states.jpg")
         elif medium == "slides":
             page = opened(1920, 1080)
             tops = page.evaluate(
@@ -717,7 +746,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             walk(opened(1440, 900), "laptop", 900, 900, 2)
             walk(opened(390, 844, phone=True), "phone", 844, 330, 6)
         if medium in ALIVE:
-            alive(*((390, 844, True) if medium == "screen" else (1200, 750, False)))
+            alive(*((*size, device["touch"]) if medium == "screen" else (1200, 750, False)))
         browser.close()
     return views, list(dict.fromkeys(broken))[:6]
 
@@ -732,7 +761,10 @@ def _overview(folder: Path, plan: dict[str, Any]) -> Path | None:
     rows = [row for row in rows if row]
     if not rows:
         return None
-    wide = plan["medium"] in ("page", "slides", "story", "chart")
+    device = plan.get("device") or PHONE
+    wide = plan["medium"] in ("page", "slides", "story", "chart") or (
+        plan["medium"] == "screen" and device["width"] > device["height"]
+    )
     flat = [entry for row in rows for entry in row]
     cell, top, gap = 700 if wide else 460, 34, 12
     tall = max(round(picture.height * cell / picture.width) for _, picture in flat)
@@ -830,7 +862,7 @@ def make_drafts(
         old = json.loads(record.read_text(encoding="utf-8"))
         if (old["brief"], old["medium"]) != (plan["brief"], medium):
             raise ValueError(f"{record} holds drafts for another request. Choose another folder.")
-        plan |= {key: old[key] for key in ("everybody_makes", "all", "ideas", "size") if key in old}
+        plan |= {key: old[key] for key in ("everybody_makes", "all", "ideas", "size", "device") if key in old}
         if way is not None and plan["ideas"] and way not in {idea.get("way") for idea in plan["ideas"]}:
             raise ValueError(
                 f"The ideas in {record} are chosen already, and none is told as {way}. Take another folder."
@@ -869,7 +901,7 @@ def make_drafts(
                 _dare(plan, here, _versions(here)[0], idea, sheet, model, spent)
             if len(_versions(here)) == 2:
                 _look_again(plan, here, _versions(here)[-1], idea, "", sheet, model, spent, dared=True)
-            _seen(plan, _versions(here)[-1])
+            _proof(plan, _versions(here)[-1], model, spent)
         except (RuntimeError, OSError) as error:
             return number, str(error)[:300]
         return number, ""
@@ -919,7 +951,7 @@ def change_draft(
         }
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
     new = _look_again(plan, here, start, idea, say.strip(), sheet, model, spent)
-    _seen(plan, new)
+    _proof(plan, new, model, spent)
     return _hand_back(target, plan, {}, spent)
 
 
@@ -991,6 +1023,68 @@ def _dare(
 
 def _same(one: Path, other: Path) -> bool:
     return (one / "index.html").read_bytes() == (other / "index.html").read_bytes()
+
+
+_PROOF = """This piece is finished, and nobody has seen it in this state. You see it now: {views}.{alive}
+The request was:
+{brief}{size}
+{faults}
+Do not judge its taste. What is bold, odd, large, loud or slow stays exactly as it is. Go through every view slowly, from top to bottom, and find only what does not work:
+- a word that cannot be read, because of what lies behind it or in front of it, because it moves, or because it is too small from where people stand;
+- a part that is torn, empty, flickering or drawn wrongly, or that hides another one;
+- a control that does nothing, or does something else than it says;
+- a figure, a name or a claim that is not in the request and does not follow from it, also in a label, a message after a tap or a text for people who cannot see the picture.
+Find the cause of each in the file and repair the cause, in the smallest way that keeps everything else as it is.
+
+Answer with this JSON and nothing else: {{"repairs": [{{"wrong": "what does not work, and where", "old": "a passage of the file, copied exactly, that stands there only once", "new": "what comes in its place"}}]}}. A repair that needs several places is several entries. If everything works, the list is empty.
+
+The file is:
+{html}"""
+PROOF = "repaired.json"
+
+
+def _proof(plan: dict[str, Any], version: Path, model: str, spent: dict[str, int]) -> None:
+    """The last version has been seen by nobody. Its maker looks at it, and repairs in place what does not work."""
+    if (version / PROOF).is_file():
+        return
+    done: list[str] = []
+    page = version / "index.html"
+    for _ in range(2):  # what is repaired is looked at too
+        views, broken = _seen(plan, version)
+        html = page.read_text(encoding="utf-8")
+        note = _PROOF.format(
+            views=", ".join(view.stem for view in views),
+            alive=_ALIVE_VIEW if plan["medium"] in ALIVE else "",
+            brief=plan["brief"],
+            size=_size_note(plan),
+            faults="The browser reports: " + " | ".join(broken) + "\n" if broken else "",
+            html=html,
+        )
+        better, repaired = _repair(html, _ask_maker(note, views, model, spent))
+        if better == html:
+            break
+        page.write_text(better, encoding="utf-8")
+        if len(_seen(plan, version, fresh=True)[1]) > len(broken):  # the repair broke something else
+            page.write_text(html, encoding="utf-8")
+            _seen(plan, version, fresh=True)
+            break
+        done += repaired
+    (version / PROOF).write_text(json.dumps(done, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _repair(html: str, answer: str) -> tuple[str, list[str]]:
+    found = re.search(r"\{.*\}", answer, re.S)
+    try:
+        repairs = json.loads(found[0]).get("repairs") if found else []
+    except (json.JSONDecodeError, AttributeError):
+        repairs = []
+    asked, done = html, []
+    for one in repairs if isinstance(repairs, list) else ():
+        old, new = (one.get("old"), one.get("new")) if isinstance(one, dict) else (None, None)
+        if isinstance(old, str) and isinstance(new, str) and old != new and asked.count(old) == html.count(old) == 1:
+            html = html.replace(old, new)
+            done.append(str(one.get("wrong", "")))
+    return html, done
 
 
 def _noted(version: Path) -> list[dict[str, Any]]:
@@ -1173,6 +1267,11 @@ def _hand_back(
         ]
         if missing:
             entry["missing_pictures"] = missing
+        repaired = {
+            one.name: json.loads((one / PROOF).read_text("utf-8")) for one in versions if (one / PROOF).is_file()
+        }
+        if any(repaired.values()):
+            entry["repaired"] = {name: faults for name, faults in repaired.items() if faults}
         if number in lost:
             entry["failed"] = lost[number]
         drafts.append(entry)
@@ -1212,6 +1311,7 @@ def _chosen_looks(target: Path, plan: dict[str, Any], numbers: Sequence[int]) ->
     wrong = [number for number in numbers if not 1 <= number <= len(kept["looks"])]
     if wrong:
         raise ValueError(f"There is no look {wrong[0]}. There are {len(kept['looks'])}.")
+    plan["device"] = kept.get("device") or PHONE
     return [kept["looks"][number - 1] | {"look": number} for number in numbers]
 
 
@@ -1243,6 +1343,7 @@ def _read_ideas(answer: str, how_many: int, way: str | None = None) -> dict[str,
         "everybody_makes": [str(one) for one in said.get("everybody_makes") or ()],
         "ideas": ideas,
         "all": [str(one) for one in said.get("all") or ()],
+        "device": _read_device(said),
     }
 
 

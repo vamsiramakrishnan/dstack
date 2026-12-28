@@ -39,6 +39,8 @@ def maker(monkeypatch):
             spent["calls"] += 1
         if "Answer with this JSON" in note:
             return "Here it is: " + json.dumps(IDEAS)
+        if "Do not judge its taste" in note:
+            return json.dumps({"repairs": []})
         if any(word in note for word in fails):
             raise RuntimeError("Gemini answered 503: busy")
         return "```html\n" + PAGE + "\n```"
@@ -65,7 +67,7 @@ def maker(monkeypatch):
 def test_each_idea_becomes_a_piece_and_its_maker_builds_what_it_had_turned_down(tmp_path, maker):
     made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
 
-    assert made["ok"] and made["used"] == {"calls": 7, "input_tokens": 0, "output_tokens": 0, "pictures": 2}
+    assert made["ok"] and made["used"] == {"calls": 9, "input_tokens": 0, "output_tokens": 0, "pictures": 2}
     assert [len(draft["versions"]) for draft in made["drafts"]] == [3, 3]
     assert Path(made["all"]).is_file()
     build = next(
@@ -91,8 +93,8 @@ def test_a_draft_that_failed_is_made_by_the_next_call_and_nothing_else_is_paid_t
     maker.fails.clear()
     maker.asked.clear()
     made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)
-    assert made["ok"] and len(maker.asked) == 3
-    assert all("31 worn steps" in note for note, _ in maker.asked)
+    assert made["ok"] and len(maker.asked) == 4
+    assert all("31 worn steps" in note for note, _ in maker.asked if "Do not judge its taste" not in note)
     with pytest.raises(ValueError, match="another request"):
         drafts.make_drafts(tmp_path / "d", "page", "Something else", **ask)
 
@@ -105,7 +107,7 @@ def test_a_change_starts_from_the_version_that_the_user_means_and_keeps_all(tmp_
 
     made = drafts.change_draft(tmp_path / "d", "1/v1", "The bed is too small", backend="gemini")
     assert [Path(one).parent.name for one in made["drafts"][0]["versions"]] == ["v1", "v2", "v3", "v4"]
-    note = maker.asked[-1][0]
+    note = maker.asked[-2][0]
     assert 'says: "The bed is too small"' in note and "The first one" in note
     assert (tmp_path / "d/1/v4/beam.png").is_file() and made["used"]["pictures"] == 0
     assert all(file.read_bytes() == content for file, content in before.items())
@@ -157,12 +159,12 @@ def test_the_fonts_travel_with_each_draft_and_nothing_outside_their_folder(tmp_p
     drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, fonts=kit / "fonts.css", backend="gemini")
     assert (tmp_path / "d/1/v2/fonts/a.woff2").is_file() and (tmp_path / "d/1/v2/fonts.css").is_file()
     assert not list((tmp_path / "d").rglob("secret.txt"))
-    assert "offers these font families: Able, Baker" in maker.asked[-1][0]
+    assert "offers these font families: Able, Baker" in maker.asked[-2][0]
 
 
 def test_a_tool_gets_the_answer_as_its_idea_and_no_pictures(tmp_path, maker):
     drafts.make_drafts(tmp_path / "d", "screen", "Which bed is free?", ideas=1, backend="gemini")
-    hunt, build, dare, look = (note for note, _ in maker.asked)
+    hunt, build, dare, look, _ = (note for note, _ in maker.asked)
     assert "12 forms that the answer can take" in hunt and "12 sights" not in hunt
     for note in (build, dare, look):
         assert "There are no picture files" in note and "excellent photographer" not in note
@@ -199,7 +201,7 @@ def test_a_feeling_is_looked_for_before_a_picture_but_not_on_a_tool(tmp_path, ma
     for medium in ("page", "screen"):
         maker.asked.clear()
         drafts.make_drafts(tmp_path / medium, medium, BRIEF, ideas=1, backend="gemini")
-        ideas, look = maker.asked[0][0], maker.asked[-1][0]
+        ideas, look = maker.asked[0][0], maker.asked[-2][0]
         assert ("three moments in the life" in ideas) == ("are a mood, not a feeling" in ideas) == (medium == "page")
         assert ("Then say what you feel" in look) == (medium == "page")
         assert "{_FEELING}" not in ideas and "{feeling}" not in look
@@ -232,6 +234,40 @@ def test_what_a_maker_turned_down_is_built_before_anybody_judges_it(tmp_path, ma
     assert "Not being sure is no reason to go back" in look and "Your file of v1 was:" in look
     for note, _ in maker.asked:  # these words gave makers a reason to take out whatever was new
         assert not any(word in note for word in ("contrived", "gadget", "Take away", "looks false", "stays quiet"))
+
+
+def test_the_finished_version_is_seen_and_repaired_but_not_redesigned(tmp_path, maker, monkeypatch):
+    repairs = [
+        {"wrong": "The name cannot be read", "old": "<h1>One night</h1>", "new": "<h1>One whole night</h1>"},
+        {"wrong": "stands there twice", "old": "One night", "new": "x"},
+        {"wrong": "is not in the file", "old": "Two nights", "new": "x"},
+    ]
+    ask, answers = drafts._ask_maker, [json.dumps({"repairs": repairs}), "All is well."]
+    monkeypatch.setattr(
+        drafts,
+        "_ask_maker",
+        lambda note, *rest: answers.pop(0) if "Do not judge its taste" in note else ask(note, *rest),
+    )
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")
+    assert made["drafts"][0]["repaired"] == {"v3": ["The name cannot be read"]}
+    page = tmp_path / "d/1/v3/index.html"
+    assert "One whole night" in page.read_text() and "<title>One night" in page.read_text() and not answers
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")  # it does not ask again
+
+    (page.parent / drafts.PROOF).unlink()
+    before, answers[:] = page.read_text(), [json.dumps({"repairs": [{"wrong": "?", "old": "<h1>", "new": "<h2>"}]})]
+    monkeypatch.setattr(drafts, "_render", lambda plan, folder: ([folder / "laptop.jpg"], ["a", "b"]))
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")
+    assert page.read_text() == before  # a repair that breaks more than it mends is taken back
+
+
+def test_a_tool_is_made_for_the_screen_that_it_is_used_on(tmp_path, maker, monkeypatch):
+    wall = {"width": 1600, "height": 900, "touch": True, "seen": "from two metres, with gloves"}
+    monkeypatch.setitem(globals(), "IDEAS", {**IDEAS, "device": wall})
+    drafts.make_drafts(tmp_path / "d", "screen", "Which bed is free?", ideas=1, backend="gemini")
+    assert '"device"' in maker.asked[0][0]
+    assert all("1600 x 900 CSS pixels, touched" in note and "with gloves" in note for note, _ in maker.asked[1:])
+    assert drafts._read_device({"device": {"width": 9, "height": 9}}) == drafts._read_device({}) == drafts.PHONE
 
 
 def test_code_that_an_idea_borrows_reaches_its_maker_only(tmp_path, maker, monkeypatch):
@@ -411,6 +447,9 @@ def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp
     views, broken = drafts._render({"medium": "screen", "size": None}, folder)
     assert not broken and [view.name for view in views] == ["screen.jpg", "states.jpg", "alive.jpg"]
     assert Image.open(views[1]).size == (780 * 2 + 12, 1688)  # two states differ from the first
+    device = {"width": 1600, "height": 900, "touch": True, "seen": "on a wall"}
+    views, _ = drafts._render({"medium": "screen", "size": None, "device": device}, folder)
+    assert Image.open(folder / "first.jpg").size == (1600, 900) and len(views) == 3
 
 
 LOOKS = {
@@ -455,7 +494,7 @@ def test_many_styles_are_sketched_and_the_chosen_ones_are_built(tmp_path, maker,
     assert sum(shown == ["sketch.jpg"] and "seen and chosen" in note for note, shown in maker.asked) == 2
     asked = len(maker.asked)
     again = drafts.make_drafts(folder, "page", BRIEF, looks=[1, 4], backend="gemini")
-    assert len(again["drafts"]) == 3 and len(maker.asked) == asked + 3  # one more draft, nothing made twice
+    assert len(again["drafts"]) == 3 and len(maker.asked) == asked + 4  # one more draft, nothing made twice
 
     with pytest.raises(ValueError, match="no look 9"):
         drafts.make_drafts(folder, "page", BRIEF, looks=[9])
