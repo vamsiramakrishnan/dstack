@@ -38,6 +38,8 @@ def maker(monkeypatch):
         with lock:
             asked.append((note, list(names) or [picture.name for picture in pictures]))
             spent["calls"] += 1
+        if '{"looks"' in note:
+            return json.dumps({"looks": ["Black letters as high as the window", "White on blue"]})
         if "Answer with this JSON" in note:
             return "Here it is: " + json.dumps(IDEAS)
         if "Do not judge its taste" in note:
@@ -692,6 +694,10 @@ def test_acts_are_built_small_shown_to_a_stranger_and_grown_into_a_piece(tmp_pat
     assert made["ok"] and [len(one["versions"]) for one in made["plays"]] == [2, 2]
     acts = maker.asked[0][0]
     assert "a finger, a thumb" in acts and "something that you could stand in front of" not in acts
+    dressed = next(note for note, _ in maker.asked if '{"looks"' in note)
+    assert "The beam crosses the pillow" in dressed and "31 worn steps" in dressed
+    built = [note for note, _ in maker.asked if "The act is chosen" in note]
+    assert sum("Black letters as high as the window" in note for note in built) == 1
     assert sum("Nobody has told you anything" in note for note, _ in maker.asked) == 2
     again = next(note for note, _ in maker.asked if "A stranger saw the first view" in note)
     assert "phone scrolls sideways" in again and '"do": "drag"' in again
@@ -717,6 +723,8 @@ def test_agents_build_the_plays_step_by_step(tmp_path, maker):
 
     assert "15, truly different" in Path(go()["note"]).read_text()
     (tmp_path / "d/play/ideas.json").write_text(json.dumps(IDEAS))
+    assert "nobody may think that two of them belong together" in Path(go()["note"]).read_text()
+    (tmp_path / "d/play/looks.json").write_text('{"looks": ["White on blue"]}')
     for _ in range(2):
         (note,) = go()["notes"]
         assert go()["notes"] == [note]  # it waits until somebody has worked on it

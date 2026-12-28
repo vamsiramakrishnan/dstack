@@ -5,11 +5,16 @@ with them is added afterwards, as buttons, sliders and hints. A page whose words
 and nothing to explain, made three such drafts look like catalogues in fancy dress. So this starts at the other end, from
 what a hand does and what answers it. Each one is built small, with real content and nothing around it, filmed while its
 own steps are done, and shown to a stranger who is told nothing.
+
+The first eight answered the hand well, and four of the first four wore the same clothes: cream paper, a fine serif, one
+red accent, small type in a corner of an empty window. Each maker knew only its own act, and nobody had asked for a look.
+So one designer who sees all the acts dresses them, before anybody builds.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -47,8 +52,38 @@ Write down 15, truly different: another part of the body, another speed, another
 {d._DEVICE if plan["medium"] == "screen" else ""}Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one sentence for each of the 15"], "ideas": [{{"idea": "what somebody does, and what the content does back, moment by moment, exactly enough to build it", "feels": "what the hand feels, and what one has understood by it", "lives": "what makes the hand try it, what happens after ten seconds and after a minute, and what stays", "carries": "which things of the content one touches in it, in their real words", "same_for_all": "how somebody with a keyboard, with a screen reader, on a phone, or who wants less motion does the same act and gets as much from it", "breaks": "the habit of pages that it breaks"}}]}}"""
 
 
+def _dress_note(plan: dict[str, Any], sheet: Path | None) -> str:
+    acts = "\n\n".join(f"{number}. {_act_text(one)}" for number, one in enumerate(plan["ideas"], start=1))
+    return f"""{plan["brief"]}
+{d._taste_note(plan)}
+These acts are chosen. Each will be built by somebody else, who does not know the others:
+
+{acts}
+
+Say how each one looks. People will try them one after the other, and each has to feel like another hand made it, somebody with a name and strong opinions. Seen as small pictures side by side, nobody may think that two of them belong together.
+- The look comes out of the act: how these words would have to look if they really could be done this to. What is pulled is made to be pulled. Say it in ink, light, letters, weight, edge and ground, not as a thing or a place that is drawn around the words.
+- What nobody decided always comes out the same: an off-white ground, a fine serif with strong contrast, italics for the second voice, one red or orange accent, small grey captions, everything in a column on the left, or else the same on near-black with a monospaced face. None of them may look like that.
+- The act fills the window. What the hand touches is by far the largest thing there, as large as it can be with these words, up to the edges or over them, on a phone as well.
+- Letters carry it, so choose them as if nothing else could save it: no two with the same kind of letter, and not the ones that come to mind first. {d._fonts_note(sheet)} Give the real names, and the weight, width and size against the window.
+- Colours that somebody has to defend. No two with the same ground. Say how much of the window each colour takes, and what changes colour when the hand does something.
+
+Answer with this JSON and nothing else: {{"looks": ["for each act, in the same order, 60 to 120 words that a stranger can build from: ground, letters, sizes, colours with their values, where things stand in the window, what the act does to them, and what is left out"]}}"""
+
+
+def _dress(plan: dict[str, Any], answer: str) -> None:
+    found = re.search(r"\{.*\}", answer, re.S)
+    try:
+        looks = json.loads(found[0]).get("looks") if found else None
+    except (json.JSONDecodeError, AttributeError):
+        looks = None
+    if not isinstance(looks, list) or len(looks) < len(plan["ideas"]):
+        raise ValueError("The looks are not the JSON that the note asks for. Run the command again.")
+    for idea, look in zip(plan["ideas"], looks, strict=False):
+        idea["looks"] = str(look)
+
+
 _SMALL = """Build only this act, as a small thing to play with, for a laptop and for a phone. It is the first minute of the piece and not the piece: no header, no menu, no search, no list of everything, no credits, no words about what this is or how it works. Take from the content only what the act needs, in its real words, and build it from the data if there is data. What is not built yet is left out, and not hinted at.
-Put all your care into how it answers the hand: at every speed, halfway, let go in the middle, done backwards, done wrongly, done a hundred times, with a finger as well as with a mouse. It has weight and gives way as real things do, runs smoothly on a phone, and never gets stuck. One family of type, two sizes, three at most, and colours that you can count on one hand, until the act itself asks for more."""
+Put all your care into how it answers the hand: at every speed, halfway, let go in the middle, done backwards, done wrongly, done a hundred times, with a finger as well as with a mouse. It has weight and gives way as real things do, runs smoothly on a phone, and never gets stuck. One family of type and two sizes, three at most. Few does not mean small or shy: the look above fills the window."""
 
 
 def _build_note(plan: dict[str, Any], idea: dict[str, Any], sheet: Path | None, file: Path | None = None) -> str:
@@ -72,7 +107,12 @@ The act is chosen. Do not swap it for a safer one:
 
 def _act_text(idea: dict[str, Any]) -> str:
     same = idea.get("same_for_all")
-    return d._idea_text(idea) + (f"\nThe same for everybody: {same}" if same else "")
+    looks = idea.get("looks")
+    return (
+        d._idea_text(idea)
+        + (f"\nThe same for everybody: {same}" if same else "")
+        + (f"\nHow it looks, and it looks like this and like nothing else: {looks}" if looks else "")
+    )
 
 
 _STRANGER = """You come across this on the web. Nobody has told you anything about it. In at most 60 words: what is it about, as far as you can tell? Where would you put your finger or your pointer first, and what do you expect to happen? If you would only read or leave, say so."""
@@ -95,7 +135,8 @@ The act is:
 2. Would the stranger's hand do the right thing? If not, change the thing itself until it invites the hand: how it stands, moves, gives way, is cut off or is not finished yet. Never add a word, an arrow or a hint.
 3. Has somebody who did it understood something about this story? If it is only fun, change what the content does back until doing it says it.
 4. Then take it further than you think is right. What does it do after a minute that nobody expects?
-5. Take away all that is not the act.
+5. Does the first view look as it was meant to, that large and that sure, on the phone too? Or has it slid back to what pages usually look like?
+6. Take away all that is not the act.
 {d._FURNITURE} {d._fonts_note(sheet)}{d._size_note(plan)}
 {d._means(plan, by_hand)}
 {d._decisions_note(by_hand, again=True)}"""
@@ -148,6 +189,18 @@ def make_plays(
             said = f"Give this note, and nothing else, to a new agent with your strongest model. Save its JSON as {given}. Then run this command again."
             return {"ok": True, "note": str(target / "ideas-note.txt"), "next": said}
         plan |= d._read_ideas(answer, plays)
+        d._save(record, plan)
+    if not all(idea.get("looks") for idea in plan["ideas"]):
+        given = target / "looks.json"
+        note = _dress_note(plan, sheet)
+        if backend == "gemini":
+            _dress(plan, d._ask_maker(note, (), model, spent))
+        elif given.is_file():
+            _dress(plan, given.read_text(encoding="utf-8"))
+        else:
+            (target / "looks-note.txt").write_text(note, encoding="utf-8")
+            said = f"Give this note, and nothing else, to a new agent with your strongest model. Save its JSON as {given}. Then run this command again."
+            return {"ok": True, "note": str(target / "looks-note.txt"), "next": said}
     d._save(record, plan)
     if backend == "local":
         return _by_hand(target, plan, sheet)
