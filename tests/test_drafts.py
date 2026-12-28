@@ -33,9 +33,9 @@ def maker(monkeypatch):
     fails: set[str] = set()
     lock = threading.Lock()
 
-    def ask(note, pictures, model, spent):
+    def ask(note, pictures, model, spent, names=()):
         with lock:
-            asked.append((note, [picture.name for picture in pictures]))
+            asked.append((note, list(names) or [picture.name for picture in pictures]))
             spent["calls"] += 1
         if "Answer with this JSON" in note:
             return "Here it is: " + json.dumps(IDEAS)
@@ -62,11 +62,11 @@ def maker(monkeypatch):
     return ask
 
 
-def test_each_idea_becomes_a_whole_piece_that_its_maker_sees_once(tmp_path, maker):
+def test_each_idea_becomes_a_piece_and_its_maker_builds_what_it_had_turned_down(tmp_path, maker):
     made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
 
-    assert made["ok"] and made["used"] == {"calls": 5, "input_tokens": 0, "output_tokens": 0, "pictures": 2}
-    assert [len(draft["versions"]) for draft in made["drafts"]] == [2, 2]
+    assert made["ok"] and made["used"] == {"calls": 7, "input_tokens": 0, "output_tokens": 0, "pictures": 2}
+    assert [len(draft["versions"]) for draft in made["drafts"]] == [3, 3]
     assert Path(made["all"]).is_file()
     build = next(
         note for note, _ in maker.asked if "The beam crosses the pillow" in note and "Now you see it" not in note
@@ -74,8 +74,10 @@ def test_each_idea_becomes_a_whole_piece_that_its_maker_sees_once(tmp_path, make
     assert "- A photo of the sea with a button on it" in build and "31 steps below" in build
     assert "31 worn steps" not in build  # a maker knows its own idea only
     assert "{size}" not in build and '{"name.png": {"prompt"' in build
-    look, seen = next((note, seen) for note, seen in maker.asked if "Now you see it" in note)
-    assert seen == ["laptop.jpg", "phone.jpg"]
+    dare, seen = next((note, seen) for note, seen in maker.asked if "Doubt is cheap" in note)
+    assert seen == ["laptop.jpg", "phone.jpg"] and "<h1>One night</h1>" in dare
+    look, seen = next((note, seen) for note, seen in maker.asked if "There are two versions" in note)
+    assert seen == ["v1 laptop", "v1 phone", "v2 laptop", "v2 phone"]
     assert "phone scrolls sideways" in look and "<h1>One night</h1>" in look
 
 
@@ -89,7 +91,7 @@ def test_a_draft_that_failed_is_made_by_the_next_call_and_nothing_else_is_paid_t
     maker.fails.clear()
     maker.asked.clear()
     made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)
-    assert made["ok"] and len(maker.asked) == 2
+    assert made["ok"] and len(maker.asked) == 3
     assert all("31 worn steps" in note for note, _ in maker.asked)
     with pytest.raises(ValueError, match="another request"):
         drafts.make_drafts(tmp_path / "d", "page", "Something else", **ask)
@@ -102,13 +104,13 @@ def test_a_change_starts_from_the_version_that_the_user_means_and_keeps_all(tmp_
     before[tmp_path / "d/1/v1/index.html"] = (tmp_path / "d/1/v1/index.html").read_bytes()
 
     made = drafts.change_draft(tmp_path / "d", "1/v1", "The bed is too small", backend="gemini")
-    assert [Path(one).parent.name for one in made["drafts"][0]["versions"]] == ["v1", "v2", "v3"]
+    assert [Path(one).parent.name for one in made["drafts"][0]["versions"]] == ["v1", "v2", "v3", "v4"]
     note = maker.asked[-1][0]
     assert 'says: "The bed is too small"' in note and "The first one" in note
-    assert (tmp_path / "d/1/v3/beam.png").is_file() and made["used"]["pictures"] == 0
+    assert (tmp_path / "d/1/v4/beam.png").is_file() and made["used"]["pictures"] == 0
     assert all(file.read_bytes() == content for file, content in before.items())
 
-    with pytest.raises(ValueError, match=r"no draft 4\. There are: 1/v1, 1/v2, 1/v3"):
+    with pytest.raises(ValueError, match=r"no draft 4\. There are: 1/v1, 1/v2, 1/v3, 1/v4"):
         drafts.change_draft(tmp_path / "d", "4", "Larger")
 
 
@@ -128,10 +130,19 @@ def test_without_a_key_the_agents_of_the_user_make_them(tmp_path, maker):
 
     second = ask()
     assert [Path(one).parent.name for one in second["notes"]] == ["v2", "v2"]
-    assert "phone scrolls sideways" in Path(second["notes"][0]).read_text()
+    assert "Doubt is cheap" in Path(second["notes"][0]).read_text()
     assert (folder / "1/v2/index.html").read_text() == PAGE
+    assert ask()["notes"] == second["notes"]  # nobody has changed the copies yet
+    for number in (1, 2):
+        (folder / f"{number}/v2/index.html").write_text(PAGE.replace("One night", "Dared"))
+    third = ask()
+    assert [Path(one).parent.name for one in third["notes"]] == ["v3", "v3"]
+    note = Path(third["notes"][0]).read_text()
+    assert "phone scrolls sideways" in note and "There are two versions" in note
+    for number in (1, 2):
+        (folder / f"{number}/v3/index.html").write_text(PAGE.replace("One night", "Better"))
     done = ask()
-    assert done["ok"] and [len(draft["versions"]) for draft in done["drafts"]] == [2, 2]
+    assert done["ok"] and [len(draft["versions"]) for draft in done["drafts"]] == [3, 3]
     assert maker.asked == []
 
 
@@ -151,9 +162,9 @@ def test_the_fonts_travel_with_each_draft_and_nothing_outside_their_folder(tmp_p
 
 def test_a_tool_gets_the_answer_as_its_idea_and_no_pictures(tmp_path, maker):
     drafts.make_drafts(tmp_path / "d", "screen", "Which bed is free?", ideas=1, backend="gemini")
-    hunt, build, look = (note for note, _ in maker.asked)
+    hunt, build, dare, look = (note for note, _ in maker.asked)
     assert "12 forms that the answer can take" in hunt and "12 sights" not in hunt
-    for note in (build, look):
+    for note in (build, dare, look):
         assert "There are no picture files" in note and "excellent photographer" not in note
 
 
@@ -180,7 +191,7 @@ def test_ways_are_offered_by_turns_and_never_asked_for(tmp_path, maker):
     note = maker.asked[0][0]
     assert "At most one of the ideas" in note and "None is just as good" in note
     offered = [name for name in drafts.WAYS if f"- {name}: " in note]
-    assert len(offered) == 4 and offered != [name for name in drafts.WAYS if name in drafts.some_ways("page", "Bread")]
+    assert len(offered) == 6 and offered != [name for name in drafts.WAYS if name in drafts.some_ways("page", "Bread")]
     assert not any("It is told in this way" in one for one, _ in maker.asked)
 
 
@@ -209,6 +220,79 @@ def test_what_was_decided_without_the_user_is_listed_and_not_shipped(tmp_path, m
     assert "decisions" not in page and 'id="pictures"' in page and "<h1>One night</h1>" in page
     # Notes that cannot be read cost nobody a draft.
     assert drafts._take_decisions(page.replace("</head>", '<script id="decisions">[oh</script></head>')) == (page, [])
+
+
+def test_what_a_maker_turned_down_is_built_before_anybody_judges_it(tmp_path, maker, monkeypatch):
+    noted = [{"open": "What the lamp does?", "chose": "Nothing", "instead": ["It sweeps the room"], "why": "Calm"}]
+    block = f'<script type="application/json" id="decisions">{json.dumps(noted)}</script></head>'
+    monkeypatch.setitem(globals(), "PAGE", PAGE.replace("</head>", block))
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=1, backend="gemini")
+    dare, look = maker.asked[2][0], maker.asked[3][0]
+    assert "- What the lamp does? You turned down: It sweeps the room" in dare
+    assert "Not being sure is no reason to go back" in look and "Your file of v1 was:" in look
+    for note, _ in maker.asked:  # these words gave makers a reason to take out whatever was new
+        assert not any(word in note for word in ("contrived", "gadget", "Take away", "looks false", "stays quiet"))
+
+
+def test_code_that_an_idea_borrows_reaches_its_maker_only(tmp_path, maker, monkeypatch):
+    borrowed = [{**IDEAS["ideas"][0], "borrow": ["fluid-ui-motion.js", "../../x.js"]}, IDEAS["ideas"][1]]
+    monkeypatch.setitem(globals(), "IDEAS", {**IDEAS, "ideas": borrowed})
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
+    builds = [note for note, _ in maker.asked if "You will not see the result" in note]
+    assert sorted("This code can be a start" in note for note in builds) == [False, True]
+    assert all((drafts.BLOCKS / name).is_file() and name in maker.asked[0][0] for name in drafts.BORROW)
+    assert "alive" in maker.asked[0][0] and '"lives"' in maker.asked[0][0]
+
+
+def test_cut_outs_films_and_pictures_that_code_can_read(tmp_path, monkeypatch):
+    import dstack_media
+
+    made = []
+
+    def picture(prompt, out, **options):
+        made.append((Path(out).name, options))
+        Image.new("RGBA", (40, 30), (255, 0, 0, 0)).save(out)
+
+    def film(prompt, out, **options):
+        made.append((Path(out).name, options))
+        Path(out).write_bytes(b"film")
+
+    monkeypatch.setattr(dstack_media, "generate_nb3_image", picture)
+    monkeypatch.setattr(dstack_media, "generate_omni_video", film)
+    orders = {
+        "drop.mp4": {"prompt": "It falls", "from": "wall.png", "aspect": "9:16", "loop": True},
+        "wall.png": {"prompt": "A wall", "aspect": "9:16"},
+        "ring.png": {"prompt": "A ring", "cut": True, "pixels": True},
+        **{f"{number}.mp4": {"prompt": "More"} for number in range(3)},
+    }
+    html = f'<script type="application/json" id="pictures">{json.dumps(orders)}</script>'
+    spent = {"pictures": 0}
+    assert drafts._take_pictures(tmp_path, html, spent) == []
+    assert spent == {"pictures": 2, "clips": 2}
+    options = dict(made)
+    assert options["ring.png"]["background"] == "transparent" and options["wall.png"]["background"] is None
+    assert options["drop.mp4"]["first_frame"] == options["drop.mp4"]["last_frame"] == tmp_path / "wall.png"
+    assert options["drop.mp4"]["aspect_ratio"] == "9:16" and options["0.mp4"]["first_frame"] is None
+    drafts._readable(tmp_path, html)
+    assert (tmp_path / "pixels.js").read_text().startswith('window.PICTURES = {"ring.png": "data:image/webp;base64,')
+
+
+def test_the_maker_sees_what_moves(tmp_path):
+    pytest.importorskip("playwright.sync_api")
+    (tmp_path / "index.html").write_text(
+        """<!DOCTYPE html><style>body{margin:0;height:3000px}i{position:fixed;width:200px;height:200px;background:red;
+        animation:go 3s forwards}@keyframes go{to{translate:800px}}</style><i></i>
+        <button style="position:fixed;top:400px;left:0;width:200px;height:90px" onclick="document.body.style.background='blue'">Go"""
+    )
+    plan = {"medium": "page", "size": None}
+    views, broken = drafts._render(plan, tmp_path)
+    assert views[-1].name == "alive.jpg" and not broken
+    strip = Image.open(views[-1]).convert("RGB")
+    red = [strip.getpixel((432 * number + 40, 60)) for number in (0, 4)]
+    assert red[0][0] > 200 > 100 > red[0][1] and min(red[1]) > 200  # it has left the corner
+    assert (
+        strip.getpixel((400, strip.height - 60))[2] > 200 > strip.getpixel((400, strip.height - 60))[0]
+    )  # after the tap
 
 
 def test_one_part_builds_a_drawing_a_word_and_an_amount(tmp_path):
@@ -312,7 +396,7 @@ def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp
 
     (folder / "index.html").write_text(page.format(600, 2000))
     views, broken = drafts._render({"medium": "page", "size": None}, folder)
-    assert [view.name for view in views] == ["laptop.jpg", "phone.jpg"]
+    assert [view.name for view in views] == ["laptop.jpg", "phone.jpg", "alive.jpg"]
     assert broken == ["phone scrolls sideways"]
 
     slide = '<section style="width:1920px;height:1080px"></section>'
@@ -325,7 +409,7 @@ def test_a_picture_is_photographed_at_its_size_and_a_page_from_top_to_bottom(tmp
     meta = '<meta name="viewport" content="width=device-width">'
     (folder / "index.html").write_text(f"<!DOCTYPE html><html><head>{meta}</head><body>{after}</body></html>")
     views, broken = drafts._render({"medium": "screen", "size": None}, folder)
-    assert not broken and [view.name for view in views] == ["screen.jpg", "states.jpg"]
+    assert not broken and [view.name for view in views] == ["screen.jpg", "states.jpg", "alive.jpg"]
     assert Image.open(views[1]).size == (780 * 2 + 12, 1688)  # two states differ from the first
 
 
@@ -371,7 +455,7 @@ def test_many_styles_are_sketched_and_the_chosen_ones_are_built(tmp_path, maker,
     assert sum(shown == ["sketch.jpg"] and "seen and chosen" in note for note, shown in maker.asked) == 2
     asked = len(maker.asked)
     again = drafts.make_drafts(folder, "page", BRIEF, looks=[1, 4], backend="gemini")
-    assert len(again["drafts"]) == 3 and len(maker.asked) == asked + 2  # one more draft, nothing made twice
+    assert len(again["drafts"]) == 3 and len(maker.asked) == asked + 3  # one more draft, nothing made twice
 
     with pytest.raises(ValueError, match="no look 9"):
         drafts.make_drafts(folder, "page", BRIEF, looks=[9])

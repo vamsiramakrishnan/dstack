@@ -252,7 +252,11 @@ def some_ways(medium: str, brief: str, how_many: int = 4) -> list[str]:
     fitting = MEDIA.get("page" if medium == "screen" else medium, ())
     names = [name for name, way in WAYS.items() if way.medium in fitting]
     names.sort(key=lambda name: hashlib.sha256(f"{brief}|{name}".encode()).hexdigest())
-    return names[:how_many]
+    if medium != "page":
+        return names[:how_many]
+    timed = [name for name, way in WAYS.items() if way.medium in ("film", "scene")]  # time passes on a page too
+    timed.sort(key=lambda name: hashlib.sha256(f"{brief}|{name}".encode()).hexdigest())
+    return names[:how_many] + timed[:2]
 
 
 def _record(path: str | Path) -> list[dict[str, Any]]:
