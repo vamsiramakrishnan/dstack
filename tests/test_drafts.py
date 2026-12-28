@@ -682,3 +682,92 @@ def test_a_question_that_is_stuck_in_a_queue_is_asked_again(monkeypatch):
     assert drafts._ask_maker("Are you there?", [], "m", spent) == "yes"
     server.shutdown()
     assert len(asked) == 3 and spent["calls"] == 3
+
+
+def test_acts_are_built_small_shown_to_a_stranger_and_grown_into_a_piece(tmp_path, maker):
+    from dstack_commands import play
+
+    ask = {"backend": "gemini", "data": None}
+    made = play.make_plays(tmp_path / "d", "page", BRIEF, plays=2, **ask)
+    assert made["ok"] and [len(one["versions"]) for one in made["plays"]] == [2, 2]
+    acts = maker.asked[0][0]
+    assert "a finger, a thumb" in acts and "something that you could stand in front of" not in acts
+    assert sum("Nobody has told you anything" in note for note, _ in maker.asked) == 2
+    again = next(note for note, _ in maker.asked if "A stranger saw the first view" in note)
+    assert "phone scrolls sideways" in again and '"do": "drag"' in again
+
+    maker.asked.clear()
+    assert play.make_plays(tmp_path / "d", "page", BRIEF, plays=2, **ask)["ok"] and not maker.asked
+
+    whole = drafts.make_drafts(tmp_path / "d", "page", BRIEF, plays=[2], backend="gemini")
+    assert whole["ok"] and len(whole["drafts"]) == 1
+    note = maker.asked[0][0]
+    assert "as the person who asks has tried and chosen it" in note and "<h1>One night</h1>" in note
+    with pytest.raises(ValueError, match="no play 7"):
+        drafts.make_drafts(tmp_path / "d", "page", BRIEF, plays=[7])
+    with pytest.raises(ValueError, match="only play with"):
+        play.make_plays(tmp_path / "e", "picture", BRIEF)
+
+
+def test_agents_build_the_plays_step_by_step(tmp_path, maker):
+    from dstack_commands import play
+
+    def go():
+        return play.make_plays(tmp_path / "d", "page", BRIEF, plays=1)
+
+    assert "15, truly different" in Path(go()["note"]).read_text()
+    (tmp_path / "d/play/ideas.json").write_text(json.dumps(IDEAS))
+    for _ in range(2):
+        (note,) = go()["notes"]
+        assert go()["notes"] == [note]  # it waits until somebody has worked on it
+        page = Path(note).with_name("index.html")
+        page.write_text(PAGE + f"<!-- {note} -->")
+    assert go()["plays"][0]["versions"][-1].endswith("v2/index.html")
+
+
+def test_the_camera_does_what_people_do_and_counts_what_stands_there(tmp_path):
+    page = """<!DOCTYPE html><html lang="en"><head><title>x</title><style>body{margin:0;font:16px serif}
+#a{position:absolute;left:100px;top:100px;width:200px;height:200px;background:red;touch-action:none}small{font-size:10px}
+.box{border:1px solid}</style>
+<script type="application/json" id="try">[{"do": "drag", "at": "#a", "to": [0.8, 0.8]}, {"do": "tap", "at": "#gone"}, {"do": "key", "key": "b"}]</script>
+</head><body><div id="a"></div><p class="box">Two words</p><small>three tiny words</small><script>
+let held = false; a.onpointerdown = () => held = true; onpointerup = () => held = false;
+onpointermove = e => { if (held) { a.style.left = e.clientX - 100 + 'px'; a.style.top = e.clientY - 100 + 'px' } };
+onkeydown = e => { if (e.key === 'b') a.style.background = 'blue' }</script></body></html>"""
+    drafts._write(tmp_path / "d/1/v1", page, None, {})
+    version = tmp_path / "d/1/v1"
+    assert 'id="try"' not in (version / "index.html").read_text()
+    plan = {"medium": "page", "size": None}
+    drafts._render(plan, version)
+    film = Image.open(version / "alive.jpg").convert("RGB")
+    assert any(b > 150 and r < 90 for r, _, b in film.crop((0, film.height - 540, *film.size)).get_flattened_data())
+    counted = json.loads((version / drafts.COUNTED).read_text())["laptop"]
+    assert counted == {"words": 5, "small": 3, "sizes": 2, "families": 1, "boxes": 1, "controls": 0}
+    assert "5 words, 3 of them smaller" in drafts._count_note({"": version})
+
+
+def test_a_piece_that_cannot_be_photographed_does_not_stop_the_others(tmp_path, maker, monkeypatch):
+    from playwright.sync_api import TimeoutError as TooSlow
+
+    look = drafts._render
+
+    def render(plan, folder):
+        if folder.parts[-2] == "2":
+            raise TooSlow("Page.screenshot: Timeout 90000ms exceeded.")
+        return look(plan, folder)
+
+    monkeypatch.setattr(drafts, "_render", render)
+    made = drafts.make_drafts(tmp_path / "d", "page", BRIEF, ideas=2, backend="gemini")
+    assert made["ok"] is False and "could not photograph" in made["drafts"][1]["failed"]
+    assert len(made["drafts"][0]["versions"]) == 3
+
+
+def test_a_new_wording_in_dstack_does_not_orphan_drafts_that_are_half_done(tmp_path, maker, monkeypatch):
+    (tmp_path / "x.json").write_text('{"nights": 1}')
+    ask = {"ideas": 1, "backend": "gemini", "data": tmp_path / "x.json"}
+    drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)
+    monkeypatch.setattr(drafts, "_LIVE_DATA", drafts._LIVE_DATA + " One more sentence.")
+    assert drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)["used"]["calls"] == 0
+    (tmp_path / "x.json").write_text('{"nights": 2}')
+    with pytest.raises(ValueError, match="another request"):
+        drafts.make_drafts(tmp_path / "d", "page", BRIEF, **ask)

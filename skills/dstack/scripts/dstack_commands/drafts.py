@@ -131,6 +131,7 @@ _GENERATED = (
     "picture.png",
     "chart.png",
     "decisions.json",
+    "counted.json",
     "repaired.json",  # what is changed has to be looked at again
 )
 
@@ -141,6 +142,55 @@ _CONVICTION = """Make it with conviction:
 - Colour in proportion, not in equal shares. Pick colours from the thing itself, and make them definite.
 - Write the words as a sharp, warm person would say them. Short. No slogans, no filler, no labels above headings.
 - Use only facts from the request. If a drawing or a sentence needs one that nobody gave, leave it open or do without it, and never make it up, also not in a chart. Everything has to be readable, and everything that looks as if it works has to work. What people tap is at least 44 pixels high and wide, also a link that stands alone. It can be used with a keyboard, and holds still for people who ask for less motion."""
+_FURNITURE = """Be bold with the idea, and strict with everything else. What makes a daring piece look sloppy is furniture: words about the design or how to use it, hints at keys, counters and numbers that nobody asked for, small labels over things that say themselves, the same list or link in two places, a second menu, badges, a box or a line where empty space would do, one more size, one more grey. A view says one thing. The rest comes when somebody asks for it, or in a view of its own. What the request wants to be there has to be reachable. It does not have to be in sight."""
+# What stands in the first view. Bold pieces that people loved had 30 to 90 words there, and those they called sloppy 260 to 430.
+_COUNT = """() => {
+  const sizes = new Set(), families = new Set(); let words = 0, small = 0, boxes = 0, controls = 0;
+  const seen = box => box.width > 1 && box.height > 1 && box.top < innerHeight && box.bottom > 0 && box.left < innerWidth && box.right > 0;
+  const shown = {opacityProperty: true, visibilityProperty: true};
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const text = walk.currentNode.data.trim(), holder = walk.currentNode.parentElement;
+    if (!/[\\p{L}\\p{N}]/u.test(text) || !holder.checkVisibility(shown) || holder.closest('script, style')) continue;
+    const range = document.createRange(); range.selectNodeContents(walk.currentNode);
+    if (!seen(range.getBoundingClientRect())) continue;
+    const look = getComputedStyle(holder), size = Math.round(parseFloat(look.fontSize)), many = text.split(/\\s+/).length;
+    words += many; if (size < 13) small += many;
+    sizes.add(size); families.add(look.fontFamily.split(',')[0]);
+  }
+  for (const one of document.body.querySelectorAll('*')) {
+    if (!seen(one.getBoundingClientRect()) || !one.checkVisibility(shown)) continue;
+    const look = getComputedStyle(one);
+    if (look.boxShadow !== 'none' || (parseFloat(look.borderTopWidth) && parseFloat(look.borderLeftWidth))) boxes++;
+    if (one.matches('a, button, input, select, summary, [role=button]')) controls++;
+  }
+  return {words, small, sizes: sizes.size, families: families.size, boxes, controls};
+}"""
+COUNTED = "counted.json"
+
+
+def _count_note(versions: dict[str, Path]) -> str:
+    """What the browser counts in the first view. A maker sees a picture of it, and never how much has gathered there."""
+    lines = []
+    for name, version in versions.items():
+        file = version / COUNTED
+        if not file.is_file():
+            continue
+        for view, n in json.loads(file.read_text(encoding="utf-8")).items():
+            lines.append(
+                f"- {f'{name}, ' if name else ''}{view}: {n['words']} words, {n['small']} of them smaller than 13 pixels, in "
+                f"{n['sizes']} sizes and {n['families']} families, {n['boxes']} boxes, {n['controls']} things to tap"
+            )
+    if not lines:
+        return ""
+    return (
+        "\nIn the first view the browser counts:\n"
+        + "\n".join(lines)
+        + "\nFirst views of this kind that people loved had 30 "
+        "to 90 words, and those that they called sloppy had 260 to 430, with many small labels and boxes. This is no limit for a "
+        "piece whose idea is its many words. For all others: what is there that the idea does not need?\n"
+    )
+
 
 _PICTURES = f"""You can have pictures, from an excellent photographer who can also paint, draw and build models. Order each one in a block in the head: <script type="application/json" id="pictures">{{"name.webp": {{"prompt": "...", "aspect": "3:4"}}}}</script> and use it by that name, in img or CSS. Aspects: {", ".join(ASPECTS)}. At most {MOST_PICTURES}, and none at all if the idea is stronger drawn in code. If the same thing or place is in two pictures, make the second out of the first: add "from": "name.webp", and let its prompt say only what changes, and that all else stays exactly as it is. Without that the photographer has never seen the first one, and it becomes another thing.
 A picture is a full rectangle. With "cut": true it is one thing alone on a transparent ground, so that a scene can also be made of several pictures. With "pixels": true code can read it as well: put <script src="pixels.js"></script> before your own, and find it as a data address in window.PICTURES["name.webp"], also for WebGL. A film of five seconds without sound is ordered in the same block, as "name.mp4", with a prompt that says what happens in it, "aspect" 16:9 or 9:16, and "from" the picture of that aspect that it starts with. Add "loop": true if it has to end where it began. At most {MOST_CLIPS} of them, because they are dear.
@@ -148,6 +198,55 @@ Say in the prompt what is seen, from where, in what light, on what material, wha
 
 _TRUE = """What happens to the thing is in the pictures, or in what pictures and code do together, and it has to look true while it runs. A picture is part of the design, not an illustration beside it, and has no caption that says how it was made.
 Everything that a browser can do is open to you. The file is also opened from a disk, so nothing may need fetch."""
+
+
+TRIED = "try.json"
+_TRY = """What people do in it is tried out and filmed for you. Say how: <script type="application/json" id="try">[{"do": "drag", "at": [0.3, 0.5], "to": [0.8, 0.4]}, {"do": "hold", "at": "#lamp", "ms": 900}]</script> in the head. "do" is move, drag, hold, tap, type (with "text"), key (with "key", such as ArrowRight), scroll (with "by", in window heights) or wait (with "ms"). "at" and "to" are parts of the window's width and height, or a CSS selector. At most eight steps, in the order in which somebody would do them."""
+
+
+def _perform(page: Any, steps: Sequence[Any], width: int, height: int, frame: Any) -> None:
+    """Do what the maker says that people do. ``frame`` keeps what one sees, also halfway through."""
+
+    def point(where: Any) -> tuple[float, float]:
+        if isinstance(where, str):
+            box = page.locator(where).first.bounding_box(timeout=800)
+            return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        return width * float(where[0]), height * float(where[1])
+
+    mouse = page.mouse
+    for step in list(steps)[:8]:
+        try:
+            what = step["do"]
+            if what in ("move", "drag", "hold", "tap"):
+                mouse.move(*point(step["at"]), steps=6)
+            if what == "drag":
+                (x, y), (to_x, to_y) = point(step["at"]), point(step["to"])
+                mouse.down()
+                for part in (0.25, 0.6, 1):
+                    mouse.move(x + (to_x - x) * part, y + (to_y - y) * part, steps=6)
+                    page.wait_for_timeout(60)
+                    frame()
+                mouse.up()
+            elif what == "hold":
+                mouse.down()
+                page.wait_for_timeout(min(3000, int(step.get("ms", 800))))
+                frame()
+                mouse.up()
+            elif what == "tap":
+                mouse.down()
+                mouse.up()
+            elif what == "type":
+                page.keyboard.type(str(step["text"])[:80], delay=40)
+            elif what == "key":
+                page.keyboard.press(str(step["key"]))
+            elif what == "scroll":
+                mouse.wheel(0, height * float(step["by"]))
+            elif what == "wait":
+                page.wait_for_timeout(min(4000, int(step.get("ms", 800))))
+            page.wait_for_timeout(350)
+            frame()
+        except Exception:  # what is not there cannot be tried, and the film shows that nothing happened
+            continue
 
 
 def _fonts_note(fonts: Path | None) -> str:
@@ -323,6 +422,18 @@ _SKETCH = """The picture is sketch.jpg, the first view as the person who asks ha
 """
 
 
+def _play_text(idea: dict[str, Any]) -> str:
+    """The small thing to play with that the person chose. The whole piece grows out of it."""
+    if not idea.get("code"):
+        return ""
+    return f"""
+This is a small thing to play with, as the person who asks has tried and chosen it. What the hand does in it, and how it answers, is why they chose it. Keep that, make it better, and make it the way through the whole piece: everything that has to be there is reached by it, answers to it, or makes room for it. Do not put it on top of an ordinary page, and do not add a second way of working next to it, except where people who cannot do it need one.
+```html
+{idea["code"]}
+```
+"""
+
+
 def _idea_text(idea: dict[str, Any]) -> str:
     return "\n".join(
         f"{label}{idea[key]}"
@@ -350,10 +461,12 @@ What everybody makes for this. All of it is forbidden, and so are its cousins:
 
 Your idea is chosen. Do not swap it for a safer one, and do not make it smaller:
 {_idea_text(idea)}
-{_SKETCH if idea.get("look") else ""}{_way_text(idea)}{_code_text(idea)}
+{_SKETCH if idea.get("look") else ""}{_play_text(idea)}{_way_text(idea)}{_code_text(idea)}
 The idea is the whole piece, from edge to edge, from the first look on. It is never a panel, a picture or a strip beside ordinary content. If the plan is clumsy in a detail, make that detail better, but push the idea further, not back. Then draw the whole look out of it and out of the real world of the subject: its materials, its light, its printed matter, its colours at that hour. No look that could be laid over any other subject.
 
 {_CONVICTION}
+
+{_FURNITURE}
 
 {KINDS[plan["medium"]][1]}
 
@@ -378,7 +491,7 @@ def _decisions_note(by_hand: bool, *, again: bool = False) -> str:
     return f"\n{_DECISIONS}{only} {where}"
 
 
-_ALIVE_VIEW = " alive.jpg shows it while it runs: what stands there one moment after the other, on arrival, while somebody scrolls, under a pointer, and after a tap."
+_ALIVE_VIEW = " alive.jpg shows it while it runs: what stands there one moment after the other, on arrival, while somebody scrolls, under a pointer, after a tap, and while your own steps are done."
 
 
 def _dare_note(
@@ -446,11 +559,12 @@ The idea is: {_idea_text(idea)}
 {first}{two}{faults}
 Look at it as a stranger who has seen a thousand of these, before you read a word.
 1. Does the first look already show the idea, or only a handsome picture with words on it? What happens to the thing has to be seen at once, large.{feeling} If the picture does not show it, or shows it badly, order a new one under a new name: made "from" the last one if only a part is wrong, and else described from scratch, because the photographer does not remember the last. Go through the other pictures too: say what you ordered, and then what is really there. Pictures that are good keep their name and are not made again.
-2. What is the strongest thing here, and what does it do? Take it further than you think is right: more room, more size, more contrast, more of what it does. Nothing gets smaller, calmer or more usual in this round.
+2. What is the strongest thing here, and what does it do? Take it further than you think is right: more room, more size, more contrast, more of what it does. It does not get smaller, calmer or more usual in this round.
 3. Are the words part of the thing? Set them where the picture leaves room or acts on them: one voice, few sizes, real contrast, exact edges.
 4. What is a little sloppy? That is what gives a piece away, however bold it is: the same thing that looks different in two pictures, words in a halo, a box or a haze that is only there to make them readable, words that touch an edge or have a line running through them, two typefaces in one line, a fact said twice in one view, things that nearly line up, a movement that jumps or stops halfway. Repair it, and keep what it was for.
-5. Then go through every view from top to bottom and repair what is broken: overlaps, words that cannot be read, empty stretches that say nothing, parts that repeat a form, facts that are missing, wrong or made up (go through every figure and every claim, and find it in the request), controls that do nothing. The parts further down deserve the same care as the first one, and each has a sight of its own.
-If you wonder whether something is too much, leave it in, and write it down as a decision. The person who asked decides that, not you. {_fonts_note(fonts)}{_size_note(plan)}
+5. What is furniture? {_FURNITURE} Take it out of every view. This is the only thing that gets less in this round.
+6. Then go through every view from top to bottom and repair what is broken: overlaps, words that cannot be read, empty stretches that say nothing, parts that repeat a form, facts that are missing, wrong or made up (go through every figure and every claim, and find it in the request), controls that do nothing. The parts further down deserve the same care as the first one, and each has a sight of its own.
+If you wonder whether the idea itself goes too far, leave it, and write it down as a decision. The person who asked decides that, not you. {_fonts_note(fonts)}{_size_note(plan)}
 {_means(plan, by_hand)}
 {_decisions_note(by_hand, again=True)}"""
 
@@ -652,9 +766,10 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
     page_file, medium, device = folder / "index.html", plan["medium"], plan.get("device") or PHONE
     views: list[Path] = []
     broken: list[str] = []
+    counted: dict[str, Any] = {}
 
     def shot(page: Any) -> Image.Image:
-        return Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+        return Image.open(io.BytesIO(page.screenshot(timeout=90000))).convert("RGB")
 
     def keep(picture: Image.Image, name: str) -> None:
         picture.save(folder / name, quality=88)
@@ -720,6 +835,14 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
                     continue
             if tapped:
                 rows.append(("after a tap on each thing that takes one", tapped))
+            tried = folder / TRIED
+            if tried.is_file():
+                page.goto(page_file.resolve().as_uri(), wait_until="load", timeout=45000)
+                page.wait_for_timeout(1500)
+                done: list[Image.Image] = [shot(page)]
+                steps = json.loads(tried.read_text(encoding="utf-8"))
+                _perform(page, steps, width, height, lambda: done.append(shot(page)))
+                rows.append(("while somebody does what you say that people do, step by step", done[:15]))
             context.close()
             wide = 300 if phone else 420
             sheets = [(said, _sheet(pictures, wide, 5)) for said, pictures in rows]
@@ -739,6 +862,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
             if page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
                 broken.append(f"{name} scrolls sideways")
             broken.extend(f"on the {name}, words are cut off at the right: {text}" for text in page.evaluate(_CUT_OFF))
+            counted[name] = page.evaluate(_COUNT)
             stops = list(range(0, max(1, whole - height + 1), height))
             if stops[-1] < whole - height - 40:
                 stops.append(whole - height)
@@ -794,6 +918,7 @@ def _render(plan: dict[str, Any], folder: Path) -> tuple[list[Path], list[str]]:
         if medium in ALIVE:
             alive(*((*size, device["touch"]) if medium == "screen" else (1200, 750, False)))
         browser.close()
+    (folder / COUNTED).write_text(json.dumps(counted), encoding="utf-8")
     return views, list(dict.fromkeys(broken))[:6]
 
 
@@ -852,7 +977,36 @@ _CODE_ONLY = "Everything is drawn in code. There are no picture files."
 
 def _means(plan: dict[str, Any], by_hand: bool) -> str:
     """What the piece may be made of. An agent has its own tool for pictures, and a model alone has to order them."""
-    return _CODE_ONLY if plan["medium"] in ANSWERS else f"{_BY_HAND if by_hand else _PICTURES}\n{_TRUE}"
+    tried = ""
+    if plan["medium"] in ALIVE:
+        tried = "\n" + (
+            _TRY
+            if not by_hand
+            else _TRY.replace(" in the head.", f", saved next to the file as {TRIED}, without the tag.")
+        )
+    return (_CODE_ONLY if plan["medium"] in ANSWERS else f"{_BY_HAND if by_hand else _PICTURES}\n{_TRUE}") + tried
+
+
+def _with_data(brief: str, data: str | Path | None, medium: str) -> tuple[str, str | None]:
+    """The request with its data, and the file that a living piece reads it from."""
+    if data is None:
+        return brief.strip(), None
+    table, fresh = _text(data), None
+    if medium in ALIVE and Path(data).suffix.lower() == ".json":
+        try:
+            fresh = f"window.DATA = {json.dumps(json.loads(table), ensure_ascii=False)};\n"
+        except ValueError as error:
+            raise ValueError(f"{data} is not valid JSON: {error}") from None
+    return f"{brief.strip()}\n\n{_LIVE_DATA if fresh else 'The data:'}\n{table}", fresh
+
+
+def _same_request(kept: dict[str, Any], plan: dict[str, Any]) -> bool:
+    """The words of the person and the data. How dstack explains data.js can change between two versions of it."""
+
+    def asked(one: dict[str, Any]) -> tuple[str, str]:
+        return one["medium"], re.sub(r"\nThe data lies next to your file as data\.js.*\n", "\n", one["brief"])
+
+    return asked(kept) == asked(plan)
 
 
 def make_drafts(
@@ -864,6 +1018,7 @@ def make_drafts(
     taste: str | Path | None = None,
     ideas: int = 4,
     looks: Sequence[int] = (),
+    plays: Sequence[int] = (),
     way: str | None = None,
     size: str | None = None,
     fonts: str | Path | None = None,
@@ -885,20 +1040,13 @@ def make_drafts(
         raise ValueError(f"--size is for {' and '.join(_CANVAS)}. A {KINDS[medium][0]} has its own sizes.")
     if way is not None and way not in WAYS:
         raise ValueError(f"There is no way called '{way}'. There are: {', '.join(sorted(WAYS))}.")
-    if way is not None and looks:
-        raise ValueError("--way is for ideas that are still to be found. A look from 'drafts sketch' has its own way.")
+    if way is not None and (looks or plays):
+        raise ValueError("--way is for ideas that are still to be found, and --looks and --plays bring their own.")
+    if looks and plays:
+        raise ValueError("Take --looks or --plays, not both. Say with 'drafts change' what you like about the other.")
     target = Path(folder)
     sheet = _stylesheet(fonts)
-    whole = brief.strip()
-    fresh = None
-    if data is not None:
-        table = _text(data)
-        if medium in ALIVE and Path(data).suffix.lower() == ".json":
-            try:
-                fresh = f"window.DATA = {json.dumps(json.loads(table), ensure_ascii=False)};\n"
-            except ValueError as error:
-                raise ValueError(f"{data} is not valid JSON: {error}") from None
-        whole += f"\n\n{_LIVE_DATA if fresh else 'The data:'}\n{table}"
+    whole, fresh = _with_data(brief, data, medium)
     plan: dict[str, Any] = {
         "medium": medium,
         "brief": whole,
@@ -910,10 +1058,10 @@ def make_drafts(
         "ideas": [],
     }
     record = target / RECORD
-    chosen = _chosen_looks(target, plan, looks)
+    chosen = _chosen_plays(target, plan, plays) if plays else _chosen_looks(target, plan, looks)
     if record.is_file():
         old = json.loads(record.read_text(encoding="utf-8"))
-        if (old["brief"], old["medium"]) != (plan["brief"], medium):
+        if not _same_request(old, plan):
             raise ValueError(f"{record} holds drafts for another request. Choose another folder.")
         plan |= {key: old[key] for key in ("everybody_makes", "all", "ideas", "size", "device") if key in old}
         if way is not None and plan["ideas"] and way not in {idea.get("way") for idea in plan["ideas"]}:
@@ -925,7 +1073,8 @@ def make_drafts(
         (target / DATA).write_text(fresh, encoding="utf-8")
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
 
-    plan["ideas"] += [look for look in chosen if look["look"] not in {one.get("look") for one in plan["ideas"]}]
+    kind = "play" if plays else "look"
+    plan["ideas"] += [one for one in chosen if one[kind] not in {there.get(kind) for there in plan["ideas"]}]
     if not plan["ideas"]:
         given = target / "ideas.json"
         if backend == "gemini":
@@ -998,6 +1147,7 @@ def change_draft(
         new = here / f"v{int(known[-1].name[1:]) + 1}"
         _copy(start, new, sheet)
         note = _look_note(plan, idea, [str(view) for view in views], broken, say.strip(), sheet, by_hand=True)
+        note += _count_note({"": start})
         (new / "note.txt").write_text(note + f"\nThe file is {new / 'index.html'}. Change it there.", encoding="utf-8")
         return {
             "ok": True,
@@ -1044,10 +1194,11 @@ def _go_on_by_hand(target: Path, plan: dict[str, Any], sheet: Path | None) -> di
         _copy(done[-1], new, sheet)
         if len(done) == 1:
             seen = [str(view) for view in views]
-            note = _dare_note(plan, idea, seen, _noted(done[0]), sheet, by_hand=True)
+            note = _dare_note(plan, idea, seen, _noted(done[0]), sheet, by_hand=True) + _count_note({"": done[0]})
         else:
             seen = [f"v1 {view}" for view in _seen(plan, done[0])[0]] + [f"v2 {view}" for view in views]
             note = _look_note(plan, idea, seen, broken, "", sheet, by_hand=True, dared=True)
+            note += _count_note({"v1": done[0], "v2": done[-1]})
         note += f"\nOpen these pictures first. The file is {new / 'index.html'}. Change it there, and look again."
         (new / "note.txt").write_text(note, encoding="utf-8")
         todo.append(str(new / "note.txt"))
@@ -1068,7 +1219,7 @@ def _dare(
     spent: dict[str, int],
 ) -> Path:
     views, _ = _seen(plan, first)
-    note = _dare_note(plan, idea, [view.stem for view in views], _noted(first), sheet)
+    note = _dare_note(plan, idea, [view.stem for view in views], _noted(first), sheet) + _count_note({"": first})
     html = (first / "index.html").read_text(encoding="utf-8")
     answer = _ask_maker(f"{note}\n{_WHOLE}\n\nYour file is:\n{html}", views, model, spent)
     second = here / "v2"
@@ -1098,7 +1249,7 @@ The file is:
 {html}"""
 PROOF = "repaired.json"
 DATA = "data.js"
-_LIVE_DATA = """The data lies next to your file as data.js, which sets window.DATA. Load it with <script src="data.js"></script> before your own script, and build everything that comes from it out of window.DATA when the page opens: every entry, count, date and link. Do not copy it into your file. It is replaced by a newer one without you, with more in it or less, and the design has to hold then too. This is what is in it now, so that you know it well:"""
+_LIVE_DATA = """The data lies next to your file as data.js, which sets window.DATA. Load it with <script src="data.js"></script> before your own script, and build everything that comes from it out of window.DATA when the page opens: every entry, count, date and link. Do not copy it into your file. It is replaced by a newer one without you, with more in it or less, and the design has to hold then too. Its fields are what you know, not a form to fill in: say each thing once, where it means something, in a sentence instead of under a label. This is what is in it now, so that you know it well:"""
 
 
 def _proof(plan: dict[str, Any], version: Path, model: str, spent: dict[str, int]) -> None:
@@ -1172,6 +1323,7 @@ def _look_again(
         views = [*before, *views]
         both = f"\n\nYour file of v1 was:\n{(first / 'index.html').read_text(encoding='utf-8')}\n\nYour file of v2 is:\n{html}"
     note = _look_note(plan, idea, names, broken, said, sheet, dared=dared)
+    note += _count_note({"v1": here / "v1", "v2": start} if dared else {"": start})
     answer = _ask_maker(
         f"{note}\n{_WHOLE}{both or f'{chr(10)}{chr(10)}Your file is:{chr(10)}{html}'}", views, model, spent, names
     )
@@ -1205,7 +1357,13 @@ def _seen(plan: dict[str, Any], version: Path, *, fresh: bool = False) -> tuple[
     # A partial render must not leave a valid-looking cache for the previous contents.
     kept.unlink(missing_ok=True)
     with _BROWSERS:
-        views, broken = _render(plan, version)
+        try:
+            views, broken = _render(plan, version)
+        except Exception as error:
+            if not type(error).__module__.startswith("playwright"):
+                raise
+            # One heavy piece must not take the others down with it.
+            raise RuntimeError(f"The browser could not photograph {version}: {str(error).splitlines()[0]}") from error
     kept.write_text(
         json.dumps({"inputs": inputs, "views": [view.name for view in views], "broken": broken}), encoding="utf-8"
     )
@@ -1222,6 +1380,7 @@ def _write(folder: Path, answer: str, sheet: Path | None, spent: dict[str, int])
     html, decided = _take_decisions(found[0])
     if decided:
         (folder / DECIDED).write_text(json.dumps(decided, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    html = _take_steps(folder, html)
     lost = _take_pictures(folder, html, spent)
     _readable(folder, html)
     (folder / "index.html").write_text(html, encoding="utf-8")
@@ -1242,6 +1401,19 @@ def _take_decisions(html: str) -> tuple[str, list[dict[str, Any]]]:
     block = r"[ \t]*<script[^>]*id=[\"']decisions[\"'][^>]*>(.*?)</script>\n?"
     found = re.search(block, html, re.S)
     return (re.sub(block, "", html, flags=re.S), _read_decisions(found[1])) if found else (html, [])
+
+
+def _take_steps(folder: Path, html: str) -> str:
+    """What the maker wants to see tried goes to the camera, and not to the people who visit the page."""
+    block = r"[ \t]*<script[^>]*id=[\"']try[\"'][^>]*>(.*?)</script>\n?"
+    found = re.search(block, html, re.S)
+    try:
+        steps = json.loads(found[1]) if found else []
+    except json.JSONDecodeError:
+        steps = []
+    if isinstance(steps, list) and steps:
+        (folder / TRIED).write_text(json.dumps([one for one in steps if isinstance(one, dict)]), encoding="utf-8")
+    return re.sub(block, "", html, flags=re.S)
 
 
 def _decided(target: Path, plan: dict[str, Any]) -> Path | None:
@@ -1363,7 +1535,7 @@ def _chosen_looks(target: Path, plan: dict[str, Any], numbers: Sequence[int]) ->
     if not record.is_file():
         raise ValueError(f"There are no sketches in {target}. Run 'drafts sketch' first, or leave --looks out.")
     kept = json.loads(record.read_text(encoding="utf-8"))
-    if (kept["brief"], kept["medium"]) != (plan["brief"], plan["medium"]):
+    if not _same_request(kept, plan):
         raise ValueError(
             "The sketches are for another request. Give the same --brief and --medium as for the sketches."
         )
@@ -1372,6 +1544,25 @@ def _chosen_looks(target: Path, plan: dict[str, Any], numbers: Sequence[int]) ->
         raise ValueError(f"There is no look {wrong[0]}. There are {len(kept['looks'])}.")
     plan["device"] = kept.get("device") or PHONE
     return [kept["looks"][number - 1] | {"look": number} for number in numbers]
+
+
+def _chosen_plays(target: Path, plan: dict[str, Any], numbers: Sequence[int]) -> list[dict[str, Any]]:
+    """The things to play with that the person chose, as ideas, each with its code."""
+    record = target / "play" / RECORD
+    if not record.is_file():
+        raise ValueError(f"There is nothing to play with in {target}. Run 'drafts play' first, or leave --plays out.")
+    kept = json.loads(record.read_text(encoding="utf-8"))
+    if not _same_request(kept, plan):
+        raise ValueError("The plays are for another request. Give the same --brief, --data and --medium as for them.")
+    chosen = []
+    for number in numbers:
+        made = _versions(target / "play" / str(number)) if 1 <= number <= len(kept["ideas"]) else []
+        if not made:
+            raise ValueError(f"There is no play {number}. There are {len(kept['ideas'])}.")
+        code = (made[-1] / "index.html").read_text(encoding="utf-8")
+        chosen.append(kept["ideas"][number - 1] | {"play": number, "code": code})
+    plan["device"] = kept.get("device") or PHONE
+    return chosen
 
 
 def _bring_sketch(target: Path, idea: dict[str, Any], folder: Path) -> list[Path]:

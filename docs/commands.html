@@ -860,12 +860,29 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>sketch --backend {local,gemini}</code></dt><dd>local writes the notes and prompts for your own agents and image tool. gemini makes the sketches, sends the request to Google and costs about 10 cents for each (default: local).</dd>
 <dt><code>sketch --model MODEL</code></dt><dd>Gemini model that finds the styles (default: gemini-4-neon).</dd>
 <dt><code>sketch --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --plays UNUSED:--PLAYS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>sketch --fonts UNUSED:--FONTS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
-<dt><code>sketch --fonts UNUSED:--FONTS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>sketch --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play</code></dt><dd>Build small things to play with, each from one act of the hand, before anybody designs the page</dd>
+<dt><code>play FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
+<dt><code>play --medium {page,story,screen}</code></dt><dd>Required. What you are making.</dd>
+<dt><code>play --brief BRIEF</code></dt><dd>Required. The whole request with its facts, or a text file that holds it. Not a summary.</dd>
+<dt><code>play --data DATA</code></dt><dd>The data behind it. A .json file is read while it runs, as data.js next to it.</dd>
+<dt><code>play --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md.</dd>
+<dt><code>play --plays PLAYS</code></dt><dd>How many, 1 to 12 (default: 6).</dd>
+<dt><code>play --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
+<dt><code>play --backend {local,gemini}</code></dt><dd>local writes the notes for your own agents, one step for each call. gemini makes the pieces and their pictures, sends the request to Google and costs about 4 dollars for each draft (default: local).</dd>
+<dt><code>play --model MODEL</code></dt><dd>Gemini model that makes the pieces (default: gemini-4-neon).</dd>
+<dt><code>play --looks UNUSED:--LOOKS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play --draft UNUSED:--DRAFT</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>play --say UNUSED:--SAY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>make</code></dt><dd>Make several complete pieces from different ideas, each built twice, compared and repaired</dd>
 <dt><code>make FOLDER</code></dt><dd>Folder for the drafts, such as drafts in the project.</dd>
 <dt><code>make --medium {picture,page,screen,slides,story,chart}</code></dt><dd>Required. What you are making. A screen is one view of an app, and a story is a visual essay.</dd>
@@ -874,6 +891,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>make --taste TASTE</code></dt><dd>What this user liked and disliked before, such as TASTE.md. It goes to the makers.</dd>
 <dt><code>make --ideas IDEAS</code></dt><dd>How many drafts, 1 to 6 (default: 4).</dd>
 <dt><code>make --looks LOOKS</code></dt><dd>Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7.</dd>
+<dt><code>make --plays PLAYS</code></dt><dd>Build whole pieces out of these results of 'drafts play', such as 2,5.</dd>
 <dt><code>make --way WAY</code></dt><dd>One of the drafts is told in this way, and the others are not, so that you can compare. The names are those of 'ways', such as one-part-builds-all. Without it, at most one draft uses a way.</dd>
 <dt><code>make --size SIZE</code></dt><dd>Pixels of a picture or a chart, such as 2400x3400.</dd>
 <dt><code>make --fonts FONTS</code></dt><dd>A stylesheet with @font-face rules, whose fonts the pieces may use (default: Google Fonts, by link).</dd>
@@ -893,6 +911,7 @@ dstack doctor</code></pre><button class="copy" type="button">Copy</button></div>
 <dt><code>change --taste UNUSED:--TASTE</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --looks UNUSED:--LOOKS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --data UNUSED:--DATA</code></dt><dd>==SUPPRESS==</dd>
+<dt><code>change --plays UNUSED:--PLAYS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --ideas UNUSED:--IDEAS</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --way UNUSED:--WAY</code></dt><dd>==SUPPRESS==</dd>
 <dt><code>change --size UNUSED:--SIZE</code></dt><dd>==SUPPRESS==</dd>
