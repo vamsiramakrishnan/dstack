@@ -75,7 +75,7 @@ def test_each_idea_becomes_a_piece_and_its_maker_builds_what_it_had_turned_down(
     )
     assert "- A photo of the sea with a button on it" in build and "31 steps below" in build
     assert "31 worn steps" not in build  # a maker knows its own idea only
-    assert "{size}" not in build and '{"name.png": {"prompt"' in build
+    assert "{size}" not in build and '{"name.webp": {"prompt"' in build
     dare, seen = next((note, seen) for note, seen in maker.asked if "Doubt is cheap" in note)
     assert seen == ["laptop.jpg", "phone.jpg"] and "<h1>One night</h1>" in dare
     look, seen = next((note, seen) for note, seen in maker.asked if "There are two versions" in note)
@@ -298,7 +298,7 @@ def test_cut_outs_films_and_pictures_that_code_can_read(tmp_path, monkeypatch):
     orders = {
         "drop.mp4": {"prompt": "It falls", "from": "wall.png", "aspect": "9:16", "loop": True},
         "wall.png": {"prompt": "A wall", "aspect": "9:16"},
-        "ring.png": {"prompt": "A ring", "cut": True, "pixels": True},
+        "ring.webp": {"prompt": "A ring", "cut": True, "pixels": True},
         **{f"{number}.mp4": {"prompt": "More"} for number in range(3)},
     }
     html = f'<script type="application/json" id="pictures">{json.dumps(orders)}</script>'
@@ -306,11 +306,15 @@ def test_cut_outs_films_and_pictures_that_code_can_read(tmp_path, monkeypatch):
     assert drafts._take_pictures(tmp_path, html, spent) == []
     assert spent == {"pictures": 2, "clips": 2}
     options = dict(made)
-    assert options["ring.png"]["background"] == "transparent" and options["wall.png"]["background"] is None
+    assert (
+        options["ring.webp"]["background"] == "transparent"
+        and options["ring.webp"]["fmt"] == "WEBP"
+        and options["wall.png"]["background"] is None
+    )
     assert options["drop.mp4"]["first_frame"] == options["drop.mp4"]["last_frame"] == tmp_path / "wall.png"
     assert options["drop.mp4"]["aspect_ratio"] == "9:16" and options["0.mp4"]["first_frame"] is None
     drafts._readable(tmp_path, html)
-    assert (tmp_path / "pixels.js").read_text().startswith('window.PICTURES = {"ring.png": "data:image/webp;base64,')
+    assert (tmp_path / "pixels.js").read_text().startswith('window.PICTURES = {"ring.webp": "data:image/webp;base64,')
 
 
 def test_the_maker_sees_what_moves(tmp_path):
