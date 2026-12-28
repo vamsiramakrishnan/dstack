@@ -156,15 +156,21 @@ def _taste_note(plan: dict[str, Any]) -> str:
     )
 
 
-_SIGHT_HUNT = """Then find 12 sights. A sight is one thing that you could stand in front of. It is not a concept, a metaphor or a diagram.
+_FEELING = """- Light, weather, steam, a texture and an empty place are a mood, not a feeling. Think the lens and the light away: what is left still has to move somebody.
+- Something happens to somebody, now or a moment ago. One sees what this person cannot stop looking at, from where they are, or one finds oneself in the picture and knows how it is to be there.
+- It is as small as on a normal day: a little late, almost the same, for the first time. Nobody acts, suffers or beams for the camera, and no word names the feeling."""
+_SIGHT_HUNT = f"""Then find the feeling. Write down three moments in the life of the people who come to this, so small and so exact that they have never told anybody. What do they carry around, and what is different on the day when this keeps its promise? A good moment makes one of them say: "How do they know that?"
+
+Then find 12 sights. A sight is one thing that you could stand in front of. It is not a concept, a metaphor or a diagram.
 - It shows the subject itself, or the very thing that people touch, hear, use or own in this story, large, close, and so well lit, printed or drawn that one wants to keep looking.
 - One thing happens to it that has never been seen, and that comes from a fact in the request. That event says the message without a word. Say it in one short sentence with a strong verb: "The dress is still wet from the river."
-- It makes somebody feel something at first sight, before they understand it: tenderness, hunger, dread, relief, wanting to touch, wanting to laugh.
+- It stands in one of those moments, and makes somebody feel something at first sight, before they understand it: tenderness, hunger, dread, relief, wanting to touch, wanting to laugh.
+{_FEELING}
 - It fills everything, and everything else that has to be said finds its place in it: words are printed on it, cast by it, stuck to it, or stand in the space that it leaves.
 - It can be made: a photograph, a painting, a print, a model or a drawing in code, whichever gives it most.
 Make the 12 truly different: another thing, another distance, another time of day, another feeling, another way of making it. In at least four, the number, the time or the use in the request has left its mark on the thing itself. At most half are photographs, and at most three are dark. At least three should frighten a careful client.
 
-Throw away without mercy: things dressed up as another thing (tickets, passes, receipts, ledgers, dashboards, floor plans, rulers), counters, empty frames, a handsome scene in which nothing happens, and whatever is contrived: brought in from outside the story to be clever, something that could not happen to this thing, or a look that needs a caption before anybody gets it."""
+Throw away without mercy: things dressed up as another thing (tickets, passes, receipts, ledgers, dashboards, floor plans, rulers), counters, empty frames, a handsome scene in which nothing happens to anybody, and whatever is contrived: brought in from outside the story to be clever, something that could not happen to this thing, or a look that needs a caption before anybody gets it."""
 
 _ANSWER_HUNT = """Then find 12 forms that the answer can take. This is a thing that people work with, in a hurry and perhaps in bad light, so the idea is not a picture with words on it, and not a metaphor. It is the answer to their one question, so large and so plain in its form that they know it before they read.
 - The facts themselves make the shape: time that runs out, distance that shrinks, how many, how late, who is in danger. What is real in the facts is drawn at its real proportion, and takes the room that it deserves. The most important thing may take two thirds of the view, and the least important a single line.
@@ -225,7 +231,7 @@ First write down the version that every good designer or AI would make: what one
 {_ways_note(plan, how_many) if plan["medium"] != "picture" or plan.get("way") else ""}
 Then choose the {how_many} that you would hang on your own wall and that differ most from each other, also in how they are made. Order them by how much you want to see them made, not by how safe they are.
 
-Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "feels": "what somebody feels in the first second, and what they understand in the next", "carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
+Answer with this JSON and nothing else: {{"everybody_makes": ["..."], "all": ["one line for each of the 12"], "ideas": [{{"idea": "what one sees, exactly: thing, distance, light, colour, material, what happens to it", "moment": "the small moment in somebody's life that it stands in, and who has the feeling", "feels": "what somebody feels in the first second and what in the picture does that, and what they understand in the next", "carries": "where each fact and each action finds its place in it, and what changes as one goes on", "breaks": "the rule that it breaks"}}]}}"""
 
 
 _SKETCH = """The picture is sketch.jpg, the first view as the person who asks has seen and chosen it. Keep what they fell for: its composition, its scale, its colours, its hand and its humour. It is a small sketch, so make everything in it better than it is: words, figures and controls are set in code, exact, and pictures are made new and large. sketch.jpg is next to the file, and a new picture can be made "from" it. Then go on in the same world, all the way down.
@@ -237,6 +243,7 @@ def _idea_text(idea: dict[str, Any]) -> str:
         f"{label}{idea[key]}"
         for key, label in (
             ("idea", ""),
+            ("moment", "The moment that it stands in: "),
             ("feels", "What it does to people: "),
             ("carries", "How it tells the facts: "),
             ("breaks", "The rule that it breaks: "),
@@ -301,6 +308,12 @@ def _look_note(
         if said
         else ""
     )
+    feeling = (
+        ""
+        if plan["medium"] in ANSWERS
+        else " Then say what you feel, and which thing in the view does that. If it is only the light, the place or the "
+        "material, it leaves people cold, however handsome it is: change what happens there and to whom, not the lighting."
+    )
     faults = "\nThe browser reports: " + " | ".join(broken) + "\n" if broken else ""
     return f"""You made this. Now you see it: {", ".join(views)}.
 The request was:
@@ -308,7 +321,7 @@ The request was:
 The idea is: {_idea_text(idea)}
 {first}{faults}
 Look at it as a stranger who has seen a thousand of these, before you read a word.
-1. Does the first look already show the idea, or only a handsome picture with words on it? What happens to the thing has to be seen at once, large. If the picture does not show it, or shows it badly, order a new one under a new name: made "from" the last one if only a part is wrong, and else described from scratch, because the photographer does not remember the last. Pictures that are good keep their name and are not made again.
+1. Does the first look already show the idea, or only a handsome picture with words on it? What happens to the thing has to be seen at once, large.{feeling} If the picture does not show it, or shows it badly, order a new one under a new name: made "from" the last one if only a part is wrong, and else described from scratch, because the photographer does not remember the last. Pictures that are good keep their name and are not made again.
 2. What is timid? Take the strongest thing and give it more room, more size, more contrast. Take away what nobody would miss: second notes, labels, a bar that repeats the button, anything that stands there out of habit.
 3. Are the words part of the thing? Set them where the picture leaves room or acts on them: one voice, few sizes, real contrast, exact edges.
 4. What is a little sloppy? That is what gives a piece away, however bold it is: the same thing that looks different in two pictures, words in a halo, a box or a haze that is only there to make them readable, words that touch an edge or have a line running through them, two typefaces in one line, a fact said twice in one view, things that nearly line up. And what is contrived? A caption that explains the idea, a prop, a gadget that is there to be played with. Take it out.

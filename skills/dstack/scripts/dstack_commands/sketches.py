@@ -56,6 +56,7 @@ Then {how_many} looks, each from another world, as far from each other as they c
 - The world is chosen because it does something for the message that no other one does. The story of the request happens in it, with its own means: what a comic does with time, a weaver with a thread, a type founder with one letter, a game with a mistake. It is never a costume over an ordinary layout.
 - How it is made is one of: {", ".join(WAYS)}. At most {_most(how_many)} looks are made in the same way.
 - They differ in mood as much as in style. Some are funny, some tender, some loud, some almost silent, some crude, some exact beyond reason. Light and dark, one colour and twenty, empty and crowded. At least a quarter make one laugh or smile. At least a third should frighten a careful client.
+- Each one touches somebody. Light, steam, texture and an empty place are a mood, not a feeling: something happens to a person, or the one who looks finds themself in it, in a moment as small as on a normal day.
 - Each one is understood without a caption, and one idea fills it from edge to edge. The person never needs to know the name of the world.
 - Learn how a craft works. Do not copy the work of a living artist, a brand or a character.
 

@@ -184,6 +184,17 @@ def test_ways_are_offered_by_turns_and_never_asked_for(tmp_path, maker):
     assert not any("It is told in this way" in one for one, _ in maker.asked)
 
 
+def test_a_feeling_is_looked_for_before_a_picture_but_not_on_a_tool(tmp_path, maker):
+    for medium in ("page", "screen"):
+        maker.asked.clear()
+        drafts.make_drafts(tmp_path / medium, medium, BRIEF, ideas=1, backend="gemini")
+        ideas, look = maker.asked[0][0], maker.asked[-1][0]
+        assert ("three moments in the life" in ideas) == ("are a mood, not a feeling" in ideas) == (medium == "page")
+        assert ("Then say what you feel" in look) == (medium == "page")
+        assert "{_FEELING}" not in ideas and "{feeling}" not in look
+    assert "The moment that it stands in: 7 am" in drafts._idea_text({"idea": "A key", "moment": "7 am"})
+
+
 def test_what_was_decided_without_the_user_is_listed_and_not_shipped(tmp_path, maker, monkeypatch):
     noted = [{"open": "The first word?", "chose": "Night", "instead": ["Light", "Sea"], "why": "It is\nshorter"}]
     block = f'<script type="application/json" id="decisions">{json.dumps(noted)}</script>\n</head>'
