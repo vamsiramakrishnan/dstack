@@ -418,7 +418,7 @@ def test_the_maker_sees_what_moves(tmp_path):
     pytest.importorskip("playwright.sync_api")
     (tmp_path / "index.html").write_text(
         """<!DOCTYPE html><style>body{margin:0;height:3000px}i{position:fixed;width:200px;height:200px;background:red;
-        animation:go 3s forwards}@keyframes go{to{translate:800px}}</style><i></i>
+        animation:go 2s 1s forwards}@keyframes go{to{translate:800px}}</style><i></i>
         <button style="position:fixed;top:400px;left:0;width:200px;height:90px" onclick="document.body.style.background='blue'">Go"""
     )
     plan = {"medium": "page", "size": None}
