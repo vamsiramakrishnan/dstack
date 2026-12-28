@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from dstack_commands import drafts
+from dstack_commands import direction, drafts
 
 BRIEF = "A page for a lighthouse that takes two guests for one night. The bed is 31 steps below the lamp."
 IDEAS = {
@@ -131,6 +131,10 @@ def test_the_views_are_drawn_before_they_are_built(tmp_path, maker):
     build, seen = next((note, seen) for note, seen in maker.asked if "Your idea is chosen" in note)
     assert sorted(seen) == ["meant-1-phone.jpg", "meant-1.jpg"] and "how the director has drawn the views" in build
     assert "how it was drawn before it was built" in next(note for note, _ in maker.asked if '{"go_on_from"' in note)
+
+    view = {"shows": "The door", "words": ["Come {early}", "[the free nights]"]}
+    prompt = direction.frame_prompt({"look": "Blue"}, "A door", view, "page", True, False)
+    assert "“Come early”" in prompt and "free nights" not in prompt and "empty place" in prompt
 
     maker.drawn.clear()
     drafts.make_drafts(tmp_path / "s", "screen", "Which bed is free?", ideas=1, backend="gemini")

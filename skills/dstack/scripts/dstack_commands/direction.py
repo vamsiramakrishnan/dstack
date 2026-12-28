@@ -83,7 +83,7 @@ def direction_text(idea: dict[str, Any]) -> str:
 
 
 FRAMES = """
-The pictures called "meant" are how the director has drawn the views, and "phone" is the first one on a phone. They lie next to the file. Take their composition: what is how large and how near, what runs over the edge, how much stays empty, the light, the weight of the letters. Your piece has to stand beside them and be better, never smaller or tidier. They are drawings: set words, figures and controls in code, exact, and make pictures new and large, also "from" one of them. Do not paste them in. Where a drawing contradicts the words above, the words count.
+The pictures called "meant" are how the director has drawn the views, and "phone" is the first one on a phone. They lie next to the file. Take their composition: what is how large and how near, what runs over the edge, how much stays empty, the light, the weight of the letters. Your piece has to stand beside them and be better, never smaller or tidier. They are drawings: set words, figures and controls in code, exact, and make pictures new and large, also "from" one of them. Do not paste them in. Names, times and figures that are only in a drawing are made up: the words above count.
 """
 FRAMES_BY_HAND = """
 Before you build, draw each view with the image tool that you have, in the look above and with one thing far larger than the rest. Look at the drawings, and build up to them: how large, how near, what runs over the edge, how much stays empty. Without such a tool, write down for each view how much of the window its one thing takes.
@@ -94,7 +94,9 @@ def frame_prompt(told: dict[str, Any], idea: str, view: dict[str, Any], kind: st
     """One view of the finished piece, for a model that draws. It composes better than code that cannot see."""
     words = view.get("words") or []
     words = [words] if isinstance(words, str) else words
-    written = " / ".join(f"“{re.sub(r'[{}]', '', str(one))}”" for one in words)
+    open_ones = any("[" in str(one) for one in words)  # it would fill them with names that nobody gave
+    words = [re.sub(r"[{}]", "", str(one)) for one in words if "[" not in str(one)]
+    written = " / ".join(f"“{one}”" for one in words)
     return (
         f"One view of a finished {kind}, {'on a phone, upright' if phone else 'seen flat and straight on'}. It fills the frame "
         "to its edges: no browser, no device, no frame, not a photo of a design.\n"
@@ -114,6 +116,11 @@ def frame_prompt(told: dict[str, Any], idea: str, view: dict[str, Any], kind: st
             if words
             else "There is no text in it.\n"
         )
+        + (
+            "Leave a calm empty place where a list will stand later. Do not write anything there.\n"
+            if open_ones
+            else ""
+        )
         + "Compose it like a great art director: one thing is far larger and nearer than all the rest and may run over the "
         "edges, and the words are huge or stand calmly in the room that it leaves. Nothing generic."
     )
@@ -131,7 +138,9 @@ def edit_note(
     )
     meant = (
         " The pictures called 'meant' are how it was drawn before it was built. Where has it become smaller, fainter, emptier "
-        "or more usual than there? That has to come back, or be passed."
+        "or more usual than there? That has to come back, or be passed. Take "
+        "only the composition from them: names, times and figures in a drawing are made up, and what stands in square brackets "
+        "is still to come and stays like that."
         if drawn
         else ""
     )
