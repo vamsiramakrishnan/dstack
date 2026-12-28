@@ -277,15 +277,16 @@ _SHEETS = """You see {names}. The request was:
 
 The idea is: {idea}
 {originals}
-The piece is made anew in this hand, and before anybody builds it, a painter who has the work in front of them composes up to four sheets: the first view, the ones that carry most, and one for a phone. Choose them from the whole length of the piece, one of each kind that it has, also a list or a table. For each say what one has to understand or feel there without reading, and give every word that stands on it, exactly as it is in the piece. Where a view has very many words, give those that lead. The painter composes. So do not say where anything stands, how large it is or how the piece does it now: whoever gets a layout draws the old page in new colours.
+The piece is made anew in this hand, and before anybody builds it, a painter who has the work in front of them composes up to four sheets: the first view, the ones that carry most, and one for a phone. Choose them from the whole length of the piece, one of each kind that it has, also a list or a table. For each say what one has to understand or feel there without reading, which few words are the enormous ones, and which other words lead, exactly as they are in the piece. The enormous ones are what the view has to tell, never a name of the site, a menu or a label. Leave out everything that is only there to be used, such as menus, search, buttons and links: the engineer puts it in later, in the same hand. Seldom more than thirty words on a sheet. The painter composes. So do not say where anything stands, how large it is or how the piece does it now: whoever gets a layout draws the old page in new colours.
 
-Answer with this JSON and nothing else: {{"drawings": [{{"view": "laptop-01", "says": "what one understands there without reading, and what stands against what", "words": ["every word that stands there, in order"]}}]}}"""
+Answer with this JSON and nothing else: {{"drawings": [{{"view": "laptop-01", "says": "what one understands there without reading, and what stands against what", "enormous": "the few words that are enormous", "words": ["the other words that lead, in order"]}}]}}"""
 _SHEET = """{hand}Make one full sheet, seen flat, filled to its edges{phone}. It belongs to a piece whose idea is: {idea}
 
 What one understands here without reading: {says}
-Its words, spelled exactly like this, and no others: {words}
+Enormous on it: {enormous}
+Its other words, spelled exactly like this, and no others: {words}
 
-You get no layout, and what you make does not look like a web page: no menu, no rows of boxes, no columns of equal cards. You compose the sheet as this person composed the work, out of the means that the work has. One thing is enormous. Things may run over the edges, stand upright or be cut off, and all of it is certain. The words can be read at once, because their size says in what order."""
+You get no layout, and what you make does not look like a web page: no menu, no rows of boxes, no columns of equal cards. You compose the sheet as this person composed the work, out of the means that the work has. Things may run over the edges, stand upright or be cut off, and all of it is certain. The words can be read at once, because their size says in what order."""
 _ENOUGH = """
 This is the second look. Say only what still falls short of what you decided, or what the changes have spoiled. If a view is there, leave it out."""
 _BUILD = """You are the engineer of the studio. The head of design has written down how this piece gets finished, and you make the file do exactly that. You see {names}.
@@ -319,7 +320,7 @@ Answer with this JSON and nothing else: {{{as_json}}}"""
 _BAR = "First look long at original-1, and then at the piece. The piece has to become one that this person could have made. What does the work dare, and with what certainty, that the piece only hints at? That difference is your work here, and the system, the ground, the colours and the letters come from the work. "
 
 
-_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. What a drawing has in flat shapes, lines and letters you make in code, and real text stays text. What code cannot make is a picture that you order. A drawing gives no facts: words and numbers come from the file, and everything that one can use there still works.
+_DRAWN = """- The pictures called "meant" are sheets that were composed for this piece after the work. They lead, also against the old layout. Build these views as they are drawn: the same scale, crop, ground, colours, empty places and kind of letters, and all other views as if the same person had drawn them too. What a drawing has in flat shapes, lines and letters you make in code, and real text stays text. What code cannot make is a picture that you order. A drawing gives no facts: words and numbers come from the file, and everything that one can use there, such as a menu, a search or a button, is still there, still works, and is made by the same hand.
 """
 _LETTERS = """- Take the family that comes closest to the letters of the work, from Google Fonts or from the stylesheet that is linked already.
 """
@@ -351,7 +352,7 @@ def _draw(plan: dict[str, Any], here: Path, views: Sequence[Path], model: str, s
         shape = "9:16" if phone else "2:3" if plan["medium"] == "picture" else "16:9"
         words = view["words"] if isinstance(view["words"], list) else [view["words"]]
         words = " / ".join(f"“{one}”" for one in words)
-        note = _SHEET.format(hand=originals.led(works), phone=", upright, for a phone" if phone else "", idea=idea, says=view.get("says", ""), words=words)  # fmt: skip
+        note = _SHEET.format(hand=originals.led(works), phone=", upright, for a phone" if phone else "", idea=idea, says=view.get("says", ""), enormous=f"“{view['enormous']}”" if view.get("enormous") else "the one thing that says it", words=words)  # fmt: skip
         try:
             generate_nb3_image(note, file, aspect_ratio=shape, fmt="JPEG", ref_images=originals.hand(works))
         except (RuntimeError, ValueError, OSError):
