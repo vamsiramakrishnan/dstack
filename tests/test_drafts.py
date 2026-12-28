@@ -647,3 +647,38 @@ def test_the_command_line_takes_a_way_for_new_drafts(tmp_path, capsys):
     assert not main([*ask, "--way", "one-part-builds-all"])
     said = json.loads(capsys.readouterr().out)
     assert "Exactly one of the 2 ideas" in Path(said["note"]).read_text()
+
+
+def test_a_question_that_is_stuck_in_a_queue_is_asked_again(monkeypatch):
+    import http.server
+    import threading
+
+    asked: list[int] = []
+
+    class Busy(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            asked.append(1)
+            if len(asked) < 3:
+                threading.Event().wait(1)  # it never begins
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.flush()
+            threading.Event().wait(0.6)  # it has begun, and thinks for longer than it may take to begin
+            part = {"content": {"parts": [{"text": "yes"}]}, "finishReason": "STOP"}
+            self.wfile.write(b"data: " + json.dumps({"candidates": [part]}).encode() + b"\n\n")
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Busy)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("no_proxy", "*")
+    monkeypatch.setattr(drafts, "_API", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setattr(drafts, "_START", 0.3)
+    spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+    assert drafts._ask_maker("Are you there?", [], "m", spent) == "yes"
+    server.shutdown()
+    assert len(asked) == 3 and spent["calls"] == 3

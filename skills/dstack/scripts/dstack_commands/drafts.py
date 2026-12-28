@@ -458,7 +458,15 @@ If you wonder whether something is too much, leave it in, and write it down as a
 # ---------------------------------------------------------------- the maker
 
 
+_START = 90  # seconds. A busy model leaves some questions in a queue for good, and answers the same one at once if asked again.
 _SILENCE = 240  # seconds. It streams its thoughts too, so a line that is silent for longer is dead.
+
+
+def _be_patient(response: Any) -> None:
+    """It has begun to answer. From now on it may think for longer than it may take to begin."""
+    line = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+    if line is not None:
+        line.settimeout(_SILENCE)
 
 
 def _ask_maker(
@@ -489,10 +497,14 @@ def _ask_maker(
         {"Content-Type": "application/json", "x-goog-api-key": key},
     )
     said = ""
-    for wait in (5, 30, 60, 120, 0):  # a busy model can stay busy for minutes
-        text, used, ended = "", {}, ""
+    waits = [5, 30, 60, 120, 0]  # a busy model can stay busy for minutes
+    stuck = 0
+    while waits:
+        text, used, ended, begun = "", {}, "", False
         try:
-            with urllib.request.urlopen(request, timeout=_SILENCE) as response:
+            with urllib.request.urlopen(request, timeout=_START) as response:
+                begun = True
+                _be_patient(response)
                 for line in response:
                     if not line.startswith(b"data:"):
                         continue
@@ -510,12 +522,16 @@ def _ask_maker(
             if error.code not in (429, 500, 502, 503, 504):
                 break
         except (OSError, http.client.HTTPException, ValueError) as error:
-            said = f"Gemini did not finish its answer: {error}"
+            said = f"Gemini did not {'finish' if begun else 'begin'} its answer: {error}"
+            slow = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
+            if slow and not begun and stuck < 12:
+                stuck += 1  # nothing is wrong with the question, so it is asked again at once
+                continue
         finally:
             spent["calls"] += 1
             spent["input_tokens"] += used.get("promptTokenCount", 0)
             spent["output_tokens"] += used.get("candidatesTokenCount", 0) + used.get("thoughtsTokenCount", 0)
-        time.sleep(wait)
+        time.sleep(waits.pop(0))
     raise RuntimeError(said)
 
 
