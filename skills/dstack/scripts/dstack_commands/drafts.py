@@ -458,6 +458,9 @@ If you wonder whether something is too much, leave it in, and write it down as a
 # ---------------------------------------------------------------- the maker
 
 
+_SILENCE = 240  # seconds. It streams its thoughts too, so a line that is silent for longer is dead.
+
+
 def _ask_maker(
     note: str, pictures: Sequence[Path], model: str, spent: dict[str, int], names: Sequence[str] = ()
 ) -> str:
@@ -486,10 +489,10 @@ def _ask_maker(
         {"Content-Type": "application/json", "x-goog-api-key": key},
     )
     said = ""
-    for wait in (5, 20, 0):
+    for wait in (5, 30, 60, 120, 0):  # a busy model can stay busy for minutes
         text, used, ended = "", {}, ""
         try:
-            with urllib.request.urlopen(request, timeout=600) as response:
+            with urllib.request.urlopen(request, timeout=_SILENCE) as response:
                 for line in response:
                     if not line.startswith(b"data:"):
                         continue
