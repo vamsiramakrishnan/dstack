@@ -16,7 +16,7 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from .common import _load_font
-from .drafts import DEFAULT_MAKER, KINDS, _ask_maker, _taste_note, _text
+from .drafts import _DEVICE, DEFAULT_MAKER, KINDS, PHONE, _ask_maker, _read_device, _taste_note, _text
 
 RECORD = "sketches.json"
 SHAPES = {"picture": "2:3", "page": "16:9", "screen": "9:16", "slides": "16:9", "story": "16:9"}
@@ -56,15 +56,24 @@ Then {how_many} looks, each from another world, as far from each other as they c
 - The world is chosen because it does something for the message that no other one does. The story of the request happens in it, with its own means: what a comic does with time, a weaver with a thread, a type founder with one letter, a game with a mistake. It is never a costume over an ordinary layout.
 - How it is made is one of: {", ".join(WAYS)}. At most {_most(how_many)} looks are made in the same way.
 - They differ in mood as much as in style. Some are funny, some tender, some loud, some almost silent, some crude, some exact beyond reason. Light and dark, one colour and twenty, empty and crowded. At least a quarter make one laugh or smile. At least a third should frighten a careful client.
+- Each one touches somebody. Light, steam, texture and an empty place are a mood, not a feeling: something happens to a person, or the one who looks finds themself in it, in a moment as small as on a normal day.
 - Each one is understood without a caption, and one idea fills it from edge to edge. The person never needs to know the name of the world.
 - Learn how a craft works. Do not copy the work of a living artist, a brand or a character.
 
 The sketch shows the first view of the finished {what}. Its words are few, and exact: the name, one line, perhaps one figure, all from the request.
 
-Answer with this JSON and nothing else: {{"crossed_out": ["..."], "looks": [{{"name": "two or three plain words", "world": "the trade, place, time and means", "way": "one of the list above", "idea": "what one sees in the first view, exactly: what is where, how large, in what colours, made by what hand, and what happens in it", "words": ["each piece of text that stands in it, exactly"], "feels": "what somebody feels in the first second, and what they understand in the next", "carries": "how the same world tells the rest further on, with its own means", "breaks": "the rule that it breaks"}}]}}"""
+{_DEVICE if plan["medium"] == "screen" else ""}Answer with this JSON and nothing else: {{"crossed_out": ["..."], "looks": [{{"name": "two or three plain words", "world": "the trade, place, time and means", "way": "one of the list above", "idea": "what one sees in the first view, exactly: what is where, how large, in what colours, made by what hand, and what happens in it", "words": ["each piece of text that stands in it, exactly"], "feels": "what somebody feels in the first second, and what they understand in the next", "carries": "how the same world tells the rest further on, with its own means", "breaks": "the rule that it breaks"}}]}}"""
 
 
-def _read_looks(answer: str, how_many: int) -> list[dict[str, Any]]:
+def _shape(plan: dict[str, Any]) -> str:
+    if plan["medium"] != "screen":
+        return SHAPES[plan["medium"]]
+    device = plan.get("device") or PHONE
+    shapes = {"9:16": 9 / 16, "3:4": 3 / 4, "4:3": 4 / 3, "16:9": 16 / 9, "21:9": 21 / 9}
+    return min(shapes, key=lambda name: abs(shapes[name] - device["width"] / device["height"]))
+
+
+def _read_looks(answer: str, how_many: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The looks, in their order. Too many of one kind go to the end, so that a short list stays wide."""
     found = re.search(r"\{.*\}", answer, re.S)
     try:
@@ -80,7 +89,7 @@ def _read_looks(answer: str, how_many: int) -> list[dict[str, Any]]:
         way = str(look.get("way", "")).lower()
         count[way] += 1
         (first if count[way] <= _most(how_many) else rest).append(look)
-    return (first + rest)[:how_many]
+    return (first + rest)[:how_many], _read_device(said)
 
 
 def _sketch_prompt(plan: dict[str, Any], look: dict[str, Any]) -> str:
@@ -126,6 +135,7 @@ def make_sketches(
         if (old["brief"], old["medium"]) != (plan["brief"], medium):
             raise ValueError(f"{record} holds sketches for another request. Choose another folder.")
         plan["looks"] = old["looks"]
+        plan["device"] = old.get("device") or PHONE
     plan["taste"] = _text(taste) if taste else ""
     target.mkdir(parents=True, exist_ok=True)
     spent = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "pictures": 0}
@@ -146,7 +156,9 @@ def make_sketches(
                 "next": f"Give this note, and nothing else, to a new agent with your strongest model. Save its JSON as {given}. "
                 "Then run this command again.",
             }
-        plan["looks"] += _read_looks(answer, missing)
+        more, device = _read_looks(answer, missing)
+        plan["looks"] += more
+        plan.setdefault("device", device)
         kept = {key: value for key, value in plan.items() if key != "taste"}
         record.write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -159,7 +171,7 @@ def make_sketches(
         return {
             "ok": True,
             "prompts": [str(target / f"{number}.txt") for number in todo],
-            "next": f"Make a small picture from each prompt with your image tool, {SHAPES[medium]}, and save it under the same "
+            "next": f"Make a small picture from each prompt with your image tool, {_shape(plan)}, and save it under the same "
             "number, such as 1.jpg. Then run this command again.",
         }
 
@@ -168,7 +180,7 @@ def make_sketches(
 
         prompt = _sketch_prompt(plan, plan["looks"][number - 1])
         try:
-            generate_nb3_image(prompt, target / f"{number}.jpg", aspect_ratio=SHAPES[medium], fmt="JPEG")
+            generate_nb3_image(prompt, target / f"{number}.jpg", aspect_ratio=_shape(plan), fmt="JPEG")
         except (RuntimeError, ValueError, OSError) as error:
             return number, str(error)[:200]
         spent["pictures"] += 1
@@ -208,7 +220,7 @@ def _wall(target: Path, plan: dict[str, Any]) -> Path | None:
     ]
     if not shown:
         return None
-    upright = plan["medium"] in ("picture", "screen")
+    upright = _shape(plan) in ("2:3", "9:16", "3:4")
     cell, columns, top, gap = (380, 6, 34, 14) if upright else (640, 4, 34, 14)
     columns = min(columns, len(shown))
     small = [(name, one.resize((cell, round(one.height * cell / one.width)))) for name, one in shown]

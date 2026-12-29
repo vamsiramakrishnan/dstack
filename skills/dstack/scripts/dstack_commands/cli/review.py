@@ -13,9 +13,11 @@ from ..comp_sheet import comp_sheet
 from ..compare import diversity_check
 from ..critique import lint_critique
 from ..dare import dare
-from ..drafts import DEFAULT_MAKER, KINDS, change_draft, make_drafts
+from ..drafts import ALIVE, DEFAULT_MAKER, KINDS, change_draft, make_drafts
 from ..edit_study import BUILT_IN_SEEDS, DEFAULT_GEMINI_MODEL, run_edit_study
 from ..goldfish import DEFAULT_CRITIC, ask_goldfish, judge, start_loop
+from ..play import make_plays
+from ..polish import polish_draft
 from ..review_ledger import (
     STRUCTURAL_AXES,
     ledger_add_finding,
@@ -114,7 +116,7 @@ _DRAFTS_COMMON: dict[str, dict[str, Any]] = {
         "choices": ("local", "gemini"),
         "default": "local",
         "help": "local writes the notes for your own agents, one step for each call. gemini makes the pieces and their "
-        "pictures, sends the request to Google and costs about 2 dollars for each draft (default: local).",
+        "pictures, sends the request to Google and costs about 6 dollars for each draft (default: local).",
     },
     "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model that makes the pieces (default: {DEFAULT_MAKER})."},
 }
@@ -146,8 +148,23 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
             },
         },
     ),
+    "play": Action(
+        "Build small things to play with, each from one act of the hand, before anybody designs the page",
+        'drafts play drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
+        {
+            "--medium": {"required": True, "choices": ALIVE, "help": "What you are making."},
+            "--brief": {
+                "required": True,
+                "help": "The whole request with its facts, or a text file that holds it. Not a summary.",
+            },
+            "--data": {"help": "The data behind it. A .json file is read while it runs, as data.js next to it."},
+            "--taste": {"help": "What this user liked and disliked before, such as TASTE.md."},
+            "--plays": {"type": int, "default": 6, "help": "How many, 1 to 12 (default: 6)."},
+            **_DRAFTS_COMMON,
+        },
+    ),
     "make": Action(
-        "Make several complete pieces from different ideas, each looked at once",
+        "Make several complete pieces from different ideas, each built twice, compared and repaired",
         'drafts make drafts --medium page --brief "A page for a lighthouse that takes two guests for one night"',
         {
             "--medium": {
@@ -159,10 +176,19 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
                 "required": True,
                 "help": "The whole request with its facts, or a text file that holds it. Not a summary.",
             },
-            "--data": {"help": "The table behind it, as text such as CSV. A chart needs it."},
+            "--data": {
+                "help": "The table behind it, as text such as CSV. A chart needs it. A page, screen or story reads a .json file "
+                "while it runs, as data.js next to it, so you can replace the data later without a new design."
+            },
             "--taste": {"help": "What this user liked and disliked before, such as TASTE.md. It goes to the makers."},
             "--ideas": {"type": int, "default": 4, "help": "How many drafts, 1 to 6 (default: 4)."},
             "--looks": {"help": "Build these sketches of 'drafts sketch' instead of new ideas, such as 3,7."},
+            "--plays": {"help": "Build whole pieces out of these results of 'drafts play', such as 2,5."},
+            "--way": {
+                "metavar": "WAY",
+                "help": "One of the drafts is told in this way, and the others are not, so that you can compare. The names are "
+                "those of 'ways', such as one-part-builds-all. Without it, at most one draft uses a way.",
+            },
             "--size": {"help": "Pixels of a picture or a chart, such as 2400x3400."},
             **_DRAFTS_COMMON,
         },
@@ -179,6 +205,28 @@ _DRAFTS_ACTIONS: dict[str, Action] = {
             **_DRAFTS_COMMON,
         },
     ),
+    "polish": Action(
+        "Finish a draft that exists: measure it, decide one system out of it, and bring every part into it",
+        "drafts polish examples/drafts --draft 1",
+        {
+            "--draft": {
+                "required": True,
+                "help": "The number of the draft, such as 2, or one version of it, such as 2/v3.",
+            },
+            "--after": {
+                "help": "The master whose hand it gets, and a work if you have one in mind, such as 'William Nicholson, An Alphabet'. "
+                "Without it, dstack looks at works in museums and chooses."
+            },
+            "--taste": {"help": "What this user liked and disliked before, such as TASTE.md."},
+            "--backend": {
+                "choices": ("local", "gemini"),
+                "default": "local",
+                "help": "local measures it and writes the notes for your own agents. gemini does it all, sends the request and "
+                "the piece to Google and costs about 10 dollars and 45 minutes (default: local).",
+            },
+            "--model": {"default": DEFAULT_MAKER, "help": f"Gemini model for it (default: {DEFAULT_MAKER})."},
+        },
+    ),
 }
 
 
@@ -193,15 +241,28 @@ def _run_drafts(args: argparse.Namespace) -> int | None:
         return emit_action(
             args, make_sketches(args.folder, args.medium, text_or_file(args.brief), **options), gate=True
         )
+    if args.action == "polish":
+        return emit_action(
+            args,
+            polish_draft(
+                args.folder, args.draft, taste=args.taste, after=args.after, backend=args.backend, model=args.model
+            ),
+            gate=True,
+        )
     common = {"fonts": args.fonts, "backend": args.backend, "model": args.model}
+    if args.action == "play":
+        options = {name: getattr(args, name) for name in ("data", "taste", "plays")} | common
+        return emit_action(args, make_plays(args.folder, args.medium, text_or_file(args.brief), **options), gate=True)
     if args.action == "change":
         return emit_action(args, change_draft(args.folder, args.draft, args.say, **common), gate=True)
-    names = ("data", "taste", "ideas", "size")
+    names = ("data", "taste", "ideas", "way", "size")
     options = {name: getattr(args, name) for name in names} | common
-    try:
-        options["looks"] = [int(number) for number in _parse_csv_list(args.looks)] if args.looks else ()
-    except ValueError:
-        raise ValueError(f"--looks takes numbers of sketches, such as 3,7, not {args.looks}.") from None
+    for name in ("looks", "plays"):
+        given = getattr(args, name)
+        try:
+            options[name] = [int(number) for number in _parse_csv_list(given)] if given else ()
+        except ValueError:
+            raise ValueError(f"--{name} takes numbers, such as 3,7, not {given}.") from None
     return emit_action(args, make_drafts(args.folder, args.medium, text_or_file(args.brief), **options), gate=True)
 
 

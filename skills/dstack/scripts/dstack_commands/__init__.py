@@ -7,4 +7,4 @@ modules (cinema, darkroom, studio ...). Import with the ``scripts`` directory on
 """
 
 # The one place that states the version. pyproject.toml reads it from here.
-__version__ = "9.0.0"
+__version__ = "9.1.0"

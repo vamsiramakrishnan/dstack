@@ -33,6 +33,7 @@ class How(NamedTuple):
     does: tuple[str, ...]
     how: str
     tool: str = ""
+    block: str = ""  # working code in exemplars/blocks that a maker can start from
 
 
 _IN_PICTURES: dict[str, tuple[str, ...]] = {
@@ -112,6 +113,14 @@ WAYS: dict[str, How] = {
         "page",
         ("too-much", "found-late", "changed"),
         "Start with one item at full size, and step back until it is one dot among all the others",
+    ),
+    "one-part-builds-all": How(
+        "page",
+        ("too-much", "changed"),
+        "Take one small thing out of the story, and build every picture, figure and large word from it, all the way down. "
+        "An amount is that many of them, so that it can be counted, and what changes is where they stand. Count only what "
+        "the request says",
+        block="one-part-builds-all.js",
     ),
     # A chart
     "gray-but-one": How(
@@ -235,6 +244,19 @@ MEDIA: dict[str, tuple[str, ...]] = {
     "slides": ("page", "chart"),
     "story": ("page", "scene", "film"),
 }
+BLOCKS = Path(__file__).resolve().parents[2] / "exemplars" / "blocks"
+
+
+def some_ways(medium: str, brief: str, how_many: int = 4) -> list[str]:
+    """A few ways for this kind of piece, others for each request, so that none of them becomes a habit."""
+    fitting = MEDIA.get("page" if medium == "screen" else medium, ())
+    names = [name for name, way in WAYS.items() if way.medium in fitting]
+    names.sort(key=lambda name: hashlib.sha256(f"{brief}|{name}".encode()).hexdigest())
+    if medium != "page":
+        return names[:how_many]
+    timed = [name for name, way in WAYS.items() if way.medium in ("film", "scene")]  # time passes on a page too
+    timed.sort(key=lambda name: hashlib.sha256(f"{brief}|{name}".encode()).hexdigest())
+    return names[:how_many] + timed[:2]
 
 
 def _record(path: str | Path) -> list[dict[str, Any]]:
@@ -282,6 +304,7 @@ def suggest_ways(path: str | Path, does: str, medium: str, brief: str) -> dict[s
             "role": role,
             "how": WAYS[name].how,
             **({"tool": WAYS[name].tool} if WAYS[name].tool else {}),
+            **({"code": str(BLOCKS / WAYS[name].block)} if WAYS[name].block else {}),
             "because": f"Kept {won} of {won + lost} times." if won + lost else "This person has not seen it yet.",
             **({"they_said": said[-2:]} if said else {}),
         }
