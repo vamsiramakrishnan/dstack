@@ -3,7 +3,7 @@ name: dstack
 description: 'Use when making, comparing or checking visual work: a web page, product screen, poster, chart, diagram, illustration, 3D scene, slide deck, video edit, or images and video from Google models. Also use when a design looks generic, cluttered or AI-made, when versions need a blind comparison, or to check contrast, font coverage, a layout on phones or what changed between two screenshots. Do not use for backend code or bug fixes with nothing to look at.'
 metadata:
     author: visual-essay-studio
-    version: 9.0.0
+    version: 9.1.0
 license: MIT
 compatibility: "Python >=3.12 and Pillow. Some commands also need Playwright with Chromium, Node 18 or newer, FFmpeg or a Gemini API key. The doctor command says what is missing."
 ---
